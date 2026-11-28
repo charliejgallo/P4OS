@@ -13418,3 +13418,20 @@ Planeo	Planata
 
 #: apps/vuelos  (nombre de app)
 Vuelos	Voli
+
+#: components/aos_apps/aos_macropad.c
+Escribiendo	Digitazione
+Tecla	Tasto
+Espera	Attesa
+Mouse	Mouse
+Volver	Indietro
+Se perdio el teclado USB	Tastiera USB persa
+Pasa el USB a Teclado	Passa l'USB a Tastiera
+El script esta vacio	Lo script è vuoto
+No se pudo leer el script	Impossibile leggere lo script
+pasos	passi
+No hay scripts.\nCrealos en el portal,\npagina Pato goma.	Nessuno script.\nCreali nel portale,\npagina Pato goma.
+USB: teclado listo	USB: tastiera pronta
+USB: pasalo a \"Teclado y red\"	USB: passalo a \"Tastiera e rete\"
+Pasar a Teclado	Passa a Tastiera
+Se enviara al teclado y mouse de la computadora.	Inviato a tastiera e mouse del computer.

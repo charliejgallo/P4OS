@@ -207,14 +207,14 @@ static void decode(const aos_154_frame_t *fr, char *l1, size_t n1, char *l2, siz
         return;
     case 1:
         snprintf(l1, n1, "%s  %s → %s%s%s", _("Datos"), sa, da, dpan[0] ? "  PAN " : "", dpan);
-        if (sec) { snprintf(l2, n2, _("cifrada en la capa MAC")); return; }
+        if (sec) { snprintf(l2, n2, "%s", _("cifrada en la capa MAC")); return; }
         if (at + 8 <= len && ((f[at] >> 2) & 0x0f) == 2 && (f[at] & 3) <= 1) {
             uint16_t nf = f[at] | f[at + 1] << 8;
             uint16_t nd = f[at + 2] | f[at + 3] << 8, ns = f[at + 4] | f[at + 5] << 8;
             snprintf(l2, n2, "Zigbee %s  0x%04X → 0x%04X  %s %u%s%s", (nf & 3) ? _("comando de red") : _("datos"),
                      ns, nd, _("radio"), f[at + 6], nf >> 9 & 1 ? ", " : "", nf >> 9 & 1 ? _("cifrada") : "");
-        } else if (at < len && (f[at] & 0xe0) == 0x60) snprintf(l2, n2, _("6LoWPAN (Thread)"));
-        else if (at < len && (f[at] & 0xc0) == 0x80) snprintf(l2, n2, _("6LoWPAN, malla"));
+        } else if (at < len && (f[at] & 0xe0) == 0x60) snprintf(l2, n2, "%s", _("6LoWPAN (Thread)"));
+        else if (at < len && (f[at] & 0xc0) == 0x80) snprintf(l2, n2, "%s", _("6LoWPAN, malla"));
         return;
     default:
         snprintf(l1, n1, _("trama de tipo %d"), type);

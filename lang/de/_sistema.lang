@@ -13418,3 +13418,20 @@ Planeo	Gleitflug
 
 #: apps/vuelos  (nombre de app)
 Vuelos	Flüge
+
+#: components/aos_apps/aos_macropad.c
+Escribiendo	Schreibe
+Tecla	Taste
+Espera	Warten
+Mouse	Maus
+Volver	Zurück
+Se perdio el teclado USB	USB-Tastatur getrennt
+Pasa el USB a Teclado	Stell USB auf Tastatur um
+El script esta vacio	Das Skript ist leer
+No se pudo leer el script	Skript konnte nicht gelesen werden
+pasos	Schritte
+No hay scripts.\nCrealos en el portal,\npagina Pato goma.	Keine Skripte.\nErstelle sie im Portal,\nSeite Pato goma.
+USB: teclado listo	USB: Tastatur bereit
+USB: pasalo a \"Teclado y red\"	USB: stell es auf \"Tastatur + Netzwerk\"
+Pasar a Teclado	Auf Tastatur umstellen
+Se enviara al teclado y mouse de la computadora.	Wird an Tastatur und Maus des Computers gesendet.

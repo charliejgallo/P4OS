@@ -13418,3 +13418,20 @@ Planeo	Planeio
 
 #: apps/vuelos  (nombre de app)
 Vuelos	Voos
+
+#: components/aos_apps/aos_macropad.c
+Escribiendo	Digitando
+Tecla	Tecla
+Espera	Espera
+Mouse	Mouse
+Volver	Voltar
+Se perdio el teclado USB	Teclado USB perdido
+Pasa el USB a Teclado	Mude o USB para Teclado
+El script esta vacio	O script está vazio
+No se pudo leer el script	Não foi possível ler o script
+pasos	passos
+No hay scripts.\nCrealos en el portal,\npagina Pato goma.	Nenhum script.\nCrie-os no portal,\npágina Pato goma.
+USB: teclado listo	USB: teclado pronto
+USB: pasalo a \"Teclado y red\"	USB: mude para \"Teclado e rede\"
+Pasar a Teclado	Mudar para Teclado
+Se enviara al teclado y mouse de la computadora.	Enviado ao teclado e mouse do computador.
