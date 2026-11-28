@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.36.0 — 2026-11-28
+
+Four new games, accessibility, and the Zigbee devices and the board itself
+in Home Assistant.
 
 - **Parejas** (new, `apps/memotest`, "Pairs"): the memory game. Cards
   that turn over in 3D with their shadow and sound, six boards from 4×3 to
