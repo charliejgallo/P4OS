@@ -29,6 +29,7 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -50,7 +51,7 @@ typedef struct {
     uint32_t spi_hz;            /* as the hardware makes it */
     uint32_t link_s;            /* seconds the link has been up */
     uint32_t links;             /* times the link came up since it started */
-    char     err[80];           /* why it is not running, in Spanish; "" when it is */
+    char     err[80];           /* why it is not running; "" when it is. A catalogue key, maybe with data: aos_eth_err_text() */
     bool     paused;            /* stopped while an app has its SPI port; back when the port is free */
     char     paused_by[24];     /* that app, as it named itself to the pin arbiter */
     int      mode;              /* aos_eth_mode_t: a client of the network, or the bench's */
@@ -66,6 +67,29 @@ bool aos_eth_enable(bool on);
 /* The SPI clock, kept as a preference; it takes effect at the next start. */
 void aos_eth_set_clock(uint32_t hz);
 void aos_eth_info(aos_eth_info_t *out);
+
+/* The info's err is a catalogue key in Spanish, alone or followed by
+ * AOS_ETH_ERR_SEP and data that is not translated (a port, an esp_err_t's
+ * name), so that whoever shows it can look the key up. This writes it for
+ * the eye: tr (aos_tr, or NULL to leave it in Spanish) applied to the key,
+ * then the data in the key's %s if it has one, or after it in brackets. */
+#define AOS_ETH_ERR_SEP "\x1f"
+static inline void aos_eth_err_text(const char *err, const char *(*tr)(const char *), char *out, size_t n)
+{
+    if (!out || !n) return;
+    char key[96];
+    const char *sep = strchr(err ? err : "", AOS_ETH_ERR_SEP[0]);
+    size_t kl = sep ? (size_t)(sep - err) : strlen(err ? err : "");
+    if (kl >= sizeof key) kl = sizeof key - 1;
+    memcpy(key, err ? err : "", kl);
+    key[kl] = 0;
+    const char *k = tr && key[0] ? tr(key) : key;
+    const char *data = sep ? sep + 1 : "";
+    const char *pct = strstr(k, "%s");
+    if (pct) snprintf(out, n, "%.*s%s%s", (int)(pct - k), k, data, pct + 2);
+    else if (*data) snprintf(out, n, "%s (%s)", k, data);
+    else snprintf(out, n, "%s", k);
+}
 
 /* ---- for the tools that test a network port (Red, Cable) ---- */
 

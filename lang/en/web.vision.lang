@@ -336,6 +336,9 @@ Falta el motor de visión: instalá la app de nuevo.	The vision engine is missin
 #: apps/vision/web/vision.js:42
 El modelo no cargó.	The model did not load.
 
+#: apps/vision/web/vision.js:66
+Visión	Vision
+
 #: apps/vision/web/vision.js:76
 Conectando…	Connecting…
 

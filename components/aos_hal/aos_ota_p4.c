@@ -29,6 +29,12 @@
 
 static const char *TAG = "ota";
 
+/* the HAL cannot call aos_tr(): a reason in Spanish is a key of the system
+ * catalog, which the portal translates (tools/gen_lang.py finds N_()) */
+#ifndef N_
+#define N_(s) s
+#endif
+
 void aos_flash_call(void (*fn)(void *ctx), void *ctx);
 
 static esp_ota_handle_t s_ota;
@@ -53,7 +59,7 @@ static void ota_do(void *ctx)
         j->what = "esp_ota_get_next_update_partition";
         s_part = esp_ota_get_next_update_partition(NULL);
         if (!s_part) { j->err = ESP_ERR_NOT_FOUND; break; }
-        if (j->size > s_part->size) { j->what = "la imagen no entra en la ranura"; j->err = ESP_ERR_INVALID_SIZE; break; }
+        if (j->size > s_part->size) { j->what = N_("la imagen no entra en la ranura"); j->err = ESP_ERR_INVALID_SIZE; break; }
         j->what = "esp_ota_begin";
         /* with the size known only what it needs is erased (a whole 8 MB
          * slot takes several seconds) */
@@ -125,7 +131,9 @@ static bool run(int op, const void *data, size_t size)
     ota_job_t j = { .op = op, .data = data, .size = size };
     aos_flash_call(ota_do, &j);
     if (j.err != ESP_OK) {
-        snprintf(s_err, sizeof s_err, "%s: %s", j.what, esp_err_to_name(j.err));
+        /* a catalog key goes alone, so that it can be looked up as it is */
+        if (strncmp(j.what, "esp_", 4)) snprintf(s_err, sizeof s_err, "%s", j.what);
+        else snprintf(s_err, sizeof s_err, "%s: %s", j.what, esp_err_to_name(j.err));
         ESP_LOGE(TAG, "%s", s_err);
         return false;
     }

@@ -7,6 +7,7 @@
  */
 #include "aos_portal_eth.h"
 #include "aos_eth.h"
+#include "aos_i18n.h"
 #include "cJSON.h"
 
 #include <stdio.h>
@@ -37,7 +38,9 @@ static void send_state(aos_httpd_req_t *r, int status, bool ok)
     cJSON_AddNumberToObject(o, "links", i.links);
     cJSON_AddNumberToObject(o, "rx", i.rx_frames);
     cJSON_AddNumberToObject(o, "restarts", i.restarts);
-    cJSON_AddStringToObject(o, "error", i.err);
+    char err[128];
+    aos_eth_err_text(i.err, aos_tr, err, sizeof err);     /* for the eye, in the board's language */
+    cJSON_AddStringToObject(o, "error", err);
     cJSON_AddBoolToObject(o, "paused", i.paused);
     cJSON_AddStringToObject(o, "paused_by", i.paused_by);
     char *s = cJSON_PrintUnformatted(o);

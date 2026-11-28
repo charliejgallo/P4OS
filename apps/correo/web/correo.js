@@ -17,6 +17,7 @@
 const P = window.P4OS;
 const { h, put, api, toast } = P;
 const tr = P.tr || ((s, ...a) => { let i = 0; return s.replace(/%[sd]/g, () => a[i++]); });
+const N_ = s => s;
 
 const APP = 'aos.correo';
 const LIVE = 'live?app=' + APP;
@@ -86,7 +87,7 @@ if (!document.getElementById('css-correo')) {
  * are only a mark. */
 const clean = s => String(s || '').replace(/[\u{F0000}-\u{FFFFD}]/gu, '◌');
 
-const MON = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MON = [N_('ene'), N_('feb'), N_('mar'), N_('abr'), N_('may'), N_('jun'), N_('jul'), N_('ago'), N_('sep'), N_('oct'), N_('nov'), N_('dic')];
 function fdate(t, long) {
   if (!t) return '';
   const d = new Date(t * 1000), now = new Date();

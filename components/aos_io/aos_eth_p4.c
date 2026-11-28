@@ -42,6 +42,12 @@
 #include "lwip/ip4_addr.h"
 #include "lwip/netif.h"
 
+/* no aos_tr() down here: the reasons are keys of the system catalog, which
+ * Settings and Red translate where they show them */
+#ifndef N_
+#define N_(s) s
+#endif
+
 /* How often the chip is asked whether something came in: there is no interrupt pin. 2 ms was tried
  * on 2026-11-12 and could not be told from this with a computer on Wi-Fi at the other end; the
  * measure to decide it by is still owed (docs/plan/ETHERNET.md). */
@@ -140,7 +146,7 @@ static void *spi_init(const void *config)
     s->tx = heap_caps_malloc(3 + FRAME_MAX, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     s->rx = heap_caps_malloc(3 + FRAME_MAX, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (!s->spi || !s->lock || !s->tx || !s->rx) {
-        if (!s->spi) snprintf(E.info.err, sizeof E.info.err, "el puerto %s no se pudo abrir (¿lo tiene otra app?)", E.info.port);
+        if (!s->spi) snprintf(E.info.err, sizeof E.info.err, "%s" AOS_ETH_ERR_SEP "%s", N_("el puerto %s no se pudo abrir (¿lo tiene otra app?)"), E.info.port);
         if (s->spi) aos_io_spi_close(s->spi);
         if (s->lock) vSemaphoreDelete(s->lock);
         heap_caps_free(s->tx);
@@ -340,10 +346,13 @@ static void teardown(void)
 static bool fail(const char *why, esp_err_t e)
 {
     if (!E.info.err[0]) {
-        if (e != ESP_OK) snprintf(E.info.err, sizeof E.info.err, "%s (%s)", why, esp_err_to_name(e));
+        /* the key and the error's name apart, so the screen can translate the key (aos_eth_err_text) */
+        if (e != ESP_OK) snprintf(E.info.err, sizeof E.info.err, "%s" AOS_ETH_ERR_SEP "%s", why, esp_err_to_name(e));
         else snprintf(E.info.err, sizeof E.info.err, "%s", why);
     }
-    if (!E.lost) aos_hal_log("eth", "not started: %s", E.info.err);     /* the watch's retries say it once */
+    char why_s[128];
+    aos_eth_err_text(E.info.err, NULL, why_s, sizeof why_s);
+    if (!E.lost) aos_hal_log("eth", "not started: %s", why_s);     /* the watch's retries say it once */
     teardown();
     return false;
 }
@@ -387,12 +396,12 @@ static bool start(void)
 
     /* the chip is asked who it is here: no module, or one that is not a W5500, ends this */
     E.mac = esp_eth_mac_new_w5500(&wc, &mc);
-    if (!E.mac) return fail("no hay un W5500 que conteste en el puerto", ESP_OK);
+    if (!E.mac) return fail(N_("no hay un W5500 que conteste en el puerto"), ESP_OK);
     E.phy = esp_eth_phy_new_w5500(&pc);
-    if (!E.phy) return fail("no se pudo preparar el W5500", ESP_OK);
+    if (!E.phy) return fail(N_("no se pudo preparar el W5500"), ESP_OK);
     esp_eth_config_t ec = ETH_DEFAULT_CONFIG(E.mac, E.phy);
     esp_err_t e = esp_eth_driver_install(&ec, &E.eth);
-    if (e != ESP_OK) { E.eth = NULL; return fail("no hay un W5500 que conteste en el puerto", e); }
+    if (e != ESP_OK) { E.eth = NULL; return fail(N_("no hay un W5500 que conteste en el puerto"), e); }
 
     /* the chip has no address of its own: the one the P4 keeps for a wired port */
     esp_read_mac(E.info.mac, ESP_MAC_ETH);
@@ -413,7 +422,7 @@ static bool start(void)
     }
     esp_netif_config_t nc = { .base = &base, .stack = ESP_NETIF_NETSTACK_DEFAULT_ETH };
     E.netif = esp_netif_new(&nc);
-    if (!E.netif) return fail("no se pudo crear la interfaz de red", ESP_OK);
+    if (!E.netif) return fail(N_("no se pudo crear la interfaz de red"), ESP_OK);
     esp_netif_set_hostname(E.netif, aos_hal_device_name());
     if (E.mode == AOS_ETH_STATIC) {     /* no DHCP client: the address is this one from the moment the link is up */
         esp_netif_dhcpc_stop(E.netif);
@@ -428,10 +437,10 @@ static bool start(void)
     E.info.mode = E.mode;
     E.glue = esp_eth_new_netif_glue(E.eth);
     e = E.glue ? esp_netif_attach(E.netif, E.glue) : ESP_ERR_NO_MEM;
-    if (e != ESP_OK) return fail("no se pudo unir el W5500 a la red", e);
+    if (e != ESP_OK) return fail(N_("no se pudo unir el W5500 a la red"), e);
     esp_eth_update_input_path(E.eth, eth_input, E.netif);       /* ours first, then the stack's (eth_input) */
     e = esp_eth_start(E.eth);
-    if (e != ESP_OK) return fail("el W5500 no arrancó", e);
+    if (e != ESP_OK) return fail(N_("el W5500 no arrancó"), e);
     if (E.mode == AOS_ETH_SHARE && !aos_hal_net_share_on(E.netif))
         aos_hal_log("eth", "the bench network is up, but sharing the way out did not start");
     E.promisc = false;
@@ -525,7 +534,9 @@ static void watch_thread(void *arg)
                 if (start()) E.info.restarts++;
                 else {
                     E.lost = true;
-                    aos_hal_log("eth", "it did not start again (%s): trying every %d s", E.info.err, WATCH_MS * RETRY_EVERY / 1000);
+                    char why_s[128];
+                    aos_eth_err_text(E.info.err, NULL, why_s, sizeof why_s);
+                    aos_hal_log("eth", "it did not start again (%s): trying every %d s", why_s, WATCH_MS * RETRY_EVERY / 1000);
                 }
                 E.silence_done = silent;
             }
@@ -749,10 +760,10 @@ static void capture_thread(void *arg)
         int64_t t = esp_timer_get_time();
         if (got) {
             int64_t w = wall + at;
-            if (!aos_eth_pcap_record(f, frame, n, n, (uint32_t)(w / 1000000), (uint32_t)(w % 1000000))) why = "la tarjeta dejó de tomar datos";
+            if (!aos_eth_pcap_record(f, frame, n, n, (uint32_t)(w / 1000000), (uint32_t)(w % 1000000))) why = N_("la tarjeta dejó de tomar datos");
             E.cap.kept++;
             E.cap.size += 16u + n;
-            if (E.cap.size >= AOS_ETH_CAPTURE_MAX) why = "llegó al tamaño máximo";
+            if (E.cap.size >= AOS_ETH_CAPTURE_MAX) why = N_("llegó al tamaño máximo");
         } else {
             aos_hal_sleep_ms(20);
         }
@@ -780,9 +791,9 @@ bool aos_eth_capture_start(void)
     if (!E.cap_slots) E.cap_slots = heap_caps_malloc((size_t)CAP_SLOTS * CAP_LEN, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     memset(&E.cap, 0, sizeof E.cap);
     const char *dir = aos_hal_path_scans();
-    if (!E.cap_lock || !E.cap_slots) { snprintf(E.cap.err, sizeof E.cap.err, "no hay memoria para capturar"); return false; }
-    if (!E.info.running) { snprintf(E.cap.err, sizeof E.cap.err, "Ethernet no está andando"); return false; }
-    if (!dir || !aos_hal_sd_present()) { snprintf(E.cap.err, sizeof E.cap.err, "no hay tarjeta donde guardar"); return false; }
+    if (!E.cap_lock || !E.cap_slots) { snprintf(E.cap.err, sizeof E.cap.err, "%s", N_("no hay memoria para capturar")); return false; }
+    if (!E.info.running) { snprintf(E.cap.err, sizeof E.cap.err, "%s", N_("Ethernet no está andando")); return false; }
+    if (!dir || !aos_hal_sd_present()) { snprintf(E.cap.err, sizeof E.cap.err, "%s", N_("no hay tarjeta donde guardar")); return false; }
     struct tm t;
     aos_hal_time_now(&t);
     if (aos_hal_time_is_valid()) strftime(E.cap.file, sizeof E.cap.file, "captura-%Y%m%d-%H%M%S.pcap", &t);
@@ -793,7 +804,7 @@ bool aos_eth_capture_start(void)
     FILE *f = fopen(path, "wb");
     if (!f || !aos_eth_pcap_header(f)) {
         if (f) fclose(f);
-        snprintf(E.cap.err, sizeof E.cap.err, "no se pudo crear el archivo en la tarjeta");
+        snprintf(E.cap.err, sizeof E.cap.err, "%s", N_("no se pudo crear el archivo en la tarjeta"));
         return false;
     }
     E.cap.size = 24;
@@ -806,7 +817,7 @@ bool aos_eth_capture_start(void)
     if (!aos_hal_thread_start("eth-capture", capture_thread, f, 6144, 2)) {
         E.capturing = E.cap_thread = E.cap.on = false;
         fclose(f);
-        snprintf(E.cap.err, sizeof E.cap.err, "no hay memoria para capturar");
+        snprintf(E.cap.err, sizeof E.cap.err, "%s", N_("no hay memoria para capturar"));
         return false;
     }
     promisc_apply();

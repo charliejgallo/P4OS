@@ -173,7 +173,7 @@ static void api_ota_put(aos_httpd_req_t *r)
     /* what the board holds, kept on the card first when it changed since
      * the last copy (components/aos_backup): half a second */
     aos_backup_before_firmware();
-    if (!aos_hal_ota_begin((size_t)len)) { send_err(r, 409, aos_hal_ota_error()); return; }
+    if (!aos_hal_ota_begin((size_t)len)) { send_err(r, 409, _(aos_hal_ota_error())); return; }
     char *buf = malloc(CHUNK);
     if (!buf) { aos_hal_ota_abort(); send_err(r, 500, _("sin memoria")); return; }
     long done = 0;

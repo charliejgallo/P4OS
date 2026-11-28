@@ -9,11 +9,12 @@
  * the original again the next time it opens. */
 const P = window.P4OS;
 const tr = P.tr || ((s, ...a) => { let i = 0; return s.replace(/%[sd]/g, () => a[i++]); });
+const N_ = s => s;
 const FILE = '/data/metegol/equipos.txt';
 const APP_ID = 'demo.metegol';
-const DESIGNS = ['lisa', 'rayas', 'bastones', 'franja', 'banda', 'v', 'mitades', 'cuadros', 'vivos', 'aros'];
-const COLORS = [['color1', 'Camiseta'], ['color2', 'Diseño'], ['mangas', 'Mangas'], ['cuello', 'Cuello'],
-  ['pantalon', 'Pantalón'], ['medias', 'Medias']];
+const DESIGNS = [N_('lisa'), N_('rayas'), N_('bastones'), N_('franja'), N_('banda'), 'v', N_('mitades'), N_('cuadros'), N_('vivos'), N_('aros')];
+const COLORS = [['color1', N_('Camiseta')], ['color2', N_('Diseño')], ['mangas', N_('Mangas')], ['cuello', N_('Cuello')],
+  ['pantalon', N_('Pantalón')], ['medias', N_('Medias')]];
 const HEAD = `# Metegol: los equipos. Lo lee la app al abrir un partido; se edita acá
 # o desde la página del portal. Un bloque por equipo:
 #   nombre, corto (tres letras del marcador), liga (selecciones o clubes),
@@ -149,7 +150,7 @@ P.registerPage({
     const card = t => {
       const cv = h('canvas', { width: 84, height: 84 });
       const redraw = () => drawShirt(cv, t);
-      const design = h('select', {}, ...DESIGNS.map(d => h('option', { value: d }, d)));
+      const design = h('select', {}, ...DESIGNS.map(d => h('option', { value: d }, tr(d))));
       design.value = t['diseño'] || 'lisa';
       design.onchange = () => { t['diseño'] = design.value; dirty = true; redraw(); };
       const cols = h('div', { class: 'mgCols' }, ...COLORS.map(([k, name]) => {

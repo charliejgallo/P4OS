@@ -5,47 +5,92 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/metegol/web/metegol.js:133
+#: apps/metegol/web/metegol.js:15
+lisa	liscia
+
+#: apps/metegol/web/metegol.js:15
+rayas	righe
+
+#: apps/metegol/web/metegol.js:15
+bastones	strisce larghe
+
+#: apps/metegol/web/metegol.js:15
+franja	fascia
+
+#: apps/metegol/web/metegol.js:15
+banda	banda
+
+#: apps/metegol/web/metegol.js:15
+mitades	metà
+
+#: apps/metegol/web/metegol.js:15
+cuadros	quadri
+
+#: apps/metegol/web/metegol.js:15
+vivos	bordi
+
+#: apps/metegol/web/metegol.js:15
+aros	cerchi
+
+#: apps/metegol/web/metegol.js:16
+Camiseta	Maglia
+
+#: apps/metegol/web/metegol.js:16
+Diseño	Disegno
+
+#: apps/metegol/web/metegol.js:16
+Mangas	Maniche
+
+#: apps/metegol/web/metegol.js:16
+Cuello	Collo
+
+#: apps/metegol/web/metegol.js:17
+Pantalón	Calzoni
+
+#: apps/metegol/web/metegol.js:17
+Medias	Calze
+
+#: apps/metegol/web/metegol.js:134
 Metegol	Biliardino
 
-#: apps/metegol/web/metegol.js:139
+#: apps/metegol/web/metegol.js:140
 Cargando…	Caricamento…
 
-#: apps/metegol/web/metegol.js:141
+#: apps/metegol/web/metegol.js:142
 Guardar	Salva
 
-#: apps/metegol/web/metegol.js:160
+#: apps/metegol/web/metegol.js:161
 Nombre	Nome
 
-#: apps/metegol/web/metegol.js:162
+#: apps/metegol/web/metegol.js:163
 Bandera (trazos)	Bandiera (strisce)
 
-#: apps/metegol/web/metegol.js:170
+#: apps/metegol/web/metegol.js:171
 Clubes	Club
 
-#: apps/metegol/web/metegol.js:170
+#: apps/metegol/web/metegol.js:171
 Selecciones	Nazionali
 
-#: apps/metegol/web/metegol.js:179
+#: apps/metegol/web/metegol.js:180
 Guardado: la placa los toma al volver al menú	Salvato: la scheda li prende tornando al menu
 
-#: apps/metegol/web/metegol.js:184
+#: apps/metegol/web/metegol.js:185
 ¿Volver a los equipos de fábrica? Se pierden los cambios.	Tornare alle squadre di fabbrica? Le modifiche si perdono.
 
-#: apps/metegol/web/metegol.js:187
+#: apps/metegol/web/metegol.js:188
 Listo: la app los escribe de nuevo al abrirse	Fatto: l'app li riscrive quando si apre
 
-#: apps/metegol/web/metegol.js:194
+#: apps/metegol/web/metegol.js:195
 Metegol: los equipos	Biliardino: le squadre
 
-#: apps/metegol/web/metegol.js:195
+#: apps/metegol/web/metegol.js:196
 Los nombres, las tres letras del marcador y los colores de cada camiseta. Sin escudos: el diseño y los colores alcanzan.	I nomi, le tre lettere del tabellone e i colori di ogni maglia. Senza stemmi: il disegno e i colori bastano.
 
-#: apps/metegol/web/metegol.js:198
+#: apps/metegol/web/metegol.js:199
 Abrir en la placa	Apri sulla scheda
 
-#: apps/metegol/web/metegol.js:199
+#: apps/metegol/web/metegol.js:200
 Volver a los de fábrica	Torna a quelle di fabbrica
 
-#: apps/metegol/web/metegol.js:202
+#: apps/metegol/web/metegol.js:203
 Todavía no hay equipos: abrí Metegol una vez en la placa.	Ancora nessuna squadra: apri Biliardino una volta sulla scheda.

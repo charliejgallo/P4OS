@@ -146,5 +146,6 @@ void lz_set_pos(uint16_t pan, uint16_t tilt);
 void lz_effect(int fx);                         /* on the selected fixtures */
 /* every tick (~25-50 ms): fades, chase, effects, the universe */
 void lz_tick(void);
-const char *lz_attr_name(int a);
+const char *lz_attr_name(int a);                 /* the CSV word, as stored */
+const char *lz_attr_label(int a);                /* the same, translated to show */
 lz_look_t lz_shown_color(int i, uint8_t *r, uint8_t *g, uint8_t *b);   /* what fixture i looks like */

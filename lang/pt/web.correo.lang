@@ -5,133 +5,169 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/correo/web/correo.js:110
+#: apps/correo/web/correo.js:90
+ene	jan
+
+#: apps/correo/web/correo.js:90
+feb	fev
+
+#: apps/correo/web/correo.js:90
+mar	mar
+
+#: apps/correo/web/correo.js:90
+abr	abr
+
+#: apps/correo/web/correo.js:90
+may	mai
+
+#: apps/correo/web/correo.js:90
+jun	jun
+
+#: apps/correo/web/correo.js:90
+jul	jul
+
+#: apps/correo/web/correo.js:90
+ago	ago
+
+#: apps/correo/web/correo.js:90
+sep	set
+
+#: apps/correo/web/correo.js:90
+oct	out
+
+#: apps/correo/web/correo.js:90
+nov	nov
+
+#: apps/correo/web/correo.js:90
+dic	dez
+
+#: apps/correo/web/correo.js:111
 La placa no contestó	A placa não respondeu
 
-#: apps/correo/web/correo.js:159
-#: apps/correo/web/correo.js:168
+#: apps/correo/web/correo.js:160
+#: apps/correo/web/correo.js:169
 Correo	Mail
 
-#: apps/correo/web/correo.js:184
+#: apps/correo/web/correo.js:185
 Todas las entradas	Todas as entradas
 
-#: apps/correo/web/correo.js:194
+#: apps/correo/web/correo.js:195
 Escribir	Escrever
 
-#: apps/correo/web/correo.js:199
+#: apps/correo/web/correo.js:200
 Buscar	Buscar
 
-#: apps/correo/web/correo.js:206
-#: apps/correo/web/correo.js:274
+#: apps/correo/web/correo.js:207
+#: apps/correo/web/correo.js:275
 (sin asunto)	(sem assunto)
 
-#: apps/correo/web/correo.js:207
+#: apps/correo/web/correo.js:208
 No hay mensajes	Não há mensagens
 
-#: apps/correo/web/correo.js:208
+#: apps/correo/web/correo.js:209
 Buzones	Caixas
 
-#: apps/correo/web/correo.js:212
+#: apps/correo/web/correo.js:213
 Abriendo...	Abrindo...
 
-#: apps/correo/web/correo.js:222
+#: apps/correo/web/correo.js:223
 No se pudo abrir el mensaje	Não foi possível abrir a mensagem
 
-#: apps/correo/web/correo.js:231
+#: apps/correo/web/correo.js:232
 No se pudo	Não foi possível
 
-#: apps/correo/web/correo.js:240
+#: apps/correo/web/correo.js:241
 Listo	Pronto
 
-#: apps/correo/web/correo.js:255
+#: apps/correo/web/correo.js:256
 Imagen	Imagem
 
-#: apps/correo/web/correo.js:261
+#: apps/correo/web/correo.js:262
 Las imágenes de internet no se bajan.	As imagens da internet não são baixadas.
 
-#: apps/correo/web/correo.js:266
+#: apps/correo/web/correo.js:267
 Lista	Lista
 
-#: apps/correo/web/correo.js:267
+#: apps/correo/web/correo.js:268
 Responder	Responder
 
-#: apps/correo/web/correo.js:268
+#: apps/correo/web/correo.js:269
 A todos	A todos
 
-#: apps/correo/web/correo.js:269
+#: apps/correo/web/correo.js:270
 Reenviar	Encaminhar
 
-#: apps/correo/web/correo.js:270
+#: apps/correo/web/correo.js:271
 Archivar	Arquivar
 
-#: apps/correo/web/correo.js:272
+#: apps/correo/web/correo.js:273
 No leído	Não lido
 
-#: apps/correo/web/correo.js:273
+#: apps/correo/web/correo.js:274
 Borrar	Apagar
 
-#: apps/correo/web/correo.js:276
+#: apps/correo/web/correo.js:277
 Para:	Para:
 
-#: apps/correo/web/correo.js:276
+#: apps/correo/web/correo.js:277
 Cc:	Cc:
 
-#: apps/correo/web/correo.js:291
+#: apps/correo/web/correo.js:292
 Mensaje reenviado	Mensagem encaminhada
 
-#: apps/correo/web/correo.js:291
-#: apps/correo/web/correo.js:346
+#: apps/correo/web/correo.js:292
+#: apps/correo/web/correo.js:347
 De	De
 
-#: apps/correo/web/correo.js:291
+#: apps/correo/web/correo.js:292
 Fecha	Data
 
-#: apps/correo/web/correo.js:291
-#: apps/correo/web/correo.js:347
+#: apps/correo/web/correo.js:292
+#: apps/correo/web/correo.js:348
 Asunto	Assunto
 
-#: apps/correo/web/correo.js:299
+#: apps/correo/web/correo.js:300
 escribió	escreveu
 
-#: apps/correo/web/correo.js:313
+#: apps/correo/web/correo.js:314
 Falta a quién mandarlo	Falta o destinatário
 
-#: apps/correo/web/correo.js:317
+#: apps/correo/web/correo.js:318
 Enviando...	Enviando...
 
-#: apps/correo/web/correo.js:335
-#: apps/correo/web/correo.js:339
+#: apps/correo/web/correo.js:336
+#: apps/correo/web/correo.js:340
 No se pudo enviar	Não foi possível enviar
 
-#: apps/correo/web/correo.js:336
+#: apps/correo/web/correo.js:337
 Enviado	Enviado
 
-#: apps/correo/web/correo.js:344
+#: apps/correo/web/correo.js:345
 Cancelar	Cancelar
 
-#: apps/correo/web/correo.js:345
+#: apps/correo/web/correo.js:346
 Enviar	Enviar
 
-#: apps/correo/web/correo.js:346
+#: apps/correo/web/correo.js:347
 Para	Para
 
-#: apps/correo/web/correo.js:346
+#: apps/correo/web/correo.js:347
 Cc	Cc
 
-#: apps/correo/web/correo.js:347
+#: apps/correo/web/correo.js:348
 Cco	Cco
 
-#: apps/correo/web/correo.js:347
+#: apps/correo/web/correo.js:348
 Mensaje	Mensagem
 
-#: apps/correo/web/correo.js:348
+#: apps/correo/web/correo.js:349
 Adjuntos	Anexos
 
-#: apps/correo/web/correo.js:362
+#: apps/correo/web/correo.js:363
 No hay cuentas: agregalas en la placa, en Correo, Ajustes.	Não há contas: adicione-as na placa, em Mail, Ajustes.
 
-#: apps/correo/web/correo.js:370
+#: apps/correo/web/correo.js:371
 Correo no está abierto en la placa.	O Mail não está aberto na placa.
 
-#: apps/correo/web/correo.js:371
+#: apps/correo/web/correo.js:372
 Abrir en la placa	Abrir na placa

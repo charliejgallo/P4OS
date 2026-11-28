@@ -3519,7 +3519,7 @@ function pageTienda() {
                               : st.last ? (st.last_ok ? tr('Lo último: %s', st.last)
                                   : st.last_kind === 'cancelled' ? tr('Cancelado.') : tr(WHY[st.last_kind] || WHY.other) + ' (' + st.last + ')') : '';
     msg.style.color = !st.busy && st.last && !st.last_ok ? 'var(--orange)' : '';
-    const ask = h('input', { type: 'text', placeholder: 'usuario/repositorio', style: 'flex:1;min-width:180px' });
+    const ask = h('input', { type: 'text', placeholder: tr('usuario/repositorio'), style: 'flex:1;min-width:180px' });
     const side = h('input', { type: 'file', accept: '.p4app', style: 'display:none', onchange: async e => {
       const f = e.target.files[0];
       if (!f) return;

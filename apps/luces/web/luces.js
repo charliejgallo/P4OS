@@ -29,7 +29,17 @@ const STROBE = [[N_('Sin strobe'), 0], [N_('Lento'), 60], [N_('Medio'), 140], [N
 const FX = [N_('Ninguno'), N_('Arcoíris'), N_('Ola'), N_('Destellos'), N_('Recorrido'), N_('Colores'), N_('Respirar')];
 const FADES = [[0, N_('Corte')], [500, N_('0,5 s')], [1000, N_('1 s')], [2000, N_('2 s')], [3000, N_('3 s')], [5000, N_('5 s')]];
 const CUTS = [[0, N_('Corte')], [50, N_('Mitad')], [100, N_('Todo fundido')]];
-const WORDS = ['dimmer', 'rojo', 'verde', 'azul', 'blanco', 'ambar', 'uv', 'strobe', 'pan', 'pan_fino', 'tilt', 'tilt_fino'];
+/* the CSV's channel words: typed and stored as they are, shown through tr() */
+const WORDS = [N_('dimmer'), N_('rojo'), N_('verde'), N_('azul'), N_('blanco'), N_('ambar'), N_('uv'), N_('strobe'), N_('pan'),
+  N_('pan_fino'), N_('tilt'), N_('tilt_fino')];
+/* the app's built-in types (BUILTIN in apps/luces/main/lz_core.c): the state
+ * carries their Spanish name, which the patch files store; tr() to show */
+const BUILTIN = [N_('Dimmer'), N_('RGB (3 canales)'), N_('RGBW (4 canales)'), N_('PAR RGB de 7 canales'), N_('PAR RGBWA+UV (6 canales)'),
+  N_('Cabeza móvil (6 canales)'), N_('Cabeza móvil (9 canales)'), N_('Strobe (2 canales)'), N_('Máquina de humo'),
+  N_('Dimmer + RGB (4 canales)'), N_('Wash RGBW (6 canales)'), N_('PAR RGBW de 8 canales'),
+  N_('PAR de ejemplo (8 canales)')];   /* the example CSV the app writes on a card with none */
+const typeName = t => (BUILTIN.includes(t.n) ? tr(t.n) : t.n);   /* one the person made: as typed */
+const word = w => (WORDS.includes(w) ? tr(w) : w);
 
 function css() {
   if (document.getElementById('css-luces')) return;
@@ -301,7 +311,7 @@ P.registerPage({
 
     function drawPatch() {
       if (patchView.contains(document.activeElement) && document.activeElement.tagName !== 'BUTTON') return;
-      const opts = (sel) => st.tipos.map((t, i) => h('option', { value: i, selected: i === sel ? '' : null }, `${t.n} · ${t.canales.length}`));
+      const opts = (sel) => st.tipos.map((t, i) => h('option', { value: i, selected: i === sel ? '' : null }, `${typeName(t)} · ${t.canales.length}`));
       const keep = addType.value;
       put(addType, ...opts(keep === '' ? 1 : +keep));
       let used = 0;
@@ -327,8 +337,8 @@ P.registerPage({
         h('div', { class: 'scroll' }, h('table', {},
           h('tr', {}, h('th', {}, tr('Nombre')), h('th', {}, tr('Tipo')), h('th', {}, tr('Universo')), h('th', {}, tr('Dirección')), h('th', {}, tr('Canales')), h('th')),
           ...rows)));
-      put(typesBox, ...st.tipos.map(t => h('div', {}, h('b', {}, t.n), ' ', h('small', {}, t.archivo || tr('incluido')), h('br'),
-        h('small', {}, t.canales.join(', ')))));
+      put(typesBox, ...st.tipos.map(t => h('div', {}, h('b', {}, typeName(t)), ' ', h('small', {}, t.archivo || tr('incluido')), h('br'),
+        h('small', {}, t.canales.map(word).join(', ')))));
     }
 
     /* ---- Salida ---- */
@@ -387,7 +397,7 @@ P.registerPage({
       }
       const f = fixtureOf(pickCh);
       const v = parseInt(uhex.substr((pickCh - 1) * 2, 2), 16) || 0;
-      pickInfo.textContent = tr('Canal %d: %d', pickCh, v) + ' · ' + (f ? `${f[0].n}, ${/^\d+$/.test(f[1]) ? tr('fijo') : f[1]}` : tr('sin aparato'));
+      pickInfo.textContent = tr('Canal %d: %d', pickCh, v) + ' · ' + (f ? `${f[0].n}, ${/^\d+$/.test(f[1]) ? tr('fijo') : word(f[1])}` : tr('sin aparato'));
       const s = st.salida;
       outStats.textContent = s.abierta ? tr('Saliendo por %s: %s paquetes/s, %d mandados.', s.puerto, s.hz.toFixed(1), s.paquetes)
         : tr('Salida cerrada (%s).', s.puerto);

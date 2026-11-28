@@ -35,23 +35,102 @@ salida cerrada (%s)%s	output closed (%s)%s
 #: apps/luces/main/luces.c:428
 Luces	Lights
 
-#: apps/luces/main/lz_core.c:763
+#: apps/luces/main/lz_core.c:43
+dimmer	dimmer
+
+#: apps/luces/main/lz_core.c:43
+rojo	red
+
+#: apps/luces/main/lz_core.c:43
+verde	green
+
+#: apps/luces/main/lz_core.c:43
+azul	blue
+
+#: apps/luces/main/lz_core.c:43
+blanco	white
+
+#: apps/luces/main/lz_core.c:43
+ambar	amber
+
+#: apps/luces/main/lz_core.c:44
+uv	uv
+
+#: apps/luces/main/lz_core.c:44
+strobe	strobe
+
+#: apps/luces/main/lz_core.c:44
+pan	pan
+
+#: apps/luces/main/lz_core.c:44
+pan_fino	fine pan
+
+#: apps/luces/main/lz_core.c:44
+tilt	tilt
+
+#: apps/luces/main/lz_core.c:44
+tilt_fino	fine tilt
+
+#: apps/luces/main/lz_core.c:45
+#: apps/luces/main/lz_tabs.c:666
+fijo	fixed
+
+#: apps/luces/main/lz_core.c:53
+Dimmer	Dimmer
+
+#: apps/luces/main/lz_core.c:54
+RGB (3 canales)	RGB (3 channels)
+
+#: apps/luces/main/lz_core.c:55
+RGBW (4 canales)	RGBW (4 channels)
+
+#: apps/luces/main/lz_core.c:56
+PAR RGB de 7 canales	7-channel RGB PAR
+
+#: apps/luces/main/lz_core.c:57
+PAR RGBWA+UV (6 canales)	RGBWA+UV PAR (6 channels)
+
+#: apps/luces/main/lz_core.c:58
+Cabeza móvil (6 canales)	Moving head (6 channels)
+
+#: apps/luces/main/lz_core.c:59
+Cabeza móvil (9 canales)	Moving head (9 channels)
+
+#: apps/luces/main/lz_core.c:60
+Strobe (2 canales)	Strobe (2 channels)
+
+#: apps/luces/main/lz_core.c:61
+Máquina de humo	Fog machine
+
+#: apps/luces/main/lz_core.c:63
+Dimmer + RGB (4 canales)	Dimmer + RGB (4 channels)
+
+#: apps/luces/main/lz_core.c:64
+Wash RGBW (6 canales)	RGBW wash (6 channels)
+
+#: apps/luces/main/lz_core.c:65
+PAR RGBW de 8 canales	8-channel RGBW PAR
+
+#: apps/luces/main/lz_core.c:186
+PAR de ejemplo (8 canales)	Example PAR (8 channels)
+
+#: apps/luces/main/lz_core.c:770
 #: apps/luces/main/lz_stage.c:22
 Rojo	Red
 
-#: apps/luces/main/lz_core.c:763
+#: apps/luces/main/lz_core.c:770
 #: apps/luces/main/lz_stage.c:23
 Verde	Green
 
-#: apps/luces/main/lz_core.c:763
+#: apps/luces/main/lz_core.c:770
 #: apps/luces/main/lz_stage.c:24
 Azul	Blue
 
-#: apps/luces/main/lz_core.c:763
+#: apps/luces/main/lz_core.c:770
 #: apps/luces/main/lz_stage.c:30
 Arcoíris	Rainbow
 
-#: apps/luces/main/lz_core.c:763
+#: apps/luces/main/lz_core.c:770
 Pares e impares	Odd and even
 
 #: apps/luces/main/lz_stage.c:22
@@ -190,6 +269,11 @@ Nombre de la escena	Scene name
 #: apps/luces/main/lz_tabs.c:103
 SU FUNDIDO AL LLAMARLA	ITS FADE WHEN CALLED
 
+#: apps/luces/main/lz_tabs.c:108
+#: apps/luces/main/lz_tabs.c:161
+#: apps/luces/main/lz_tabs.c:185
+%u,%u s	%u.%u s
+
 #: apps/luces/main/lz_tabs.c:112
 Volver a grabar con lo que hay ahora	Record again with what is on now
 
@@ -237,11 +321,11 @@ Pasa por todas las escenas en orden, una por golpe. Tap: tocalo al ritmo de la m
 Parar	Stop
 
 #: apps/luces/main/lz_tabs.c:260
-#: apps/luces/main/lz_tabs.c:433
+#: apps/luces/main/lz_tabs.c:434
 Agregar aparatos	Add fixtures
 
 #: apps/luces/main/lz_tabs.c:262
-#: apps/luces/main/lz_tabs.c:384
+#: apps/luces/main/lz_tabs.c:385
 TIPO	TYPE
 
 #: apps/luces/main/lz_tabs.c:269
@@ -259,98 +343,92 @@ No quedan canales libres para ese tipo.	No free channels left for that type.
 #: apps/luces/main/lz_tabs.c:290
 Agregar	Add
 
-#: apps/luces/main/lz_tabs.c:339
+#: apps/luces/main/lz_tabs.c:340
 Nombre del aparato	Fixture name
 
-#: apps/luces/main/lz_tabs.c:348
+#: apps/luces/main/lz_tabs.c:349
 Dirección DMX (1 a 512)	DMX address (1 to 512)
 
-#: apps/luces/main/lz_tabs.c:380
+#: apps/luces/main/lz_tabs.c:381
 Nombre	Name
 
-#: apps/luces/main/lz_tabs.c:382
+#: apps/luces/main/lz_tabs.c:383
 Dirección %u	Address %u
 
-#: apps/luces/main/lz_tabs.c:391
+#: apps/luces/main/lz_tabs.c:392
 UNIVERSO	UNIVERSE
 
-#: apps/luces/main/lz_tabs.c:400
+#: apps/luces/main/lz_tabs.c:401
 Canales %u a %u: 	Channels %u to %u: 
 
-#: apps/luces/main/lz_tabs.c:407
+#: apps/luces/main/lz_tabs.c:408
 Se pisa con otro aparato o se pasa del canal 512.	Overlaps another fixture or goes past channel 512.
 
-#: apps/luces/main/lz_tabs.c:410
+#: apps/luces/main/lz_tabs.c:411
 Sacar del patch	Remove from the patch
 
-#: apps/luces/main/lz_tabs.c:422
+#: apps/luces/main/lz_tabs.c:423
 faltan tipos: esos aparatos quedaron como dimmer	types missing: those fixtures are dimmers now
 
-#: apps/luces/main/lz_tabs.c:437
+#: apps/luces/main/lz_tabs.c:438
 %d aparatos, %d canales de 512	%d fixtures, %d channels of 512
 
-#: apps/luces/main/lz_tabs.c:462
+#: apps/luces/main/lz_tabs.c:463
 TIPOS DE APARATO	FIXTURE TYPES
 
-#: apps/luces/main/lz_tabs.c:470
+#: apps/luces/main/lz_tabs.c:471
 incluido	built in
 
-#: apps/luces/main/lz_tabs.c:481
+#: apps/luces/main/lz_tabs.c:482
 Volver a leer los tipos de la tarjeta	Read the card's types again
 
-#: apps/luces/main/lz_tabs.c:483
+#: apps/luces/main/lz_tabs.c:484
 Un tipo nuevo es un archivo .csv en %s/aparatos, con una línea nombre y una línea canales (ahí hay un ejemplo). Desde el portal también se pueden escribir.	A new type is a .csv file in %s/aparatos, with a nombre line and a canales line (there is an example there). The portal can write them too.
 
-#: apps/luces/main/lz_tabs.c:568
+#: apps/luces/main/lz_tabs.c:569
 Universo Art-Net del U1 (0 a 32767)	Art-Net universe of U1 (0 to 32767)
 
-#: apps/luces/main/lz_tabs.c:580
+#: apps/luces/main/lz_tabs.c:581
 Dirección IP del nodo Art-Net	IP address of the Art-Net node
 
-#: apps/luces/main/lz_tabs.c:594
+#: apps/luces/main/lz_tabs.c:595
 PUERTO	PORT
 
-#: apps/luces/main/lz_tabs.c:621
+#: apps/luces/main/lz_tabs.c:622
 Mandar por la red	Send over the network
 
-#: apps/luces/main/lz_tabs.c:630
+#: apps/luces/main/lz_tabs.c:631
 A toda la red	To the whole network
 
-#: apps/luces/main/lz_tabs.c:632
+#: apps/luces/main/lz_tabs.c:633
 A un nodo…	To one node…
 
-#: apps/luces/main/lz_tabs.c:635
+#: apps/luces/main/lz_tabs.c:636
 U1 = universo %u	U1 = universe %u
 
-#: apps/luces/main/lz_tabs.c:638
+#: apps/luces/main/lz_tabs.c:639
 Cada universo con algún aparato sale 40 veces por segundo como Art-Net (UDP 6454): a toda la red, o a la IP de un nodo. U1 lleva el universo elegido, U2 el siguiente, y así. Para un nodo Art-Net a DMX, consolas y programas de la PC.	Every universe with a fixture goes out 40 times a second as Art-Net (UDP 6454): to the whole network, or to one node's IP. U1 carries the chosen universe, U2 the next, and so on. For an Art-Net to DMX node, consoles and PC programs.
 
-#: apps/luces/main/lz_tabs.c:640
+#: apps/luces/main/lz_tabs.c:641
 LOS 512 CANALES COMO SALEN (OSCUROS: SIN APARATO)	THE 512 CHANNELS AS THEY GO OUT (DARK: NO FIXTURE)
 
-#: apps/luces/main/lz_tabs.c:651
+#: apps/luces/main/lz_tabs.c:652
 La salida arranca cerrada cada vez que se abre la app: ▶ arriba la abre. Sigue saliendo con la app en segundo plano. 40 paquetes por segundo, 512 canales, BREAK de 176 µs. Para ver qué llega del otro lado, la app DMX en Analizador.	The output starts closed every time the app opens: ▶ above opens it. It keeps going with the app in the background. 40 packets a second, 512 channels, a 176 µs BREAK. To see what arrives at the other end, the DMX app's Analyzer.
 
-#: apps/luces/main/lz_tabs.c:662
+#: apps/luces/main/lz_tabs.c:663
 Canal %d: %u	Channel %d: %u
 
-#: apps/luces/main/lz_tabs.c:665
-fijo	fixed
-
-#: apps/luces/main/lz_tabs.c:666
+#: apps/luces/main/lz_tabs.c:667
 sin aparato	no fixture
 
-#: apps/luces/main/lz_tabs.c:668
+#: apps/luces/main/lz_tabs.c:669
 \nSaliendo por %s: %.1f paquetes/s, %lu mandados.	\nSending on %s: %.1f packets/s, %lu sent.
 
-#: apps/luces/main/lz_tabs.c:669
+#: apps/luces/main/lz_tabs.c:670
 \nSalida cerrada (%s).	\nOutput closed (%s).
 
-#: apps/luces/main/lz_tabs.c:672
+#: apps/luces/main/lz_tabs.c:673
 Apagado.	Off.
 
-#: apps/luces/main/lz_tabs.c:674
+#: apps/luces/main/lz_tabs.c:675
 %lu paquetes mandados a %s	%lu packets sent to %s
-
-#: apps/luces/main/lz_tabs.c (a fade: seconds, decimal comma or point)
-%u,%u s	%u.%u s

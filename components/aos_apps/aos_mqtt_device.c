@@ -82,7 +82,7 @@ static int entities(ent_t *e)
     E("sensor", "started", _("Encendida desde"), "\"val_tpl\":\"{{value_json.started}}\",\"dev_cla\":\"timestamp\",\"ent_cat\":\"diagnostic\"");
     E("sensor", "firmware", _("Firmware"), "\"val_tpl\":\"{{value_json.firmware}}\",\"ic\":\"mdi:chip\",\"ent_cat\":\"diagnostic\"");
     E("sensor", "reset", _("Último reinicio"), "\"val_tpl\":\"{{value_json.reset}}\",\"ic\":\"mdi:restart-alert\",\"ent_cat\":\"diagnostic\"");
-    E("button", "restart", _("Reiniciar"), "\"cmd_t\":\"~/restart\",\"pl_prs\":\"PRESS\",\"dev_cla\":\"restart\",\"ent_cat\":\"config\"");
+    E("button", "restart", C_("ha", "Reiniciar"), "\"cmd_t\":\"~/restart\",\"pl_prs\":\"PRESS\",\"dev_cla\":\"restart\",\"ent_cat\":\"config\"");
 #undef E
     return n;
 }

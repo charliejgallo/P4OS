@@ -1037,7 +1037,7 @@ void ct_req_build(void)
     ct_btn(row, AOS_SYM_SEND, _("Enviar"), AOS_C_ACCENT, send_cb, NULL);
 
     E.url_ta = ct_textarea(c, ct_req_url(&CA.dar, CA.draft), true, true);
-    lv_textarea_set_placeholder_text(E.url_ta, "https://api.ejemplo.com/v1/usuarios  o  {{base}}/usuarios");
+    lv_textarea_set_placeholder_text(E.url_ta, _("https://api.ejemplo.com/v1/usuarios  o  {{base}}/usuarios"));
     lv_obj_add_event_cb(E.url_ta, url_changed_cb, LV_EVENT_VALUE_CHANGED, NULL);
     E.preview = ct_label_wrap(c, "", &aos_mono_18, AOS_C_DIM);
     lv_obj_set_style_pad_hor(E.preview, 8, 0);

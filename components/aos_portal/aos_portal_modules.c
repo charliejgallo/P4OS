@@ -250,7 +250,7 @@ static void api_expansion(aos_httpd_req_t *r)
         const char *cp = strstr(m->args, "chip=");
         if (cp) sscanf(cp + 5, "%23[^ \t#]", cs);
         const aos_sensor_chip_t *sc = aos_sensor_chip_find(cs[0] ? cs : m->name);
-        if (sc) cJSON_AddStringToObject(e, "chip", sc->name);
+        if (sc) cJSON_AddStringToObject(e, "chip", _(sc->name));
         cJSON_AddItemToArray(mods, e);
     }
     bool from_file = false;
@@ -271,7 +271,7 @@ static void api_expansion(aos_httpd_req_t *r)
         const aos_sensor_chip_t *c = aos_sensor_chip_at(i);
         cJSON *e = cJSON_CreateObject();
         cJSON_AddStringToObject(e, "id", c->id);
-        cJSON_AddStringToObject(e, "name", c->name);
+        cJSON_AddStringToObject(e, "name", _(c->name));
         cJSON *a = cJSON_AddArrayToObject(e, "addrs");
         for (int k = 0; k < c->naddr; k++) cJSON_AddItemToArray(a, cJSON_CreateNumber(c->addrs[k]));
         cJSON_AddBoolToObject(e, "shunt", c->shunt);
@@ -319,7 +319,7 @@ static void api_sensors(aos_httpd_req_t *r)
         if (!aos_sensor_at(i, &s)) continue;
         cJSON *e = cJSON_CreateObject();
         cJSON_AddStringToObject(e, "name", s.name);
-        cJSON_AddStringToObject(e, "chip", s.chip);
+        cJSON_AddStringToObject(e, "chip", _(s.chip));
         cJSON_AddStringToObject(e, "port", s.port);
         cJSON_AddNumberToObject(e, "addr", s.addr);
         /* an I2C address, or an SPI chip's chip select */

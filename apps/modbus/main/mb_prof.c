@@ -4,6 +4,7 @@
 #include "mb_prof.h"
 
 #include "aos_hal.h"
+#include "aos_i18n.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -153,7 +154,7 @@ bool mb_prof_load(const char *file, mb_prof_t *p, char *err, size_t err_len)
     char path[160];
     path_of(file, path, sizeof path);
     FILE *f = fopen(path, "r");
-    if (!f) { snprintf(err, err_len, "no se pudo abrir %s", file); return false; }
+    if (!f) { snprintf(err, err_len, _("no se pudo abrir %s"), file); return false; }
     memset(p, 0, sizeof *p);
     snprintf(p->file, sizeof p->file, "%s", file);
     snprintf(p->name, sizeof p->name, "%.*s", (int)(strlen(file) > 4 ? strlen(file) - 4 : strlen(file)), file);
@@ -207,7 +208,7 @@ bool mb_prof_load(const char *file, mb_prof_t *p, char *err, size_t err_len)
         } else skipped++;
     }
     fclose(f);
-    if (skipped) snprintf(err, err_len, "%d líneas sin entender", skipped);
+    if (skipped) snprintf(err, err_len, _("%d líneas sin entender"), skipped);
     else if (err_len) err[0] = 0;
     return true;
 }

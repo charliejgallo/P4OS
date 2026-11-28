@@ -26,6 +26,7 @@
 #include "lz_ui.h"
 
 #include "aos_hal.h"
+#include "aos_i18n.h"
 #include "aos_io.h"
 
 #include <stdarg.h>
@@ -176,7 +177,7 @@ static void order(const char *key, char *v)
         if (k3 >= 2 && n[0] >= 0 && n[0] < LZ.ntypes) {
             const lz_type_t *t = &LZ.types[n[0]];
             char base[24];
-            snprintf(base, sizeof base, "%.20s", t->name);
+            snprintf(base, sizeof base, "%.20s", _(t->name));    /* as add_go_cb does */
             char *p = strstr(base, " (");
             if (p) *p = 0;
             int have = 0;

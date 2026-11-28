@@ -21,6 +21,7 @@
 #include "es.h"
 
 #include "aos_hal.h"
+#include "aos_i18n.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -40,7 +41,7 @@ void es_pat_clear(es_pat_t *t)
 void es_proj_default(es_proj_t *p)
 {
     memset(p, 0, sizeof *p);
-    snprintf(p->name, sizeof p->name, "%s", "Proyecto");
+    snprintf(p->name, sizeof p->name, "%s", _("Proyecto"));
     p->bpm = 120.0f;
     p->swing = 0.5f;
     p->beats = 4;

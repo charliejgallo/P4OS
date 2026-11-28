@@ -21,6 +21,7 @@
 #include "ct_app.h"
 
 #include "aos_hal.h"
+#include "aos_i18n.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -591,24 +592,28 @@ ct_job_t *ct_job_web(const char *text, size_t len, char *err, size_t en)
     return j;
 }
 
+/* For the page, in Spanish: the keys, not translated. This runs on the job's
+ * thread (and the results on the app's, maybe in the background), where _()
+ * would use the catalogue of whatever app is in front; the page translates
+ * them (BOARD_ERRS in web/cartero.js). The screen has its own, ct_err_text(). */
 static const char *web_err(const ct_resp_t *r)
 {
     switch (r->code) {
-    case AOS_HTTP_ERR_DNS: return "no se encontró el servidor (DNS)";
-    case AOS_HTTP_ERR_CONNECT: return "no se pudo conectar";
-    case AOS_HTTP_ERR_SEND: return "no se pudo enviar el pedido";
-    case AOS_HTTP_ERR_RECV: return "la respuesta se cortó";
-    case AOS_HTTP_ERR_PROTO: return "la respuesta no es HTTP";
-    case AOS_HTTP_ERR_MEM: return "no hay memoria";
-    case AOS_HTTP_ERR_SIN_HORA: return "la placa todavía no tiene hora (para verificar el certificado)";
+    case AOS_HTTP_ERR_DNS: return N_("no se encontró el servidor (DNS)");
+    case AOS_HTTP_ERR_CONNECT: return N_("no se pudo conectar");
+    case AOS_HTTP_ERR_SEND: return N_("no se pudo enviar el pedido");
+    case AOS_HTTP_ERR_RECV: return N_("la respuesta se cortó");
+    case AOS_HTTP_ERR_PROTO: return N_("la respuesta no es HTTP");
+    case AOS_HTTP_ERR_MEM: return N_("no hay memoria");
+    case AOS_HTTP_ERR_SIN_HORA: return N_("la placa todavía no tiene hora (para verificar el certificado)");
     case AOS_HTTP_ERR_TLS:
-        return ct_err_is_cert(r) ? "el certificado del servidor no se pudo verificar"
-                                 : "no se pudo establecer la conexión segura (TLS)";
-    case CT_ERR_URL: return "la dirección no es http:// ni https://";
-    case CT_ERR_TIMEOUT: return "se acabó el tiempo de espera";
-    case CT_ERR_STOPPED: return "cancelado";
-    case CT_ERR_TOOMANY: return "demasiadas redirecciones";
-    default: return "falló el pedido";
+        return ct_err_is_cert(r) ? N_("el certificado del servidor no se pudo verificar")
+                                 : N_("no se pudo establecer la conexión segura (TLS)");
+    case CT_ERR_URL: return N_("la dirección no es http:// ni https://");
+    case CT_ERR_TIMEOUT: return N_("se acabó el tiempo de espera");
+    case CT_ERR_STOPPED: return N_("cancelado");
+    case CT_ERR_TOOMANY: return N_("demasiadas redirecciones");
+    default: return N_("falló el pedido");
     }
 }
 
@@ -666,11 +671,18 @@ static void do_web(ct_job_t *j)
     else ct_sb_adds(&b, "\"\"");
     ct_sb_adds(&b, ",\"file\":\"/data/cartero/web/respuesta.bin\",\"error\":");
     char why[260] = "";
+    const char *key = r->ok ? "" : web_err(r);
+    const char *detail = !r->ok && r->code != CT_ERR_URL ? r->err : "";
     if (!r->ok) {
-        if (r->err[0] && r->code != CT_ERR_URL) snprintf(why, sizeof why, "%s: %.190s", web_err(r), r->err);
-        else ct_copy(why, sizeof why, web_err(r));
+        if (detail[0]) snprintf(why, sizeof why, "%s: %.190s", key, detail);
+        else ct_copy(why, sizeof why, key);
     }
     ct_json_str(&b, why, strlen(why));
+    /* the same apart, for the page to translate the key */
+    ct_sb_adds(&b, ",\"error_key\":");
+    ct_json_str(&b, key, strlen(key));
+    ct_sb_adds(&b, ",\"error_detail\":");
+    ct_json_str(&b, detail, strlen(detail));
     ct_sb_adds(&b, "}");
     if (!b.oom) aos_hal_live_put(CT_APP_ID, "respuesta", "application/json", b.p, b.n);
     ct_sb_free(&b);

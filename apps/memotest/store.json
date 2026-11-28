@@ -1,0 +1,17 @@
+{
+ "cat": "juegos",
+ "about": {
+  "es": "El juego de memoria de toda la vida: das vuelta dos cartas y buscás los pares. Solo contra reloj, de a dos o contra la placa.",
+  "en": "The classic memory game: turn two cards over at a time and find the pairs. Alone against the clock, two players, or against the board."
+ },
+ "desc": {
+  "es": "Las cartas están boca abajo; tocá dos y, si muestran el mismo dibujo, quedan arriba. Cada carta se da vuelta en 3D, con su sombra y su sonido. Hay seis tableros, de 4×3 a 6×6, y cinco temas dibujados por el juego, cada uno con su dorso: animales, banderas inventadas, comidas, caritas y formas de colores.\n\nSolo, se juega contra reloj o contando intentos, con récords y hasta tres estrellas por tablero. De a dos, por turnos en la misma pantalla: quien encuentra un par sigue jugando y gana quien junta más. Contra la placa hay cuatro niveles, de Distraída a Infalible: la placa se acuerda de las cartas que vio con más o menos memoria, y se le nota cuando se olvida.\n\nSe juega parada o acostada, y al terminar hay estrellas, cartas que saltan y papelitos. Con un joystick USB, o con el celular como mando desde la página Mando del portal, la cruz mueve un marco por las cartas, A da vuelta una y START pausa.",
+  "en": "The cards lie face down; tap two and, if they show the same picture, they stay up. Every card turns over in 3D, with its shadow and its sound. There are six boards, from 4×3 to 6×6, and five themes drawn by the game, each with its own back: animals, made-up flags, food, faces and coloured shapes.\n\nAlone, you play against the clock or counting tries, with records and up to three stars per board. Two players take turns on the same screen: whoever finds a pair plays again, and whoever collects more wins. Against the board there are four levels, from Dreamy to Flawless: the board remembers the cards it has seen with a better or worse memory, and you can tell when it forgets.\n\nIt plays upright or lying down, and the end brings stars, hopping cards and confetti. With a USB gamepad, or the phone as a pad from the portal's Mando page, the D-pad moves a frame over the cards, A turns one over and START pauses."
+ },
+ "shots": [
+  "app-memotest.png",
+  "app-memotest-board.png",
+  "app-memotest-end.png",
+  "land-memotest.png"
+ ]
+}

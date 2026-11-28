@@ -218,6 +218,12 @@ eléctrico	elektrisch
 #: apps/can/web/can.js:183
 sin OBD	kein OBD
 
+#: apps/can/web/can.js:190
+encendida · %d códigos	an · %d Codes
+
+#: apps/can/web/can.js:190
+apagada · %d códigos	aus · %d Codes
+
 #: apps/can/web/can.js:191
 #: apps/can/web/can.js:192
 código %d	Code %d

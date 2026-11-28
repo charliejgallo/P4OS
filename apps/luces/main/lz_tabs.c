@@ -263,7 +263,7 @@ static void add_sheet(void)
     lv_obj_t *r = lz_chips_row(c, w);
     for (int t = 0; t < LZ.ntypes; t++) {
         char s[56];
-        snprintf(s, sizeof s, "%.40s · %u", LZ.types[t].name, LZ.types[t].n);
+        snprintf(s, sizeof s, "%.40s · %u", _(LZ.types[t].name), LZ.types[t].n);
         lz_chip(r, s, t == LZU.add_type, add_type_cb, (void *)(intptr_t)t);
     }
     lz_section(c, _("CUÁNTOS"));
@@ -298,9 +298,10 @@ static void add_go_cb(lv_event_t *e)
 {
     (void)e;
     const lz_type_t *t = &LZ.types[LZU.add_type];
-    /* "PAR RGB de 7 canales (x)" -> "PAR RGB de 7 canales", then a number */
+    /* "PAR RGB de 7 canales (x)" -> "PAR RGB de 7 canales", then a number;
+     * a built-in type's name in the board's language */
     char base[24];
-    snprintf(base, sizeof base, "%.20s", t->name);
+    snprintf(base, sizeof base, "%.20s", _(t->name));
     char *p = strstr(base, " (");
     if (p) *p = 0;
     int have = 0;
@@ -385,7 +386,7 @@ static void fix_sheet(void)
     r = lz_chips_row(c, w);
     for (int t = 0; t < LZ.ntypes; t++) {
         char s[56];
-        snprintf(s, sizeof s, "%.40s · %u", LZ.types[t].name, LZ.types[t].n);
+        snprintf(s, sizeof s, "%.40s · %u", _(LZ.types[t].name), LZ.types[t].n);
         lz_chip(r, s, t == f->type, fix_type_cb, (void *)(intptr_t)t);
     }
     lz_section(c, _("UNIVERSO"));
@@ -400,7 +401,7 @@ static void fix_sheet(void)
     size_t k = (size_t)snprintf(s, sizeof s, _("Canales %u a %u: "), f->addr, f->addr + t->n - 1);
     for (int ch = 0; ch < t->n && k < sizeof s - 24; ch++) {
         if (t->attr[ch] == LZ_A_CONST) k += (size_t)snprintf(s + k, sizeof s - k, "%s%u", ch ? ", " : "", t->def[ch]);
-        else k += (size_t)snprintf(s + k, sizeof s - k, "%s%s", ch ? ", " : "", lz_attr_name(t->attr[ch]));
+        else k += (size_t)snprintf(s + k, sizeof s - k, "%s%s", ch ? ", " : "", lz_attr_label(t->attr[ch]));
     }
     lz_caption(c, s, w);
     if (lz_fix_overlaps(i)) {
@@ -448,7 +449,7 @@ void lz_patch_build(lv_obj_t *parent, int32_t ch)
         lv_obj_set_width(n, w - 260);
         lv_label_set_long_mode(n, LV_LABEL_LONG_MODE_DOTS);
         lv_obj_align(n, LV_ALIGN_TOP_LEFT, 0, 14);
-        lv_obj_t *d = aos_label(c, t->name, aos_font_tiny, AOS_C_DIM);
+        lv_obj_t *d = aos_label(c, _(t->name), aos_font_tiny, AOS_C_DIM);
         lv_obj_set_width(d, w - 260);
         lv_label_set_long_mode(d, LV_LABEL_LONG_MODE_DOTS);
         lv_obj_align(d, LV_ALIGN_BOTTOM_LEFT, 0, -14);
@@ -467,14 +468,14 @@ void lz_patch_build(lv_obj_t *parent, int32_t ch)
         lv_obj_set_flex_flow(c, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_style_pad_row(c, 6, 0);
         char h[96];
-        snprintf(h, sizeof h, "%.40s · %u %s", t->name, t->n, t->file[0] ? t->file : _("incluido"));
+        snprintf(h, sizeof h, "%.40s · %u %s", _(t->name), t->n, t->file[0] ? t->file : _("incluido"));
         aos_label(c, h, aos_font_small, AOS_C_TEXT);
         char cs[200];
         size_t q = 0;
         cs[0] = 0;
         for (int i = 0; i < t->n && q < sizeof cs - 24; i++) {
             if (t->attr[i] == LZ_A_CONST) q += (size_t)snprintf(cs + q, sizeof cs - q, "%s%u", i ? ", " : "", t->def[i]);
-            else q += (size_t)snprintf(cs + q, sizeof cs - q, "%s%s", i ? ", " : "", lz_attr_name(t->attr[i]));
+            else q += (size_t)snprintf(cs + q, sizeof cs - q, "%s%s", i ? ", " : "", lz_attr_label(t->attr[i]));
         }
         lz_caption(c, cs, w - 32);
     }
@@ -662,7 +663,7 @@ void lz_out_refresh(void)
     size_t n = (size_t)snprintf(t, sizeof t, _("Canal %d: %u"), s_pick, LZ.uni[LZU.out_univ][s_pick]);
     if (i >= 0) {
         const lz_type_t *ty = &LZ.types[LZ.fix[i].type];
-        n += (size_t)snprintf(t + n, sizeof t - n, " · %s, %s", LZ.fix[i].name, ty->attr[k] == LZ_A_CONST ? _("fijo") : lz_attr_name(ty->attr[k]));
+        n += (size_t)snprintf(t + n, sizeof t - n, " · %s, %s", LZ.fix[i].name, ty->attr[k] == LZ_A_CONST ? _("fijo") : lz_attr_label(ty->attr[k]));
     } else n += (size_t)snprintf(t + n, sizeof t - n, " · %s", _("sin aparato"));
     if (LZU.h)
         snprintf(t + n, sizeof t - n, _("\nSaliendo por %s: %.1f paquetes/s, %lu mandados."), LZU.port, (double)LZU.st.hz, (unsigned long)LZU.st.packets);

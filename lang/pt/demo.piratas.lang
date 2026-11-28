@@ -1,0 +1,329 @@
+# amoledos-lang 1   es -> pt
+# demo.piratas.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/piratas/main/piratas.c:685
+Armando el mundo: %s	Montando o mundo: %s
+
+#: apps/piratas/main/pr_menu.c:14
+Caribe	Caribe
+
+#: apps/piratas/main/pr_menu.c:14
+Volcán	Vulcão
+
+#: apps/piratas/main/pr_menu.c:14
+Niebla	Neblina
+
+#: apps/piratas/main/pr_menu.c:14
+Tormenta	Tempestade
+
+#: apps/piratas/main/pr_menu.c:15
+Hielos	Gelo
+
+#: apps/piratas/main/pr_menu.c:17
+Mediodía, agua turquesa y un viento parejo.	Meio-dia, água turquesa e um vento constante.
+
+#: apps/piratas/main/pr_menu.c:18
+Arrecifes al atardecer, a la sombra de un volcán.	Recifes ao entardecer, à sombra de um vulcão.
+
+#: apps/piratas/main/pr_menu.c:19
+Noche de luna y niebla espesa. Algo navega ahí.	Noite de lua e neblina espessa. Algo navega por ali.
+
+#: apps/piratas/main/pr_menu.c:20
+Lluvia, rayos y olas grandes. El viento sopla fuerte.	Chuva, raios e ondas grandes. O vento sopra forte.
+
+#: apps/piratas/main/pr_menu.c:21
+Una mañana fría entre témpanos y pinos con nieve.	Uma manhã fria entre blocos de gelo e pinheiros com neve.
+
+#: apps/piratas/main/pr_menu.c:23
+Boyas	Boias
+
+#: apps/piratas/main/pr_menu.c:23
+Contrabando	Contrabando
+
+#: apps/piratas/main/pr_menu.c:23
+Regata	Regata
+
+#: apps/piratas/main/pr_menu.c:23
+Ataque	Ataque
+
+#: apps/piratas/main/pr_menu.c:25
+Pasá por las boyas en orden, lo más rápido que puedas.	Passe pelas boias em ordem, o mais rápido que puder.
+
+#: apps/piratas/main/pr_menu.c:26
+Buscá la carga en la caleta y llevala al puerto antes de que se acabe el tiempo. Que no te vea la armada.	Busque a carga na enseada e leve-a ao porto antes que o tempo acabe. Que a marinha não veja você.
+
+#: apps/piratas/main/pr_menu.c:27
+Una regata por las boyas contra otros barcos.	Uma regata pelas boias contra outros navios.
+
+#: apps/piratas/main/pr_menu.c:28
+Hundí el convoy. Su escolta no se va a quedar mirando.	Afunde o comboio. A escolta dele não vai ficar só olhando.
+
+#: apps/piratas/main/pr_menu.c:30
+Velas	Velas
+
+#: apps/piratas/main/pr_menu.c:30
+Casco	Casco
+
+#: apps/piratas/main/pr_menu.c:30
+Cañones	Canhões
+
+#: apps/piratas/main/pr_menu.c:30
+Recarga	Recarga
+
+#: apps/piratas/main/pr_menu.c:32
+Más velocidad y mejor giro.	Mais velocidade e curva mais fechada.
+
+#: apps/piratas/main/pr_menu.c:33
+Aguanta más cañonazos.	Aguenta mais tiros de canhão.
+
+#: apps/piratas/main/pr_menu.c:34
+Un cañón más por banda.	Um canhão a mais por bordo.
+
+#: apps/piratas/main/pr_menu.c:35
+Cada banda recarga más rápido.	Cada bordo recarrega mais rápido.
+
+#: apps/piratas/main/pr_menu.c:37
+Rápida	Rápida
+
+#: apps/piratas/main/pr_menu.c:37
+Normal	Normal
+
+#: apps/piratas/main/pr_menu.c:37
+Fina	Fina
+
+#: apps/piratas/main/pr_menu.c:174
+Navegá entre islas que el P4 dibuja en vivo	Navegue entre ilhas que o P4 desenha ao vivo
+
+#: apps/piratas/main/pr_menu.c:184
+#: apps/piratas/main/pr_menu.c:217
+Misiones	Missões
+
+#: apps/piratas/main/pr_menu.c:186
+#: apps/piratas/main/pr_menu.c:291
+Navegar libre	Navegar livre
+
+#: apps/piratas/main/pr_menu.c:188
+#: apps/piratas/main/pr_menu.c:353
+Astillero	Estaleiro
+
+#: apps/piratas/main/pr_menu.c:190
+#: apps/piratas/main/pr_menu.c:434
+Ajustes	Ajustes
+
+#: apps/piratas/main/pr_menu.c:192
+Timón con el pulgar izquierdo; velas y cañones con el derecho.	Leme com o polegar esquerdo; velas e canhões com o direito.
+
+#: apps/piratas/main/pr_menu.c:239
+Se abre con %d estrellas (tenés %d).	Abre com %d estrelas (você tem %d).
+
+#: apps/piratas/main/pr_menu.c:252
+Una regata a cañonazos: los rivales también tiran.	Uma regata a tiros de canhão: os rivais também atiram.
+
+#: apps/piratas/main/pr_menu.c:263
+Récord: %s	Recorde: %s
+
+#: apps/piratas/main/pr_menu.c:265
+Sin récord	Sem recorde
+
+#: apps/piratas/main/pr_menu.c:293
+Sin reloj: andá a donde quieras. En los puertos se repara el barco y se compran mejoras.	Sem relógio: vá aonde quiser. Nos portos o navio é consertado e se compram melhorias.
+
+#: apps/piratas/main/pr_menu.c:307
+#: apps/piratas/main/pr_menu.c:393
+Zarpar	Zarpar
+
+#: apps/piratas/main/pr_menu.c:341
+Comprar · %d	Comprar · %d
+
+#: apps/piratas/main/pr_menu.c:342
+Al máximo	No máximo
+
+#: apps/piratas/main/pr_menu.c:357
+El oro se gana con las misiones y hundiendo barcos.	O ouro se ganha com as missões e afundando navios.
+
+#: apps/piratas/main/pr_menu.c:377
+Puerto	Porto
+
+#: apps/piratas/main/pr_menu.c:383
+Casco: %d %%	Casco: %d %%
+
+#: apps/piratas/main/pr_menu.c:387
+Reparar · %d	Consertar · %d
+
+#: apps/piratas/main/pr_menu.c:388
+Casco sano	Casco inteiro
+
+#: apps/piratas/main/pr_menu.c:436
+Apagado	Desligado
+
+#: apps/piratas/main/pr_menu.c:436
+Prendido	Ligado
+
+#: apps/piratas/main/pr_menu.c:437
+Detrás	Atrás
+
+#: apps/piratas/main/pr_menu.c:437
+Lejos	Longe
+
+#: apps/piratas/main/pr_menu.c:437
+Cubierta	Convés
+
+#: apps/piratas/main/pr_menu.c:438
+Sonido	Som
+
+#: apps/piratas/main/pr_menu.c:439
+Calidad	Qualidade
+
+#: apps/piratas/main/pr_menu.c:440
+Cámara	Câmera
+
+#: apps/piratas/main/pr_menu.c:441
+Cuadros por segundo	Quadros por segundo
+
+#: apps/piratas/main/pr_menu.c:442
+La calidad fina dibuja más puntos y va más lenta. La cámara también se cambia navegando, con el botón de arriba a la derecha.	A qualidade fina desenha mais pontos e fica mais lenta. A câmera também pode ser trocada navegando, com o botão no canto superior direito.
+
+#: apps/piratas/main/pr_menu.c:470
+Pausa	Pausa
+
+#: apps/piratas/main/pr_menu.c:472
+Seguir	Retomar
+
+#: apps/piratas/main/pr_menu.c:474
+Empezar de nuevo	Recomeçar
+
+#: apps/piratas/main/pr_menu.c:477
+Salir al menú	Sair para o menu
+
+#: apps/piratas/main/pr_menu.c:494
+Se acabó el tiempo	O tempo acabou
+
+#: apps/piratas/main/pr_menu.c:494
+Te hundieron	Afundaram você
+
+#: apps/piratas/main/pr_menu.c:495
+¡Ganaste la regata!	Você venceu a regata!
+
+#: apps/piratas/main/pr_menu.c:495
+Llegaste, pero no primero	Você chegou, mas não em primeiro
+
+#: apps/piratas/main/pr_menu.c:496
+¡Misión cumplida!	Missão cumprida!
+
+#: apps/piratas/main/pr_menu.c:517
+¡Récord nuevo!	Novo recorde!
+
+#: apps/piratas/main/pr_menu.c:521
+Ganá la regata para la segunda estrella.	Vença a regata para a segunda estrela.
+
+#: apps/piratas/main/pr_menu.c:524
+Próxima estrella: %s	Próxima estrela: %s
+
+#: apps/piratas/main/pr_menu.c:532
+Otra vez	De novo
+
+#: apps/piratas/main/pr_menu.c:535
+Siguiente	Próxima
+
+#: apps/piratas/main/pr_menu.c:539
+Menú	Menu
+
+#: apps/piratas/main/pr_text.c:19
+BOYAS	BOIAS
+
+#: apps/piratas/main/pr_text.c:19
+CONTRABANDO	CONTRABANDO
+
+#: apps/piratas/main/pr_text.c:19
+REGATA	REGATA
+
+#: apps/piratas/main/pr_text.c:19
+ATAQUE	ATAQUE
+
+#: apps/piratas/main/pr_text.c:19
+NAVEGACIÓN LIBRE	NAVEGAÇÃO LIVRE
+
+#: apps/piratas/main/pr_text.c:20
+¡ZARPAMOS!	ZARPAMOS!
+
+#: apps/piratas/main/pr_text.c:20
+¡LLEGASTE!	CHEGOU!
+
+#: apps/piratas/main/pr_text.c:20
+¡GANASTE!	VENCEU!
+
+#: apps/piratas/main/pr_text.c:20
+PERDISTE	PERDEU
+
+#: apps/piratas/main/pr_text.c:20
+¡CARGA A BORDO!	CARGA A BORDO!
+
+#: apps/piratas/main/pr_text.c:20
+¡ENTREGADA!	ENTREGUE!
+
+#: apps/piratas/main/pr_text.c:21
+¡HUNDIDO!	AFUNDADO!
+
+#: apps/piratas/main/pr_text.c:21
+¡TE HUNDIERON!	AFUNDARAM VOCÊ!
+
+#: apps/piratas/main/pr_text.c:21
+¡ENCALLASTE!	ENCALHOU!
+
+#: apps/piratas/main/pr_text.c:21
+PROA AL VIENTO	PROA AO VENTO
+
+#: apps/piratas/main/pr_text.c:21
+¡IMPACTO!	IMPACTO!
+
+#: apps/piratas/main/pr_text.c:21
+¡RÉCORD!	RECORDE!
+
+#: apps/piratas/main/pr_text.c:22
+nudos	nós
+
+#: apps/piratas/main/pr_text.c:22
+m	m
+
+#: apps/piratas/main/pr_text.c:22
+1.º	1º
+
+#: apps/piratas/main/pr_text.c:22
+2.º	2º
+
+#: apps/piratas/main/pr_text.c:22
+3.º	3º
+
+#: apps/piratas/main/pr_text.c:22
+4.º	4º
+
+#: apps/piratas/main/pr_text.c:23
+Buscá la carga	Busque a carga
+
+#: apps/piratas/main/pr_text.c:23
+Llevala a destino	Leve ao destino
+
+#: apps/piratas/main/pr_text.c:23
+PUERTO	PORTO
+
+#: apps/piratas/main/pr_text.c:23
+¡TE VIERON!	VIRAM VOCÊ!
+
+#: apps/piratas/main/pr_text.c:23
+SE ACABÓ EL TIEMPO	O TEMPO ACABOU
+
+#: apps/piratas/main/pr_text.c:24
+ÚLTIMA BOYA	ÚLTIMA BOIA
+
+#: apps/piratas/main/pr_text.c:24
+¡REPARADO!	CONSERTADO!
+
+#: apps/piratas/main/pr_text.c:24
+barcos	navios
+
+#: apps/piratas/main/pr_text.c:24
+¡SE PERDIÓ LA CARGA!	A CARGA SE PERDEU!

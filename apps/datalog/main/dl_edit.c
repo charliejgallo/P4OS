@@ -52,7 +52,7 @@ static void auto_name(void)
         if (c->key[0]) snprintf(n, sizeof n, _("Analógica %s"), dl_key_name(c->key));
     } else if (c->sensor[0] && c->key[0]) {
         aos_sensor_t s;
-        const char *chip = dl_src_find(c->sensor, &s) ? s.chip : c->sensor;
+        const char *chip = dl_src_find(c->sensor, &s) ? aos_tr(s.chip) : c->sensor;
         const char *us = strrchr(c->sensor, '_');
         if (c->kind == DL_K_OW && us) snprintf(n, sizeof n, "%s %s", dl_key_name(c->key), us + 1);
         else snprintf(n, sizeof n, "%s %s", dl_key_name(c->key), chip);
@@ -370,15 +370,17 @@ static void no_sensors(lv_obj_t *col, int32_t w, const char *text)
 static void sensor_label(const aos_sensor_t *s, char *out, size_t n)
 {
     const aos_io_port_t *p = aos_io_port_find(s->port);
+    /* a GPIO driver's name is a word: the system's catalogue has it */
+    const char *chip = aos_tr(s->chip);
     if (p && p->kind == AOS_PORT_GPIO) {
         /* a 1-Wire sensor by its serial; a pin sensor named after its chip, by the chip */
         const char *us = strrchr(s->name, '_');
-        if (us) snprintf(out, n, "%s %s", s->chip, us + 1);
-        else if (aos_sensor_chip_find(s->name)) snprintf(out, n, "%s", s->chip);
-        else snprintf(out, n, "%s %s", s->chip, s->name);
-    } else if (p && p->kind == AOS_PORT_SPI) snprintf(out, n, "%s CS%u", s->chip, (unsigned)s->addr);
-    else if (p && p->kind == AOS_PORT_UART) snprintf(out, n, "%s", s->chip);
-    else snprintf(out, n, "%s 0x%02X", s->chip, s->addr);
+        if (us) snprintf(out, n, "%s %s", chip, us + 1);
+        else if (aos_sensor_chip_find(s->name)) snprintf(out, n, "%s", chip);
+        else snprintf(out, n, "%s %s", chip, s->name);
+    } else if (p && p->kind == AOS_PORT_SPI) snprintf(out, n, "%s CS%u", chip, (unsigned)s->addr);
+    else if (p && p->kind == AOS_PORT_UART) snprintf(out, n, "%s", chip);
+    else snprintf(out, n, "%s 0x%02X", chip, s->addr);
     if (s->declared && strcasecmp(s->name, s->chip) && !(p && p->kind == AOS_PORT_GPIO)) {
         size_t o = strlen(out);
         snprintf(out + o, n - o, " (%s)", s->name);

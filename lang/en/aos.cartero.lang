@@ -32,6 +32,57 @@ No se pudo empezar el pedido	Could not start the request
 #: apps/cartero/main/cartero.c:287
 Los scripts cambiaron variables del entorno, pero no hay ninguno activo	Scripts changed environment variables, but none is active
 
+#: apps/cartero/main/cartero.c:359
+la placa todavía está con el pedido anterior	the board is still busy with the previous request
+
+#: apps/cartero/main/cartero.c:371
+no se encontró /data/cartero/web/pedido.json	/data/cartero/web/pedido.json not found
+
+#: apps/cartero/main/cartero.c:385
+no se pudo empezar el pedido	could not start the request
+
+#: apps/cartero/main/ct_job.c:598
+no se encontró el servidor (DNS)	server not found (DNS)
+
+#: apps/cartero/main/ct_job.c:599
+no se pudo conectar	could not connect
+
+#: apps/cartero/main/ct_job.c:600
+no se pudo enviar el pedido	could not send the request
+
+#: apps/cartero/main/ct_job.c:601
+la respuesta se cortó	the response was cut off
+
+#: apps/cartero/main/ct_job.c:602
+la respuesta no es HTTP	the response is not HTTP
+
+#: apps/cartero/main/ct_job.c:603
+no hay memoria	out of memory
+
+#: apps/cartero/main/ct_job.c:604
+la placa todavía no tiene hora (para verificar el certificado)	the board has no time yet (to check the certificate)
+
+#: apps/cartero/main/ct_job.c:606
+el certificado del servidor no se pudo verificar	the server's certificate could not be verified
+
+#: apps/cartero/main/ct_job.c:607
+no se pudo establecer la conexión segura (TLS)	could not set up the secure connection (TLS)
+
+#: apps/cartero/main/ct_job.c:608
+la dirección no es http:// ni https://	the address is neither http:// nor https://
+
+#: apps/cartero/main/ct_job.c:609
+se acabó el tiempo de espera	timed out
+
+#: apps/cartero/main/ct_job.c:610
+cancelado	cancelled
+
+#: apps/cartero/main/ct_job.c:611
+demasiadas redirecciones	too many redirects
+
+#: apps/cartero/main/ct_job.c:612
+falló el pedido	the request failed
+
 #: apps/cartero/main/ct_ui.c:259
 No se encontró el servidor (DNS)	Server not found (DNS)
 
@@ -416,6 +467,9 @@ Suelto: sin guardar en una colección	Loose: not saved in a collection
 
 #: apps/cartero/main/ct_ui_req.c:1037
 Enviar	Send
+
+#: apps/cartero/main/ct_ui_req.c:1040
+https://api.ejemplo.com/v1/usuarios  o  {{base}}/usuarios	https://api.example.com/v1/users  or  {{base}}/users
 
 #: apps/cartero/main/ct_ui_req.c:1045
 Parámetros	Params

@@ -514,7 +514,12 @@ static void usb_dev_json(cJSON *a, const aos_usb_host_info_t *in)
     cJSON_AddStringToObject(h, "vendor", in->vendor);
     cJSON_AddStringToObject(h, "product", in->product);
     cJSON_AddNumberToObject(h, "bytes", (double)in->bytes);
-    cJSON_AddStringToObject(h, "error", in->error);
+    if (in->why) {      /* the HAL's N_() key, translated here */
+        char e[sizeof in->error + 64];
+        if (in->err) snprintf(e, sizeof e, "%s (%s)", _(in->why), in->err);
+        else snprintf(e, sizeof e, "%s", _(in->why));
+        cJSON_AddStringToObject(h, "error", e);
+    } else cJSON_AddStringToObject(h, "error", in->error);
     cJSON_AddStringToObject(h, "path", in->path);
     cJSON_AddItemToArray(a, h);
 }
@@ -1678,10 +1683,10 @@ static void api_restart(aos_httpd_req_t *r)
  * the address anyway. */
 static void serve_card_file(aos_httpd_req_t *r, const char *dir, const char *name)
 {
-    if (!*name || name[0] == '.' || strlen(name) > 64) { aos_httpd_send_text(r, 404, "no existe"); return; }
+    if (!*name || name[0] == '.' || strlen(name) > 64) { aos_httpd_send_text(r, 404, _("no existe")); return; }
     for (const char *c = name; *c; c++)
         if (!isalnum((unsigned char)*c) && *c != '.' && *c != '_' && *c != '-') {
-            aos_httpd_send_text(r, 404, "no existe");
+            aos_httpd_send_text(r, 404, _("no existe"));
             return;
         }
     const char *root = aos_hal_path_sd_root();
@@ -1691,7 +1696,7 @@ static void serve_card_file(aos_httpd_req_t *r, const char *dir, const char *nam
     FILE *f = root ? fopen(path, "rb") : NULL;
     if (!f || stat(path, &st) || S_ISDIR(st.st_mode)) {
         if (f) fclose(f);
-        aos_httpd_send_text(r, 404, "no existe");
+        aos_httpd_send_text(r, 404, _("no existe"));
         return;
     }
     if (aos_httpd_begin(r, 200, ctype_of(name), (long)st.st_size, NULL)) {      /* the server says no-store already */
@@ -1715,9 +1720,9 @@ static void serve_card_lang(aos_httpd_req_t *r, const char *rest)
 {
     const char *slash = strchr(rest, '/');
     size_t n = slash ? (size_t)(slash - rest) : 0;
-    if (n < 2 || n > 8) { aos_httpd_send_text(r, 404, "no existe"); return; }
+    if (n < 2 || n > 8) { aos_httpd_send_text(r, 404, _("no existe")); return; }
     for (size_t i = 0; i < n; i++)
-        if (rest[i] < 'a' || rest[i] > 'z') { aos_httpd_send_text(r, 404, "no existe"); return; }
+        if (rest[i] < 'a' || rest[i] > 'z') { aos_httpd_send_text(r, 404, _("no existe")); return; }
     char dir[16];
     snprintf(dir, sizeof dir, "lang/%.*s", (int)n, rest);
     serve_card_file(r, dir, slash + 1);
@@ -1734,7 +1739,7 @@ static void serve_asset(aos_httpd_req_t *r, const char *path)
     }
     if (!strncmp(path, "/web/", 5)) { serve_card_web(r, path + 5); return; }
     if (!strncmp(path, "/lang/", 6)) { serve_card_lang(r, path + 6); return; }
-    aos_httpd_send_text(r, 404, "no existe");
+    aos_httpd_send_text(r, 404, _("no existe"));
 }
 
 static void handler(aos_httpd_req_t *r)

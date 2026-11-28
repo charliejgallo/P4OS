@@ -147,6 +147,10 @@ Bus).
 | Video | Video | Vídeo |
 | Visor 3D | 3D Viewer | Visor 3D |
 | Vuelos | Flights | Voos |
+| Parejas | Pairs | Pares |
+| Lumbre | Lumbre | Lumbre |
+| Billar | Billiards | Bilhar |
+| Corsario | Corsair | Corsário |
 | Cielo | Sky | Céu |
 | Correo | Mail | Mail |
 | Malla | Mesh | Malha |

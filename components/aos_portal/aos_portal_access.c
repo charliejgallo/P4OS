@@ -204,12 +204,28 @@ static void api_logout(aos_httpd_req_t *r)
     send_cjson_access(r, 200, o, "Set-Cookie: p4s=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict\r\n");
 }
 
-static const char CLOSED_PAGE[] =
+static const char CLOSED_HEAD[] =
     "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
-    "<title>P4OS</title><body style='font:17px -apple-system,system-ui,sans-serif;max-width:560px;margin:60px auto;padding:0 20px'>"
-    "<h1>Portal cerrado en esta red</h1><p>Esta red no está marcada como de confianza en la placa. "
-    "Se entra igual por la red propia de la placa o por el cable USB, o se abre con contraseña desde "
-    "<b>Ajustes, Portal web</b>, en la placa.</p>";
+    "<title>P4OS</title><body style='font:17px -apple-system,system-ui,sans-serif;max-width:560px;margin:60px auto;padding:0 20px'>";
+
+/* the page in the board's language: built per request, since _() is a call */
+static void send_closed_page(aos_httpd_req_t *r)
+{
+    const size_t cap = 1536;
+    char *page = malloc(cap);
+    if (!page) { deny(r, 403, _("el portal está cerrado en esta red")); return; }
+    char where[96];
+    snprintf(where, sizeof where, "<b>%s</b>", _("Ajustes, Portal web"));
+    int n = snprintf(page, cap, "%s<h1>%s</h1><p>", CLOSED_HEAD, _("Portal cerrado en esta red"));
+    if (n > 0 && (size_t)n < cap)
+        n += snprintf(page + n, cap - n, _("Esta red no está marcada como de confianza en la placa. "
+                                           "Se entra igual por la red propia de la placa o por el cable USB, "
+                                           "o se abre con contraseña desde %s, en la placa."), where);
+    if (n > 0 && (size_t)n < cap) n += snprintf(page + n, cap - n, "</p>");
+    size_t len = n > 0 ? ((size_t)n < cap ? (size_t)n : cap - 1) : 0;
+    aos_httpd_send(r, 403, "text/html; charset=utf-8", page, len);
+    free(page);
+}
 
 bool aos_portal_access(aos_httpd_req_t *r)
 {
@@ -263,7 +279,7 @@ bool aos_portal_rules(aos_httpd_req_t *r)
     if (api && !strcmp(p, "/api/auth")) { api_auth(r, zone, need); return false; }
     if (need == AOS_ACCESS_CLOSED) {
         if (api) deny(r, 403, _("el portal está cerrado en esta red"));
-        else aos_httpd_send(r, 403, "text/html; charset=utf-8", CLOSED_PAGE, sizeof CLOSED_PAGE - 1);
+        else send_closed_page(r);
         return false;
     }
     /* the board's HTTPS authority, to trust it: public, so no login asked

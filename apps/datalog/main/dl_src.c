@@ -492,7 +492,7 @@ void dl_src_desc(const dl_ch_t *c, char *out, size_t n)
     const char *chip = c->sensor;
     if (dl_src_find(c->sensor, &s)) {
         dl_sensor_where(&s, where, sizeof where);
-        chip = s.chip;
+        chip = aos_tr(s.chip);      /* a GPIO driver's name is a word, in the system's catalogue */
     }
     if (c->kind == DL_K_GPIO) {
         static const char *const MODE[3] = { N_("en volts"), N_("crudo"), N_("escalado") };
