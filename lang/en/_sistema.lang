@@ -11866,3 +11866,23 @@ RAM interna libre	Internal RAM free
 Dirección IP	IP address
 Tarjeta libre	Card free
 Encendida desde	Started
+
+#: Accesibilidad (aos_a11y.c, aos_app_settings.c)
+Atrás	Back
+Centro de control	Control centre
+Accesibilidad	Accessibility
+TEXTO	TEXT
+Más grande	Larger
+El tamaño nuevo se ve después de reiniciar: así toda la pantalla y las apps se arman de nuevo con él.	The new size shows after a restart: the whole screen and the apps are built again with it.
+Agranda el texto de todo el sistema y de las apps. Se aplica al reiniciar.	Makes the text of the whole system and the apps larger. Takes effect at the next restart.
+VER	VIEW
+Más contraste	More contrast
+Reducir movimiento	Reduce motion
+Más contraste aclara los textos grises y vuelve casi sólidos los fondos translúcidos. Reducir movimiento saca el zoom al abrir una app, el temblor del modo edición y los deslizamientos: las cosas aparecen.	More contrast makes grey text lighter and translucent backgrounds nearly solid. Reduce motion removes the zoom when an app opens, the wiggle of edit mode and the sliding: things just appear.
+AVISOS	ALERTS
+Destello en avisos	Flash for alerts
+Probar el destello	Try the flash
+La pantalla destella cuando llega una notificación o suena una alarma, para verlo aunque no se escuche.	The screen flashes when a notification comes or an alarm rings, to see it even when it is not heard.
+TOQUE	TOUCH
+Botón flotante	Floating button
+Un botón que queda sobre todo y se arrastra a cualquier lado. Al tocarlo: Inicio, Atrás, Centro de control, Notificaciones, Captura y Bloquear, sin gestos ni el botón BOOT.	A button that stays over everything and can be dragged anywhere. Tapped: Home, Back, Control centre, Notifications, Screenshot and Lock, with no gestures or BOOT button.

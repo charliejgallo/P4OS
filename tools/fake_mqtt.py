@@ -159,6 +159,7 @@ def handle(c):
     sock = c.sock
     sock.settimeout(1.0)
     connected = False
+    will = None
     while c.alive:
         try:
             h, body = c.read_packet()
@@ -188,9 +189,11 @@ def handle(c):
                 p += 2 + n
                 return s
             c.id = rstr().decode(errors='replace') or 'anon'
-            if flags & 0x04:                        # will: read and ignore
-                rstr()
-                rstr()
+            will = None
+            if flags & 0x04:                        # will: kept, sent if the client goes without a DISCONNECT
+                wt = rstr().decode(errors='replace')
+                wp = rstr()
+                will = (wt, wp, (flags >> 3) & 3, bool(flags & 0x20))
             user = rstr().decode(errors='replace') if flags & 0x80 else None
             pw = rstr().decode(errors='replace') if flags & 0x40 else None
             if proto not in ('MQTT', 'MQIsdp') or level not in (3, 4):
@@ -274,6 +277,7 @@ def handle(c):
             c.send(b'\xd0\x00')
         elif t == 14:                               # DISCONNECT
             log(f'[{c.id}] disconnect')
+            will = None                             # a clean goodbye: no will
             break
         else:
             log(f'[{c.id}] unexpected packet type {t}')
@@ -287,6 +291,9 @@ def handle(c):
         pass
     if connected:
         log(f'[{c.id}] gone')
+        if will:
+            log(f'[{c.id}] will: {will[0]} {will[1].decode(errors="replace")}' + (' retained' if will[3] else ''))
+            publish(will[0], will[1], min(will[2], 1), will[3], source=c)
 
 
 class Drift:

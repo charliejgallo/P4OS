@@ -21,6 +21,7 @@
  * so the wiggle moves the icons a few pixels and nothing is scaled or faded
  * as a whole page.
  */
+#include "aos_a11y.h"
 #include "aos_internal.h"
 #include "aos_hal.h"
 #include "aos_theme.h"
@@ -227,7 +228,7 @@ static void wiggle(lv_obj_t *cell, bool on, int phase)
 {
     lv_anim_delete(cell, wiggle_cb);
     lv_obj_set_style_translate_x(cell, 0, 0);
-    if (!on) return;
+    if (!on || aos_a11y_reduce_motion()) return;
     lv_anim_t a;
     lv_anim_init(&a);
     lv_anim_set_var(&a, cell);
@@ -1028,7 +1029,7 @@ static void build(void)
     lv_obj_set_pos(s_dock_panel, L.side - 6, L.dock_y);
     lv_obj_set_style_radius(s_dock_panel, 44, 0);
     lv_obj_set_style_bg_color(s_dock_panel, lv_color_white(), 0);
-    lv_obj_set_style_bg_opa(s_dock_panel, LV_OPA_20, 0);
+    lv_obj_set_style_bg_opa(s_dock_panel, aos_a11y_glass(LV_OPA_20), 0);
     lv_obj_remove_flag(s_dock_panel, LV_OBJ_FLAG_SCROLLABLE);
     int32_t slot = dock_w / L.dock_n;
     int32_t used = s_ndock * slot, x0 = (dock_w - used) / 2;

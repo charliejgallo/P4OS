@@ -21,7 +21,16 @@ extern "C" {
 #define AOS_C_CARD      lv_color_hex(0x1C1C1E)
 #define AOS_C_CARD2     lv_color_hex(0x2C2C2E)
 #define AOS_C_TEXT      lv_color_hex(0xFFFFFF)
+/* The secondary grey. In the firmware's own code (AOS_THEME_DYNAMIC, set by
+ * aos_ui's CMakeLists for the components that use it) a call, lighter with
+ * Settings, Accessibility, More contrast; apps on the card keep the grey
+ * they were built with. */
+#ifdef AOS_THEME_DYNAMIC
+lv_color_t aos_theme_dim(void);
+#define AOS_C_DIM       aos_theme_dim()
+#else
 #define AOS_C_DIM       lv_color_hex(0x8E8E93)
+#endif
 /* The accent is the person's choice (Settings, Wallpaper; pref "accent",
  * 0x0A84FF by default): a call, not a constant, so the firmware and every
  * app built against this header follow it. Apps built before 0.21.6 keep

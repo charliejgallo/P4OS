@@ -18,6 +18,7 @@
  * restart. In the BOOT button's safe mode the code is not asked for, so a
  * forgotten one can be removed from Settings.
  */
+#include "aos_a11y.h"
 #include "aos_lock.h"
 #include "aos_ui.h"
 #include "aos_i18n.h"
@@ -412,7 +413,7 @@ static void unlock(void)
     lv_anim_set_var(&a, L.layer);
     lv_anim_set_exec_cb(&a, slide_y);
     lv_anim_set_values(&a, lv_obj_get_style_translate_y(L.layer, 0), -aos_ui_geo()->h);
-    lv_anim_set_duration(&a, 260);
+    lv_anim_set_duration(&a, aos_a11y_ms(260));
     lv_anim_set_path_cb(&a, lv_anim_path_ease_in);
     lv_anim_set_completed_cb(&a, slide_done);
     lv_anim_start(&a);
@@ -454,7 +455,7 @@ static void layer_ev(lv_event_t *e)
         lv_anim_set_var(&a, L.layer);
         lv_anim_set_exec_cb(&a, slide_y);
         lv_anim_set_values(&a, lv_obj_get_style_translate_y(L.layer, 0), 0);
-        lv_anim_set_duration(&a, 220);
+        lv_anim_set_duration(&a, aos_a11y_ms(220));
         lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
         lv_anim_set_completed_cb(&a, back_down_done);
         lv_anim_start(&a);
@@ -488,7 +489,7 @@ static lv_obj_t *glass(lv_obj_t *parent, int32_t w)
     lv_obj_remove_style_all(c);
     lv_obj_set_size(c, w, LV_SIZE_CONTENT);
     lv_obj_set_style_bg_color(c, lv_color_black(), 0);
-    lv_obj_set_style_bg_opa(c, LV_OPA_40, 0);
+    lv_obj_set_style_bg_opa(c, aos_a11y_glass(LV_OPA_40), 0);
     lv_obj_set_style_radius(c, AOS_UI_RADIUS, 0);
     lv_obj_set_style_pad_all(c, 22, 0);
     lv_obj_set_flex_flow(c, LV_FLEX_FLOW_COLUMN);
@@ -693,7 +694,7 @@ static void widgets_build(lv_obj_t *parent, int32_t w)
         lv_obj_remove_style_all(c);
         lv_obj_set_size(c, LV_SIZE_CONTENT, 60);
         lv_obj_set_style_bg_color(c, lv_color_black(), 0);
-        lv_obj_set_style_bg_opa(c, LV_OPA_40, 0);
+        lv_obj_set_style_bg_opa(c, aos_a11y_glass(LV_OPA_40), 0);
         lv_obj_set_style_radius(c, LV_RADIUS_CIRCLE, 0);
         lv_obj_set_style_pad_hor(c, 20, 0);
         lv_obj_set_flex_flow(c, LV_FLEX_FLOW_ROW);

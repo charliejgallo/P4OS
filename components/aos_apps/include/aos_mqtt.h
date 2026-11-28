@@ -157,6 +157,13 @@ bool aos_mqtt_unsubscribe(const char *filter);
 typedef void (*aos_mqtt_handler_t)(const char *topic, const uint8_t *payload, size_t len);
 bool aos_mqtt_add_handler(aos_mqtt_handler_t fn);
 
+/* Availability for Home Assistant: with it on, every session carries a
+ * last will ("offline", retained, on aos_mqtt_avail_topic(), which is
+ * p4os/<the board's name>/status) and publishes "online" there when it
+ * connects. Turning it on or off reconnects. */
+void        aos_mqtt_availability(bool on);
+const char *aos_mqtt_avail_topic(void);
+
 /* The table */
 void aos_mqtt_lock(void);
 void aos_mqtt_unlock(void);

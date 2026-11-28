@@ -13064,3 +13064,23 @@ RAM interna libre	RAM interna libera
 Dirección IP	Indirizzo IP
 Tarjeta libre	Scheda SD libera
 Encendida desde	Avviata
+
+#: Accesibilidad (aos_a11y.c, aos_app_settings.c)
+Atrás	Indietro
+Centro de control	Centro di controllo
+Accesibilidad	Accessibilità
+TEXTO	TESTO
+Más grande	Più grande
+El tamaño nuevo se ve después de reiniciar: así toda la pantalla y las apps se arman de nuevo con él.	La nuova dimensione si vede dopo il riavvio: tutto lo schermo e le app vengono ricostruiti con essa.
+Agranda el texto de todo el sistema y de las apps. Se aplica al reiniciar.	Ingrandisce il testo di tutto il sistema e delle app. Si applica al riavvio.
+VER	VISTA
+Más contraste	Più contrasto
+Reducir movimiento	Riduci movimento
+Más contraste aclara los textos grises y vuelve casi sólidos los fondos translúcidos. Reducir movimiento saca el zoom al abrir una app, el temblor del modo edición y los deslizamientos: las cosas aparecen.	Più contrasto schiarisce i testi grigi e rende quasi pieni gli sfondi traslucidi. Riduci movimento toglie lo zoom all'apertura di un'app, il tremolio della modalità modifica e gli scorrimenti: le cose compaiono e basta.
+AVISOS	AVVISI
+Destello en avisos	Lampeggio per gli avvisi
+Probar el destello	Prova il lampeggio
+La pantalla destella cuando llega una notificación o suena una alarma, para verlo aunque no se escuche.	Lo schermo lampeggia quando arriva una notifica o suona una sveglia, per vederlo anche senza sentirlo.
+TOQUE	TOCCO
+Botón flotante	Pulsante mobile
+Un botón que queda sobre todo y se arrastra a cualquier lado. Al tocarlo: Inicio, Atrás, Centro de control, Notificaciones, Captura y Bloquear, sin gestos ni el botón BOOT.	Un pulsante che resta sopra a tutto e si trascina ovunque. Toccato: Home, Indietro, Centro di controllo, Notifiche, Schermata e Blocca, senza gesti né il tasto BOOT.

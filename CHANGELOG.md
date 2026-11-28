@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **Accessibility** (Settings, Accessibility): **larger text** in two
+  steps for the whole system and the apps (at the next restart), **more
+  contrast** (lighter secondary text, the shell's glass nearly solid),
+  **reduce motion** (no zoom opening an app, no wiggle in edit mode, no
+  sliding panels), **flash alerts** (the screen flashes for a notification
+  or an alarm) and a **floating button** over everything, dragged anywhere,
+  with Home, Back, Control centre, Notifications, Screenshot and Lock.
+  Bold text comes later, as a fonts pack on the card (the firmware has no
+  room for it).
+- **MQTT: a last will for Home Assistant.** With the Zigbee bridge or the
+  board as a device on, the session carries a will on `p4os/<name>/status`
+  ("offline", retained) and publishes "online" when it connects; every
+  entity uses it, so Home Assistant marks them unavailable when the board
+  goes. `tools/fake_mqtt.py` now delivers wills too.
 - **The board itself in Home Assistant over MQTT**: CPU, chip temperature,
   memory, Wi-Fi, the card's free space, uptime, firmware and the last
   reset's reason as sensors, and a restart button, with the discovery. A

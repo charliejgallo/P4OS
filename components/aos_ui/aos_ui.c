@@ -40,6 +40,7 @@
  * changes: a game holds megabytes and nothing else, and goes; the PWM app
  * holds its pins and stays; RF stays while it plays.
  */
+#include "aos_a11y.h"
 #include "aos_ui.h"
 #include "aos_eth.h"
 #include "aos_internal.h"
@@ -455,6 +456,12 @@ static void home_hide_done(lv_anim_t *a)
  * LVGL render it into a full-screen layer on every frame. */
 static void curtain_run(uint32_t color, bool opening)
 {
+    /* reduce motion: the app is just there */
+    if (aos_a11y_reduce_motion()) {
+        lv_obj_add_flag(s_curtain, LV_OBJ_FLAG_HIDDEN);
+        if (opening) home_hide_done(NULL);
+        return;
+    }
     lv_obj_set_style_bg_color(s_curtain, lv_color_hex(color), 0);
     lv_obj_set_style_opa(s_curtain, LV_OPA_COVER, 0);
     lv_obj_remove_flag(s_curtain, LV_OBJ_FLAG_HIDDEN);
@@ -1758,6 +1765,25 @@ static void ui_button_cb(aos_button_t button, aos_button_action_t action)
     }
 }
 
+/* A screenshot from the floating button's menu (aos_a11y.c): on a thread
+ * of its own, a moment later, with the menu gone, as the BOOT button's */
+static void shot_later(void *arg)
+{
+    (void)arg;
+    aos_hal_sleep_ms(400);
+    char path[60], msg[90];
+    if (aos_hal_display_save(path, sizeof path)) {
+        aos_ui_sound(AOS_SND_SHOT);
+        snprintf(msg, sizeof msg, "%s %s", _("Captura guardada en"), path);
+    } else snprintf(msg, sizeof msg, "%s", _("No se pudo guardar la captura (¿hay tarjeta?)"));
+    aos_ui_request_toast(msg);
+}
+
+void aos_ui_screenshot_later(void)
+{
+    aos_hal_thread_start("shot", shot_later, NULL, 4096, 3);
+}
+
 /* Ethernet stops while an app has its SPI port and comes back by itself (aos_eth.h): the screen
  * says both, so that a bench tool opening the port is never a network that went away unexplained.
  * It runs in the thread that opened or closed the port, which may or may not be LVGL's. */
@@ -1827,6 +1853,7 @@ void aos_ui_init(void)
     aos_panels_create(lv_layer_top());
     aos_banner_create(lv_layer_sys());
     aos_lock_init();                /* over the panels; locked at boot when it is on */
+    aos_a11y_start();               /* the floating button, over everything */
     aos_dev_init();                 /* Settings, Developer: touches, fps, the log's level */
 
     for (lv_indev_t *in = lv_indev_get_next(NULL); in; in = lv_indev_get_next(in)) {

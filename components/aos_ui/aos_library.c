@@ -14,6 +14,7 @@
  * screen moves to another (aos_home.c calls aos_library_fill and
  * aos_library_drop), so it costs nothing the rest of the time.
  */
+#include "aos_a11y.h"
 #include "aos_ui.h"
 #include "aos_internal.h"
 #include "aos_i18n.h"
@@ -229,7 +230,7 @@ static void card(lv_obj_t *parent, int c, int32_t cw)
     lv_obj_set_size(box, cw, cw);
     lv_obj_set_style_radius(box, cw * 14 / 100, 0);
     lv_obj_set_style_bg_color(box, lv_color_white(), 0);
-    lv_obj_set_style_bg_opa(box, LV_OPA_20, 0);
+    lv_obj_set_style_bg_opa(box, aos_a11y_glass(LV_OPA_20), 0);
     lv_obj_remove_flag(box, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(box, LV_OBJ_FLAG_EVENT_BUBBLE);
 

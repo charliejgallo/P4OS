@@ -13064,3 +13064,23 @@ RAM interna libre	RAM interne libre
 Dirección IP	Adresse IP
 Tarjeta libre	Carte SD libre
 Encendida desde	Démarrée
+
+#: Accesibilidad (aos_a11y.c, aos_app_settings.c)
+Atrás	Retour
+Centro de control	Centre de contrôle
+Accesibilidad	Accessibilité
+TEXTO	TEXTE
+Más grande	Plus grand
+El tamaño nuevo se ve después de reiniciar: así toda la pantalla y las apps se arman de nuevo con él.	La nouvelle taille apparaît après un redémarrage : tout l’écran et les apps sont reconstruits avec elle.
+Agranda el texto de todo el sistema y de las apps. Se aplica al reiniciar.	Agrandit le texte de tout le système et des apps. S’applique au redémarrage.
+VER	AFFICHAGE
+Más contraste	Plus de contraste
+Reducir movimiento	Réduire les animations
+Más contraste aclara los textos grises y vuelve casi sólidos los fondos translúcidos. Reducir movimiento saca el zoom al abrir una app, el temblor del modo edición y los deslizamientos: las cosas aparecen.	Plus de contraste éclaircit les textes gris et rend les fonds translucides presque opaques. Réduire les animations supprime le zoom à l’ouverture d’une app, le tremblement du mode édition et les glissements : tout apparaît directement.
+AVISOS	ALERTES
+Destello en avisos	Flash pour les alertes
+Probar el destello	Essayer le flash
+La pantalla destella cuando llega una notificación o suena una alarma, para verlo aunque no se escuche.	L’écran clignote quand une notification arrive ou qu’une alarme sonne, pour le voir même sans l’entendre.
+TOQUE	TOUCHER
+Botón flotante	Bouton flottant
+Un botón que queda sobre todo y se arrastra a cualquier lado. Al tocarlo: Inicio, Atrás, Centro de control, Notificaciones, Captura y Bloquear, sin gestos ni el botón BOOT.	Un bouton qui reste par-dessus tout et se déplace n’importe où. Touché : Accueil, Retour, Centre de contrôle, Notifications, Capture et Verrouiller, sans gestes ni bouton BOOT.

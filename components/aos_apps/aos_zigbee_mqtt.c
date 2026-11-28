@@ -26,6 +26,7 @@
  */
 #include "aos_zigbee_mqtt.h"
 #include "aos_mqtt.h"
+#include "aos_mqtt_device.h"
 #include "aos_zigbee.h"
 #include "aos_hal.h"
 #include "aos_i18n.h"
@@ -131,6 +132,7 @@ bool aos_zbm_set_config(const aos_zbm_config_t *c)
     aos_hal_pref_set_str(PREF_BASE, c->base);
     aos_hal_pref_set_str(PREF_DISC, c->disc);
     if (topics) s_connects = UINT32_MAX;     /* everything again, under the new topics */
+    if (!c->on && !aos_mqtt_device_on()) aos_mqtt_availability(false);
     if (c->on) start_thread();
     return true;
 }
@@ -394,9 +396,9 @@ static bool publish_config(const aos_zigbee_dev_t *d, const ent_t *e)
     else if (known && model[0]) snprintf(dn, sizeof dn, "%s %s", vendor, model);
     else snprintf(dn, sizeof dn, "%s", dev_name(d, nb, sizeof nb));
     int k = snprintf(buf, sizeof buf,
-                     "{\"~\":\"%s/%s\",\"name\":\"%s\",\"uniq_id\":\"p4os_%s_%s\",%s%s,"
+                     "{\"~\":\"%s/%s\",\"name\":\"%s\",\"uniq_id\":\"p4os_%s_%s\",\"avty_t\":\"%s\",%s%s,"
                      "\"dev\":{\"ids\":[\"p4os_%s\"],\"name\":\"%.32s\",\"mf\":\"%.32s\",\"mdl\":\"%.32s\"}}",
-                     s_cfg.base, id, e->name, id, e->what, stat_in_rest ? "" : "\"stat_t\":\"~\",", e->rest, id,
+                     s_cfg.base, id, e->name, id, e->what, aos_mqtt_avail_topic(), stat_in_rest ? "" : "\"stat_t\":\"~\",", e->rest, id,
                      dn, known && vendor[0] ? vendor : d->manuf[0] ? d->manuf : "Zigbee",
                      known && model[0] ? model : d->model[0] ? d->model : "?");
     if (k <= 0 || k > AOS_MQTT_PUB_MAX) {
@@ -433,6 +435,7 @@ static void tick(void)
     aos_mqtt_config_t mc;
     aos_mqtt_config(&mc);
     if (!mc.host[0] || !mc.enabled) { s_state = AOS_ZBM_NO_BROKER; return; }
+    aos_mqtt_availability(true);        /* the last will: "offline" in Home Assistant when the board goes */
     if (aos_mqtt_state() != AOS_MQTT_CONNECTED) { s_state = AOS_ZBM_WAITING; return; }
     aos_zigbee_info_t z;
     aos_zigbee_info(&z);

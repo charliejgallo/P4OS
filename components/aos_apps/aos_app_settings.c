@@ -37,6 +37,7 @@
 #include "aos_sys_glyphs.h"
 #include "aos_icon_pack.h"
 #include "aos_lock.h"
+#include "aos_a11y.h"
 #include "aos_access.h"
 #include "aos_eth.h"
 #include "aos_flasher.h"
@@ -61,13 +62,14 @@ static void *big_calloc(size_t n)
 #endif
 
 enum { PG_ROOT = 0, PG_WIFI, PG_DISPLAY, PG_SOUND, PG_WALL, PG_EXP, PG_LANG, PG_TIME, PG_ABOUT, PG_USB,
-       PG_STORAGE, PG_UPDATE, PG_DIAG, PG_LOCK, PG_BT, PG_DEV, PG_PORTAL, PG_NETS, PG_ETH, PG_BACKUP, PG_COUNT };
+       PG_STORAGE, PG_UPDATE, PG_DIAG, PG_LOCK, PG_BT, PG_DEV, PG_PORTAL, PG_NETS, PG_ETH, PG_BACKUP, PG_A11Y, PG_COUNT };
 
 static const char *const PG_TITLE[PG_COUNT] = { N_("Ajustes"), N_("Wi-Fi"), N_("Pantalla"), N_("Sonido"), N_("Fondo"),
                                                 N_("Expansión"), N_("Idioma"), N_("Fecha y hora"), N_("Acerca de"),
                                                 "USB", N_("Almacenamiento"), N_("Actualización"), N_("Diagnóstico"),
                                                 N_("Pantalla de bloqueo"), "Bluetooth", N_("Desarrollador"),
-                                                N_("Portal web"), N_("Redes"), "Ethernet", N_("Respaldo") };
+                                                N_("Portal web"), N_("Redes"), "Ethernet", N_("Respaldo"),
+                                                N_("Accesibilidad") };
 
 static struct {
     lv_obj_t *root, *page, *kb, *ta, *overlay;
@@ -879,6 +881,7 @@ static void build_root(lv_obj_t *p)
             !lc.enabled ? _("No") : aos_lock_pin_len() ? _("Con código") : _("Sí"), true, open_cb, (void *)PG_LOCK);
     }
     row(g, AOS_SYM_VOLUME_HIGH, 0xFF375F, _("Sonido"), NULL, true, open_cb, (void *)PG_SOUND);
+    row(g, AOS_SYM_HUMAN, 0x0A84FF, _("Accesibilidad"), NULL, true, open_cb, (void *)PG_A11Y);
     row(g, AOS_SYM_PALETTE, 0x30B0C7, _("Fondo de pantalla"), NULL, true, open_cb, (void *)PG_WALL);
     row(g, AOS_SYM_VIEW_GRID_OUTLINE, 0xFF9F0A, _("Editar inicio"), NULL, true, edit_home_cb, NULL);
     note(p, _("En el modo edición, «+ Widget» suma al inicio el reloj, los sensores, Home Assistant y más; tocá un widget para elegir su tamaño y qué muestra, o para quitarlo."));
@@ -2763,6 +2766,82 @@ static void build_lock(lv_obj_t *p)
     action_row(g, _("Bloquear ahora"), AOS_C_ACCENT, lock_now_cb);
 }
 
+/* ---- Accessibility (aos_a11y.h) ---- */
+
+static uint8_t s_a11y_boot_text = 0xFF;     /* the text size the screens were built with */
+
+static void a11y_text_cb(lv_event_t *e)
+{
+    aos_a11y_t a;
+    aos_a11y_get(&a);
+    a.text = (uint8_t)(uintptr_t)lv_event_get_user_data(e);
+    aos_a11y_set(&a);
+    show(PG_A11Y);
+}
+
+/* which switch: its user data */
+enum { A11Y_CONTRAST, A11Y_MOTION, A11Y_FLASH, A11Y_BUTTON };
+static void a11y_sw_cb(lv_event_t *e)
+{
+    lv_obj_t *sw = lv_event_get_target(e);
+    bool on = lv_obj_has_state(sw, LV_STATE_CHECKED);
+    aos_a11y_t a;
+    aos_a11y_get(&a);
+    switch ((int)(intptr_t)lv_obj_get_user_data(sw)) {
+    case A11Y_CONTRAST: a.contrast = on; break;
+    case A11Y_MOTION: a.motion = on; break;
+    case A11Y_FLASH: a.flash = on; break;
+    default: a.button = on; break;
+    }
+    aos_a11y_set(&a);
+    /* the shell's screens drawn again with the new grey and glass */
+    if ((int)(intptr_t)lv_obj_get_user_data(sw) == A11Y_CONTRAST) aos_ui_restyle();
+}
+
+static void a11y_try_cb(lv_event_t *e) { (void)e; aos_a11y_alert(); }
+static void a11y_restart_cb(lv_event_t *e) { (void)e; lv_timer_create(reboot_cb, 300, NULL); }
+
+static lv_obj_t *a11y_switch(lv_obj_t *g, const char *glyph, uint32_t color, const char *label, bool on, int which)
+{
+    lv_obj_t *r = row_switch(g, glyph, color, label, on, a11y_sw_cb);
+    lv_obj_set_user_data(lv_obj_get_child(r, -1), (void *)(intptr_t)which);
+    return r;
+}
+
+static void build_a11y(lv_obj_t *p)
+{
+    aos_a11y_t a;
+    aos_a11y_get(&a);
+    if (s_a11y_boot_text == 0xFF) s_a11y_boot_text = a.text;
+
+    lv_obj_t *g = group(p, _("TEXTO"));
+    static const char *const SZ[] = { N_("Normal"), N_("Grande"), N_("Más grande") };
+    for (int i = 0; i < 3; i++)
+        row(g, i == 0 ? AOS_SYM_FORMAT_SIZE : NULL, 0x0A84FF, _(SZ[i]), a.text == i ? AOS_SYM_CHECK : NULL, false,
+            a11y_text_cb, (void *)(uintptr_t)i);
+    if (a.text != s_a11y_boot_text) {
+        g = group(p, NULL);
+        action_row(g, _("Reiniciar ahora"), AOS_C_ACCENT, a11y_restart_cb);
+        note(p, _("El tamaño nuevo se ve después de reiniciar: así toda la pantalla y las apps se arman de nuevo con él."));
+    } else {
+        note(p, _("Agranda el texto de todo el sistema y de las apps. Se aplica al reiniciar."));
+    }
+
+    g = group(p, _("VER"));
+    a11y_switch(g, AOS_SYM_CONTRAST_CIRCLE, 0x8E8E93, _("Más contraste"), a.contrast, A11Y_CONTRAST);
+    a11y_switch(g, AOS_SYM_MOTION_PAUSE, 0x30D158, _("Reducir movimiento"), a.motion, A11Y_MOTION);
+    note(p, _("Más contraste aclara los textos grises y vuelve casi sólidos los fondos translúcidos. Reducir movimiento saca el zoom al abrir una app, el temblor del modo edición y los deslizamientos: las cosas aparecen."));
+
+    g = group(p, _("AVISOS"));
+    a11y_switch(g, AOS_SYM_FLASH_ALERT, 0xFF9F0A, _("Destello en avisos"), a.flash, A11Y_FLASH);
+    if (a.flash) action_row(g, _("Probar el destello"), AOS_C_ACCENT, a11y_try_cb);
+    note(p, _("La pantalla destella cuando llega una notificación o suena una alarma, para verlo aunque no se escuche."));
+
+    g = group(p, _("TOQUE"));
+    a11y_switch(g, AOS_SYM_CIRCLE_DOUBLE, 0x5E5CE6, _("Botón flotante"), a.button, A11Y_BUTTON);
+    note(p, _("Un botón que queda sobre todo y se arrastra a cualquier lado. Al tocarlo: Inicio, Atrás, Centro de control, Notificaciones, Captura y Bloquear, sin gestos ni el botón BOOT."));
+}
+
 /* ---- The portal's address, for About ---- */
 
 static void build_portal(lv_obj_t *p)
@@ -3400,6 +3479,7 @@ static void fill(lv_obj_t *col, int pg, bool back)
     case PG_BACKUP: build_backup(col); break;
     case PG_DIAG: build_diag(col); break;
     case PG_LOCK: build_lock(col); break;
+    case PG_A11Y: build_a11y(col); break;
     case PG_DEV: build_dev(col); break;
     case PG_PORTAL: build_access(col); break;
     case PG_NETS: build_nets(col); break;
@@ -3540,6 +3620,7 @@ static void settings_show(aos_app_t *self, void *inst)
         { "expansion", PG_EXP }, { "language", PG_LANG }, { "time", PG_TIME }, { "about", PG_ABOUT },
         { "usb", PG_USB }, { "storage", PG_STORAGE }, { "update", PG_UPDATE }, { "backup", PG_BACKUP }, { "diag", PG_DIAG },
         { "lock", PG_LOCK }, { "bluetooth", PG_BT }, { "developer", PG_DEV }, { "portal", PG_PORTAL },
+        { "accessibility", PG_A11Y },
     };
     for (size_t i = 0; i < sizeof K / sizeof K[0]; i++) {
         if (strcmp(arg, K[i].key)) continue;
