@@ -173,3 +173,77 @@ PAIRS["aos.botonera"] = ("#C8B6FF", "#7A5CFF")
 PAIRS["aos.marcador"] = ("#B6FF6A", "#22A85A")
 ART["aos.botonera"] = botonera_b
 ART["aos.marcador"] = marcador_b
+
+
+def parejas_a(m):
+    """One card face down, its pair face up."""
+    a = '<g transform="rotate(-10 42 60)">' + R(20, 28, 44, 62, 7) + C(42, 59, 10) + "</g>"
+    b = '<g transform="rotate(10 78 60)">' + R(56, 28, 44, 62, 7, KO) + "</g>"
+    fills = '<g transform="rotate(10 78 60)">' + R(64, 46, 28, 10, 2) + R(64, 62, 28, 10, 2) + "</g>"
+    return a + b, fills if not m.mini else '<g transform="rotate(10 78 60)">' + C(78, 59, 8) + "</g>"
+
+
+def parejas_b(m):
+    """Four cards, a pair turned over."""
+    lines = R(18, 16, 38, 42, 6) + R(64, 62, 38, 42, 6)
+    fills = R(64, 16, 38, 42, 6) + R(18, 62, 38, 42, 6)
+    return lines + ("" if m.mini else C(37, 37, 7) + C(83, 83, 7)), fills
+
+
+def lumbre_a(m):
+    """A torch: its handle, its cup, the flame."""
+    lines = P("M52,62 L56,104 H64 L68,62 Z") + L(46, 62, 74, 62)
+    flame = P("M60,56 C44,46 50,30 58,16 C62,28 74,32 72,46 C70,54 66,56 60,56 Z")
+    return lines + flame, "" if m.mini else C(60, 46, 4)
+
+
+def lumbre_b(m):
+    """A stone archway, the light inside."""
+    lines = P("M24,102 V54 A36,36 0 0 1 96,54 V102") + P("M40,102 V56 A20,20 0 0 1 80,56 V102") + L(14, 102, 106, 102)
+    return lines, P("M46,100 V58 A14,14 0 0 1 74,58 V100 Z", 'opacity="0.55"')
+
+
+def billar_a(m):
+    """The 8 ball."""
+    T = (f'<text x="60" y="71" font-family="Helvetica" font-weight="bold" font-size="28" text-anchor="middle">8</text>')
+    return C(60, 60, 40) + C(60, 61, 17), T
+
+
+def billar_b(m):
+    """The balls racked in the triangle."""
+    lines = poly([(60, 16), (104, 96), (16, 96)])
+    fills = ""
+    r = 9
+    for row in range(3 if not m.mini else 2):
+        for i in range(row + 1):
+            fills += C(60 + (i - row / 2) * 20, 50 + row * 17, r)
+    return lines, fills
+
+
+def corsario_a(m):
+    """The ship under sail, the waves."""
+    lines = P("M18,72 H102 L92,88 H28 Z") + L(58, 72, 58, 16) + P("M62,22 L62,64 L92,64 Z") + P("M54,28 L54,64 L30,64 Z")
+    if not m.mini:
+        lines += P("M14,100 Q24,94 34,100 T54,100 T74,100 T94,100 T106,100")
+    return lines, poly([(58, 16), (44, 21), (58, 26)])
+
+
+def corsario_b(m):
+    """A ship's wheel."""
+    lines = C(60, 60, 28) + C(60, 60, 8)
+    for i in range(8):
+        a = math.radians(i * 45)
+        lines += L(60 + 8 * math.cos(a), 60 + 8 * math.sin(a), 60 + 42 * math.cos(a), 60 + 42 * math.sin(a))
+    return lines, ""
+
+
+VARIANTS["demo.memotest"] = {"a": parejas_a, "b": parejas_b}
+VARIANTS["demo.lumbre"] = {"a": lumbre_a, "b": lumbre_b}
+VARIANTS["demo.billar"] = {"a": billar_a, "b": billar_b}
+VARIANTS["demo.piratas"] = {"a": corsario_a, "b": corsario_b}
+PAIRS.update({"demo.memotest": ("#FFB0C4", "#9B4DFF"), "demo.lumbre": ("#FFE07A", "#FF5A1A"),
+              "demo.billar": ("#B6FF6A", "#22A85A"), "demo.piratas": ("#9ED8FF", "#F0A050")})
+ART["demo.memotest"] = parejas_b
+ART["demo.lumbre"] = lumbre_a
+ART["demo.billar"] = billar_a
+ART["demo.piratas"] = corsario_a

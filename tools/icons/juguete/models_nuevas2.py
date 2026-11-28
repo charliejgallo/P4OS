@@ -427,3 +427,229 @@ def marcador_c(mini):
 
 MODELS["aos.botonera"] = {"a": botonera_a, "b": botonera_b, "c": botonera_c}
 MODELS["aos.marcador"] = {"a": marcador_a, "b": marcador_b, "c": marcador_c}
+
+
+# -- Parejas (memory: pairs of cards that turn over) -----------------------
+
+PA_TOP, PA_BOT = "#FF7E9A", "#7B2CBF"
+
+
+def _pcard(x, y, rz, face, z=0.04, s=1.0, mini=False):
+    """A card: face down (navy, a gold emblem) or face up (a little flag)."""
+    w, h = 0.3 * s, 0.4 * s
+    if face is None:
+        parts = [rbox((0, 0, 0), (w, h, 0.03), 0.035 * s, glossy("#1E3A8A")),
+                 cyl((0, 0, 0.018), 0.07 * s, 0.01, metal("#F2C14E", 0.25), verts=48)]
+        if not mini:
+            parts.append(slab([circle(0, 0, 0.11 * s), circle(0, 0, 0.095 * s)], 0.006, 0.0, metal("#F2C14E"), z=0.016))
+    else:
+        parts = [rbox((0, 0, 0), (w, h, 0.03), 0.035 * s, glossy("#FAF6EC"))]
+        c1, c2 = face
+        parts += [rbox((0, 0.04 * s, 0.018), (w * 0.72, 0.09 * s, 0.006), 0.01, glossy(c1)),
+                  rbox((0, -0.05 * s, 0.018), (w * 0.72, 0.09 * s, 0.006), 0.01, glossy(c2))]
+    return group(parts, loc=(x, y, z), rot=(0, 0, rz), name="card")
+
+
+def parejas_a(mini):
+    """One card face down, its pair turned over beside it."""
+    tile(PA_TOP, PA_BOT)
+    group([_pcard(-0.13, 0.02, 10, None, 0.04, 1.3, mini), _pcard(0.14, -0.02, -10, ("#FF6B8B", "#5EC8FF"), 0.08, 1.3, mini)],
+          loc=(0, 0, 0.02), rot=(-16, 10, 0), scale=1.0)
+
+
+def parejas_b(mini):
+    """Four cards: a matched pair face up, two still down."""
+    tile(PA_TOP, PA_BOT)
+    faces = [None, ("#FF6B8B", "#5EC8FF"), ("#FF6B8B", "#5EC8FF"), None]
+    parts = [_pcard((-0.17 if i % 2 == 0 else 0.17), (0.2 if i < 2 else -0.2), 0, f, 0.04, 1.0, mini)
+             for i, f in enumerate(faces)]
+    group(parts, loc=(0, 0, 0.04), rot=(-16, 10, 0), scale=1.0)
+
+
+def parejas_c(mini):
+    """A card in the middle of turning over."""
+    tile(PA_TOP, PA_BOT)
+    c = _pcard(0, 0, 0, ("#FFD60A", "#FF6B8B"), 0.0, 1.6, mini)
+    root = group([c], loc=(0, 0, 0.2))
+    from lib import turn
+    turn(root, ("Y", 55), ("X", -14), ("Z", -8))
+
+
+# -- Lumbre (a turn-based roguelike: dungeons lit by torches) --------------
+
+LU_TOP, LU_BOT = "#E8783A", "#2A1420"
+
+
+def _flame(x, y, z, s):
+    return [ball((x, y, z), 0.09 * s, glow("#FF7A1A", 2.5), scale=(1, 1.6, 0.8)),
+            ball((x, y - 0.02 * s, z + 0.02 * s), 0.05 * s, glow("#FFE07A", 3.0), scale=(1, 1.5, 0.8))]
+
+
+def lumbre_a(mini):
+    """A torch on a stone wall."""
+    tile(LU_TOP, LU_BOT)
+    stone = plastic("#5A4A48", 0.6)
+    parts = []
+    if not mini:
+        for r in range(3):
+            for c in range(3):
+                x = -0.26 + c * 0.26 + (0.13 if r % 2 else 0)
+                if -0.4 < x < 0.4:
+                    parts.append(rbox((x, 0.26 - r * 0.24, 0.03), (0.22, 0.2, 0.06), 0.03, stone))
+    parts += [rbox((0, -0.1, 0.12), (0.08, 0.36, 0.08), 0.03, plastic("#7A4A28", 0.5)),
+              cyl((0, 0.1, 0.12), 0.08, 0.08, metal("#5A5E66", 0.4), rot=(R90, 0, 0), r2=0.06)]
+    parts += _flame(0, 0.24, 0.16, 1.3 if not mini else 1.5)
+    group(parts, loc=(0, 0, 0.04), rot=(-16, 10, 0), scale=1.0)
+
+
+def lumbre_b(mini):
+    """A sword and a shield, crossed."""
+    tile(LU_TOP, LU_BOT)
+    shield = slab([rounded_poly([(-0.2, 0.22), (0.2, 0.22), (0.2, 0.0), (0, -0.26), (-0.2, 0.0)], [0.04, 0.04, 0.1, 0.04, 0.1])],
+                  0.1, 0.035, glossy("#8A2A1A"))
+    shield.location.x, shield.location.y = -0.08, -0.02
+    sw = [rbox((0, 0.1, 0), (0.06, 0.5, 0.03), 0.02, metal("#E3E7EC", 0.2)),
+          rbox((0, -0.17, 0), (0.22, 0.05, 0.05), 0.02, metal("#F2C14E", 0.25)),
+          rbox((0, -0.27, 0), (0.05, 0.14, 0.05), 0.02, plastic("#5A3A1E")),
+          ball((0, -0.35, 0), 0.04, metal("#F2C14E", 0.25))]
+    sword = group(sw, loc=(0.1, 0.04, 0.2), rot=(0, 0, -35), name="sword")
+    parts = [shield, sword]
+    if not mini:
+        parts.append(slab([rounded_poly([(-0.08, 0.12), (0.0, 0.18), (0.08, 0.12), (0.0, -0.1)], 0.02)], 0.03, 0.01,
+                          metal("#F2C14E"), z=0.1))
+        parts[-1].location.x, parts[-1].location.y = -0.08, -0.02
+    group(parts, loc=(0, 0, 0.04), rot=(-16, 10, 0), scale=1.0)
+
+
+def lumbre_c(mini):
+    """A stone archway, warm light inside, a torch beside it."""
+    tile(LU_TOP, LU_BOT)
+    pts = [(-0.3, -0.32), (-0.3, 0.08)]
+    pts += [(0.3 * math.cos(math.radians(a)), 0.08 + 0.3 * math.sin(math.radians(a))) for a in range(165, 0, -15)]
+    pts += [(0.3, 0.08), (0.3, -0.32), (0.18, -0.32), (0.18, 0.08)]
+    pts += [(0.18 * math.cos(math.radians(a)), 0.08 + 0.18 * math.sin(math.radians(a))) for a in range(15, 180, 15)]
+    pts += [(-0.18, 0.08), (-0.18, -0.32)]
+    arch = slab([pts], 0.12, 0.02, plastic("#6A5A56", 0.6))
+    parts = [arch, rbox((0, -0.08, 0.02), (0.34, 0.48, 0.02), 0.1, glow("#FF9A3A", 1.2))]
+    if not mini:
+        parts += _flame(0.38, 0.14, 0.12, 0.8)
+    group(parts, loc=(-0.02, 0.02, 0.04), rot=(-16, 10, 0), scale=1.0)
+
+
+# -- Billar (3D pool and carom) --------------------------------------------
+
+BI_TOP, BI_BOT = "#2FA45A", "#145A2C"
+
+
+def _pool_ball(x, y, r, c, num=None, stripe=False, mini=False):
+    parts = [ball((x, y, r), r, glossy(c))]
+    if num and not mini:
+        parts.append(ball((x, y, r * 1.92), r * 0.46, glossy("#FFFFFF"), scale=(1, 1, 0.3)))
+        parts.append(text(num, plastic("#1C1C1E", 0.4), size=r * 0.62, depth=0.012, bevel=0.002, c=(x, y - r * 0.01, r * 2.02)))
+    elif num:
+        parts.append(ball((x, y, r * 1.9), r * 0.42, glossy("#FFFFFF"), scale=(1, 1, 0.25)))
+    return parts
+
+
+def billar_a(mini):
+    """The black 8."""
+    tile(BI_TOP, BI_BOT)
+    group(_pool_ball(0, 0, 0.3, "#16161A", "8", mini=mini), loc=(0, 0, 0), rot=(-14, 10, 0), scale=1.0)
+
+
+def billar_b(mini):
+    """The balls racked in their triangle."""
+    tile(BI_TOP, BI_BOT)
+    cols = ("#FFD60A", "#2D5BD8", "#FF3B30", "#16161A", "#7A3AE0", "#FF8A1A")
+    parts = []
+    r = 0.085 if not mini else 0.1
+    k = 0
+    rows = 3
+    for row in range(rows):
+        for i in range(row + 1):
+            x = (i - row / 2) * 2.05 * r
+            y = 0.18 - row * 1.8 * r
+            parts += _pool_ball(x, y, r, cols[k % 6])
+            k += 1
+    tri = slab([rounded_poly([(0, 0.34), (0.34, -0.26), (-0.34, -0.26)], 0.05),
+                rounded_poly([(0, 0.27), (0.27, -0.21), (-0.27, -0.21)], 0.03)[::-1]], 0.06, 0.015, plastic("#8A5A30", 0.4))
+    tri.location.y = -0.04
+    parts.append(tri)
+    group(parts, loc=(0, 0.02, 0.0), rot=(-14, 10, 0), scale=1.0)
+
+
+def billar_c(mini):
+    """The cue ball and the cue about to strike."""
+    tile(BI_TOP, BI_BOT)
+    parts = _pool_ball(-0.12, 0.12, 0.14, "#FAF6EC")
+    cue = [cyl((0, 0, 0), 0.025, 0.7, plastic("#E8D3A8", 0.4), rot=(0, R90, 0), r2=0.04),
+           cyl((-0.36, 0, 0), 0.026, 0.03, plastic("#2D7BF0"), rot=(0, R90, 0))]
+    parts.append(group(cue, loc=(0.2, -0.16, 0.12), rot=(0, -6, 35), name="cue"))
+    if not mini:
+        parts += _pool_ball(0.26, 0.3, 0.08, "#FF3B30")
+    group(parts, loc=(0, 0, 0.0), rot=(-14, 10, 0), scale=1.0)
+
+
+# -- Corsario (a pirate ship among islands) --------------------------------
+
+CS_TOP, CS_BOT = "#4FA0D8", "#14507A"
+
+
+def _ship(s=1.0, mini=False):
+    hull = slab([rounded_poly([(-0.32 * s, 0.0), (0.36 * s, 0.0), (0.26 * s, -0.16 * s), (-0.26 * s, -0.16 * s)], 0.03)],
+                0.16, 0.04, glossy("#8A4A28"))
+    parts = [hull, rbox((0, -0.02 * s, 0.17), (0.6 * s, 0.03 * s, 0.03), 0.01, glossy("#C8742E")),
+             rbox((-0.02 * s, 0.24 * s, 0.1), (0.025, 0.5 * s, 0.025), 0.01, plastic("#5A3A1E"))]
+    for y, w in ((0.32, 0.36), (0.14, 0.42)):
+        sail = rbox((-0.02 * s, y * s, 0.14), (w * s, 0.16 * s, 0.03), 0.04, plastic("#F6F1E4", 0.5))
+        parts.append(sail)
+    parts.append(slab([[(0, 0.5 * s), (0.14 * s, 0.46 * s), (0, 0.42 * s)]], 0.02, 0.0, glossy("#E33030"), z=0.14))
+    parts[-1].location.x = -0.02 * s
+    return parts
+
+
+def corsario_a(mini):
+    """The ship under sail, on the waves."""
+    tile(CS_TOP, CS_BOT)
+    parts = _ship(1.0, mini)
+    for p in parts:
+        p.location.y += 0.04
+    if not mini:
+        for i, x in enumerate((-0.3, 0.0, 0.3)):
+            parts.append(capsule((x - 0.12, -0.34, 0.04), (x + 0.12, -0.34, 0.04), 0.03, glossy("#DFF2FF")))
+    group(parts, loc=(0, 0.0, 0.04), rot=(-14, 10, 0), scale=1.0)
+
+
+def corsario_b(mini):
+    """A cannon on its carriage."""
+    tile("#F0A050", "#8A3A14")
+    wood = glossy("#8A4A28")
+    iron = metal("#3A3E46", 0.35)
+    parts = [rbox((0, -0.08, 0.08), (0.4, 0.3, 0.12), 0.04, wood),
+             cyl((0.0, 0.08, 0.2), 0.11, 0.56, iron, rot=(math.radians(-70), 0, 0), r2=0.08, bevel=0.02),
+             ball((0.0, -0.16, 0.18), 0.08, iron)]
+    for x in (-0.22, 0.22):
+        parts.append(cyl((x, -0.12, 0.08), 0.1, 0.05, wood, rot=(0, R90, 0), bevel=0.012))
+    if not mini:
+        parts += [ball((0.3, -0.32, 0.06), 0.06, iron), ball((0.36, -0.22, 0.06), 0.06, iron)]
+    group(parts, loc=(0, 0.02, 0.0), rot=(-16, 10, 0), scale=1.0)
+
+
+def corsario_c(mini):
+    """An island with a palm tree, the ship sailing past."""
+    tile(CS_TOP, CS_BOT)
+    parts = [ball((-0.14, 0.12, 0.02), 0.22, plastic("#F2D49A", 0.5), scale=(1.2, 0.8, 0.35)),
+             tube([(-0.16, 0.12, 0.08), (-0.12, 0.2, 0.2), (-0.2, 0.3, 0.3)], 0.02, plastic("#7A5A3A"))]
+    for a in (0, 70, 140, 210, 280):
+        r = math.radians(a)
+        parts.append(ball((-0.2 + 0.1 * math.cos(r), 0.3 + 0.1 * math.sin(r), 0.31), 0.06, glossy("#2EA84A"),
+                          scale=(1.6, 0.6, 0.3)))
+    ship = group(_ship(0.55, True), loc=(0.18, -0.2, 0.0), name="ship")
+    parts.append(ship)
+    group(parts, loc=(0, 0, 0.04), rot=(-14, 10, 0), scale=1.0)
+
+
+MODELS["demo.memotest"] = {"a": parejas_a, "b": parejas_b, "c": parejas_c}
+MODELS["demo.lumbre"] = {"a": lumbre_a, "b": lumbre_b, "c": lumbre_c}
+MODELS["demo.billar"] = {"a": billar_a, "b": billar_b, "c": billar_c}
+MODELS["demo.piratas"] = {"a": corsario_a, "b": corsario_b, "c": corsario_c}
