@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the sea's waves (see pr_sea.h)
+ * CORSARIO - the sea's waves (see pr_sea.h)
  */
 #include "pr_sea.h"
 

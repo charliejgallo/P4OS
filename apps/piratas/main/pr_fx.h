@@ -1,5 +1,5 @@
 /*
- * PIRATAS - what is drawn besides the world and the ships: the wakes and
+ * CORSARIO - what is drawn besides the world and the ships: the wakes and
  * the foam round the hulls (on the water, under the ships), the smoke of
  * the guns, the spray of the shots, the splinters and the fires, the
  * cannonballs, the lanterns' glow (over them), and the rain.

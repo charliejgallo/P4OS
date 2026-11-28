@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the sea's waves: four trains of waves (two long swells along
+ * CORSARIO - the sea's waves: four trains of waves (two long swells along
  * the wind, two shorter across it), each a sharpened sine (crests pointed,
  * troughs flat) that travels at its own speed. Their wave numbers are whole
  * cycles across the world, so the sea tiles as the land does.

@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the instruments (see pr_hud.h); the font and the shapes are
+ * CORSARIO - the instruments (see pr_hud.h); the font and the shapes are
  * Planeo's
  */
 #include "pr_hud.h"
@@ -68,13 +68,13 @@ static void block(uint16_t *out, int W, int H, int x, int y, int s, uint16_t c)
         for (int i = 0; i < s; i++) put(out, W, H, x + i, y + j, c);
 }
 
-int ph_text_w(const char *txt, int s)
+int prh_text_w(const char *txt, int s)
 {
     int n = (int)strlen(txt);
     return n ? n * 6 * s - s : 0;
 }
 
-int ph_text(uint16_t *out, int W, int H, int x, int y, int s, const char *txt, uint16_t col)
+int prh_text(uint16_t *out, int W, int H, int x, int y, int s, const char *txt, uint16_t col)
 {
     /* the edge first: every lit pixel's neighbours in dark */
     for (int pass = 0; pass < 2; pass++) {
@@ -94,7 +94,7 @@ int ph_text(uint16_t *out, int W, int H, int x, int y, int s, const char *txt, u
                 }
         }
     }
-    return ph_text_w(txt, s);
+    return prh_text_w(txt, s);
 }
 
 /* --------------------------------------------------------------------------
@@ -141,7 +141,7 @@ static void ring(uint16_t *out, int W, int H, float cx, float cy, float r1, floa
  * Layout and drawing
  * -------------------------------------------------------------------------- */
 
-void ph_layout(ph_layout_t *L, int W, int H)
+void prh_layout(prh_layout_t *L, int W, int H)
 {
     memset(L, 0, sizeof *L);
     L->W = W;
@@ -205,7 +205,7 @@ static void arrow(uint16_t *out, int W, int H, float x, float y, float dx, float
 }
 
 /* the chart: heading up, about 10 m a pixel at 240 rows */
-static void chart(const ph_layout_t *L, const ph_state_t *s, uint16_t *out)
+static void chart(const prh_layout_t *L, const prh_state_t *s, uint16_t *out)
 {
     int W = L->W, H = L->H;
     float cx = L->map_x, cy = L->map_y, R = L->map_r;
@@ -243,7 +243,7 @@ static void chart(const ph_layout_t *L, const ph_state_t *s, uint16_t *out)
     }
     /* the dots: the other ships, the ports, the marks */
     for (int i = 0; i < s->ndot; i++) {
-        const ph_dot_t *d = &s->dot[i];
+        const prh_dot_t *d = &s->dot[i];
         float px = (d->dx * rx + d->dy * ry) / scale, py = -(d->dx * fx + d->dy * fy) / scale;
         float l = sqrtf(px * px + py * py), lim = R - 3.0f * L->u;
         if (l > lim) {
@@ -262,7 +262,7 @@ static void chart(const ph_layout_t *L, const ph_state_t *s, uint16_t *out)
     arrow(out, W, H, cx + wx * (R + 1.0f * u), cy + wy * (R + 1.0f * u), -wx, -wy, 6.0f * u, wc);
 }
 
-static void wheel(const ph_layout_t *L, const ph_state_t *s, uint16_t *out)
+static void wheel(const prh_layout_t *L, const prh_state_t *s, uint16_t *out)
 {
     int W = L->W, H = L->H;
     float u = L->u;
@@ -288,7 +288,7 @@ static void wheel(const ph_layout_t *L, const ph_state_t *s, uint16_t *out)
     tri2(out, W, H, x + r + 9 * u, y, x + r + 4 * u, y - ah, x + r + 4 * u, y + ah, 0xFFFF, 14);
 }
 
-static void fire_button(const ph_layout_t *L, const ph_state_t *s, uint16_t *out, int side)
+static void fire_button(const prh_layout_t *L, const prh_state_t *s, uint16_t *out, int side)
 {
     int W = L->W, H = L->H;
     float u = L->u;
@@ -322,7 +322,7 @@ static void fire_button(const ph_layout_t *L, const ph_state_t *s, uint16_t *out
 static const int KIND_WORD[] = { PT_W_BUOYS, PT_W_SMUGGLE, PT_W_RACE, PT_W_ATTACK };
 static const int PLACE_WORD[] = { PT_W_FIRST, PT_W_SECOND, PT_W_THIRD, PT_W_FOURTH };
 
-void ph_draw(const ph_layout_t *L, const ph_state_t *s, const prt_set_t *t, uint16_t *out)
+void prh_draw(const prh_layout_t *L, const prh_state_t *s, const prt_set_t *t, uint16_t *out)
 {
     int W = L->W, H = L->H;
     float u = L->u;
@@ -406,11 +406,15 @@ void ph_draw(const ph_layout_t *L, const ph_state_t *s, const prt_set_t *t, uint
             } else {
                 float cx = (float)W * 0.5f, cy = (float)H * 0.5f;
                 float top_m = 50 * u;
-                float kx = s->tdx != 0 ? ((s->tdx > 0 ? (float)W - m - 30 * u : m) - cx) / s->tdx : 1e9f;
+                float kx = s->tdx != 0 ? ((s->tdx > 0 ? (float)W - m - 52 * u : m) - cx) / s->tdx : 1e9f;
                 float ky = s->tdy != 0 ? ((s->tdy > 0 ? (float)H - m - 30 * u : top_m) - cy) / s->tdy : 1e9f;
                 float k = kx < ky ? kx : ky;
                 ax = cx + s->tdx * k;
                 ay = cy + s->tdy * k;
+                /* never over the broadsides */
+                if (ay > (float)H - 70 * u && ax > L->fire_x[0] - L->fire_r - 30 * u) ax = L->fire_x[0] - L->fire_r - 30 * u;
+                /* never over the chart */
+                if (ax > L->map_x - L->map_r - 24 * u && ay < L->map_y + L->map_r + 18 * u) ay = L->map_y + L->map_r + 18 * u;
             }
             if (s->target_on) arrow(out, W, H, ax, ay, 0, 1, 6 * u, amber);
             else arrow(out, W, H, ax, ay, s->tdx, s->tdy, 7 * u, amber);
@@ -441,6 +445,6 @@ void ph_draw(const ph_layout_t *L, const ph_state_t *s, const prt_set_t *t, uint
     wheel(L, s, out);
     if (s->fps10 > 0) {
         snprintf(b, sizeof b, "%d.%d FPS %dX%d", s->fps10 / 10, s->fps10 % 10, s->res_w, s->res_h);
-        ph_text(out, W, H, (W - ph_text_w(b, 1)) / 2, H - (int)(10 * u), 1, b, white);
+        prh_text(out, W, H, (W - prh_text_w(b, 1)) / 2, H - (int)(10 * u), 1, b, white);
     }
 }

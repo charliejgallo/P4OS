@@ -1,5 +1,5 @@
 /*
- * PIRATAS - words and numbers inside the frame (Planeo's).
+ * CORSARIO - words and numbers inside the frame (Planeo's).
  *
  * The frame is small (426 x 240 by default) and the panel shows it three
  * times larger, so the words are drawn into it at its own size. LVGL

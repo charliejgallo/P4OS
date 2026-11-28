@@ -1,5 +1,5 @@
 /*
- * PIRATAS - a pirate ship among islands drawn live in 3D (see pr_app.h for
+ * CORSARIO - a pirate ship among islands drawn live in 3D (see pr_app.h for
  * the map of the files).
  *
  * Missions in five worlds made from seeds (buoys, smuggling, races, attacks)
@@ -265,8 +265,8 @@ static void render(app_t *a, int slot, float dt, bool still)
     prr_frame(w, &a->sea, &cam, &pr, out, over_fn, a, &prof);
     uint32_t t1 = prr_now_us();
     if (!still) {
-        if (a->lay.W != W || a->lay.H != H) ph_layout(&a->lay, W, H);
-        ph_state_t *s = &a->hs;
+        if (a->lay.W != W || a->lay.H != H) prh_layout(&a->lay, W, H);
+        prh_state_t *s = &a->hs;
         pg_ship_t *ps = &g->s[0];
         s->speed_kn = (pb->v > 0 ? pb->v : 0) * 1.944f;
         s->hp = pb->hp / pb->hp_max;
@@ -305,7 +305,7 @@ static void render(app_t *a, int slot, float dt, bool still)
         /* the chart's dots */
         s->ndot = 0;
         for (int i = 0; i < w->nport && s->ndot < PH_DOTS; i++) {
-            ph_dot_t *d = &s->dot[s->ndot++];
+            prh_dot_t *d = &s->dot[s->ndot++];
             d->dx = prw_d(w->port[i].x - pb->x);
             d->dy = prw_d(w->port[i].y - pb->y);
             d->col = prr_565(0xFFA040);
@@ -314,7 +314,7 @@ static void render(app_t *a, int slot, float dt, bool still)
         for (int i = 1; i < PG_SHIPS && s->ndot < PH_DOTS; i++) {
             const pg_ship_t *o = &g->s[i];
             if (!o->on || o->b.sunk) continue;
-            ph_dot_t *d = &s->dot[s->ndot++];
+            prh_dot_t *d = &s->dot[s->ndot++];
             d->dx = prw_d(o->b.x - pb->x);
             d->dy = prw_d(o->b.y - pb->y);
             d->col = o->hostile ? prr_565(0xFF4A3A) : o->role == PG_RIVAL ? prr_565(0x7CFF8C) : 0xFFFF;
@@ -324,7 +324,7 @@ static void render(app_t *a, int slot, float dt, bool still)
         uint16_t mc;
         s->target = next_mark(g, &mx, &my, &mc) && g->state != PG_ST_DONE;
         if (s->target && s->ndot < PH_DOTS) {
-            ph_dot_t *d = &s->dot[s->ndot++];
+            prh_dot_t *d = &s->dot[s->ndot++];
             d->dx = prw_d(mx - pb->x);
             d->dy = prw_d(my - pb->y);
             d->col = mc;
@@ -349,7 +349,7 @@ static void render(app_t *a, int slot, float dt, bool still)
                 s->tdy /= n;
             }
         }
-        ph_draw(&a->lay, s, &a->text, out);
+        prh_draw(&a->lay, s, &a->text, out);
     }
     uint32_t t2 = prr_now_us();
     a->fw[slot] = W;
@@ -369,37 +369,52 @@ static void render(app_t *a, int slot, float dt, bool still)
 }
 
 /* development: a helmsman for the player, to measure without hands */
-static void autopilot(app_t *a)
+static void autopilot(app_t *a, float dt)
 {
     pg_game_t *g = &a->game;
     pv_boat_t *b = &g->s[0].b;
     float mx, my;
     uint16_t mc;
-    float want;
-    if (next_mark(g, &mx, &my, &mc)) {
-        want = atan2f(prw_d(my - b->y), prw_d(mx - b->x));
-    } else {
-        want = prv_wrap(b->wind_dir + 1.8f + 0.5f * sinf(a->t * 0.03f));
+    if (!next_mark(g, &mx, &my, &mc)) {
+        float h = prv_wrap(b->wind_dir + 1.8f + 0.5f * sinf(a->t * 0.03f));
+        mx = b->x + cosf(h) * 300.0f;
+        my = b->y + sinf(h) * 300.0f;
     }
-    float from = b->wind_dir + 3.14159f;
-    if (prv_polar(prv_wrap(from - want)) < 0.35f) {
-        float x1 = prv_wrap(from + 0.95f), x2 = prv_wrap(from - 0.95f);
-        want = fabsf(prv_wrap(x1 - want)) < fabsf(prv_wrap(x2 - want)) ? x1 : x2;
+#ifdef AOS_SIM_BUILTIN
+    /* PI_PORT=n: in a free voyage, into port n, slowly at the end */
+    bool to_port = false;
+    if (g->kind == PG_FREE && getenv("PI_PORT") && a->world.nport) {
+        const pw_port_t *pt = &a->world.port[atoi(getenv("PI_PORT")) % a->world.nport];
+        mx = pt->x;
+        my = pt->y;
+        to_port = true;
     }
-    for (int k = 0; k < 9; k++) {
-        float h = want + (float)((k + 1) / 2) * 0.3f * ((k & 1) ? 1.0f : -1.0f);
-        if (k == 0) h = want;
-        bool ok = true;
-        for (int r = 25; r <= 150 && ok; r += 25)
-            ok = prw_depth(&a->world, prw_wrap(b->x + cosf(h) * (float)r), prw_wrap(b->y + sinf(h) * (float)r)) > 2.0f;
-        if (ok) {
-            want = h;
-            break;
-        }
+#endif
+    /* a fight: to the beam of the nearest enemy within 260 m */
+    float best = 260.0f * 260.0f;
+    for (int i = 1; i < PG_SHIPS; i++) {
+        const pg_ship_t *o = &g->s[i];
+        if (!o->on || o->b.sunk || !(o->hostile || o->role == PG_CONVOY)) continue;
+        float dx = prw_d(o->b.x - b->x), dy = prw_d(o->b.y - b->y);
+        if (dx * dx + dy * dy > best) continue;
+        best = dx * dx + dy * dy;
+        float side = -dx * o->b.r[0] - dy * o->b.r[1] >= 0 ? 1.0f : -1.0f;
+        mx = o->b.x + o->b.r[0] * side * 70.0f + cosf(o->b.yaw) * 20.0f;
+        my = o->b.y + o->b.r[1] * side * 70.0f + sinf(o->b.yaw) * 20.0f;
     }
-    float err = prv_wrap(want - b->yaw);
-    b->in_rud = err > 0.4f ? -1 : err < -0.4f ? 1 : -err / 0.4f;
+    prm_steer(&g->s[0], &a->world, mx, my, dt);
     b->in_sail = 1.0f;
+#ifdef AOS_SIM_BUILTIN
+    if (to_port) {
+        float dx = prw_d(mx - b->x), dy = prw_d(my - b->y);
+        if (dx * dx + dy * dy < 120.0f * 120.0f) b->in_sail = 0.15f;
+    }
+#endif
+    /* the cove of a smuggling run is taken slowly */
+    if (g->kind == PG_SMUGGLE && !g->carrying && next_mark(g, &mx, &my, &mc)) {
+        float dx = prw_d(mx - b->x), dy = prw_d(my - b->y);
+        if (dx * dx + dy * dy < 90.0f * 90.0f) b->in_sail = 0.25f;
+    }
     /* and a broadside at whatever is abeam */
     if (g->lean != 0) prm_fire(g, 0, g->lean > 0 ? 1 : 0, &a->sea, &a->world);
 }
@@ -417,13 +432,17 @@ static void step(app_t *a, float dt)
             prm_fire(g, 0, k, &a->sea, &a->world);
         }
     }
-    if (a->dev_auto && g->state == PG_ST_SAIL) autopilot(a);
+    if (a->dev_auto && g->state == PG_ST_SAIL) autopilot(a, dt);
     int vn = a->in_view_n;
     if (vn != a->view_seen) {
         a->view_seen = vn;
         pb->view = (pb->view + 1) % PV_VIEWS;
         pb->cam_ok = false;
     }
+#ifdef AOS_SIM_BUILTIN
+    /* development: PI_SPEED=n runs the voyage n times faster */
+    if (getenv("PI_SPEED")) dt *= (float)atoi(getenv("PI_SPEED"));
+#endif
     float left = dt;
     while (left > 0) {
         float h = left > 1.0f / 60.0f ? 1.0f / 60.0f : left;
@@ -612,6 +631,15 @@ static void perf_log(app_t *a)
                 (unsigned)(a->perf_hud_us / n / 100 % 10), (unsigned)(a->perf_present_us / np / 1000),
                 (unsigned)(a->perf_present_us / np / 100 % 10), (unsigned)(a->perf_samples / n / 1000),
                 (unsigned)(a->perf_lines / n), WORLD_LOG[a->wkind % PW_WORLDS], a->mission, a->nord);
+#ifdef AOS_SIM_BUILTIN
+    {
+        const pg_game_t *g = &a->game;
+        const pv_boat_t *b = &g->s[0].b;
+        aos_hal_log("piratas", "dbg kind %d state %d t %d next %d/%d place %d carry %d sunk %d/%d hp %d v %d eff %d gold %d port %d",
+                    g->kind, g->state, (int)g->t, g->next, g->npt, g->place, g->carrying, g->sunk, g->targets,
+                    (int)b->hp, (int)b->v, (int)(b->eff * 100), g->gold, g->in_port);
+    }
+#endif
     perf_reset(a, now);
 }
 
@@ -704,7 +732,7 @@ static void voyage_begin(app_t *a)
     aos_hal_display_refresh_request(60);
 }
 
-void pa_start_mission(app_t *a, int mission)
+void pra_start_mission(app_t *a, int mission)
 {
     a->sailing = false;
     a->mission = mission;
@@ -712,7 +740,7 @@ void pa_start_mission(app_t *a, int mission)
     voyage_begin(a);
 }
 
-void pa_start_free(app_t *a, int world)
+void pra_start_free(app_t *a, int world)
 {
     a->sailing = false;
     a->mission = -1;
@@ -720,13 +748,13 @@ void pa_start_free(app_t *a, int world)
     voyage_begin(a);
 }
 
-void pa_restart(app_t *a)
+void pra_restart(app_t *a)
 {
     a->sailing = false;
     voyage_begin(a);
 }
 
-void pa_pause(app_t *a)
+void pra_pause(app_t *a)
 {
     if (a->state != PA_SAIL || !a->sailing) return;
     a->state = PA_PAUSE;
@@ -735,7 +763,7 @@ void pa_pause(app_t *a)
     prn_show(a, PN_PAUSE);
 }
 
-void pa_resume(app_t *a)
+void pra_resume(app_t *a)
 {
     prn_close(a);
     a->state = PA_SAIL;
@@ -743,7 +771,7 @@ void pa_resume(app_t *a)
     a->perf_t0 = 0;
 }
 
-void pa_to_menu(app_t *a)
+void pra_to_menu(app_t *a)
 {
     a->sailing = false;
     a->paused = false;
@@ -752,12 +780,12 @@ void pa_to_menu(app_t *a)
     prn_show(a, PN_MAIN);
 }
 
-bool pa_world_open(app_t *a, int world)
+bool pra_world_open(app_t *a, int world)
 {
     return prm_total_stars(&a->save) >= prm_world_needs(world);
 }
 
-void pa_buy(app_t *a, int up)
+void pra_buy(app_t *a, int up)
 {
     int lv = a->save.up[up];
     int cost = prm_up_cost(up, lv);
@@ -775,23 +803,23 @@ void pa_buy(app_t *a, int up)
     aos_hal_log("piratas", "bought upgrade %d to level %d, %d gold left", up, lv + 1, (int)a->save.gold);
 }
 
-int pa_repair_cost(app_t *a)
+int pra_repair_cost(app_t *a)
 {
     const pv_boat_t *b = &a->game.s[0].b;
     int c = (int)((b->hp_max - b->hp) * 1.5f + 0.5f);
     return c < 0 ? 0 : c;
 }
 
-void pa_repair(app_t *a)
+void pra_repair(app_t *a)
 {
-    int c = pa_repair_cost(a);
+    int c = pra_repair_cost(a);
     if (c <= 0 || a->save.gold < c) return;
     a->save.gold -= c;
     prm_store(&a->save);
     a->repair_req = true;
 }
 
-void pa_leave_port(app_t *a)
+void pra_leave_port(app_t *a)
 {
     prn_close(a);
     a->state = PA_SAIL;
@@ -799,7 +827,7 @@ void pa_leave_port(app_t *a)
     a->perf_t0 = 0;
 }
 
-void pa_cfg_store(app_t *a)
+void pra_cfg_store(app_t *a)
 {
     aos_hal_pref_set_i32("pi_snd", a->cfg.sound);
     aos_hal_pref_set_i32("pi_q", a->cfg.quality);
@@ -808,14 +836,14 @@ void pa_cfg_store(app_t *a)
     prx_enable(a->cfg.sound);
 }
 
-void pa_quality(app_t *a, int q)
+void pra_quality(app_t *a, int q)
 {
     q = q < 0 ? 0 : q >= PA_QUALITIES ? PA_QUALITIES - 1 : q;
     a->cfg.quality = q;
     a->W = RES[q][0];
     a->H = RES[q][1];
     prt_build(&a->text, a->H);
-    ph_layout(&a->lay, a->W, a->H);
+    prh_layout(&a->lay, a->W, a->H);
 }
 
 static void cfg_load(app_t *a)
@@ -834,7 +862,7 @@ static void cfg_load(app_t *a)
 static void button(app_t *a, int b)
 {
     prx_cue(PX_CLICK);
-    if (b == PH_BTN_PAUSE) pa_pause(a);
+    if (b == PH_BTN_PAUSE) pra_pause(a);
     else a->in_view_n++;
 }
 
@@ -843,7 +871,7 @@ static void fire(app_t *a, int side)
     a->fire_n[side]++;
 }
 
-static int hit_button(const ph_layout_t *L, float fx, float fy)
+static int hit_button(const prh_layout_t *L, float fx, float fy)
 {
     int pad = (int)(8 * L->u);
     for (int b = 0; b < PH_BTNS; b++)
@@ -851,7 +879,7 @@ static int hit_button(const ph_layout_t *L, float fx, float fy)
     return -1;
 }
 
-static int hit_fire(const ph_layout_t *L, float fx, float fy)
+static int hit_fire(const prh_layout_t *L, float fx, float fy)
 {
     for (int s = 0; s < 2; s++) {
         float dx = fx - L->fire_x[s], dy = fy - L->fire_y, r = L->fire_r + 7 * L->u;
@@ -865,13 +893,13 @@ static void touch(app_t *a)
     aos_touch_point_t pts[AOS_TOUCH_MAX];
     aos_touch_points_n(pts, AOS_TOUCH_MAX);
     int W = a->W, H = a->H;
-    ph_layout_t L;
-    ph_layout(&L, W, H);
+    prh_layout_t L;
+    prh_layout(&L, W, H);
     float kx = (float)W / (float)a->SW, ky = (float)H / (float)a->SH;
     bool wheel = false;
     uint8_t held = 0;
     for (int i = 0; i < AOS_TOUCH_MAX; i++) {
-        pa_finger_t *f = &a->fing[i];
+        pra_finger_t *f = &a->fing[i];
         const aos_touch_point_t *p = &pts[i];
         if (!p->down) {
             f->id = 0;
@@ -945,8 +973,8 @@ static void tap_cb(lv_event_t *e)
     lv_indev_get_point(indev, &pt);
     uint32_t now = lv_tick_get();
     if (a->raw_btn_ms && now - a->raw_btn_ms < 400) return;
-    ph_layout_t L;
-    ph_layout(&L, a->W, a->H);
+    prh_layout_t L;
+    prh_layout(&L, a->W, a->H);
     float fx = (float)pt.x * (float)a->W / (float)a->SW, fy = (float)pt.y * (float)a->H / (float)a->SH;
     int b = hit_button(&L, fx, fy);
     if (b >= 0) {
@@ -1072,7 +1100,7 @@ static void results(app_t *a, float dt)
         if (g->stars > a->save.stars[m]) a->save.stars[m] = (uint8_t)g->stars;
     }
     prm_store(&a->save);
-    aos_hal_log("piratas", "mission %d %s in %d.%d s, %d stars, %d gold%s", m, g->won ? "done" : "lost",
+    aos_hal_log("piratas", "mission %d %s (%d) in %d.%d s, %d stars, %d gold%s", m, g->won ? "done" : "lost", g->fail,
                 (int)g->final_t, (int)(g->final_t * 10.0f) % 10, a->result_stars, a->result_gold,
                 a->result_record ? ", a record" : "");
     a->state = PA_RESULT;
@@ -1117,15 +1145,15 @@ static void frame_cb(lv_timer_t *t)
                              AOS_UI_OVER_NOT_FRONT;
     a->hold = over != 0;
     if (over) {
-        if ((over & PAUSING) && a->state == PA_SAIL && a->sailing) pa_pause(a);
+        if ((over & PAUSING) && a->state == PA_SAIL && a->sailing) pra_pause(a);
         prx_set(0, 0, 0, 0, false);
         return;
     }
     aos_pad_update(&a->pad, now);
     if (a->boot_press) {
         a->boot_press = false;
-        if (a->state == PA_SAIL) pa_pause(a);
-        else if (a->state == PA_PAUSE) pa_resume(a);
+        if (a->state == PA_SAIL) pra_pause(a);
+        else if (a->state == PA_PAUSE) pra_resume(a);
     }
     bool loading = a->gen_req >= 0 || !a->world_ok;
     if (loading) {
@@ -1171,10 +1199,10 @@ static bool app_back(aos_app_t *self, void *inst)
     app_t *a = (app_t *)inst;
     if (!a) return false;
     switch (a->state) {
-    case PA_SAIL: pa_pause(a); return true;
-    case PA_PAUSE: pa_resume(a); return true;
-    case PA_PORT: pa_leave_port(a); return true;
-    case PA_RESULT: pa_to_menu(a); return true;
+    case PA_SAIL: pra_pause(a); return true;
+    case PA_PAUSE: pra_resume(a); return true;
+    case PA_PORT: pra_leave_port(a); return true;
+    case PA_RESULT: pra_to_menu(a); return true;
     default:
         if (a->screen != PN_MAIN) {
             prn_show(a, PN_MAIN);
@@ -1235,8 +1263,13 @@ static void *piratas_create(aos_app_t *self, lv_obj_t *root)
 #ifdef AOS_SIM_BUILTIN
     /* development: PI_STARS=n the first n missions with three stars, PI_GOLD=n (not kept) */
     if (getenv("PI_STARS"))
-        for (int m = 0; m < PG_MISSIONS && m < atoi(getenv("PI_STARS")); m++) a->save.stars[m] = 3;
+        for (int m = 0; m < PG_MISSIONS && m < atoi(getenv("PI_STARS")); m++) {
+            a->save.stars[m] = 3;
+            a->save.best_ms[m] = 140000u + (uint32_t)m * 17300u % 90000u;
+        }
     if (getenv("PI_GOLD")) a->save.gold = atoi(getenv("PI_GOLD"));
+    if (getenv("PI_UP"))
+        for (int u = 0; u < PG_UPS; u++) a->save.up[u] = (uint8_t)(atoi(getenv("PI_UP")) % 4);
 #endif
     lv_obj_set_style_bg_color(root, lv_color_hex(0x0A1420), 0);
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
@@ -1252,7 +1285,7 @@ static void *piratas_create(aos_app_t *self, lv_obj_t *root)
     lv_obj_add_flag(a->tap, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_remove_flag(a->tap, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_GESTURE_BUBBLE);
     lv_obj_add_event_cb(a->tap, tap_cb, LV_EVENT_PRESSED, a);
-    pa_quality(a, a->cfg.quality);
+    pra_quality(a, a->cfg.quality);
     prb_build();
     a->worker_ok = aos_hal_worker_start_on("piratas", worker_fn, a, 12 * 1024, 0, 3);
     if (!a->worker_ok) {
@@ -1274,8 +1307,8 @@ static void *piratas_create(aos_app_t *self, lv_obj_t *root)
                 prm_total_stars(&a->save), (int)a->save.gold);
 #ifdef AOS_SIM_BUILTIN
     /* development: PI_MISSION=0..19 straight into it, PI_FREE=world */
-    if (getenv("PI_MISSION")) pa_start_mission(a, atoi(getenv("PI_MISSION")) % PG_MISSIONS);
-    else if (getenv("PI_FREE")) pa_start_free(a, atoi(getenv("PI_FREE")) % PW_WORLDS);
+    if (getenv("PI_MISSION")) pra_start_mission(a, atoi(getenv("PI_MISSION")) % PG_MISSIONS);
+    else if (getenv("PI_FREE")) pra_start_free(a, atoi(getenv("PI_FREE")) % PW_WORLDS);
     if (getenv("PI_VIEW")) a->cfg.view = atoi(getenv("PI_VIEW")) % PV_VIEWS;
 #endif
     return a;
@@ -1310,7 +1343,7 @@ static void piratas_hide(aos_app_t *self, void *inst)
 {
     (void)self;
     app_t *a = (app_t *)inst;
-    if (a && a->state == PA_SAIL && a->sailing) pa_pause(a);
+    if (a && a->state == PA_SAIL && a->sailing) pra_pause(a);
     prx_close();
     aos_hal_display_refresh_request(0);
 }
@@ -1329,7 +1362,7 @@ static const uint8_t PI_ICON[] = {
 static bool piratas_init(aos_app_t *app)
 {
     app->desc.id       = "demo.piratas";
-    app->desc.name     = "Piratas";
+    app->desc.name     = "Corsario";
     app->desc.icon     = LV_SYMBOL_PLAY;
     app->desc.icon_vec = AOS_ICON_NONE;
     aos_icon_set_ops(app, PI_ICON, sizeof PI_ICON);

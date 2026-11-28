@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the sound, made as it plays (Planeo's way): the sea against the
+ * CORSARIO - the sound, made as it plays (Planeo's way): the sea against the
  * hull (noise that grows and brightens with the speed, and breathes with
  * the swell), the wind in the rigging, the timbers creaking, the sails
  * flapping head to wind; and the cues: a broadside, a splash, a hit, the

@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the worlds (see pr_world.h)
+ * CORSARIO - the worlds (see pr_world.h)
  *
  * Made in stages, each over rows and split between the two cores where it
  * can be, the way Planeo makes its own: the heights and what each texel is

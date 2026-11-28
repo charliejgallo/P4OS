@@ -1,5 +1,5 @@
 /*
- * PIRATAS - memory (see pr_mem.h)
+ * CORSARIO - memory (see pr_mem.h)
  */
 #include "pr_mem.h"
 

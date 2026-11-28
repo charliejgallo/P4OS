@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the ships (see pr_ship.h)
+ * CORSARIO - the ships (see pr_ship.h)
  *
  * The model, in metres: x forward, y right (starboard), z up, the waterline
  * at z = 0. The hull stops a little under the water (what is below it would

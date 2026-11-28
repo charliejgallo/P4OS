@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the screens: the title, the missions of each world with their
+ * CORSARIO - the screens: the title, the missions of each world with their
  * stars and records, the free voyage, the shipyard, the settings, the
  * pause, the results and a port's panel. LVGL panels over a still frame of
  * the sea (the canvas, piratas.c). The gamepad walks the buttons
@@ -169,7 +169,7 @@ static lv_obj_t *back_button(app_t *a, lv_obj_t *p, int screen)
 static void build_main(app_t *a)
 {
     lv_obj_t *p = panel(a->ui, 60, 60, 500, 600);
-    lv_obj_t *t = label(p, "Piratas", &aos_inter_64, 0xFFFFFF);
+    lv_obj_t *t = label(p, "Corsario", &aos_inter_64, 0xFFFFFF);
     lv_obj_align(t, LV_ALIGN_TOP_LEFT, 44, 32);
     lv_obj_t *s = label(p, _("Navegá entre islas que el P4 dibuja en vivo"), aos_font_small, DIM);
     lv_obj_set_width(s, 420);
@@ -207,7 +207,7 @@ static void world_tab_cb(lv_event_t *e)
 static void mission_cb(lv_event_t *e)
 {
     app_t *a = (app_t *)lv_event_get_user_data(e);
-    pa_start_mission(a, tag_of(e));
+    pra_start_mission(a, tag_of(e));
 }
 
 static void build_missions(app_t *a)
@@ -222,7 +222,7 @@ static void build_missions(app_t *a)
     lv_obj_align(sc, LV_ALIGN_TOP_RIGHT, -40, 44);
     int total = prm_total_stars(&a->save);
     for (int w = 0; w < PW_WORLDS; w++) {
-        bool open = pa_world_open(a, w);
+        bool open = pra_world_open(a, w);
         lv_obj_t *tb = button(p, NULL, 218, 70, w == a->menu_world ? ACCENT : BTN, world_tab_cb, a, w);
         lv_obj_align(tb, LV_ALIGN_TOP_LEFT, 32 + w * 232, 120);
         lv_obj_t *row = row_box(tb);
@@ -235,7 +235,7 @@ static void build_missions(app_t *a)
     int w = a->menu_world;
     lv_obj_t *ab = label(p, _(WORLD_ABOUT[w]), aos_font_small, DIM);
     lv_obj_align(ab, LV_ALIGN_TOP_LEFT, 40, 200);
-    if (!pa_world_open(a, w)) {
+    if (!pra_world_open(a, w)) {
         snprintf(b, sizeof b, _("Se abre con %d estrellas (tenés %d)."), prm_world_needs(w), total);
         lv_obj_t *l = label(p, b, aos_font_body, DIM);
         lv_obj_align(l, LV_ALIGN_CENTER, 0, 70);
@@ -281,7 +281,7 @@ static void free_world_cb(lv_event_t *e)
 static void free_go_cb(lv_event_t *e)
 {
     app_t *a = (app_t *)lv_event_get_user_data(e);
-    pa_start_free(a, a->free_world);
+    pra_start_free(a, a->free_world);
 }
 
 static void build_free(app_t *a)
@@ -313,7 +313,7 @@ static void build_free(app_t *a)
 static void buy_cb(lv_event_t *e)
 {
     app_t *a = (app_t *)lv_event_get_user_data(e);
-    pa_buy(a, tag_of(e));
+    pra_buy(a, tag_of(e));
     prn_show(a, a->screen);
 }
 
@@ -362,13 +362,13 @@ static void build_yard(app_t *a)
 static void repair_cb(lv_event_t *e)
 {
     app_t *a = (app_t *)lv_event_get_user_data(e);
-    pa_repair(a);
+    pra_repair(a);
     prn_show(a, PN_PORT);
 }
 
 static void leave_cb(lv_event_t *e)
 {
-    pa_leave_port((app_t *)lv_event_get_user_data(e));
+    pra_leave_port((app_t *)lv_event_get_user_data(e));
 }
 
 static void build_port(app_t *a)
@@ -383,7 +383,7 @@ static void build_port(app_t *a)
     snprintf(bf, sizeof bf, _("Casco: %d %%"), (int)(b->hp / b->hp_max * 100.0f + 0.5f));
     lv_obj_t *h = label(p, bf, aos_font_body, 0xFFFFFF);
     lv_obj_align(h, LV_ALIGN_TOP_LEFT, 40, 100);
-    int cost = pa_repair_cost(a);
+    int cost = pra_repair_cost(a);
     if (cost > 0) snprintf(bf, sizeof bf, _("Reparar · %d"), cost);
     else snprintf(bf, sizeof bf, "%s", _("Casco sano"));
     lv_obj_t *rb = button(p, bf, 300, 64, cost > 0 && a->save.gold >= cost ? ACCENT : BTN, repair_cb, a, 0);
@@ -405,14 +405,14 @@ static void set_cb(lv_event_t *e)
     case 0: a->cfg.sound = v; break;
     case 1:
         if (v != a->cfg.quality) {
-            pa_quality(a, v);
+            pra_quality(a, v);
             __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
         }
         break;
     case 2: a->cfg.view = v; break;
     default: a->cfg.fps = v; break;
     }
-    pa_cfg_store(a);
+    pra_cfg_store(a);
     prn_show(a, PN_SETTINGS);
 }
 
@@ -451,17 +451,17 @@ static void build_settings(app_t *a)
 
 static void resume_cb(lv_event_t *e)
 {
-    pa_resume((app_t *)lv_event_get_user_data(e));
+    pra_resume((app_t *)lv_event_get_user_data(e));
 }
 
 static void restart_cb(lv_event_t *e)
 {
-    pa_restart((app_t *)lv_event_get_user_data(e));
+    pra_restart((app_t *)lv_event_get_user_data(e));
 }
 
 static void menu_cb(lv_event_t *e)
 {
-    pa_to_menu((app_t *)lv_event_get_user_data(e));
+    pra_to_menu((app_t *)lv_event_get_user_data(e));
 }
 
 static void build_pause(app_t *a)
@@ -483,7 +483,7 @@ static void build_pause(app_t *a)
 static void next_cb(lv_event_t *e)
 {
     app_t *a = (app_t *)lv_event_get_user_data(e);
-    pa_start_mission(a, tag_of(e));
+    pra_start_mission(a, tag_of(e));
 }
 
 static void build_result(app_t *a)
@@ -534,7 +534,7 @@ static void build_result(app_t *a)
     int next = m + 1;
     lv_obj_t *b2 = button(p, _("Siguiente"), 200, 78, ACCENT, next_cb, a, next);
     lv_obj_align(b2, LV_ALIGN_BOTTOM_MID, 0, -30);
-    if (m < 0 || next >= PG_MISSIONS || !pa_world_open(a, prm_mission_world(next)))
+    if (!a->result_won || m < 0 || next >= PG_MISSIONS || !pra_world_open(a, prm_mission_world(next)))
         lv_obj_add_state(b2, LV_STATE_DISABLED);
     lv_obj_t *b3 = button(p, _("Menú"), 180, 78, BTN, menu_cb, a, 0);
     lv_obj_align(b3, LV_ALIGN_BOTTOM_RIGHT, -28, -30);
@@ -596,11 +596,11 @@ void prn_pad(app_t *a)
     if (!same) aos_pad_menu_set(&a->pad_menu, it, n, a->pad_menu.sel < n ? a->pad_menu.sel : 0);
     if (aos_pad_menu_step(&a->pad_menu, &a->pad)) return;
     if (aos_pad_pressed(&a->pad, AOS_PAD_B)) {
-        if (a->state == PA_PAUSE) pa_resume(a);
-        else if (a->state == PA_PORT) pa_leave_port(a);
-        else if (a->state == PA_RESULT) pa_to_menu(a);
+        if (a->state == PA_PAUSE) pra_resume(a);
+        else if (a->state == PA_PORT) pra_leave_port(a);
+        else if (a->state == PA_RESULT) pra_to_menu(a);
         else if (a->screen != PN_MAIN) prn_show(a, PN_MAIN);
     } else if (aos_pad_pressed(&a->pad, AOS_PAD_START) && a->state == PA_PAUSE) {
-        pa_resume(a);
+        pra_resume(a);
     }
 }

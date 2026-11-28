@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the ships: made of triangles by code and drawn over the world,
+ * CORSARIO - the ships: made of triangles by code and drawn over the world,
  * far first.
  *
  * Three hulls: a sloop (one mast), a brig (two; the player's) and a galleon

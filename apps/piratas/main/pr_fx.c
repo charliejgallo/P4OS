@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the effects (see pr_fx.h)
+ * CORSARIO - the effects (see pr_fx.h)
  */
 #include "pr_fx.h"
 #include "pr_ship.h"
@@ -103,7 +103,7 @@ void prf_parts_step(pf_parts_t *ps, float wl, float dt)
             q->v[2] += (1.6f - q->v[2]) * dt * 0.8f;
             q->v[0] *= 1.0f - dt * 0.9f;
             q->v[1] *= 1.0f - dt * 0.9f;
-            if (q->size < 3.2f) q->size += dt * 0.9f;
+            if (q->size < 4.8f) q->size += dt * 1.3f;
             break;
         case PF_FIRE:
             q->v[2] += dt * 3.0f;
@@ -296,7 +296,7 @@ void prf_parts(pf_list_t *l, const pr_proj_t *p, const pf_parts_t *ps, bool nigh
         switch (q->kind) {
         case PF_SMOKE: {
             uint16_t c = night ? 0x4228 : prr_blend(0xBDF7, 0x8C51, (int)(k * 20.0f));
-            prf_disc(l, p, q->p, q->size, c, (int)(18.0f * (1.0f - k)), true, 1.0f);
+            prf_disc(l, p, q->p, q->size, c, (int)(30.0f * (1.0f - k * k)), true, 1.0f);
             break;
         }
         case PF_SPRAY: prf_disc(l, p, q->p, q->size, 0xFFFF, (int)(26.0f * (1.0f - k * k)), true, 0.8f); break;

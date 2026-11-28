@@ -1,5 +1,5 @@
 /*
- * PIRATAS - a ship under sail (see pr_boat.h)
+ * CORSARIO - a ship under sail (see pr_boat.h)
  */
 #include "pr_boat.h"
 
@@ -53,8 +53,8 @@ float prv_polar(float a)
 {
     a = fabsf(a);
     if (a < 0.72f) return 0;                                    /* in irons: under 41 degrees */
-    if (a < 1.22f) return 0.6f * smooth01((a - 0.72f) / 0.5f);  /* close hauled */
-    if (a < 1.92f) return 0.6f + 0.4f * smooth01((a - 1.22f) / 0.7f);
+    if (a < 1.13f) return 0.65f * smooth01((a - 0.72f) / 0.41f); /* close hauled */
+    if (a < 1.92f) return 0.65f + 0.35f * smooth01((a - 1.13f) / 0.79f);
     if (a < 2.62f) return 1.0f;                                 /* a broad reach */
     return 1.0f - 0.18f * smooth01((a - 2.62f) / (PI - 2.62f)); /* running before it */
 }
@@ -122,8 +122,14 @@ void prv_step(pv_boat_t *b, const pw_world_t *w, const ps_sea_t *sea, float t, f
     if (b->eff == 0 && b->sail > 0.1f) acc = 0.45f;              /* the sails aback stop her */
     b->v += (target - b->v) * clampf(acc * dt, 0, 1);
     /* turning: the rudder bites with the way she has on */
-    float bite = clampf(b->v / 3.5f, 0.12f, 1.0f);
+    float bite = clampf(b->v / 3.5f, 0.3f, 1.0f);
     float want = -b->rud * TURN[b->cls] * b->turn_k * bite;
+    /* stopped head to wind, the wind pushes the bow off to one side (the
+     * side the rudder asks, or away from where it comes from) */
+    if (b->eff < 0.25f && b->v < 2.5f && b->sail > 0.1f) {
+        float side = fabsf(b->rud) > 0.2f ? -b->rud : (b->awa > 0 ? -1.0f : 1.0f);
+        want += side * 0.16f;
+    }
     b->yawrate += (want - b->yawrate) * clampf(dt * 1.6f, 0, 1);
     b->yaw = prv_wrap(b->yaw + b->yawrate * dt);
     /* where she goes: ahead, and a little to leeward */
@@ -143,7 +149,7 @@ void prv_step(pv_boat_t *b, const pw_world_t *w, const ps_sea_t *sea, float t, f
         b->y = oy;
         if (b->scrape_t <= 0) {
             b->events |= sp > 2.0f ? PV_EV_AGROUND : PV_EV_SCRAPE;
-            if (sp > 1.5f) b->hp -= (sp - 1.5f) * 4.0f;
+            if (sp > 2.0f) b->hp -= (sp - 2.0f) * 2.2f;
             b->scrape_t = 0.8f;
         }
         b->v = -0.25f * b->v - 0.4f;

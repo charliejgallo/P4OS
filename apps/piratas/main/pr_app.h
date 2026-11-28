@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the app's state, shared by its core (piratas.c: life cycle, the
+ * CORSARIO - the app's state, shared by its core (piratas.c: life cycle, the
  * worker, frames, hands, sound) and its screens (pr_menu.c).
  *
  * Files:
@@ -51,14 +51,14 @@ enum { PN_MAIN = 0, PN_MISSIONS, PN_FREE, PN_YARD, PN_SETTINGS, PN_PAUSE, PN_RES
 typedef struct {
     uint8_t id, role, btn;
     float   x0, y0;
-} pa_finger_t;
+} pra_finger_t;
 
 typedef struct {
     bool sound;
     int  quality;               /* 0 fast, 1 normal, 2 fine */
     int  view;                  /* the camera a voyage starts with */
     bool fps;
-} pa_cfg_t;
+} pra_cfg_t;
 
 typedef struct app_s {
     aos_app_t  *self;
@@ -95,8 +95,8 @@ typedef struct app_s {
     pb_draw_t   draw[PG_SHIPS];
     int         order[PG_SHIPS], nord;
     pf_list_t   fx;
-    ph_layout_t lay;
-    ph_state_t  hs;
+    prh_layout_t lay;
+    prh_state_t  hs;
     prt_set_t   text;
     volatile uint32_t events;
     /* the hands: LVGL's thread writes, the worker reads */
@@ -109,7 +109,7 @@ typedef struct app_s {
     int            view_seen;
     volatile uint8_t btn_held;
     volatile bool  repair_req;
-    pa_finger_t    fing[AOS_TOUCH_MAX];
+    pra_finger_t    fing[AOS_TOUCH_MAX];
     uint32_t       raw_btn_ms, lv_btn_ms;
     aos_pad_t      pad;
     aos_pad_menu_t pad_menu;
@@ -118,7 +118,7 @@ typedef struct app_s {
     bool           boot_press;
     /* keeping */
     pg_save_t   save;
-    pa_cfg_t    cfg;
+    pra_cfg_t    cfg;
     float       done_t;
     bool        result_up;
     int         result_stars, result_gold;
@@ -136,19 +136,19 @@ typedef struct app_s {
 } app_t;
 
 /* piratas.c, for the screens */
-void pa_start_mission(app_t *a, int mission);
-void pa_start_free(app_t *a, int world);
-void pa_pause(app_t *a);
-void pa_resume(app_t *a);
-void pa_restart(app_t *a);
-void pa_to_menu(app_t *a);
-void pa_cfg_store(app_t *a);
-void pa_quality(app_t *a, int q);
-bool pa_world_open(app_t *a, int world);
-void pa_buy(app_t *a, int up);
-void pa_repair(app_t *a);
-int  pa_repair_cost(app_t *a);
-void pa_leave_port(app_t *a);
+void pra_start_mission(app_t *a, int mission);
+void pra_start_free(app_t *a, int world);
+void pra_pause(app_t *a);
+void pra_resume(app_t *a);
+void pra_restart(app_t *a);
+void pra_to_menu(app_t *a);
+void pra_cfg_store(app_t *a);
+void pra_quality(app_t *a, int q);
+bool pra_world_open(app_t *a, int world);
+void pra_buy(app_t *a, int up);
+void pra_repair(app_t *a);
+int  pra_repair_cost(app_t *a);
+void pra_leave_port(app_t *a);
 
 /* pr_menu.c */
 void prn_show(app_t *a, int screen);

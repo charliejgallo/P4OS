@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the game: the ships at sea, the guns, and what each voyage asks.
+ * CORSARIO - the game: the ships at sea, the guns, and what each voyage asks.
  *
  * The player's ship is the first; the others sail by a helmsman of their
  * own (to a point, round the land, tacking when the wind is ahead) with a
@@ -70,6 +70,8 @@ typedef struct {
     float      tx, ty;              /* where it sails */
     int        next;                /* a race's next buoy */
     float      think;
+    bool       give_way;
+    int        tack;                /* the tack it keeps, +1 or -1 */            /* easing its sails to let another pass */
     float      burn;                /* the smoke's clock */
     float      sunk_t;
     bool       hostile;
@@ -128,6 +130,9 @@ void prm_start(pg_game_t *g, const pw_world_t *w, const ps_sea_t *sea, int missi
 void prm_step(pg_game_t *g, const pw_world_t *w, const ps_sea_t *sea, float t, float dt);
 /* The player's broadside: side 0 port, 1 starboard; false if not loaded */
 bool prm_fire(pg_game_t *g, int ship, int side, const ps_sea_t *sea, const pw_world_t *w);
+/* A helmsman for a ship: to (tx, ty) round the land, tacking when the wind
+ * is ahead */
+void prm_steer(pg_ship_t *s, const pw_world_t *w, float tx, float ty, float dt);
 /* Mends the player's ship (a port does) */
 void prm_repair(pg_game_t *g);
 /* the player's ship's upgrades as numbers */

@@ -1,5 +1,5 @@
 /*
- * PIRATAS - a ship under sail: how the wind drives it, how it turns and
+ * CORSARIO - a ship under sail: how the wind drives it, how it turns and
  * floats, and the camera that follows it.
  *
  * The wind matters as it does at sea, simplified for a game: the angle

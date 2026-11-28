@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the game (see pr_game.h)
+ * CORSARIO - the game (see pr_game.h)
  */
 #include "pr_game.h"
 #include "pr_text.h"
@@ -113,8 +113,8 @@ static pg_ship_t *add_ship(pg_game_t *g, int role, int cls, float x, float y, fl
         s->b.v = 4.0f;
         prf_trail_reset(&s->trail);
         s->guns = cls == PB_SLOOP ? 2 : cls == PB_BRIG ? 4 : 6;
-        s->reload_s = 7.0f;
-        s->dmg = 9.0f;
+        s->reload_s = 8.5f - 0.4f * (float)g->world;
+        s->dmg = 3.5f + 0.5f * (float)g->world;
         s->tx = x;
         s->ty = y;
         s->think = rnd() * 2.0f;
@@ -158,39 +158,68 @@ void prm_apply_upgrades(pg_ship_t *s, const int up[PG_UPS])
     b->hp = b->hp_max * frac;
     s->guns = 3 + up[PG_UP_GUNS];
     s->reload_s = 5.0f - 0.8f * (float)up[PG_UP_RELOAD];
-    s->dmg = 10.0f;
+    s->dmg = 12.0f;
 }
 
-/* The helmsman: a heading for (tx, ty), tacking when the wind is ahead and
- * keeping off the land; then the rudder */
-static void steer(pg_ship_t *s, const pw_world_t *w, float tx, float ty, float dt)
+static const pg_game_t *s_game;     /* the game being stepped, for the helmsmen */
+
+/* The helmsman: a heading for (tx, ty), tacking when the wind is ahead,
+ * clear of the other ships and off the land; then the rudder */
+void prm_steer(pg_ship_t *s, const pw_world_t *w, float tx, float ty, float dt)
 {
     pv_boat_t *b = &s->b;
     float dx = prw_d(tx - b->x), dy = prw_d(ty - b->y);
     float want = atan2f(dy, dx);
-    float from = b->wind_dir + PI;
-    if (prv_polar(prv_wrap(from - want)) < 0.35f) {
-        /* close hauled on the tack nearer the target */
-        float a = prv_wrap(from + 0.95f), c = prv_wrap(from - 0.95f);
-        float pick = fabsf(prv_wrap(a - want)) < fabsf(prv_wrap(c - want)) ? a : c;
-        /* keep the tack a while: no zigzag every second */
-        float cur = fabsf(prv_wrap(a - b->yaw)) < fabsf(prv_wrap(c - b->yaw)) ? a : c;
-        if (s->think > 0 && fabsf(prv_wrap(cur - b->yaw)) < 0.6f) pick = cur;
-        else s->think = 10.0f;
-        want = pick;
-    }
-    /* off the land: the nearest heading whose way ahead is clear */
-    float best = want;
-    for (int k = 0; k <= 8; k++) {
-        float h = want + (float)((k + 1) / 2) * 0.28f * ((k & 1) ? 1.0f : -1.0f);
-        if (k == 0) h = want;
-        bool ok = true;
-        for (int r = 25; r <= 125 && ok; r += 25) ok = deep_at(w, b->x + cosf(h) * (float)r, b->y + sinf(h) * (float)r, 2.0f);
-        if (ok) {
-            best = h;
-            break;
+    s->give_way = false;
+    if (s_game) {
+        /* a ship close ahead: bear away from it, or if that puts the bow in
+         * the wind, ease the sails and let it pass */
+        for (int i = 0; i < PG_SHIPS; i++) {
+            const pg_ship_t *o = &s_game->s[i];
+            if (o == s || !o->on || o->b.sunk) continue;
+            float ox = prw_d(o->b.x - b->x), oy = prw_d(o->b.y - b->y);
+            float d2 = ox * ox + oy * oy, near = (b->len + o->b.len) * 1.1f;
+            if (d2 > near * near) continue;
+            float rel = prv_wrap(atan2f(oy, ox) - want);
+            if (fabsf(rel) >= 1.0f) continue;
+            float alt = want + (rel > 0 ? -0.6f : 0.6f);
+            if (prv_polar(prv_wrap(b->wind_dir + PI - alt)) > 0.3f) want = alt;
+            else if (i < (int)(s - s_game->s)) s->give_way = true;
         }
-        best = want + PI * 0.5f;
+    }
+    float from = b->wind_dir + PI;
+    bool tacking = prv_polar(prv_wrap(from - want)) < 0.35f;
+    if (tacking) {
+        /* close hauled on a tack, kept a while: no zigzag every second */
+        float t1 = prv_wrap(from + 1.15f), t2 = prv_wrap(from - 1.15f);
+        if (s->think <= 0 || !s->tack) {
+            s->tack = fabsf(prv_wrap(t1 - want)) < fabsf(prv_wrap(t2 - want)) ? 1 : -1;
+            s->think = 12.0f;
+        }
+        want = s->tack > 0 ? t1 : t2;
+    }
+    /* off the land: the nearest heading whose way ahead is clear and that
+     * the wind allows; none, and the other tack */
+    float best = want;
+    bool found = false;
+    for (int pass = 0; pass < 2 && !found; pass++) {
+        for (int k = 0; k <= 10; k++) {
+            float h = want + (float)((k + 1) / 2) * 0.28f * ((k & 1) ? 1.0f : -1.0f);
+            if (k > 0 && prv_polar(prv_wrap(from - h)) < 0.3f) continue;
+            bool ok = true;
+            for (int r = 25; r <= 125 && ok; r += 25) ok = deep_at(w, b->x + cosf(h) * (float)r, b->y + sinf(h) * (float)r, 2.0f);
+            if (ok) {
+                best = h;
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            s->tack = -s->tack;
+            s->think = 12.0f;
+            want = tacking ? (s->tack > 0 ? prv_wrap(from + 1.15f) : prv_wrap(from - 1.15f)) : want + PI;
+            best = want;
+        }
     }
     float err = prv_wrap(best - b->yaw);
     b->in_rud = clampf(-err / 0.4f, -1, 1);
@@ -268,7 +297,7 @@ bool prm_fire(pg_game_t *g, int ship, int side, const ps_sea_t *sea, const pw_wo
         float sn = G * d / (BALL_V * BALL_V);
         elev = 0.5f * asinf(clampf(sn, 0, 0.98f)) - 0.01f;
     }
-    float spread = ship == 0 ? 0.012f : 0.035f + 0.02f * rnd();
+    float spread = ship == 0 ? 0.012f : 0.06f + 0.03f * rnd();
     int fired = 0;
     for (int gun = 0; gun < s->guns; gun++) {
         for (int i = 0; i < PG_BALLS; i++) {
@@ -306,7 +335,7 @@ static void ball_launch_fx(pg_game_t *g, const pg_ball_t *bl, const pg_ship_t *s
     for (int k = 0; k < 3; k++) {
         float v[3] = { ux * (2.5f + 3.0f * (float)k) + cosf(s->b.yaw) * s->b.v * 0.6f,
                        uy * (2.5f + 3.0f * (float)k) + sinf(s->b.yaw) * s->b.v * 0.6f, 0.4f + 0.3f * (float)k };
-        prf_add(&g->parts, PF_SMOKE, q, v, 2.4f + 0.5f * (float)k, 0.8f + 0.35f * (float)k);
+        prf_add(&g->parts, PF_SMOKE, q, v, 3.2f + 0.6f * (float)k, 1.3f + 0.5f * (float)k);
     }
 }
 
@@ -402,11 +431,18 @@ static void balls_step(pg_game_t *g, const pw_world_t *w, const ps_sea_t *sea, f
 
 /* a point of open water about r from (x, y), the way clear, not too near
  * the points before */
+static int s_relax;     /* 0 strict .. 2 lenient: tried in that order */
+
 static bool next_point(const pw_world_t *w, float x, float y, float dir, float r, float *ox, float *oy,
                        const pg_pt_t *prev, int nprev)
 {
-    for (int tries = 0; tries < 60; tries++) {
-        float a = dir + (rnd() - 0.5f) * (tries < 30 ? 2.4f : 6.28f);
+    float upwind = w->wind_dir + PI;
+    float corridor = s_relax == 0 ? 40.0f : s_relax == 1 ? 20.0f : 0.0f;
+    int room_r = s_relax == 0 ? 60 : 30;
+    for (int tries = 0; tries < 90; tries++) {
+        float a = dir + (rnd() - 0.5f) * (tries < 40 ? 2.4f : 6.28f);
+        /* not straight into the wind: a long beat between islands is no fun */
+        if (s_relax < 2 && fabsf(prv_wrap(a - upwind)) < (tries < 70 ? 0.6f : 0.3f)) continue;
         float rr = r * (0.8f + 0.4f * rnd());
         float px = prw_wrap(x + cosf(a) * rr), py = prw_wrap(y + sinf(a) * rr);
         if (!deep_at(w, px, py, 5.0f)) continue;
@@ -414,11 +450,16 @@ static bool next_point(const pw_world_t *w, float x, float y, float dir, float r
         for (int k = 0; k < nprev - 1; k++)
             if (dist2(px, py, prev[k].x, prev[k].y) < 150.0f * 150.0f) near = true;
         if (near) continue;
-        if (!clear_path(w, x, y, px, py, 3.0f)) continue;
-        /* room round the buoy to turn */
+        /* a corridor of open water along the leg, room to tack */
+        float nx = -sinf(a) * corridor, ny = cosf(a) * corridor;
+        if (!clear_path(w, x, y, px, py, 3.0f) || !clear_path(w, x + nx, y + ny, px + nx, py + ny, 2.5f) ||
+            !clear_path(w, x - nx, y - ny, px - nx, py - ny, 2.5f))
+            continue;
+        /* and round the buoy */
         bool room = true;
-        for (int k = 0; k < 8 && room; k++)
-            room = deep_at(w, px + cosf((float)k * 0.785f) * 30.0f, py + sinf((float)k * 0.785f) * 30.0f, 2.5f);
+        for (int k = 0; k < 12 && room; k++)
+            for (int rad = 30; rad <= room_r && room; rad += 30)
+                room = deep_at(w, px + cosf((float)k * 0.5236f) * (float)rad, py + sinf((float)k * 0.5236f) * (float)rad, 2.5f);
         if (!room) continue;
         *ox = px;
         *oy = py;
@@ -443,8 +484,11 @@ static void make_course(pg_game_t *g, const pw_world_t *w, int n, float x, float
     g->npt = 0;
     float dir = yaw;
     for (int i = 0; i < n; i++) {
-        float nx, ny;
-        if (!next_point(w, x, y, dir, 260.0f, &nx, &ny, g->pt, g->npt)) break;
+        float nx = 0, ny = 0;
+        bool ok = false;
+        for (s_relax = 0; s_relax < 3 && !ok; s_relax++) ok = next_point(w, x, y, dir, 260.0f, &nx, &ny, g->pt, g->npt);
+        s_relax = 0;
+        if (!ok) break;
         g->pt[g->npt].x = nx;
         g->pt[g->npt].y = ny;
         g->npt++;
@@ -504,7 +548,7 @@ void prm_start(pg_game_t *g, const pw_world_t *w, const ps_sea_t *sea, int missi
         make_course(g, w, 7, x, y, yaw);
         break;
     case PG_RACE: {
-        make_course(g, w, 6, x, y, yaw);
+        make_course(g, w, 5, x, y, yaw);
         int nr = g->world >= 2 ? 3 : 2;
         for (int i = 0; i < nr; i++) {
             float side = (float)(i + 1) * 32.0f * ((i & 1) ? 1.0f : -1.0f);
@@ -527,11 +571,12 @@ void prm_start(pg_game_t *g, const pw_world_t *w, const ps_sea_t *sea, int missi
         }
         g->pt[0].x = cx;
         g->pt[0].y = cy;
+        /* the port nearest to 700 m from the cove */
         int far = 0;
-        float fd = 0;
+        float fd = 1e18f;
         for (int i = 0; i < w->nport; i++) {
-            float d = dist2(cx, cy, w->port[i].x, w->port[i].y);
-            if (d > fd) {
+            float d = fabsf(sqrtf(dist2(cx, cy, w->port[i].x, w->port[i].y)) - 700.0f);
+            if (d < fd) {
                 fd = d;
                 far = i;
             }
@@ -575,8 +620,8 @@ void prm_start(pg_game_t *g, const pw_world_t *w, const ps_sea_t *sea, int missi
                 s->b.speed_k = 0.62f;
                 s->tx = prw_wrap(cx + cosf(cyaw) * 1500.0f);
                 s->ty = prw_wrap(cy + sinf(cyaw) * 1500.0f);
-                s->reload_s = 9.0f;
-                s->dmg = 5.0f;
+                s->reload_s = 12.0f;
+                s->dmg = 2.5f;
             }
         }
         g->targets = nc;
@@ -586,7 +631,7 @@ void prm_start(pg_game_t *g, const pw_world_t *w, const ps_sea_t *sea, int missi
                                     cy - sinf(cyaw) * 40.0f - cosf(cyaw) * 70.0f * (i ? -1.0f : 1.0f), cyaw);
             if (s) {
                 s->b.speed_k = 0.85f + 0.04f * (float)g->world;
-                s->dmg = 6.0f + (float)g->world;
+                s->dmg = 3.5f + 0.5f * (float)g->world;
                 s->reload_s = 7.5f - 0.4f * (float)g->world;
             }
         }
@@ -614,10 +659,10 @@ void prm_start(pg_game_t *g, const pw_world_t *w, const ps_sea_t *sea, int missi
     }
     /* the times */
     float L = course_len(g, x, y);
-    float est = L / (p->b.vmax * 0.6f) + 10.0f;
+    float est = L / (p->b.vmax * 0.72f) + 10.0f;
     switch (g->kind) {
     case PG_SMUGGLE:
-        g->limit = est * 1.7f + 30.0f;
+        g->limit = est * 1.9f + 40.0f;
         g->par[0] = g->limit;
         g->par[1] = est * 1.3f;
         g->par[2] = est * 1.08f;
@@ -698,24 +743,30 @@ static void ai_step(pg_game_t *g, int i, const pw_world_t *w, float dt)
     bool fight = s->hostile && !p->b.sunk && g->state == PG_ST_SAIL;
     if (s->role == PG_NAVY) {
         if (sees(w, s, p) && !p->b.sunk) {
+            if (s->seen < 0) s->seen = 0;
             s->seen += dt;
             if (!s->hostile && s->seen > 1.5f) {
                 s->hostile = true;
                 g->events |= PG_EV_SPOTTED;
                 banner(g, PT_W_SPOTTED);
             }
+        } else if (s->hostile && ship_dist2(s, p) > 480.0f * 480.0f) {
+            /* out of sight a while: back to its patrol */
+            if (s->seen > 0) s->seen = 0;
+            s->seen -= dt;
+            if (s->seen < -15.0f) s->hostile = false;
         }
     }
     if (s->role == PG_RIVAL) {
         /* round the course like the player */
         if (s->next < g->npt) {
             const pg_pt_t *c = &g->pt[s->next];
-            steer(s, w, c->x, c->y, dt);
+            prm_steer(s, w, c->x, c->y, dt);
             if (dist2(b->x, b->y, c->x, c->y) < PG_BUOY_R * PG_BUOY_R * 1.3f) s->next++;
         } else {
             b->in_sail = 0.3f;
         }
-        b->in_sail = s->next < g->npt ? 1.0f : 0.3f;
+        b->in_sail = s->next < g->npt ? (s->give_way ? 0.3f : 1.0f) : 0.3f;
     } else if (fight && ship_dist2(s, p) < 500.0f * 500.0f) {
         /* to the player's beam, and a broadside when it bears */
         float dx = prw_d(b->x - p->b.x), dy = prw_d(b->y - p->b.y);
@@ -728,10 +779,10 @@ static void ai_step(pg_game_t *g, int i, const pw_world_t *w, float dt)
             tx = s->tx;
             ty = s->ty;
         }
-        steer(s, w, tx, ty, dt);
+        prm_steer(s, w, tx, ty, dt);
         b->in_sail = 1.0f;
         for (int side_ = 0; side_ < 2; side_++)
-            if (s->reload[side_] <= 0 && target_on(g, i, side_, 220.0f) == 0 && rnd() < dt * 2.0f)
+            if (s->reload[side_] <= 0 && target_on(g, i, side_, 180.0f) == 0 && rnd() < dt * 2.0f)
                 prm_fire(g, i, side_, NULL, w);
     } else {
         /* about its business: a port, a patrol, the convoy's way */
@@ -745,7 +796,7 @@ static void ai_step(pg_game_t *g, int i, const pw_world_t *w, float dt)
                 s->ty = prw_wrap(b->y + (rnd() - 0.5f) * 500.0f);
             }
         }
-        steer(s, w, s->tx, s->ty, dt);
+        prm_steer(s, w, s->tx, s->ty, dt);
         b->in_sail = s->role == PG_NAVY ? 0.7f : 1.0f;
     }
 }
@@ -790,8 +841,8 @@ static void collide(pg_game_t *g, const pw_world_t *w)
             float va = a->b.v * (cosf(a->b.yaw) * nx + sinf(a->b.yaw) * ny);
             float vb = b->b.v * (cosf(b->b.yaw) * nx + sinf(b->b.yaw) * ny);
             float closing = vb - va;
-            if (closing > 1.5f && a->b.scrape_t <= 0) {
-                float hurt = (closing - 1.5f) * 3.0f;
+            if (closing > 3.0f && a->b.scrape_t <= 0) {
+                float hurt = (closing - 3.0f) * 2.5f;
                 a->b.hp -= hurt;
                 b->b.hp -= hurt;
                 a->b.scrape_t = b->b.scrape_t = 1.0f;
@@ -800,9 +851,9 @@ static void collide(pg_game_t *g, const pw_world_t *w)
                 if (i == 0 || j == 0) g->events |= PG_EV_HURT;
                 if (a->b.hp <= 0) a->b.hp = 0.01f;
                 if (b->b.hp <= 0) b->b.hp = 0.01f;
+                a->b.v *= 0.6f;
+                b->b.v *= 0.6f;
             }
-            a->b.v *= 0.96f;
-            b->b.v *= 0.96f;
         }
     }
 }
@@ -810,6 +861,7 @@ static void collide(pg_game_t *g, const pw_world_t *w)
 void prm_step(pg_game_t *g, const pw_world_t *w, const ps_sea_t *sea, float t, float dt)
 {
     pg_ship_t *p = &g->s[0];
+    s_game = g;
     g->banner_t += dt;
     if (g->state == PG_ST_COUNT) {
         int before = (int)ceilf(-g->t);

@@ -1,5 +1,5 @@
 /*
- * PIRATAS - a world: an archipelago in a height map that tiles, with the
+ * CORSARIO - a world: an archipelago in a height map that tiles, with the
  * land's colours already lit and the sea's depth kept for the renderer.
  *
  * 1024 x 1024 texels of PW_TEXM metres (2 km a side; the world repeats, so

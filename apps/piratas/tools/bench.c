@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the engine on the Mac: every world made, sailed for a while by
+ * CORSARIO - the engine on the Mac: every world made, sailed for a while by
  * an autopilot with two more ships about, pictures saved and frames timed;
  * and Visor 3D's rasteriser timed beside it, whose times on the board are
  * known, so the Mac's numbers can be turned into the board's (the same

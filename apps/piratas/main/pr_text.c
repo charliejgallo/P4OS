@@ -1,5 +1,5 @@
 /*
- * PIRATAS - words in the frame (see pr_text.h)
+ * CORSARIO - words in the frame (see pr_text.h)
  */
 #include "pr_text.h"
 #include "pr_mem.h"

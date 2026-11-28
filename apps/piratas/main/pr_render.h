@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the 3D: the islands and the sea in columns, the sky, the clouds.
+ * CORSARIO - the 3D: the islands and the sea in columns, the sky, the clouds.
  *
  * Planeo's renderer, with the sea made of waves. A column of the frame is a
  * slice of the world marched from near to far (lines of equal depth, all

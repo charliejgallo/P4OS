@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the 3D (see pr_render.h)
+ * CORSARIO - the 3D (see pr_render.h)
  */
 #include "pr_render.h"
 #include "pr_mem.h"

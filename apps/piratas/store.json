@@ -1,0 +1,18 @@
+{
+ "cat": "juegos",
+ "tags": ["3d"],
+ "about": {
+  "es": "Un barco pirata entre islas en 3D que la placa dibuja en vivo, con olas, viento y cañones. Boyas, contrabando, regatas y ataques en cinco mundos, del Caribe a una tormenta, y navegación libre con puertos.",
+  "en": "A pirate ship among 3D islands the board draws live, with waves, wind and guns. Buoys, smuggling, races and attacks in five worlds, from the Caribbean to a storm, and a free voyage with ports."
+ },
+ "desc": {
+  "es": "Cada mundo se arma desde cero cuando entrás: islas, arrecifes, puertos con muelle y faro, y un mar de olas que se mueven, con espuma en las crestas y en las playas y el cielo reflejado. Hay cinco, cada uno con su clima: el Caribe al mediodía, un volcán al atardecer, una noche de luna y niebla con barcos fantasma, una tormenta con lluvia y olas grandes, y los hielos del norte.\n\nEl viento manda: proa al viento las velas no dan nada, de través o con el viento de atrás vuelan. El timón muerde con la velocidad, el barco escora y sube y baja con las olas. Los cañones tiran por banda y recargan; un casco tocado echa humo, arde y se hunde.\n\nCada mundo tiene cuatro misiones: boyas contra reloj, contrabando de una caleta a un puerto esquivando a la armada, regatas contra otros barcos (a cañonazos en los últimos mundos) y ataques a un convoy con escolta. Las estrellas abren los mundos y el oro compra velas, casco, cañones y recarga en el astillero. En la navegación libre los puertos reparan el barco y venden mejoras.\n\nSe juega acostada: timón con el pulgar izquierdo, velas y cañones con el derecho. También anda con joystick, con el celular como mando y con teclado.",
+  "en": "Each world is made from scratch when you enter it: islands, reefs, ports with a pier and a lighthouse, and a sea of moving waves, with foam on the crests and the beaches and the sky mirrored in it. There are five, each with its own weather: the Caribbean at noon, a volcano at dusk, a moonlit night of fog with ghost ships, a storm with rain and big waves, and the ice of the north.\n\nThe wind rules: head to wind the sails give nothing, on a reach or running before it you fly. The rudder bites with the speed, the ship heels and rides the waves. The guns fire a broadside from one side and reload; a hull that is hit smokes, burns and sinks.\n\nEach world has four missions: buoys against the clock, smuggling from a cove to a port past the navy, races against other ships (under fire in the later worlds) and attacks on an escorted convoy. Stars open the worlds, and gold buys sails, hull, guns and faster reloading at the shipyard. In the free voyage the ports mend the ship and sell upgrades.\n\nIt plays lying down: the wheel under your left thumb, sails and guns under your right. It also works with a USB gamepad, the phone as a gamepad and a keyboard."
+ },
+ "shots": [
+  "app-piratas.jpg",
+  "app-piratas-tormenta.jpg",
+  "app-piratas-niebla.jpg",
+  "app-piratas-misiones.jpg"
+ ]
+}

@@ -1,5 +1,5 @@
 /*
- * PIRATAS - the sound (see pr_snd.h)
+ * CORSARIO - the sound (see pr_snd.h)
  */
 #include "pr_snd.h"
 
