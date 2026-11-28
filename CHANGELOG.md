@@ -13,6 +13,7 @@
   room, what came late or was lost is counted and said in the log, and if
   the radio still does not come back from its reset, Zigbee stops with a
   notification saying so instead of the board restarting.
+
 ## 0.35.1 — 2026-11-27
 
 The Store no longer runs out of downloads after an app's page.
