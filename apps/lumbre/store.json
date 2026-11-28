@@ -1,0 +1,23 @@
+{
+ "cat": "juegos",
+ "about": {
+  "es": "Un roguelike por turnos en pixel art: bajá doce pisos de un pozo con lo único que tenés, tu luz, hasta la brasa que mantiene encendido el sol.",
+  "en": "A turn-based roguelike in pixel art: go down twelve floors of a well with the only thing you have, your light, to the ember that keeps the sun alight."
+ },
+ "desc": {
+  "es": "Cada partida es un pozo nuevo, armado solo: una cripta, cuevas de hongos que brillan, ruinas inundadas y una forja de lava, tres pisos cada uno y un guardián al final. Ves lo que alumbra tu luz y lo que alumbran las antorchas, las velas y la lava; lo demás queda a oscuras o como lo recordás.\n\nHay cuatro héroes con dos habilidades cada uno: la Guardiana con escudo, la Sombra que golpea desde lo oscuro, la Bruja de fuego y hielo y el Farolero, que deja faroles y espanta a los muertos. Catorce monstruos con su propia cabeza y cuatro jefes. Pociones y pergaminos que no dicen qué son hasta que los usás, armas, armaduras y anillos.\n\nSe juega tocando: una casilla para caminar, un enemigo para pegarle, tu héroe para esperar o bajar, y mantener apretado para ver qué es algo. También con un joystick USB o con el celular como mando: la cruz camina, A actúa, B abre la bolsa, L y R son las habilidades y START pausa.\n\nSi morís se pierde todo menos las ascuas, que en el campamento compran héroes y mejoras. La partida del día es el mismo pozo para todos. El arte viene en un paquete que se instala con el juego.",
+  "en": "Every run is a new well, built by itself: a crypt, caves of glowing mushrooms, flooded ruins and a lava forge, three floors each and a guardian at the end. You see what your light reaches and what the torches, candles and lava light up; the rest stays dark or the way you remember it.\n\nThere are four heroes with two skills each: the Guardian with her shield, the Shade who strikes from the dark, the Witch of fire and frost and the Lamplighter, who leaves lanterns and scares the dead. Fourteen monsters with minds of their own and four bosses. Potions and scrolls that do not say what they are until you use them, weapons, armour and rings.\n\nIt plays by touch: tap a cell to walk, an enemy to hit it, your hero to wait or descend, and hold your finger on anything to see what it is. Also with a USB gamepad or the phone as one: the D-pad walks, A acts, B opens the bag, L and R are the skills and START pauses.\n\nIf you die everything is lost but the cinders, which buy heroes and upgrades at the camp. The daily run is the same well for everyone. The art comes in a pack installed with the game."
+ },
+ "shots": [
+  "app-lumbre.jpg",
+  "app-lumbre-crypt.jpg",
+  "app-lumbre-caves.jpg",
+  "land-lumbre.jpg"
+ ],
+ "packs": [
+  {
+   "file": "lumbre_p4.pak",
+   "need": true
+  }
+ ]
+}
