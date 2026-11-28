@@ -243,7 +243,9 @@ static inline uint32_t chash(int x, int y, uint32_t s)
 {
     uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u + s * 2246822519u;
     h = (h ^ (h >> 13)) * 1274126177u;
-    return h ^ (h >> 16);
+    h ^= h >> 16;
+    h *= 0x7FEB352Du;
+    return h ^ (h >> 15);
 }
 
 static bool is_wall(const lmb_game_t *g, int x, int y)
