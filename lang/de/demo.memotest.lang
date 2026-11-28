@@ -1,0 +1,191 @@
+# amoledos-lang 1   es -> de
+# demo.memotest.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/memotest/main/memotest.c:72
+Contra reloj	Gegen die Uhr
+
+#: apps/memotest/main/memotest.c:72
+Por intentos	Wenigste Versuche
+
+#: apps/memotest/main/memotest.c:72
+Dos jugadores	Zwei Spieler
+
+#: apps/memotest/main/memotest.c:72
+Contra la placa	Gegen die Platine
+
+#: apps/memotest/main/memotest.c:75
+Distraída	Verträumt
+
+#: apps/memotest/main/memotest.c:75
+Atenta	Wachsam
+
+#: apps/memotest/main/memotest.c:75
+Memoriosa	Gewieft
+
+#: apps/memotest/main/memotest.c:75
+Infalible	Unfehlbar
+
+#: apps/memotest/main/memotest.c:907
+Turno del jugador %d	Spieler %d ist dran
+
+#: apps/memotest/main/memotest.c:910
+La placa piensa…	Die Platine überlegt…
+
+#: apps/memotest/main/memotest.c:910
+Tu turno	Du bist dran
+
+#: apps/memotest/main/memotest.c:912
+Encontrá los pares	Finde die Paare
+
+#: apps/memotest/main/memotest.c:1020
+¡Listo!	Geschafft!
+
+#: apps/memotest/main/memotest.c:1079
+¡Par! Seguís jugando	Ein Paar! Nochmal
+
+#: apps/memotest/main/memotest.c:1081
+¡Par!	Ein Paar!
+
+#: apps/memotest/main/memotest.c:1291
+#: apps/memotest/main/memotest.c:1733
+Parejas	Paare
+
+#: apps/memotest/main/memotest.c:1317
+Placa	Platine
+
+#: apps/memotest/main/memotest.c:1317
+Vos	Du
+
+#: apps/memotest/main/memotest.c:1319
+Jugador %d	Spieler %d
+
+#: apps/memotest/main/memotest.c:1331
+Tiempo	Zeit
+
+#: apps/memotest/main/memotest.c:1335
+Intentos	Versuche
+
+#: apps/memotest/main/memotest.c:1338
+Pares	Paare
+
+#: apps/memotest/main/memotest.c:1389
+#: apps/memotest/main/memotest.c:1423
+Sonido: sí	Ton: an
+
+#: apps/memotest/main/memotest.c:1389
+#: apps/memotest/main/memotest.c:1423
+Sonido: no	Ton: aus
+
+#: apps/memotest/main/memotest.c:1413
+Pausa	Pause
+
+#: apps/memotest/main/memotest.c:1417
+Seguir	Weiter
+
+#: apps/memotest/main/memotest.c:1419
+Empezar de nuevo	Neu anfangen
+
+#: apps/memotest/main/memotest.c:1421
+#: apps/memotest/main/memotest.c:1519
+Menú	Menü
+
+#: apps/memotest/main/memotest.c:1462
+#: apps/memotest/main/memotest.c:1471
+¡Empate!	Unentschieden!
+
+#: apps/memotest/main/memotest.c:1465
+¡Ganó el jugador %d!	Spieler %d gewinnt!
+
+#: apps/memotest/main/memotest.c:1470
+¡Le ganaste a la placa!	Du hast die Platine besiegt!
+
+#: apps/memotest/main/memotest.c:1471
+Ganó la placa	Die Platine gewinnt
+
+#: apps/memotest/main/memotest.c:1474
+¡Completaste el tablero!	Alles aufgedeckt!
+
+#: apps/memotest/main/memotest.c:1499
+%s · %d intentos	%s · %d Versuche
+
+#: apps/memotest/main/memotest.c:1501
+¡Nuevo récord!	Neuer Rekord!
+
+#: apps/memotest/main/memotest.c:1504
+Récord: %s	Rekord: %s
+
+#: apps/memotest/main/memotest.c:1506
+Récord: %d intentos	Rekord: %d Versuche
+
+#: apps/memotest/main/memotest.c:1510
+Placa %s	Platine: %s
+
+#: apps/memotest/main/memotest.c:1518
+Otra vez	Nochmal
+
+#: apps/memotest/main/memotest.c:1613
+Encontrá todos los pares lo más rápido que puedas.	Finde alle Paare so schnell du kannst.
+
+#: apps/memotest/main/memotest.c:1614
+Sin apuro: cuenta cuántas veces das vuelta dos cartas.	Ohne Eile: gezählt wird, wie oft du zwei Karten umdrehst.
+
+#: apps/memotest/main/memotest.c:1615
+Dos personas por turnos. Quien encuentra un par sigue jugando.	Zwei Personen abwechselnd. Wer ein Paar findet, ist nochmal dran.
+
+#: apps/memotest/main/memotest.c:1645
+Récord en %d×%d: %s	Rekord auf %d×%d: %s
+
+#: apps/memotest/main/memotest.c:1647
+Récord en %d×%d: %d intentos	Rekord auf %d×%d: %d Versuche
+
+#: apps/memotest/main/memotest.c:1650
+Gana quien junta más pares	Wer mehr Paare sammelt, gewinnt
+
+#: apps/memotest/main/memotest.c:1653
+Se olvida de casi todo	Vergisst fast alles
+
+#: apps/memotest/main/memotest.c:1653
+Se acuerda de bastante	Merkt sich ziemlich viel
+
+#: apps/memotest/main/memotest.c:1654
+Casi no se olvida de nada	Vergisst kaum etwas
+
+#: apps/memotest/main/memotest.c:1654
+No se olvida de nada	Vergisst nie etwas
+
+#: apps/memotest/main/memotest.c:1658
+Sin récord todavía	Noch kein Rekord
+
+#: apps/memotest/main/memotest.c:1771
+Modo	Modus
+
+#: apps/memotest/main/memotest.c:1780
+Memoria de la placa	Gedächtnis der Platine
+
+#: apps/memotest/main/memotest.c:1794
+Tablero	Spielfeld
+
+#: apps/memotest/main/memotest.c:1814
+Tema	Motiv
+
+#: apps/memotest/main/memotest.c:1849
+Jugar	Spielen
+
+#: apps/memotest/main/mt_art.c:1282
+Animales	Tiere
+
+#: apps/memotest/main/mt_art.c:1282
+Banderas	Flaggen
+
+#: apps/memotest/main/mt_art.c:1282
+Comidas	Essen
+
+#: apps/memotest/main/mt_art.c:1282
+Caritas	Gesichter
+
+#: apps/memotest/main/mt_art.c:1282
+Formas	Formen
