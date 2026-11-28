@@ -111,6 +111,12 @@ sdmmc_card_t *aos_p4_sd_card_open(void);
 void aos_p4_sd_card_close(sdmmc_card_t *card);
 
 static const char *TAG = "usb";
+
+/* the HAL cannot call aos_tr(): in.why is a key of the system catalog,
+ * which Settings translates (tools/gen_lang.py finds N_()) */
+#ifndef N_
+#define N_(s) s
+#endif
 #define PREF_MODE "usb_mode"
 #define PREF_HOST_PORT "usb_hport"
 
@@ -856,7 +862,7 @@ static void host_mount(uint8_t addr)
     } else {
         sl->vfs = NULL;
         snprintf(in.error, sizeof in.error, "sin FAT32 que montar (%s): exFAT y NTFS no se leen", esp_err_to_name(e));
-        in.why = "sin FAT32 que montar: exFAT y NTFS no se leen";     /* a key of the system catalog */
+        in.why = N_("sin FAT32 que montar: exFAT y NTFS no se leen");     /* a key of the system catalog */
         in.err = esp_err_to_name(e);
     }
     ESP_LOGI(TAG, "pendrive %04x:%04x \"%s %s\", %" PRIu64 " MB: %s%s", in.vid, in.pid, in.vendor, in.product,

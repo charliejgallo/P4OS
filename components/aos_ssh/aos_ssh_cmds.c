@@ -159,7 +159,7 @@ static int c_help(sh_t *s, int argc, char **argv)
 {
     int w = 0;
     for (int i = 0; i < SH_CMD_COUNT; i++) {
-        int l = (int)(strlen(SH_CMDS[i].name) + 1 + strlen(SH_CMDS[i].args));
+        int l = (int)(strlen(SH_CMDS[i].name) + 1 + strlen(_(SH_CMDS[i].args)));
         if (l > w) w = l;
     }
     tb_t t = { 0 };
@@ -167,7 +167,7 @@ static int c_help(sh_t *s, int argc, char **argv)
         const sh_cmd_t *c = &SH_CMDS[i];
         if (argc > 1 && strcmp(argv[1], c->name)) continue;
         char u[96];
-        snprintf(u, sizeof u, "%s %s", c->name, c->args);
+        snprintf(u, sizeof u, "%s %s", c->name, _(c->args));
         tb_color(s, &t, "1");
         tb_printf(&t, "  %-*s", w, u);
         tb_color(s, &t, NULL);
@@ -1223,19 +1223,19 @@ static int c_reboot(sh_t *s, int argc, char **argv)
 }
 
 const sh_cmd_t SH_CMDS[] = {
-    { "help",   "[comando]",          N_("esta lista"),                                    c_help },
-    { "ls",     "[-la] [ruta...]",    N_("lo que hay en una carpeta (-l con detalle)"),   c_ls },
-    { "cd",     "[carpeta]",          N_("cambia de carpeta (sola: la raíz de la tarjeta)"), c_cd },
+    { "help",   N_("[comando]"),      N_("esta lista"),                                    c_help },
+    { "ls",     N_("[-la] [ruta...]"), N_("lo que hay en una carpeta (-l con detalle)"),   c_ls },
+    { "cd",     N_("[carpeta]"),      N_("cambia de carpeta (sola: la raíz de la tarjeta)"), c_cd },
     { "pwd",    "",                   N_("la carpeta en la que estás"),                    c_pwd },
-    { "cat",    "archivo...",         N_("muestra archivos"),                              c_cat },
-    { "head",   "[-n N] archivo",     N_("las primeras líneas"),                           c_head },
-    { "tail",   "[-n N] archivo",     N_("las últimas líneas"),                            c_tail },
-    { "cp",     "origen destino",     N_("copia un archivo"),                              c_cp },
-    { "mv",     "origen destino",     N_("mueve o renombra"),                              c_mv },
-    { "rm",     "[-rf] ruta...",      N_("borra (-r: carpetas con todo adentro)"),         c_rm },
-    { "mkdir",  "[-p] carpeta...",    N_("crea carpetas"),                                 c_mkdir },
-    { "rmdir",  "carpeta...",         N_("borra carpetas vacías"),                         c_rmdir },
-    { "touch",  "archivo...",         N_("crea archivos vacíos"),                          c_touch },
+    { "cat",    N_("archivo..."),     N_("muestra archivos"),                              c_cat },
+    { "head",   N_("[-n N] archivo"), N_("las primeras líneas"),                           c_head },
+    { "tail",   N_("[-n N] archivo"), N_("las últimas líneas"),                            c_tail },
+    { "cp",     N_("origen destino"), N_("copia un archivo"),                              c_cp },
+    { "mv",     N_("origen destino"), N_("mueve o renombra"),                              c_mv },
+    { "rm",     N_("[-rf] ruta..."),  N_("borra (-r: carpetas con todo adentro)"),         c_rm },
+    { "mkdir",  N_("[-p] carpeta..."), N_("crea carpetas"),                                 c_mkdir },
+    { "rmdir",  N_("carpeta..."),     N_("borra carpetas vacías"),                         c_rmdir },
+    { "touch",  N_("archivo..."),     N_("crea archivos vacíos"),                          c_touch },
     { "df",     "",                   N_("el espacio de la tarjeta y los pendrives"),      c_df },
     { "log",    "[-f] [-p] [-n N]",   N_("el registro (-f lo sigue, -p el arranque anterior)"), c_log },
     { "top",    "",                   N_("las tareas y cuánto usan, cada segundo"),        c_top },
@@ -1252,7 +1252,7 @@ const sh_cmd_t SH_CMDS[] = {
     { "who",    "",                   N_("quiénes están conectados por SSH"),              c_who },
     { "reboot", "",                   N_("reinicia la placa"),                             c_reboot },
     { "clear",  "",                   N_("limpia la pantalla"),                            c_clear },
-    { "echo",   "texto...",           N_("escribe lo que le pasen"),                       c_echo },
-    { "exit",   "[estado]",           N_("cierra la sesión (también Ctrl-D)"),             c_exit },
+    { "echo",   N_("texto..."),       N_("escribe lo que le pasen"),                       c_echo },
+    { "exit",   N_("[estado]"),       N_("cierra la sesión (también Ctrl-D)"),             c_exit },
 };
 const int SH_CMD_COUNT = sizeof SH_CMDS / sizeof SH_CMDS[0];

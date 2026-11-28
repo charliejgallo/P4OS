@@ -63,7 +63,7 @@ const color = (mode, cls) => COLOR[mode] || PAL[(cls || 0) % PAL.length];
 
 P.registerPage({
   id: 'vision',
-  name: 'Visión',
+  name: tr('Visión'),
   icon: '◉',
   render(main) {
     const { h, put } = P;

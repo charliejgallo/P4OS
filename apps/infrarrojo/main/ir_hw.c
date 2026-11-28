@@ -26,6 +26,7 @@
 #include "ir.h"
 #include "aos_hal.h"
 #include "aos_io.h"
+#include "aos_i18n.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -293,13 +294,13 @@ static void worker(void *arg)
             if (!rx) {
                 rx = aos_io_ir_rx_open(want_rx, IR_GAP_US, IR_OWNER);
                 rx_gpio = want_rx;
-                if (!rx) set_err("no se pudo abrir el receptor", want_rx);
+                if (!rx) set_err(_("no se pudo abrir el receptor"), want_rx);
             }
             if (!tx) {
                 tx = aos_io_ir_tx_open(want_tx, IR_OWNER);
                 tx_gpio = want_tx;
                 tx_carrier = 0;
-                if (!tx) set_err("no se pudo abrir el LED", want_tx);
+                if (!tx) set_err(_("no se pudo abrir el LED"), want_tx);
             }
             if (tx && rx) {
                 aos_io_ir_set_carrier(tx, carrier, 33);
@@ -320,7 +321,7 @@ static void worker(void *arg)
                 tx = aos_io_ir_tx_open(want_tx, IR_OWNER);
                 tx_gpio = want_tx;
                 tx_carrier = 0;
-                if (!tx) set_err("no se pudo abrir el LED", want_tx);
+                if (!tx) set_err(_("no se pudo abrir el LED"), want_tx);
             }
             if (tx) {
                 if (slot.carrier != tx_carrier) {
@@ -349,7 +350,7 @@ static void worker(void *arg)
             rx = aos_io_ir_rx_open(want_rx, IR_GAP_US, IR_OWNER);
             rx_gpio = want_rx;
             if (!rx) {
-                set_err("no se pudo abrir el receptor", want_rx);
+                set_err(_("no se pudo abrir el receptor"), want_rx);
                 lock();
                 s_listen = 0;
                 unlock();

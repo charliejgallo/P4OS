@@ -187,7 +187,7 @@ function obdValue(pid, bytes) {
   const [, nb, kind, , unit, k, o] = r;
   if (bytes.length < (kind === 'status' ? 1 : nb)) return '?';
   const a = bytes[0];
-  if (kind === 'status') return tr(a & 0x80 ? 'encendida · %d códigos' : 'apagada · %d códigos', a & 0x7F);
+  if (kind === 'status') return a & 0x80 ? tr('encendida · %d códigos', a & 0x7F) : tr('apagada · %d códigos', a & 0x7F);
   if (kind === 'fuel') return a < FUEL.length ? tr(FUEL[a]) : tr('código %d', a);
   if (kind === 'std') return a === 5 ? tr(OBDSTD[5]) : a > 0 && a < OBDSTD.length ? OBDSTD[a] : tr('código %d', a);
   let raw = 0;

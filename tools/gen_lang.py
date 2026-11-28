@@ -62,6 +62,9 @@ FIRMWARE_DIRS = ["components/aos_ui", "components/aos_apps", "components/aos_dyn
                  "components/aos_portal",
                  # the SSH shell's, which an ssh client shows as they come
                  "components/aos_ssh",
+                 # the header's drivers (Ethernet): they mark N_() and the
+                 # screens that show the reason translate it
+                 "components/aos_io",
                  # the Zigbee stack's notices on the screen
                  "components/aos_154"]
 

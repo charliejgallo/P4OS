@@ -21,6 +21,7 @@
 #include "ct_app.h"
 
 #include "aos_hal.h"
+#include "aos_i18n.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -594,21 +595,21 @@ ct_job_t *ct_job_web(const char *text, size_t len, char *err, size_t en)
 static const char *web_err(const ct_resp_t *r)
 {
     switch (r->code) {
-    case AOS_HTTP_ERR_DNS: return "no se encontró el servidor (DNS)";
-    case AOS_HTTP_ERR_CONNECT: return "no se pudo conectar";
-    case AOS_HTTP_ERR_SEND: return "no se pudo enviar el pedido";
-    case AOS_HTTP_ERR_RECV: return "la respuesta se cortó";
-    case AOS_HTTP_ERR_PROTO: return "la respuesta no es HTTP";
-    case AOS_HTTP_ERR_MEM: return "no hay memoria";
-    case AOS_HTTP_ERR_SIN_HORA: return "la placa todavía no tiene hora (para verificar el certificado)";
+    case AOS_HTTP_ERR_DNS: return _("no se encontró el servidor (DNS)");
+    case AOS_HTTP_ERR_CONNECT: return _("no se pudo conectar");
+    case AOS_HTTP_ERR_SEND: return _("no se pudo enviar el pedido");
+    case AOS_HTTP_ERR_RECV: return _("la respuesta se cortó");
+    case AOS_HTTP_ERR_PROTO: return _("la respuesta no es HTTP");
+    case AOS_HTTP_ERR_MEM: return _("no hay memoria");
+    case AOS_HTTP_ERR_SIN_HORA: return _("la placa todavía no tiene hora (para verificar el certificado)");
     case AOS_HTTP_ERR_TLS:
-        return ct_err_is_cert(r) ? "el certificado del servidor no se pudo verificar"
-                                 : "no se pudo establecer la conexión segura (TLS)";
-    case CT_ERR_URL: return "la dirección no es http:// ni https://";
-    case CT_ERR_TIMEOUT: return "se acabó el tiempo de espera";
-    case CT_ERR_STOPPED: return "cancelado";
-    case CT_ERR_TOOMANY: return "demasiadas redirecciones";
-    default: return "falló el pedido";
+        return ct_err_is_cert(r) ? _("el certificado del servidor no se pudo verificar")
+                                 : _("no se pudo establecer la conexión segura (TLS)");
+    case CT_ERR_URL: return _("la dirección no es http:// ni https://");
+    case CT_ERR_TIMEOUT: return _("se acabó el tiempo de espera");
+    case CT_ERR_STOPPED: return _("cancelado");
+    case CT_ERR_TOOMANY: return _("demasiadas redirecciones");
+    default: return _("falló el pedido");
     }
 }
 

@@ -148,45 +148,45 @@ static cJSON *default_doc(void)
 
     cJSON *mac = cJSON_GetObjectItem(page_new(pages, "Mac"), "buttons");
     const uint32_t BLUE = 0x0A84FF, GRAY = 0x3A3A3C, INDIGO = 0x5E5CE6, PINK = 0xFF375F, TEAL = 0x0E7490;
-    cJSON_AddItemToArray(mac, key_btn("Copiar", "CONTENT_COPY", BLUE, "cmd+c"));
-    cJSON_AddItemToArray(mac, key_btn("Pegar", "CONTENT_PASTE", BLUE, "cmd+v"));
-    cJSON_AddItemToArray(mac, key_btn("Cortar", "CONTENT_CUT", BLUE, "cmd+x"));
-    cJSON_AddItemToArray(mac, key_btn("Deshacer", "RESTART", GRAY, "cmd+z"));
-    cJSON_AddItemToArray(mac, key_btn("Captura", "MONITOR_SCREENSHOT", INDIGO, "cmd+shift+4"));
-    cJSON_AddItemToArray(mac, key_btn("Pantalla", "FULLSCREEN", INDIGO, "cmd+shift+3"));
+    cJSON_AddItemToArray(mac, key_btn(_("Copiar"), "CONTENT_COPY", BLUE, "cmd+c"));
+    cJSON_AddItemToArray(mac, key_btn(_("Pegar"), "CONTENT_PASTE", BLUE, "cmd+v"));
+    cJSON_AddItemToArray(mac, key_btn(_("Cortar"), "CONTENT_CUT", BLUE, "cmd+x"));
+    cJSON_AddItemToArray(mac, key_btn(_("Deshacer"), "RESTART", GRAY, "cmd+z"));
+    cJSON_AddItemToArray(mac, key_btn(_("Captura"), "MONITOR_SCREENSHOT", INDIGO, "cmd+shift+4"));
+    cJSON_AddItemToArray(mac, key_btn(_("Pantalla"), "FULLSCREEN", INDIGO, "cmd+shift+3"));
     cJSON_AddItemToArray(mac, key_btn("Spotlight", "MAGNIFY", GRAY, "cmd+space"));
-    cJSON_AddItemToArray(mac, key_btn("Cambiar app", "SWAP_HORIZONTAL", GRAY, "cmd+tab"));
-    cJSON_AddItemToArray(mac, key_btn("Bloquear", "LOCK", 0xFF453A, "ctrl+cmd+q"));
-    cJSON_AddItemToArray(mac, key_btn("Silencio", "VOLUME_OFF", TEAL, "mute"));
-    cJSON_AddItemToArray(mac, key_btn("Anterior", "SKIP_PREVIOUS", PINK, "prev"));
+    cJSON_AddItemToArray(mac, key_btn(_("Cambiar app"), "SWAP_HORIZONTAL", GRAY, "cmd+tab"));
+    cJSON_AddItemToArray(mac, key_btn(_("Bloquear"), "LOCK", 0xFF453A, "ctrl+cmd+q"));
+    cJSON_AddItemToArray(mac, key_btn(_("Silencio"), "VOLUME_OFF", TEAL, "mute"));
+    cJSON_AddItemToArray(mac, key_btn(_("Anterior"), "SKIP_PREVIOUS", PINK, "prev"));
     cJSON_AddItemToArray(mac, key_btn("Play", "PLAY_PAUSE", PINK, "play"));
-    cJSON_AddItemToArray(mac, key_btn("Siguiente", "SKIP_NEXT", PINK, "next"));
-    cJSON_AddItemToArray(mac, key_btn("Volumen -", "VOLUME_LOW", TEAL, "voldown"));
-    cJSON_AddItemToArray(mac, key_btn("Volumen +", "VOLUME_HIGH", TEAL, "volup"));
+    cJSON_AddItemToArray(mac, key_btn(_("Siguiente"), "SKIP_NEXT", PINK, "next"));
+    cJSON_AddItemToArray(mac, key_btn(_("Volumen -"), "VOLUME_LOW", TEAL, "voldown"));
+    cJSON_AddItemToArray(mac, key_btn(_("Volumen +"), "VOLUME_HIGH", TEAL, "volup"));
 
-    cJSON *casa = page_new(pages, "Casa");
+    cJSON *casa = page_new(pages, _("Casa"));
     cJSON_AddStringToObject(casa, "auto", "ha");
 
-    cJSON *t = cJSON_GetObjectItem(page_new(pages, "Taller"), "buttons");
+    cJSON *t = cJSON_GetObjectItem(page_new(pages, _("Taller")), "buttons");
     const uint32_t AMBER = 0xF59E0B, GREEN = 0x10B981, VIOLET = 0x8B5CF6;
-    cJSON_AddItemToArray(t, app_btn("Banco", "SINE_WAVE", 0xFF9F0A, "aos.bench"));
-    cJSON_AddItemToArray(t, app_btn("Terminal", "SERIAL_PORT", GRAY, "aos.serial"));
-    cJSON_AddItemToArray(t, app_btn("Programador", "CHIP", VIOLET, "aos.flasher"));
+    cJSON_AddItemToArray(t, app_btn(_("Banco"), "SINE_WAVE", 0xFF9F0A, "aos.bench"));
+    cJSON_AddItemToArray(t, app_btn(_("Terminal"), "SERIAL_PORT", GRAY, "aos.serial"));
+    cJSON_AddItemToArray(t, app_btn(_("Programador"), "CHIP", VIOLET, "aos.flasher"));
     cJSON_AddItemToArray(t, app_btn("Modbus", "LAN", GREEN, "aos.modbus"));
     cJSON_AddItemToArray(t, app_btn("Bus", "DEVELOPER_BOARD", AMBER, "aos.bus"));
     cJSON_AddItemToArray(t, app_btn("MQTT", "ACCESS_POINT", 0x0891B2, "aos.mqtt"));
     /* a Tasmota plug for the soldering station and the fume extractor:
      * TOGGLE on cmnd/, the state comes back on stat/ */
-    cJSON_AddItemToArray(t, mqtt_btn("Soldador", "FIRE", 0xFF453A, "cmnd/soldador/POWER", "TOGGLE", "stat/soldador/POWER"));
-    cJSON_AddItemToArray(t, mqtt_btn("Extractor", "FAN", 0x30D158, "cmnd/extractor/POWER", "TOGGLE", "stat/extractor/POWER"));
-    cJSON_AddItemToArray(t, mqtt_btn("Luz banco", "LED_ON", 0xFFD60A, "cmnd/luzbanco/POWER", "TOGGLE", "stat/luzbanco/POWER"));
+    cJSON_AddItemToArray(t, mqtt_btn(_("Soldador"), "FIRE", 0xFF453A, "cmnd/soldador/POWER", "TOGGLE", "stat/soldador/POWER"));
+    cJSON_AddItemToArray(t, mqtt_btn(_("Extractor"), "FAN", 0x30D158, "cmnd/extractor/POWER", "TOGGLE", "stat/extractor/POWER"));
+    cJSON_AddItemToArray(t, mqtt_btn(_("Luz banco"), "LED_ON", 0xFFD60A, "cmnd/luzbanco/POWER", "TOGGLE", "stat/luzbanco/POWER"));
     /* a trigger for HA automations: publishes and forgets */
-    cJSON_AddItemToArray(t, mqtt_btn("Aviso", "BELL_RING", PINK, "p4os/macropad/aviso", "press", NULL));
+    cJSON_AddItemToArray(t, mqtt_btn(_("Aviso"), "BELL_RING", PINK, "p4os/macropad/aviso", "press", NULL));
     cJSON *s = btn("idf build", "ROCKET_LAUNCH", INDIGO, "seq");
     cJSON_AddStringToObject(s, "seq", "# Terminal en la Mac y a compilar\nKEY cmd+space\nDELAY 300\nSTRING terminal\nKEY enter\nDELAY 900\nSTRING idf.py build\nKEY enter");
     cJSON_AddItemToArray(t, s);
     /* what leaves idf.py monitor */
-    cJSON_AddItemToArray(t, key_btn("Salir monitor", "CLOSE", GRAY, "ctrl+]"));
+    cJSON_AddItemToArray(t, key_btn(_("Salir monitor"), "CLOSE", GRAY, "ctrl+]"));
     return d;
 }
 
@@ -218,22 +218,22 @@ static void save_locked(void)
  * fixed quietly (a missing "buttons"). */
 static const char *validate(cJSON *d)
 {
-    if (!cJSON_IsObject(d)) return "no es un objeto JSON";
+    if (!cJSON_IsObject(d)) return _("no es un objeto JSON");
     cJSON *pages = cJSON_GetObjectItem(d, "pages");
-    if (!cJSON_IsArray(pages)) return "falta \"pages\"";
+    if (!cJSON_IsArray(pages)) return _("falta \"pages\"");
     int np = cJSON_GetArraySize(pages);
-    if (np < 1) return "hace falta al menos una página";
-    if (np > AOS_MP_PAGES) return "demasiadas páginas (8 como mucho)";
+    if (np < 1) return _("hace falta al menos una página");
+    if (np > AOS_MP_PAGES) return _("demasiadas páginas (8 como mucho)");
     cJSON *p;
     cJSON_ArrayForEach(p, pages) {
-        if (!cJSON_IsObject(p)) return "una página no es un objeto";
-        if (!cJSON_IsString(cJSON_GetObjectItem(p, "name"))) return "una página no tiene nombre";
+        if (!cJSON_IsObject(p)) return _("una página no es un objeto");
+        if (!cJSON_IsString(cJSON_GetObjectItem(p, "name"))) return _("una página no tiene nombre");
         cJSON *b = cJSON_GetObjectItem(p, "buttons");
         if (!b) b = cJSON_AddArrayToObject(p, "buttons");
-        if (!cJSON_IsArray(b)) return "\"buttons\" no es una lista";
-        if (cJSON_GetArraySize(b) > AOS_MP_SLOTS) return "una página tiene más de 15 botones";
+        if (!cJSON_IsArray(b)) return _("\"buttons\" no es una lista");
+        if (cJSON_GetArraySize(b) > AOS_MP_SLOTS) return _("una página tiene más de 15 botones");
         cJSON *x;
-        cJSON_ArrayForEach(x, b) if (!cJSON_IsObject(x) && !cJSON_IsNull(x)) return "un botón no es un objeto ni null";
+        cJSON_ArrayForEach(x, b) if (!cJSON_IsObject(x) && !cJSON_IsNull(x)) return _("un botón no es un objeto ni null");
     }
     return NULL;
 }
@@ -252,7 +252,7 @@ void aos_macropad_load(void)
             if (txt && fread(txt, 1, (size_t)n, f) == (size_t)n) {
                 txt[n] = 0;
                 cJSON *d = cJSON_Parse(txt);
-                const char *why = d ? validate(d) : "no se entiende el JSON";
+                const char *why = d ? validate(d) : _("no se entiende el JSON");
                 if (why) {
                     aos_hal_log(TAG, "%s: %s; using the default layout", path, why);
                     cJSON_Delete(d);
@@ -315,7 +315,7 @@ char *aos_macropad_print(void)
 bool aos_macropad_replace(const char *json, char *err, size_t err_len)
 {
     cJSON *d = json ? cJSON_Parse(json) : NULL;
-    const char *why = d ? validate(d) : "no se entiende el JSON";
+    const char *why = d ? validate(d) : _("no se entiende el JSON");
     if (why) {
         if (err) snprintf(err, err_len, "%s", why);
         cJSON_Delete(d);

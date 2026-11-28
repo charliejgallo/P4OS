@@ -356,7 +356,7 @@ static void live_take(void)
         if (!strncmp(msg, "send", 4)) {
             int num = atoi(msg + 4);
             if (CA.web && !CA.web->done) {
-                web_refuse(num, "la placa todavía está con el pedido anterior");
+                web_refuse(num, _("la placa todavía está con el pedido anterior"));
                 continue;
             }
             if (CA.web) {
@@ -368,7 +368,7 @@ static void live_take(void)
             size_t len = 0;
             char *t = ct_read_file(path, 8u * 1024 * 1024, &len);
             if (!t) {
-                web_refuse(num, "no se encontró /data/cartero/web/pedido.json");
+                web_refuse(num, _("no se encontró /data/cartero/web/pedido.json"));
                 continue;
             }
             char err[160];
@@ -382,7 +382,7 @@ static void live_take(void)
             j->max_body = CA.st.max_kb * 1024;
             if (!ct_job_start(j)) {
                 ct_job_free(j);
-                web_refuse(num, "no se pudo empezar el pedido");
+                web_refuse(num, _("no se pudo empezar el pedido"));
                 continue;
             }
             CA.web = j;
