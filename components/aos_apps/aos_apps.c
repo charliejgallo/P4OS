@@ -49,6 +49,8 @@ void aos_apps_register_builtin(void)
     aos_claude_widget_register();   /* "widget claude" */
     aos_bot_boot();
     void aos_sys_status_start(void);
+    void aos_zbm_boot(void);
+    aos_zbm_boot();                 /* the Zigbee devices on MQTT for Home Assistant, if left on */
     aos_sys_status_start();         /* Zigbee's and the bot's glyphs in the status bar */                 /* the Telegram bot's service: waits for its switch, token and network */
 }
 

@@ -4103,9 +4103,48 @@ function zbEmu() {
   return { el, draw };
 }
 
+/* Home Assistant by MQTT: the board's devices on the house's broker, the
+ * way Zigbee2MQTT publishes them (aos_zigbee_mqtt.h). The broker is the
+ * MQTT page's. */
+function zbMqtt() {
+  const el = h('div', { class: 'card pad' });
+  let st = null, editing = false;
+  const sw = h('input', { type: 'checkbox', onchange: () => save({ on: sw.checked }) });
+  const base = h('input', { type: 'text', style: 'width:14em', onfocus: () => { editing = true; } });
+  const disc = h('input', { type: 'text', style: 'width:14em', onfocus: () => { editing = true; } });
+  const line = h('p', { class: 'mid' }), note = h('p', { class: 'note' });
+  async function save(body) {
+    try { st = await post('154/zbmqtt', body); editing = false; draw(); }
+    catch (e) { toast(e.message, true); }
+  }
+  function draw() {
+    if (!st) return;
+    sw.checked = st.on;
+    if (!editing) { base.value = st.base; disc.value = st.disc; }
+    const say = {
+      off: tr('Apagado.'),
+      no_broker: tr('Falta el servidor MQTT: cargalo y prendelo en la página MQTT.'),
+      waiting: tr('Conectando con el servidor MQTT...'),
+      no_network: tr('Esperando que la red Zigbee esté armada.'),
+      on: tr('Publicando %s equipos (%s entidades). Comandos de Home Assistant: %s.', st.devices, st.entities, st.commands),
+    };
+    put(line, say[st.state] || st.state);
+  }
+  put(note, tr('Publica los equipos de esta red en el servidor MQTT de casa, y Home Assistant los suma solo (como con Zigbee2MQTT): sus sensores, y sus salidas para manejarlas desde allá. El servidor, su usuario y su contraseña se cargan en la página MQTT.'));
+  put(el, h('h2', {}, tr('Home Assistant por MQTT')),
+    h('label', {}, sw, ' ' + tr('Publicar los equipos')), line,
+    h('div', { class: 'btns' },
+      h('label', {}, tr('Tema base') + ' ', base), h('label', {}, tr('Descubrimiento') + ' ', disc),
+      h('button', { class: 'btn', onclick: () => save({ base: base.value.trim(), disc: disc.value.trim() }) }, tr('Guardar'))),
+    note);
+  const poll = () => api('154/zbmqtt').then(s => { st = s; draw(); }).catch(() => {});
+  poll();
+  return { el, poll };
+}
+
 async function pageZigbee() {
   const status = h('div', { class: 'card pad' }), chans = h('div', { class: 'card pad' }), sniff = h('div', { class: 'card pad' });
-  const devs = h('div', { class: 'card pad' }), caps = h('div', { class: 'card pad' }), net = zbNet(), emu = zbEmu();
+  const devs = h('div', { class: 'card pad' }), caps = h('div', { class: 'card pad' }), net = zbNet(), emu = zbEmu(), zbm = zbMqtt();
   const canvas = h('canvas', { width: 1200, height: 400, style: 'width:100%;height:auto;display:block' });
   let st = null, from = 1, rows = [], chan = 15, pcap = true;
   const act = (what, body) => post('154/' + what, body).then(s => { st = s; draw(); }).catch(e => toast(e.message, true));
@@ -4195,6 +4234,7 @@ async function pageZigbee() {
     net.el.style.display = st.zbhost && st.zbhost.emulating ? 'none' : '';
     net.draw(st);
     emu.draw(st);
+    if (!(load.n = (load.n || 0) + 1) || load.n % 3 === 1) zbm.poll();
   }
   put(chans, h('h2', {}, tr('Canales')), canvas,
     h('div', { class: 'btns', style: 'margin-top:10px' },
@@ -4203,7 +4243,7 @@ async function pageZigbee() {
     h('p', { class: 'note' }, tr('La barra es la energía del canal; el número, los paquetes oídos. Una red Zigbee o Thread se ve como un canal con paquetes.')));
   put(sniff, h('h2', {}, tr('Escuchar')),
     h('div', { class: 'btns' }, chSel, h('label', { class: 'small' }, pcapBox, ' ', tr('Guardar para Wireshark')), goBtn), counts, list);
-  put(main, h('h1', {}, tr('Zigbee y Thread')), status, h('div', { style: 'height:16px' }), net.el, h('div', { style: 'height:16px' }), emu.el,
+  put(main, h('h1', {}, tr('Zigbee y Thread')), status, h('div', { style: 'height:16px' }), net.el, h('div', { style: 'height:16px' }), zbm.el, h('div', { style: 'height:16px' }), emu.el,
     h('div', { style: 'height:16px' }), chans, h('div', { style: 'height:16px' }), sniff,
     h('div', { style: 'height:16px' }), devs, h('div', { style: 'height:16px' }), caps);
   clearTimeout(zbT);

@@ -95,6 +95,20 @@ typedef struct {
     xsub_t           xs[XSUBS];
 } big_t;
 
+
+/* the others that want each message (aos_mqtt_add_handler) */
+#define MAX_HANDLERS 4
+static aos_mqtt_handler_t s_handlers[MAX_HANDLERS];
+
+bool aos_mqtt_add_handler(aos_mqtt_handler_t fn)
+{
+    for (int i = 0; i < MAX_HANDLERS; i++) {
+        if (s_handlers[i] == fn) return true;
+        if (!s_handlers[i]) { s_handlers[i] = fn; return true; }
+    }
+    return false;
+}
+
 static big_t *B;
 #define s_top (B->top)
 #define s_ser (B->ser)
@@ -1085,6 +1099,13 @@ static bool on_packet(const uint8_t *b, int have, uint32_t total, int hdr, int *
         uint16_t pid = qos ? rd16(v + 2 + tl) : 0;
         uint32_t plen = total - (uint32_t)hdr - (uint32_t)off;
         table_put((const char *)v + 2, tl, v + off, (size_t)(vn - off), plen, qos, retain);
+        if (s_handlers[0] && tl < AOS_MQTT_TOPIC_MAX) {
+            char topic[AOS_MQTT_TOPIC_MAX];
+            memcpy(topic, v + 2, tl);
+            topic[tl] = '\0';
+            size_t pl = (size_t)(vn - off) < AOS_MQTT_PAYLOAD_MAX ? (size_t)(vn - off) : AOS_MQTT_PAYLOAD_MAX;
+            for (int i = 0; i < MAX_HANDLERS && s_handlers[i]; i++) s_handlers[i](topic, v + off, pl);
+        }
         if (qos == 1) return send_simple(0x40, pid);
         if (qos == 2) return send_simple(0x50, pid);
         return true;

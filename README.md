@@ -871,6 +871,13 @@ and two new ones.
   <img src="docs/img/zigbee-emular.jpg" width="360" alt="The board emulating a device next to a laptop with Zigbee2MQTT: the same light on, 29 °C, 17 % and 35 % on both, the addresses blurred">
 </p>
 
+- **Home Assistant over MQTT** (since 0.35.2): the devices of My network
+  published on the MQTT broker at home, the way Zigbee2MQTT does it, with
+  Home Assistant's discovery, so they show up there by themselves: their
+  sensors (Tuya datapoints included) and their outputs and dimmers, which
+  Home Assistant drives back through the board. One switch in My network
+  or on the portal's Zigbee page; the broker is the MQTT app's.
+  [docs/MQTT.md](docs/MQTT.md), "Zigbee devices for Home Assistant".
 - **The portal's Zigbee page** has My network and Emulate too, so the
   devices can be driven from a phone; and `/api/154` with its `zb*` and
   `zbemu` requests for scripts.

@@ -13039,3 +13039,18 @@ el pack no tiene ese ícono	le pack n'a pas cette icône
 #: components/aos_154/aos_zigbee_p4.c
 Zigbee se detuvo	Zigbee s’est arrêté
 La radio del C6 no respondió. Reiniciá la placa para que vuelva; el registro dice por qué.	La radio du C6 n’a pas répondu. Redémarre la carte pour la retrouver ; le journal dit pourquoi.
+
+#: Zigbee, Home Assistant por MQTT (aos_zigbee_mqtt.c, aos_app_zigbee.c, app.js)
+Publica los equipos de esta red en el servidor MQTT de casa, y Home Assistant los suma solo (como con Zigbee2MQTT): sus sensores, y sus salidas para manejarlas desde allá.	Publie les appareils de ce réseau sur le serveur MQTT de la maison, et Home Assistant les ajoute tout seul (comme avec Zigbee2MQTT) : leurs capteurs, et leurs sorties pour les commander de là-bas.
+Falta el servidor MQTT: cargalo y prendelo en la app MQTT (o en la página MQTT del portal).	Pas de serveur MQTT : configure-le et active-le dans l’app MQTT (ou sur la page MQTT du portail).
+Conectando con el servidor MQTT...	Connexion au serveur MQTT...
+Esperando que la red Zigbee esté armada.	En attente du réseau Zigbee.
+Publicando %d equipos (%d entidades) en %s. Comandos de Home Assistant: %lu.	Publication de %d appareils (%d entités) sur %s. Commandes de Home Assistant : %lu.
+Home Assistant por MQTT	Home Assistant par MQTT
+Puerta	Porte
+Agua	Eau
+Humo	Fumée
+Gas	Gaz
+Batería baja	Batterie faible
+Salida %d	Sortie %d
+Acción	Action

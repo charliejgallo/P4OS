@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Zigbee devices in Home Assistant over MQTT**: the devices of the
+  board's own network published on the MQTT broker at home the way
+  Zigbee2MQTT does it, with Home Assistant's discovery, so they appear
+  there by themselves: sensors (Tuya datapoints included, with their units
+  and classes), outputs as switches and dimmers as lights, which Home
+  Assistant drives back. A switch in the Zigbee app's My network and a
+  card on the portal's Zigbee page; the broker is the MQTT app's
+  (`docs/MQTT.md`). The MQTT service lets other code hear each message
+  (`aos_mqtt_add_handler`).
 - **Zigbee's link to the C6 no longer loses spinel frames quietly**, which
   is what could stop the whole board, and on an update's first boot undo
   the update. The stack talks to the C6's radio through a loopback socket

@@ -79,6 +79,8 @@
  *                                  {"ieee", "forget": i} drops it (the list
  *                                  in "zbhost.ir.codes")
  */
+#include "aos_zigbee_mqtt.h"
+#include "aos_mqtt.h"
 #include "aos_portal_154.h"
 #include "aos_154.h"
 #include "aos_154_proto.h"
@@ -442,6 +444,30 @@ static void api_slots(aos_httpd_req_t *r, bool grow)
     send_cjson(r, ok ? 200 : 400, o);
 }
 
+/* Home Assistant by MQTT (aos_zigbee_mqtt.h): the switch, the topics and
+ * what the bridge does; the broker is the MQTT page's */
+static void api_zbmqtt(aos_httpd_req_t *r)
+{
+    aos_zbm_config_t c;
+    aos_zbm_config(&c);
+    aos_zbm_info_t in;
+    aos_zbm_info(&in);
+    aos_mqtt_config_t mc;
+    aos_mqtt_config(&mc);
+    static const char *const ST[] = { "off", "no_broker", "waiting", "no_network", "on" };
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddBoolToObject(o, "on", c.on);
+    cJSON_AddStringToObject(o, "base", c.base);
+    cJSON_AddStringToObject(o, "disc", c.disc);
+    cJSON_AddStringToObject(o, "state", in.state >= 0 && in.state <= AOS_ZBM_ON ? ST[in.state] : "?");
+    cJSON_AddNumberToObject(o, "devices", in.devices);
+    cJSON_AddNumberToObject(o, "entities", in.entities);
+    cJSON_AddNumberToObject(o, "states", in.states);
+    cJSON_AddNumberToObject(o, "commands", in.commands);
+    cJSON_AddBoolToObject(o, "broker", mc.host[0] && mc.enabled);
+    send_cjson(r, 200, o);
+}
+
 static long num(cJSON *b, const char *k, long def)
 {
     cJSON *v = cJSON_GetObjectItem(b, k);
@@ -466,6 +492,7 @@ bool aos_portal_154(aos_httpd_req_t *r, const char *m, const char *p)
         send_cjson(r, ok ? 200 : 504, o);
         return true;
     }
+    if (get && !strcmp(what, "zbmqtt")) { api_zbmqtt(r); return true; }
     if (post && !strcmp(what, "slots/grow")) { api_slots(r, true); return true; }
     if (post && !strcmp(what, "devices/clear")) { aos_154_devices_clear(); api_state(r, true, NULL); return true; }
     if (!post) return false;
@@ -474,6 +501,21 @@ bool aos_portal_154(aos_httpd_req_t *r, const char *m, const char *p)
     free(raw);
     if (!b) b = cJSON_CreateObject();
     bool ok;
+    if (!strcmp(what, "zbmqtt")) {
+        aos_zbm_config_t c;
+        aos_zbm_config(&c);
+        const cJSON *v;
+        if (cJSON_IsBool(v = cJSON_GetObjectItem(b, "on"))) c.on = cJSON_IsTrue(v);
+        if (cJSON_IsString(v = cJSON_GetObjectItem(b, "base"))) snprintf(c.base, sizeof c.base, "%s", v->valuestring);
+        if (cJSON_IsString(v = cJSON_GetObjectItem(b, "disc"))) snprintf(c.disc, sizeof c.disc, "%s", v->valuestring);
+        cJSON_Delete(b);
+        if (!aos_zbm_set_config(&c)) {
+            aos_httpd_send_json(r, 400, "{\"ok\":false,\"error\":\"a topic with / at an end, + or #\"}");
+            return true;
+        }
+        api_zbmqtt(r);
+        return true;
+    }
     if (!strcmp(what, "hello")) ok = aos_154_hello();
     else if (!strcmp(what, "scan")) ok = aos_154_scan((int)num(b, "first", 11), (int)num(b, "last", 26), (int)num(b, "dwell", 200));
     else if (!strcmp(what, "sniff")) ok = aos_154_sniff((int)num(b, "channel", 0), cJSON_IsTrue(cJSON_GetObjectItem(b, "pcap")));

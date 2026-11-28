@@ -26,6 +26,8 @@
 #include "aos_154.h"
 #include "aos_154_proto.h"
 #include "aos_zigbee.h"
+#include "aos_zigbee_mqtt.h"
+#include "aos_mqtt.h"
 #include "aos_i18n.h"
 #include "aos_theme.h"
 #include "aos_hal.h"
@@ -61,6 +63,7 @@ static struct {
     bool deep;                          /* a scan of 2 s a channel, not 250 ms */
     uint32_t devs_tick;
     lv_obj_t *net, *net_note, *net_btn, *net_lbl, *close_btn, *strict_btn;
+    lv_obj_t *ha_sw, *ha_lbl;           /* Home Assistant by MQTT (aos_zigbee_mqtt.h) */
     volatile bool starting;             /* the network being started, off LVGL's task */
     bool keep_open;                     /* "Sumar equipos": open again each time it closes, until Cerrar */
     uint32_t asked_ms;
@@ -519,6 +522,44 @@ static void close_cb(lv_event_t *e)
     aos_zigbee_permit(0);
 }
 
+/* Home Assistant by MQTT: the switch and what the bridge is doing */
+static void ha_refresh(void)
+{
+    if (!U.ha_lbl) return;
+    aos_zbm_info_t in;
+    aos_zbm_info(&in);
+    aos_zbm_config_t c;
+    aos_zbm_config(&c);
+    char t[256];
+    switch (in.state) {
+    case AOS_ZBM_OFF:
+        snprintf(t, sizeof t, "%s", _("Publica los equipos de esta red en el servidor MQTT de casa, y Home Assistant los suma solo (como con Zigbee2MQTT): sus sensores, y sus salidas para manejarlas desde allá."));
+        break;
+    case AOS_ZBM_NO_BROKER:
+        snprintf(t, sizeof t, "%s", _("Falta el servidor MQTT: cargalo y prendelo en la app MQTT (o en la página MQTT del portal)."));
+        break;
+    case AOS_ZBM_WAITING:
+        snprintf(t, sizeof t, "%s", _("Conectando con el servidor MQTT..."));
+        break;
+    case AOS_ZBM_NO_NETWORK:
+        snprintf(t, sizeof t, "%s", _("Esperando que la red Zigbee esté armada."));
+        break;
+    default:
+        snprintf(t, sizeof t, _("Publicando %d equipos (%d entidades) en %s. Comandos de Home Assistant: %lu."), in.devices,
+                 in.entities, c.base, (unsigned long)in.commands);
+    }
+    if (strcmp(lv_label_get_text(U.ha_lbl), t)) lv_label_set_text(U.ha_lbl, t);
+}
+
+static void ha_sw_cb(lv_event_t *e)
+{
+    aos_zbm_config_t c;
+    aos_zbm_config(&c);
+    c.on = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+    aos_zbm_set_config(&c);
+    ha_refresh();
+}
+
 static void build_net(lv_obj_t *page, int32_t w)
 {
     lv_obj_t *row = box(page, w, LV_SIZE_CONTENT);
@@ -529,6 +570,27 @@ static void build_net(lv_obj_t *page, int32_t w)
     U.strict_btn = pill(row, _("Sumar Zigbee 3.0"), false, strict_cb, NULL, NULL);
     U.close_btn = pill(row, _("Cerrar"), false, close_cb, NULL, NULL);
     U.net_note = wrap(page, "", aos_font_caption, AOS_C_DIM, w);
+    /* Home Assistant by MQTT: the devices on the broker of the MQTT app */
+    lv_obj_t *ha = box(page, w, LV_SIZE_CONTENT);
+    lv_obj_set_style_bg_color(ha, lv_color_white(), 0);
+    lv_obj_set_style_bg_opa(ha, LV_OPA_10, 0);
+    lv_obj_set_style_radius(ha, 18, 0);
+    lv_obj_set_style_pad_all(ha, 18, 0);
+    lv_obj_set_flex_flow(ha, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_row(ha, 8, 0);
+    lv_obj_t *hr = box(ha, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(hr, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(hr, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    aos_label(hr, _("Home Assistant por MQTT"), aos_font_body, AOS_C_TEXT);
+    aos_zbm_config_t hc;
+    aos_zbm_config(&hc);
+    U.ha_sw = lv_switch_create(hr);
+    lv_obj_set_size(U.ha_sw, 100, 56);
+    lv_obj_set_style_bg_color(U.ha_sw, AOS_C_GREEN, LV_PART_INDICATOR | LV_STATE_CHECKED);
+    lv_obj_set_state(U.ha_sw, LV_STATE_CHECKED, hc.on);
+    lv_obj_add_event_cb(U.ha_sw, ha_sw_cb, LV_EVENT_VALUE_CHANGED, NULL);
+    U.ha_lbl = wrap(ha, "", aos_font_caption, AOS_C_DIM, w - 36);
+    ha_refresh();
     U.net = box(page, w, LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(U.net, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(U.net, 10, 0);
@@ -1393,8 +1455,10 @@ static void build_emu(lv_obj_t *page, int32_t w)
 static void refresh(void)
 {
     if (U.page_no == P_DEVICES && U.devs && U.devs_tick++ % 4 == 0) fill_devices(U.W - 2 * AOS_UI_PAD);
-    if (U.page_no == P_NET && U.net && !U.dragging && !U.naming && !finger_down() && U.devs_tick++ % 4 == 0)
+    if (U.page_no == P_NET && U.net && !U.dragging && !U.naming && !finger_down() && U.devs_tick++ % 4 == 0) {
         fill_net(U.W - 2 * AOS_UI_PAD);
+        ha_refresh();
+    }
     if (U.page_no == P_EMU && U.emu && !U.dragging && !finger_down() && U.emu_tick++ % 4 == 0) fill_emu(U.W - 2 * AOS_UI_PAD);
     aos_154_info_t in;
     aos_154_info(&in);

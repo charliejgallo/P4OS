@@ -150,6 +150,13 @@ bool aos_mqtt_publish_len(const char *topic, const void *payload, int len, int q
 bool aos_mqtt_subscribe(const char *filter, int qos);
 bool aos_mqtt_unsubscribe(const char *filter);
 
+/* Who else wants each message as it comes (up to 4): called on the
+ * service's thread, after the table has it, with the topic NUL-terminated
+ * and as much of the payload as was kept (AOS_MQTT_PAYLOAD_MAX at most).
+ * It must not block: it may queue work, never wait for the network. */
+typedef void (*aos_mqtt_handler_t)(const char *topic, const uint8_t *payload, size_t len);
+bool aos_mqtt_add_handler(aos_mqtt_handler_t fn);
+
 /* The table */
 void aos_mqtt_lock(void);
 void aos_mqtt_unlock(void);

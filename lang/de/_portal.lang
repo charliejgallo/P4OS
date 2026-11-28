@@ -3497,3 +3497,15 @@ La autoridad HTTPS de la placa	Die HTTPS-Zertifizierungsstelle der Platine
 
 #: components/aos_portal/web/app.js:4269
 , para que el navegador confíe en ella.	, damit der Browser ihr vertraut.
+
+#: Zigbee, Home Assistant por MQTT (aos_zigbee_mqtt.c, aos_app_zigbee.c, app.js)
+Apagado.	Aus.
+Falta el servidor MQTT: cargalo y prendelo en la página MQTT.	Kein MQTT-Server: richte ihn auf der MQTT-Seite ein und schalte ihn ein.
+Conectando con el servidor MQTT...	Verbinde mit dem MQTT-Server...
+Esperando que la red Zigbee esté armada.	Warte, bis das Zigbee-Netz steht.
+Publicando %s equipos (%s entidades). Comandos de Home Assistant: %s.	Veröffentliche %s Geräte (%s Entitäten). Befehle von Home Assistant: %s.
+Publica los equipos de esta red en el servidor MQTT de casa, y Home Assistant los suma solo (como con Zigbee2MQTT): sus sensores, y sus salidas para manejarlas desde allá. El servidor, su usuario y su contraseña se cargan en la página MQTT.	Veröffentlicht die Geräte dieses Netzes auf dem MQTT-Server zu Hause, und Home Assistant übernimmt sie von selbst (wie mit Zigbee2MQTT): ihre Sensoren und ihre Ausgänge, um sie von dort zu steuern. Server, Benutzer und Passwort werden auf der MQTT-Seite eingetragen.
+Home Assistant por MQTT	Home Assistant über MQTT
+Publicar los equipos	Geräte veröffentlichen
+Tema base	Basis-Topic
+Descubrimiento	Discovery

@@ -2838,3 +2838,15 @@ Mando	Pad
 
 #: components/aos_portal/web/app.js:1477
 El celular es un mando más para los juegos de la placa.	The phone is one more pad for the board's games.
+
+#: Zigbee, Home Assistant por MQTT (aos_zigbee_mqtt.c, aos_app_zigbee.c, app.js)
+Apagado.	Off.
+Falta el servidor MQTT: cargalo y prendelo en la página MQTT.	No MQTT broker: set it up and switch it on on the MQTT page.
+Conectando con el servidor MQTT...	Connecting to the MQTT broker...
+Esperando que la red Zigbee esté armada.	Waiting for the Zigbee network to be up.
+Publicando %s equipos (%s entidades). Comandos de Home Assistant: %s.	Publishing %s devices (%s entities). Commands from Home Assistant: %s.
+Publica los equipos de esta red en el servidor MQTT de casa, y Home Assistant los suma solo (como con Zigbee2MQTT): sus sensores, y sus salidas para manejarlas desde allá. El servidor, su usuario y su contraseña se cargan en la página MQTT.	Publishes this network's devices on the MQTT broker at home, and Home Assistant adds them by itself (as with Zigbee2MQTT): their sensors, and their outputs to drive them from there. The broker, its user and its password are set on the MQTT page.
+Home Assistant por MQTT	Home Assistant over MQTT
+Publicar los equipos	Publish the devices
+Tema base	Base topic
+Descubrimiento	Discovery
