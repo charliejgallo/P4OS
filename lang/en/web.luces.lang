@@ -51,7 +51,7 @@ Medio	Medium
 Rápido	Fast
 
 #: apps/luces/web/luces.js:29
-#: apps/luces/web/luces.js:159
+#: apps/luces/web/luces.js:169
 Ninguno	None
 
 #: apps/luces/web/luces.js:29
@@ -97,264 +97,339 @@ Mitad	Half
 #: apps/luces/web/luces.js:31
 Todo fundido	All fade
 
-#: apps/luces/web/luces.js:118
-#: apps/luces/web/luces.js:520
-Luces	Lights
+#: apps/luces/web/luces.js:33
+dimmer	dimmer
 
-#: apps/luces/web/luces.js:125
-La app Luces no está abierta en la placa (%s)	The Lights app is not open on the board (%s)
+#: apps/luces/web/luces.js:33
+rojo	red
+
+#: apps/luces/web/luces.js:33
+verde	green
+
+#: apps/luces/web/luces.js:33
+azul	blue
+
+#: apps/luces/web/luces.js:33
+blanco	white
+
+#: apps/luces/web/luces.js:33
+ambar	amber
+
+#: apps/luces/web/luces.js:33
+uv	uv
+
+#: apps/luces/web/luces.js:33
+strobe	strobe
+
+#: apps/luces/web/luces.js:33
+pan	pan
+
+#: apps/luces/web/luces.js:34
+pan_fino	fine pan
+
+#: apps/luces/web/luces.js:34
+tilt	tilt
+
+#: apps/luces/web/luces.js:34
+tilt_fino	fine tilt
+
+#: apps/luces/web/luces.js:37
+Dimmer	Dimmer
+
+#: apps/luces/web/luces.js:37
+RGB (3 canales)	RGB (3 channels)
+
+#: apps/luces/web/luces.js:37
+RGBW (4 canales)	RGBW (4 channels)
+
+#: apps/luces/web/luces.js:37
+PAR RGB de 7 canales	7-channel RGB PAR
+
+#: apps/luces/web/luces.js:37
+PAR RGBWA+UV (6 canales)	RGBWA+UV PAR (6 channels)
+
+#: apps/luces/web/luces.js:38
+Cabeza móvil (6 canales)	Moving head (6 channels)
+
+#: apps/luces/web/luces.js:38
+Cabeza móvil (9 canales)	Moving head (9 channels)
+
+#: apps/luces/web/luces.js:38
+Strobe (2 canales)	Strobe (2 channels)
+
+#: apps/luces/web/luces.js:38
+Máquina de humo	Fog machine
+
+#: apps/luces/web/luces.js:39
+Dimmer + RGB (4 canales)	Dimmer + RGB (4 channels)
+
+#: apps/luces/web/luces.js:39
+Wash RGBW (6 canales)	RGBW wash (6 channels)
+
+#: apps/luces/web/luces.js:39
+PAR RGBW de 8 canales	8-channel RGBW PAR
+
+#: apps/luces/web/luces.js:40
+PAR de ejemplo (8 canales)	Example PAR (8 channels)
 
 #: apps/luces/web/luces.js:128
+#: apps/luces/web/luces.js:530
+Luces	Lights
+
+#: apps/luces/web/luces.js:135
+La app Luces no está abierta en la placa (%s)	The Lights app is not open on the board (%s)
+
+#: apps/luces/web/luces.js:138
 Buscando la app…	Looking for the app…
 
-#: apps/luces/web/luces.js:129
-#: apps/luces/web/luces.js:482
+#: apps/luces/web/luces.js:139
+#: apps/luces/web/luces.js:492
 Abrir salida	Open output
 
-#: apps/luces/web/luces.js:151
+#: apps/luces/web/luces.js:161
 Posición (pan y tilt)	Position (pan and tilt)
 
-#: apps/luces/web/luces.js:152
+#: apps/luces/web/luces.js:162
 Al centro	Centre
 
-#: apps/luces/web/luces.js:158
+#: apps/luces/web/luces.js:168
 Todos	All
 
-#: apps/luces/web/luces.js:160
+#: apps/luces/web/luces.js:170
 Pares	Even
 
-#: apps/luces/web/luces.js:161
+#: apps/luces/web/luces.js:171
 Impares	Odd
 
-#: apps/luces/web/luces.js:166
+#: apps/luces/web/luces.js:176
 Intensidad	Intensity
 
-#: apps/luces/web/luces.js:168
+#: apps/luces/web/luces.js:178
 Color	Colour
 
-#: apps/luces/web/luces.js:172
+#: apps/luces/web/luces.js:182
 Otro	Other
 
-#: apps/luces/web/luces.js:174
+#: apps/luces/web/luces.js:184
 Efectos y pruebas	Effects and tests
 
-#: apps/luces/web/luces.js:175
+#: apps/luces/web/luces.js:185
 Velocidad	Speed
 
-#: apps/luces/web/luces.js:176
+#: apps/luces/web/luces.js:186
 El efecto corre sobre los aparatos elegidos al tocarlo (todos, si no hay ninguno elegido), encima de la escena.	The effect runs on the fixtures selected when you tap it (all of them if none is), on top of the scene.
 
-#: apps/luces/web/luces.js:177
+#: apps/luces/web/luces.js:187
 Pruebas: Recorrido prende un aparato por vez en blanco (cuál es cuál; uno fuera de turno tiene la dirección mal). Colores pasa todos por rojo, verde, azul y blanco (uno de otro color tiene los canales en otro orden que su tipo). Respirar sube y baja la intensidad despacio (escalones o parpadeo abajo son la curva del aparato).	Tests: Walk lights one fixture at a time in white (which is which; one lit out of turn has a wrong address). Colours takes them all through red, green, blue and white (one in another colour has its channels in another order than its type). Breathe raises and lowers the intensity slowly (steps or flicker at the bottom are the fixture's curve).
 
-#: apps/luces/web/luces.js:214
-#: apps/luces/web/luces.js:471
+#: apps/luces/web/luces.js:224
+#: apps/luces/web/luces.js:481
 Andar	Run
 
-#: apps/luces/web/luces.js:217
+#: apps/luces/web/luces.js:227
 Hacen falta al menos dos escenas distintas: con una sola, la secuencia llama siempre a la misma. "Escenas de muestra" agrega cinco.	It takes at least two different scenes: with only one, the chase calls the same one over and over. "Sample scenes" adds five.
 
-#: apps/luces/web/luces.js:221
+#: apps/luces/web/luces.js:231
 Guardar lo que hay	Store what is on
 
-#: apps/luces/web/luces.js:222
+#: apps/luces/web/luces.js:232
 Escenas de muestra	Sample scenes
 
-#: apps/luces/web/luces.js:223
+#: apps/luces/web/luces.js:233
 Fundido de las escenas nuevas (cada una guarda el suyo)	Fade of new scenes (each keeps its own)
 
-#: apps/luces/web/luces.js:225
+#: apps/luces/web/luces.js:235
 Secuencia: una escena tras otra, al tiempo	Chase: one scene after another, on the beat
 
-#: apps/luces/web/luces.js:230
+#: apps/luces/web/luces.js:240
 Pasa por todas las escenas en orden, una por golpe. Tap: tocalo al ritmo de la música, tres o cuatro veces.	Goes through every scene in order, one per beat. Tap: tap it to the music, three or four times.
 
-#: apps/luces/web/luces.js:245
-#: apps/luces/web/luces.js:258
+#: apps/luces/web/luces.js:255
+#: apps/luces/web/luces.js:268
 Nombre de la escena	Scene name
 
-#: apps/luces/web/luces.js:245
+#: apps/luces/web/luces.js:255
 Escena %d	Scene %d
 
-#: apps/luces/web/luces.js:251
+#: apps/luces/web/luces.js:261
 %s: 1 volver a grabar con lo que hay ahora, 2 cambiar el nombre, 3 borrar, 4 su fundido	%s: 1 record again with what is on now, 2 rename, 3 delete, 4 its fade
 
-#: apps/luces/web/luces.js:254
+#: apps/luces/web/luces.js:264
 Fundido de %s al llamarla, en segundos	Fade of %s when called, in seconds
 
-#: apps/luces/web/luces.js:260
+#: apps/luces/web/luces.js:270
 ¿Borrar la escena %s?	Delete the scene %s?
 
-#: apps/luces/web/luces.js:269
+#: apps/luces/web/luces.js:279
 PAR de 8 canales	8-channel PAR
 
-#: apps/luces/web/luces.js:272
+#: apps/luces/web/luces.js:282
 Agregar aparatos	Add fixtures
 
-#: apps/luces/web/luces.js:274
-#: apps/luces/web/luces.js:328
+#: apps/luces/web/luces.js:284
+#: apps/luces/web/luces.js:338
 Tipo	Type
 
-#: apps/luces/web/luces.js:275
+#: apps/luces/web/luces.js:285
 Cuántos	How many
 
-#: apps/luces/web/luces.js:276
-#: apps/luces/web/luces.js:328
+#: apps/luces/web/luces.js:286
+#: apps/luces/web/luces.js:338
 Universo	Universe
 
-#: apps/luces/web/luces.js:277
+#: apps/luces/web/luces.js:287
 Agregar	Add
 
-#: apps/luces/web/luces.js:278
+#: apps/luces/web/luces.js:288
 Van desde la primera dirección libre, uno tras otro.	They go from the first free address, one after another.
 
-#: apps/luces/web/luces.js:280
+#: apps/luces/web/luces.js:290
 Tipos de aparato	Fixture types
 
-#: apps/luces/web/luces.js:281
+#: apps/luces/web/luces.js:291
 Un tipo nuevo	A new type
 
-#: apps/luces/web/luces.js:282
-#: apps/luces/web/luces.js:328
+#: apps/luces/web/luces.js:292
+#: apps/luces/web/luces.js:338
 Nombre	Name
 
-#: apps/luces/web/luces.js:282
+#: apps/luces/web/luces.js:292
 Canales, en orden	Channels, in order
 
-#: apps/luces/web/luces.js:283
+#: apps/luces/web/luces.js:293
 Guardar en la tarjeta	Save on the card
 
-#: apps/luces/web/luces.js:284
+#: apps/luces/web/luces.js:294
 Una palabra por canal, como dice el manual del aparato: %s; o un número, para un canal fijo en ese valor (un modo, una macro en 0).	One word per channel, as the fixture's manual says: %s; or a number, for a channel held at that value (a mode, a macro at 0). The words stay in Spanish.
 
-#: apps/luces/web/luces.js:288
+#: apps/luces/web/luces.js:298
 Falta el nombre o los canales	The name or the channels are missing
 
-#: apps/luces/web/luces.js:290
+#: apps/luces/web/luces.js:300
 No entiendo: %s	Not understood: %s
 
-#: apps/luces/web/luces.js:298
+#: apps/luces/web/luces.js:308
 Guardado en %s	Saved in %s
 
-#: apps/luces/web/luces.js:320
+#: apps/luces/web/luces.js:330
 Se pisa con otro aparato o se pasa del canal 512	Overlaps another fixture or goes past channel 512
 
-#: apps/luces/web/luces.js:322
+#: apps/luces/web/luces.js:332
 Sacar del patch	Remove from the patch
 
-#: apps/luces/web/luces.js:323
+#: apps/luces/web/luces.js:333
 ¿Sacar %s del patch?	Remove %s from the patch?
 
-#: apps/luces/web/luces.js:326
+#: apps/luces/web/luces.js:336
 %d aparatos, %d canales de 512	%d fixtures, %d channels of 512
 
-#: apps/luces/web/luces.js:328
+#: apps/luces/web/luces.js:338
 Dirección	Address
 
-#: apps/luces/web/luces.js:328
+#: apps/luces/web/luces.js:338
 Canales	Channels
 
-#: apps/luces/web/luces.js:330
+#: apps/luces/web/luces.js:340
 incluido	built in
 
-#: apps/luces/web/luces.js:337
+#: apps/luces/web/luces.js:347
 vacío: a toda la red	empty: the whole network
 
-#: apps/luces/web/luces.js:353
+#: apps/luces/web/luces.js:363
 Puerto	Port
 
-#: apps/luces/web/luces.js:356
+#: apps/luces/web/luces.js:366
 Mandar por la red	Send over the network
 
-#: apps/luces/web/luces.js:357
+#: apps/luces/web/luces.js:367
 IP del nodo	Node IP
 
-#: apps/luces/web/luces.js:358
+#: apps/luces/web/luces.js:368
 Universo Art-Net del U1	Art-Net universe of U1
 
-#: apps/luces/web/luces.js:360
+#: apps/luces/web/luces.js:370
 Cada universo con algún aparato sale 40 veces por segundo como Art-Net (UDP 6454). U1 lleva el universo elegido, U2 el siguiente, y así. El U1 también sale por RS485.	Every universe with a fixture goes out 40 times a second as Art-Net (UDP 6454). U1 carries the chosen universe, U2 the next, and so on. U1 also goes out on RS485.
 
-#: apps/luces/web/luces.js:361
+#: apps/luces/web/luces.js:371
 Los 512 canales como salen	The 512 channels as they go out
 
-#: apps/luces/web/luces.js:362
+#: apps/luces/web/luces.js:372
 Oscuros: sin aparato. Tocá un canal para ver qué es.	Dark: no fixture. Tap a channel to see what it is.
 
-#: apps/luces/web/luces.js:390
+#: apps/luces/web/luces.js:400
 Canal %d: %d	Channel %d: %d
 
-#: apps/luces/web/luces.js:390
+#: apps/luces/web/luces.js:400
 fijo	fixed
 
-#: apps/luces/web/luces.js:390
+#: apps/luces/web/luces.js:400
 sin aparato	no fixture
 
-#: apps/luces/web/luces.js:392
+#: apps/luces/web/luces.js:402
 Saliendo por %s: %s paquetes/s, %d mandados.	Sending on %s: %s packets/s, %d sent.
 
-#: apps/luces/web/luces.js:393
+#: apps/luces/web/luces.js:403
 Salida cerrada (%s).	Output closed (%s).
 
-#: apps/luces/web/luces.js:402
+#: apps/luces/web/luces.js:412
 Apagado.	Off.
 
-#: apps/luces/web/luces.js:402
+#: apps/luces/web/luces.js:412
 %s paquetes mandados a %s	%s packets sent to %s
 
-#: apps/luces/web/luces.js:411
+#: apps/luces/web/luces.js:421
 Elegí aparatos antes de guardar un grupo	Select fixtures before storing a group
 
-#: apps/luces/web/luces.js:412
+#: apps/luces/web/luces.js:422
 Nombre del grupo (con los aparatos elegidos)	Group name (with the selected fixtures)
 
-#: apps/luces/web/luces.js:412
+#: apps/luces/web/luces.js:422
 Grupo %d	Group %d
 
-#: apps/luces/web/luces.js:421
+#: apps/luces/web/luces.js:431
 ¿Borrar el grupo %s? Los aparatos quedan.	Delete the group %s? The fixtures stay.
 
-#: apps/luces/web/luces.js:422
+#: apps/luces/web/luces.js:432
 + Grupo	+ Group
 
-#: apps/luces/web/luces.js:445
+#: apps/luces/web/luces.js:455
 %d elegidos	%d selected
 
-#: apps/luces/web/luces.js:445
+#: apps/luces/web/luces.js:455
 ninguno elegido: todos	none selected: all
 
-#: apps/luces/web/luces.js:463
+#: apps/luces/web/luces.js:473
 corte	cut
 
-#: apps/luces/web/luces.js:464
+#: apps/luces/web/luces.js:474
 Grabar, renombrar o borrar	Record, rename or delete
 
-#: apps/luces/web/luces.js:465
+#: apps/luces/web/luces.js:475
 Todavía no hay escenas. Armá un look en Escenario y guardalo acá.	No scenes yet. Build a look in Stage and store it here.
 
-#: apps/luces/web/luces.js:471
+#: apps/luces/web/luces.js:481
 Parar	Stop
 
-#: apps/luces/web/luces.js:480
+#: apps/luces/web/luces.js:490
 Saliendo por %s · %s paquetes/s	Sending on %s · %s packets/s
 
-#: apps/luces/web/luces.js:481
+#: apps/luces/web/luces.js:491
 Salida cerrada (%s)	Output closed (%s)
 
-#: apps/luces/web/luces.js:482
+#: apps/luces/web/luces.js:492
 Cerrar salida	Close output
 
-#: apps/luces/web/luces.js:502
+#: apps/luces/web/luces.js:512
 La app Luces no está abierta en la placa: abrila ahí (o desde Apps) y esta página la maneja.	The Lights app is not open on the board: open it there (or from Apps) and this page drives it.
 
-#: apps/luces/web/luces.js:510
+#: apps/luces/web/luces.js:520
 Escenario	Stage
 
-#: apps/luces/web/luces.js:510
+#: apps/luces/web/luces.js:520
 Escenas	Scenes
 
-#: apps/luces/web/luces.js:510
+#: apps/luces/web/luces.js:520
 Patch	Patch
 
-#: apps/luces/web/luces.js:510
+#: apps/luces/web/luces.js:520
 Salida	Output

@@ -51,7 +51,7 @@ Medio	Medio
 Rápido	Veloce
 
 #: apps/luces/web/luces.js:29
-#: apps/luces/web/luces.js:159
+#: apps/luces/web/luces.js:169
 Ninguno	Nessuno
 
 #: apps/luces/web/luces.js:29
@@ -97,264 +97,339 @@ Mitad	Metà
 #: apps/luces/web/luces.js:31
 Todo fundido	Tutto sfumato
 
-#: apps/luces/web/luces.js:118
-#: apps/luces/web/luces.js:520
-Luces	Luci
+#: apps/luces/web/luces.js:33
+dimmer	dimmer
 
-#: apps/luces/web/luces.js:125
-La app Luces no está abierta en la placa (%s)	L'app Luci non è aperta sulla scheda (%s)
+#: apps/luces/web/luces.js:33
+rojo	rosso
+
+#: apps/luces/web/luces.js:33
+verde	verde
+
+#: apps/luces/web/luces.js:33
+azul	blu
+
+#: apps/luces/web/luces.js:33
+blanco	bianco
+
+#: apps/luces/web/luces.js:33
+ambar	ambra
+
+#: apps/luces/web/luces.js:33
+uv	UV
+
+#: apps/luces/web/luces.js:33
+strobe	strobo
+
+#: apps/luces/web/luces.js:33
+pan	pan
+
+#: apps/luces/web/luces.js:34
+pan_fino	pan fine
+
+#: apps/luces/web/luces.js:34
+tilt	tilt
+
+#: apps/luces/web/luces.js:34
+tilt_fino	tilt fine
+
+#: apps/luces/web/luces.js:37
+Dimmer	Dimmer
+
+#: apps/luces/web/luces.js:37
+RGB (3 canales)	RGB (3 canali)
+
+#: apps/luces/web/luces.js:37
+RGBW (4 canales)	RGBW (4 canali)
+
+#: apps/luces/web/luces.js:37
+PAR RGB de 7 canales	PAR RGB a 7 canali
+
+#: apps/luces/web/luces.js:37
+PAR RGBWA+UV (6 canales)	PAR RGBWA+UV (6 canali)
+
+#: apps/luces/web/luces.js:38
+Cabeza móvil (6 canales)	Testa mobile (6 canali)
+
+#: apps/luces/web/luces.js:38
+Cabeza móvil (9 canales)	Testa mobile (9 canali)
+
+#: apps/luces/web/luces.js:38
+Strobe (2 canales)	Strobo (2 canali)
+
+#: apps/luces/web/luces.js:38
+Máquina de humo	Macchina del fumo
+
+#: apps/luces/web/luces.js:39
+Dimmer + RGB (4 canales)	Dimmer + RGB (4 canali)
+
+#: apps/luces/web/luces.js:39
+Wash RGBW (6 canales)	Wash RGBW (6 canali)
+
+#: apps/luces/web/luces.js:39
+PAR RGBW de 8 canales	PAR RGBW a 8 canali
+
+#: apps/luces/web/luces.js:40
+PAR de ejemplo (8 canales)	PAR di esempio (8 canali)
 
 #: apps/luces/web/luces.js:128
+#: apps/luces/web/luces.js:530
+Luces	Luci
+
+#: apps/luces/web/luces.js:135
+La app Luces no está abierta en la placa (%s)	L'app Luci non è aperta sulla scheda (%s)
+
+#: apps/luces/web/luces.js:138
 Buscando la app…	Cerco l'app…
 
-#: apps/luces/web/luces.js:129
-#: apps/luces/web/luces.js:482
+#: apps/luces/web/luces.js:139
+#: apps/luces/web/luces.js:492
 Abrir salida	Apri uscita
 
-#: apps/luces/web/luces.js:151
+#: apps/luces/web/luces.js:161
 Posición (pan y tilt)	Posizione (pan e tilt)
 
-#: apps/luces/web/luces.js:152
+#: apps/luces/web/luces.js:162
 Al centro	Al centro
 
-#: apps/luces/web/luces.js:158
+#: apps/luces/web/luces.js:168
 Todos	Tutti
 
-#: apps/luces/web/luces.js:160
+#: apps/luces/web/luces.js:170
 Pares	Pari
 
-#: apps/luces/web/luces.js:161
+#: apps/luces/web/luces.js:171
 Impares	Dispari
 
-#: apps/luces/web/luces.js:166
+#: apps/luces/web/luces.js:176
 Intensidad	Intensità
 
-#: apps/luces/web/luces.js:168
+#: apps/luces/web/luces.js:178
 Color	Colore
 
-#: apps/luces/web/luces.js:172
+#: apps/luces/web/luces.js:182
 Otro	Altro
 
-#: apps/luces/web/luces.js:174
+#: apps/luces/web/luces.js:184
 Efectos y pruebas	Effetti e test
 
-#: apps/luces/web/luces.js:175
+#: apps/luces/web/luces.js:185
 Velocidad	Velocità
 
-#: apps/luces/web/luces.js:176
+#: apps/luces/web/luces.js:186
 El efecto corre sobre los aparatos elegidos al tocarlo (todos, si no hay ninguno elegido), encima de la escena.	L'effetto agisce sui fari scelti quando lo tocchi (tutti, se nessuno è scelto), sopra la scena.
 
-#: apps/luces/web/luces.js:177
+#: apps/luces/web/luces.js:187
 Pruebas: Recorrido prende un aparato por vez en blanco (cuál es cuál; uno fuera de turno tiene la dirección mal). Colores pasa todos por rojo, verde, azul y blanco (uno de otro color tiene los canales en otro orden que su tipo). Respirar sube y baja la intensidad despacio (escalones o parpadeo abajo son la curva del aparato).	Test: Percorso accende un faro alla volta in bianco (quale è quale; uno fuori turno ha l'indirizzo sbagliato). Colori li porta tutti su rosso, verde, blu e bianco (uno di un altro colore ha i canali in un ordine diverso dal suo tipo). Respiro alza e abbassa l'intensità piano (gradini o sfarfallio in basso sono la curva del faro).
 
-#: apps/luces/web/luces.js:214
-#: apps/luces/web/luces.js:471
+#: apps/luces/web/luces.js:224
+#: apps/luces/web/luces.js:481
 Andar	Avvia
 
-#: apps/luces/web/luces.js:217
+#: apps/luces/web/luces.js:227
 Hacen falta al menos dos escenas distintas: con una sola, la secuencia llama siempre a la misma. "Escenas de muestra" agrega cinco.	Servono almeno due scene diverse: con una sola, la sequenza richiama sempre la stessa. "Scene di esempio" ne aggiunge cinque.
 
-#: apps/luces/web/luces.js:221
+#: apps/luces/web/luces.js:231
 Guardar lo que hay	Salva lo stato attuale
 
-#: apps/luces/web/luces.js:222
+#: apps/luces/web/luces.js:232
 Escenas de muestra	Scene di esempio
 
-#: apps/luces/web/luces.js:223
+#: apps/luces/web/luces.js:233
 Fundido de las escenas nuevas (cada una guarda el suyo)	Dissolvenza delle scene nuove (ognuna ha la sua)
 
-#: apps/luces/web/luces.js:225
+#: apps/luces/web/luces.js:235
 Secuencia: una escena tras otra, al tiempo	Sequenza: una scena dopo l'altra, a tempo
 
-#: apps/luces/web/luces.js:230
+#: apps/luces/web/luces.js:240
 Pasa por todas las escenas en orden, una por golpe. Tap: tocalo al ritmo de la música, tres o cuatro veces.	Passa per tutte le scene in ordine, una per battuta. Tap: toccalo a ritmo di musica, tre o quattro volte.
 
-#: apps/luces/web/luces.js:245
-#: apps/luces/web/luces.js:258
+#: apps/luces/web/luces.js:255
+#: apps/luces/web/luces.js:268
 Nombre de la escena	Nome della scena
 
-#: apps/luces/web/luces.js:245
+#: apps/luces/web/luces.js:255
 Escena %d	Scena %d
 
-#: apps/luces/web/luces.js:251
+#: apps/luces/web/luces.js:261
 %s: 1 volver a grabar con lo que hay ahora, 2 cambiar el nombre, 3 borrar, 4 su fundido	%s: 1 registra di nuovo con lo stato attuale, 2 rinomina, 3 elimina, 4 la sua dissolvenza
 
-#: apps/luces/web/luces.js:254
+#: apps/luces/web/luces.js:264
 Fundido de %s al llamarla, en segundos	Dissolvenza di %s al richiamo, in secondi
 
-#: apps/luces/web/luces.js:260
+#: apps/luces/web/luces.js:270
 ¿Borrar la escena %s?	Eliminare la scena %s?
 
-#: apps/luces/web/luces.js:269
+#: apps/luces/web/luces.js:279
 PAR de 8 canales	PAR a 8 canali
 
-#: apps/luces/web/luces.js:272
+#: apps/luces/web/luces.js:282
 Agregar aparatos	Aggiungi fari
 
-#: apps/luces/web/luces.js:274
-#: apps/luces/web/luces.js:328
+#: apps/luces/web/luces.js:284
+#: apps/luces/web/luces.js:338
 Tipo	Tipo
 
-#: apps/luces/web/luces.js:275
+#: apps/luces/web/luces.js:285
 Cuántos	Quanti
 
-#: apps/luces/web/luces.js:276
-#: apps/luces/web/luces.js:328
+#: apps/luces/web/luces.js:286
+#: apps/luces/web/luces.js:338
 Universo	Universo
 
-#: apps/luces/web/luces.js:277
+#: apps/luces/web/luces.js:287
 Agregar	Aggiungi
 
-#: apps/luces/web/luces.js:278
+#: apps/luces/web/luces.js:288
 Van desde la primera dirección libre, uno tras otro.	Partono dal primo indirizzo libero, uno dopo l'altro.
 
-#: apps/luces/web/luces.js:280
+#: apps/luces/web/luces.js:290
 Tipos de aparato	Tipi di faro
 
-#: apps/luces/web/luces.js:281
+#: apps/luces/web/luces.js:291
 Un tipo nuevo	Un tipo nuovo
 
-#: apps/luces/web/luces.js:282
-#: apps/luces/web/luces.js:328
+#: apps/luces/web/luces.js:292
+#: apps/luces/web/luces.js:338
 Nombre	Nome
 
-#: apps/luces/web/luces.js:282
+#: apps/luces/web/luces.js:292
 Canales, en orden	Canali, in ordine
 
-#: apps/luces/web/luces.js:283
+#: apps/luces/web/luces.js:293
 Guardar en la tarjeta	Salva sulla microSD
 
-#: apps/luces/web/luces.js:284
+#: apps/luces/web/luces.js:294
 Una palabra por canal, como dice el manual del aparato: %s; o un número, para un canal fijo en ese valor (un modo, una macro en 0).	Una parola per canale, come dice il manuale del faro: %s; o un numero, per un canale fisso su quel valore (un modo, una macro a 0). Le parole restano in spagnolo.
 
-#: apps/luces/web/luces.js:288
+#: apps/luces/web/luces.js:298
 Falta el nombre o los canales	Manca il nome o i canali
 
-#: apps/luces/web/luces.js:290
+#: apps/luces/web/luces.js:300
 No entiendo: %s	Non capisco: %s
 
-#: apps/luces/web/luces.js:298
+#: apps/luces/web/luces.js:308
 Guardado en %s	Salvato in %s
 
-#: apps/luces/web/luces.js:320
+#: apps/luces/web/luces.js:330
 Se pisa con otro aparato o se pasa del canal 512	Si sovrappone a un altro faro o supera il canale 512
 
-#: apps/luces/web/luces.js:322
+#: apps/luces/web/luces.js:332
 Sacar del patch	Togli dal patch
 
-#: apps/luces/web/luces.js:323
+#: apps/luces/web/luces.js:333
 ¿Sacar %s del patch?	Togliere %s dal patch?
 
-#: apps/luces/web/luces.js:326
+#: apps/luces/web/luces.js:336
 %d aparatos, %d canales de 512	%d fari, %d canali su 512
 
-#: apps/luces/web/luces.js:328
+#: apps/luces/web/luces.js:338
 Dirección	Indirizzo
 
-#: apps/luces/web/luces.js:328
+#: apps/luces/web/luces.js:338
 Canales	Canali
 
-#: apps/luces/web/luces.js:330
+#: apps/luces/web/luces.js:340
 incluido	incluso
 
-#: apps/luces/web/luces.js:337
+#: apps/luces/web/luces.js:347
 vacío: a toda la red	vuoto: a tutta la rete
 
-#: apps/luces/web/luces.js:353
+#: apps/luces/web/luces.js:363
 Puerto	Porta
 
-#: apps/luces/web/luces.js:356
+#: apps/luces/web/luces.js:366
 Mandar por la red	Invia in rete
 
-#: apps/luces/web/luces.js:357
+#: apps/luces/web/luces.js:367
 IP del nodo	IP del nodo
 
-#: apps/luces/web/luces.js:358
+#: apps/luces/web/luces.js:368
 Universo Art-Net del U1	Universo Art-Net dell'U1
 
-#: apps/luces/web/luces.js:360
+#: apps/luces/web/luces.js:370
 Cada universo con algún aparato sale 40 veces por segundo como Art-Net (UDP 6454). U1 lleva el universo elegido, U2 el siguiente, y así. El U1 también sale por RS485.	Ogni universo con almeno un faro esce 40 volte al secondo come Art-Net (UDP 6454). U1 porta l'universo scelto, U2 il successivo, e così via. L'U1 esce anche su RS485.
 
-#: apps/luces/web/luces.js:361
+#: apps/luces/web/luces.js:371
 Los 512 canales como salen	I 512 canali come escono
 
-#: apps/luces/web/luces.js:362
+#: apps/luces/web/luces.js:372
 Oscuros: sin aparato. Tocá un canal para ver qué es.	Scuri: senza faro. Tocca un canale per vedere cos'è.
 
-#: apps/luces/web/luces.js:390
+#: apps/luces/web/luces.js:400
 Canal %d: %d	Canale %d: %d
 
-#: apps/luces/web/luces.js:390
+#: apps/luces/web/luces.js:400
 fijo	fisso
 
-#: apps/luces/web/luces.js:390
+#: apps/luces/web/luces.js:400
 sin aparato	senza faro
 
-#: apps/luces/web/luces.js:392
+#: apps/luces/web/luces.js:402
 Saliendo por %s: %s paquetes/s, %d mandados.	In uscita su %s: %s pacchetti/s, %d inviati.
 
-#: apps/luces/web/luces.js:393
+#: apps/luces/web/luces.js:403
 Salida cerrada (%s).	Uscita chiusa (%s).
 
-#: apps/luces/web/luces.js:402
+#: apps/luces/web/luces.js:412
 Apagado.	Spento.
 
-#: apps/luces/web/luces.js:402
+#: apps/luces/web/luces.js:412
 %s paquetes mandados a %s	%s pacchetti inviati a %s
 
-#: apps/luces/web/luces.js:411
+#: apps/luces/web/luces.js:421
 Elegí aparatos antes de guardar un grupo	Scegli dei fari prima di salvare un gruppo
 
-#: apps/luces/web/luces.js:412
+#: apps/luces/web/luces.js:422
 Nombre del grupo (con los aparatos elegidos)	Nome del gruppo (con i fari scelti)
 
-#: apps/luces/web/luces.js:412
+#: apps/luces/web/luces.js:422
 Grupo %d	Gruppo %d
 
-#: apps/luces/web/luces.js:421
+#: apps/luces/web/luces.js:431
 ¿Borrar el grupo %s? Los aparatos quedan.	Eliminare il gruppo %s? I fari restano.
 
-#: apps/luces/web/luces.js:422
+#: apps/luces/web/luces.js:432
 + Grupo	+ Gruppo
 
-#: apps/luces/web/luces.js:445
+#: apps/luces/web/luces.js:455
 %d elegidos	%d scelti
 
-#: apps/luces/web/luces.js:445
+#: apps/luces/web/luces.js:455
 ninguno elegido: todos	nessuno scelto: tutti
 
-#: apps/luces/web/luces.js:463
+#: apps/luces/web/luces.js:473
 corte	stacco
 
-#: apps/luces/web/luces.js:464
+#: apps/luces/web/luces.js:474
 Grabar, renombrar o borrar	Registra, rinomina o elimina
 
-#: apps/luces/web/luces.js:465
+#: apps/luces/web/luces.js:475
 Todavía no hay escenas. Armá un look en Escenario y guardalo acá.	Ancora nessuna scena. Crea un look in Palco e salvalo qui.
 
-#: apps/luces/web/luces.js:471
+#: apps/luces/web/luces.js:481
 Parar	Ferma
 
-#: apps/luces/web/luces.js:480
+#: apps/luces/web/luces.js:490
 Saliendo por %s · %s paquetes/s	In uscita su %s · %s pacchetti/s
 
-#: apps/luces/web/luces.js:481
+#: apps/luces/web/luces.js:491
 Salida cerrada (%s)	Uscita chiusa (%s)
 
-#: apps/luces/web/luces.js:482
+#: apps/luces/web/luces.js:492
 Cerrar salida	Chiudi uscita
 
-#: apps/luces/web/luces.js:502
+#: apps/luces/web/luces.js:512
 La app Luces no está abierta en la placa: abrila ahí (o desde Apps) y esta página la maneja.	L'app Luci non è aperta sulla scheda: aprila lì (o da App) e questa pagina la controlla.
 
-#: apps/luces/web/luces.js:510
+#: apps/luces/web/luces.js:520
 Escenario	Palco
 
-#: apps/luces/web/luces.js:510
+#: apps/luces/web/luces.js:520
 Escenas	Scene
 
-#: apps/luces/web/luces.js:510
+#: apps/luces/web/luces.js:520
 Patch	Patch
 
-#: apps/luces/web/luces.js:510
+#: apps/luces/web/luces.js:520
 Salida	Uscita
