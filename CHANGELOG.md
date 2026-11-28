@@ -2,13 +2,17 @@
 
 ## Unreleased
 
-- **An update could undo itself because of Zigbee**: when the C6's radio
-  did not come back from the reset the Zigbee stack gives it at start (seen
-  on the first boot after the update to 0.35.1), the stack stopped the
-  whole board; on an update's trial boot that made the board go back to the
-  firmware it had. Zigbee now says it could not start and the board goes
-  on without it until the next restart.
-
+- **Zigbee's link to the C6 no longer loses spinel frames quietly**, which
+  is what could stop the whole board, and on an update's first boot undo
+  the update. The stack talks to the C6's radio through a loopback socket
+  and the C6 link: a full queue on either side dropped a piece of a frame
+  without a word, and an answer the stack never got was, two seconds later,
+  "the radio failed" and a reset of it; a reset whose answer was lost too
+  ended in an abort (seen on the first boot after the update to 0.35.1,
+  while the devices announced themselves again). Both ways now wait for
+  room, what came late or was lost is counted and said in the log, and if
+  the radio still does not come back from its reset, Zigbee stops with a
+  notification saying so instead of the board restarting.
 ## 0.35.1 — 2026-11-27
 
 The Store no longer runs out of downloads after an app's page.

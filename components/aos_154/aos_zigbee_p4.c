@@ -30,6 +30,10 @@
 #include "freertos/task.h"
 #include "lwip/sockets.h"
 #include "esp_vfs_eventfd.h"
+#include "aos_notif_internal.h"
+#include "aos_i18n.h"
+#include <errno.h>
+#include <time.h>
 #include <fcntl.h>
 
 #define TAG      "zigbee"
@@ -42,6 +46,21 @@ static bool s_emu;                      /* started as a router emulating a devic
 extern volatile bool g_aos_zb_emu_nvs;  /* aos_zigbee_nvs.c */
 static uint8_t s_channel;
 static uint32_t s_to_c6, s_from_c6;
+/* the link's losses, which the stack never sees as such: a spinel answer
+ * lost on the way is, two seconds later, "the RCP failed" and a reset of the
+ * C6's radio (OpenThread's RCP restoration), and a reset whose answer is
+ * lost stops everything (radio_gone). Counted, and said in the log. */
+static uint32_t s_late_in, s_lost_in, s_late_out, s_lost_out;
+static uint32_t s_lost_said_ms;
+
+static void say_lost(const char *way)
+{
+    uint32_t now = (uint32_t)aos_hal_uptime_ms();
+    if (s_lost_said_ms && now - s_lost_said_ms < 5000) return;
+    s_lost_said_ms = now ? now : 1;
+    aos_hal_log(TAG, "spinel %s lost on the way (in %lu late %lu lost, out %lu late %lu lost)", way,
+                (unsigned long)s_late_in, (unsigned long)s_lost_in, (unsigned long)s_late_out, (unsigned long)s_lost_out);
+}
 
 static int udp_bound(uint16_t port, uint16_t peer)
 {
@@ -65,7 +84,20 @@ static void from_c6(const uint8_t *d, size_t n)
          * esp_radio_spinel_uart_interface.cpp), and of a longer datagram the
          * rest is lost. A long frame came in broken ("dropping radio frame:
          * Parse", on the board, 2026-11-24: an Aqara sensor's Basic answer) */
-        for (size_t at = 0; at < n; at += 64) send(s_c6_fd, d + at, n - at > 64 ? 64 : n - at, MSG_DONTWAIT);
+        /* Through lwIP's loopback, whose queues the Wi-Fi shares: full, a
+         * datagram used to be dropped here, and with it the middle of a
+         * spinel frame (an RCP's answer the stack then waited for in vain).
+         * Now it waits for room, up to half a second a piece. */
+        for (size_t at = 0; at < n; at += 64) {
+            size_t k = n - at > 64 ? 64 : n - at;
+            bool late = false, sent = false;
+            for (int t = 0; t < 250 && !sent; t++) {
+                sent = send(s_c6_fd, d + at, k, MSG_DONTWAIT) == (ssize_t)k;
+                if (!sent) { late = true; aos_hal_sleep_ms(2); }
+            }
+            if (late) s_late_in++;
+            if (!sent) { s_lost_in++; say_lost("from the C6"); }
+        }
         s_from_c6 += n;
         aos_zb_tail_add(&g_zb_tail_from, d, n);
     }
@@ -79,7 +111,16 @@ static void bridge(void *arg)
     for (;;) {
         int n = recv(s_c6_fd, buf, sizeof buf, 0);
         if (n <= 0) { aos_hal_sleep_ms(10); continue; }
-        if (aos_154_spinel_send(buf, (size_t)n)) s_to_c6 += (uint32_t)n;
+        /* the link to the C6 refuses while its queue is full: wait for room
+         * (a dropped frame is a request the RCP never answers) */
+        bool sent = false, late = false;
+        for (int t = 0; t < 100 && !sent; t++) {
+            sent = aos_154_spinel_send(buf, (size_t)n);
+            if (!sent) { late = true; aos_hal_sleep_ms(5); }
+        }
+        if (late) s_late_out++;
+        if (sent) s_to_c6 += (uint32_t)n;
+        else { s_lost_out++; say_lost("to the C6"); }
         aos_zb_tail_add(&g_zb_tail_to, buf, (size_t)n);
     }
 }
@@ -202,6 +243,13 @@ static void probe_timer(void *arg)
 {
     (void)arg;
     static int n;
+    static uint32_t said;
+    uint32_t sum = s_late_in + s_lost_in + s_late_out + s_lost_out;
+    if (sum != said) {
+        said = sum;
+        aos_hal_log(TAG, "spinel link: in %lu late %lu lost, out %lu late %lu lost", (unsigned long)s_late_in,
+                    (unsigned long)s_lost_in, (unsigned long)s_late_out, (unsigned long)s_lost_out);
+    }
     if (++n <= 20 && esp_zigbee_task_queue_post(probe, NULL) != ESP_OK) aos_hal_log(TAG, "probe: the queue did not take it");
 }
 
@@ -221,7 +269,19 @@ static void radio_gone(const char *why)
 {
     s_radio_dead = true;
     s_state = AOS_ZB_FAILED;
-    aos_hal_log(TAG, "%s: Zigbee is off until the board restarts", why);
+    aos_hal_log(TAG, "%s: Zigbee is off until the board restarts (spinel in %lu late %lu lost, out %lu late %lu lost; "
+                "%lu bytes to the C6, %lu from it)", why, (unsigned long)s_late_in, (unsigned long)s_lost_in,
+                (unsigned long)s_late_out, (unsigned long)s_lost_out, (unsigned long)s_to_c6, (unsigned long)s_from_c6);
+    /* not quietly: the person sees it, and the log says why */
+    aos_notif_t n = { 0 };
+    n.uid = 0x2B000001u;
+    n.category = AOS_NOTIF_OTHER;
+    snprintf(n.app, sizeof n.app, "Zigbee");
+    snprintf(n.title, sizeof n.title, "%s", _("Zigbee se detuvo"));
+    snprintf(n.message, sizeof n.message, "%s", _("La radio del C6 no respondió. Reiniciá la placa para que vuelva; el registro dice por qué."));
+    n.when = time(NULL);
+    n.important = true;
+    aos_notif_push(&n);
     for (;;) vTaskDelay(portMAX_DELAY);
 }
 static void rcp_reset_failed(void) { radio_gone("the C6's radio did not come back from its reset"); }

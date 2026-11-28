@@ -13035,3 +13035,7 @@ Zigbee: %d equipos	Zigbee: %d dispositivos
 Zigbee: no arrancó	Zigbee: não iniciou
 no hay un pack de íconos	não há um pacote de ícones
 el pack no tiene ese ícono	o pacote não tem esse ícone
+
+#: components/aos_154/aos_zigbee_p4.c
+Zigbee se detuvo	O Zigbee parou
+La radio del C6 no respondió. Reiniciá la placa para que vuelva; el registro dice por qué.	O rádio do C6 não respondeu. Reinicie a placa para que ele volte; o registro diz por quê.
