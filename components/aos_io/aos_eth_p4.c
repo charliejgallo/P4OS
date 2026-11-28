@@ -146,7 +146,7 @@ static void *spi_init(const void *config)
     s->tx = heap_caps_malloc(3 + FRAME_MAX, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     s->rx = heap_caps_malloc(3 + FRAME_MAX, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (!s->spi || !s->lock || !s->tx || !s->rx) {
-        if (!s->spi) snprintf(E.info.err, sizeof E.info.err, "el puerto %s no se pudo abrir (¿lo tiene otra app?)", E.info.port);
+        if (!s->spi) snprintf(E.info.err, sizeof E.info.err, "%s" AOS_ETH_ERR_SEP "%s", N_("el puerto %s no se pudo abrir (¿lo tiene otra app?)"), E.info.port);
         if (s->spi) aos_io_spi_close(s->spi);
         if (s->lock) vSemaphoreDelete(s->lock);
         heap_caps_free(s->tx);
@@ -346,10 +346,13 @@ static void teardown(void)
 static bool fail(const char *why, esp_err_t e)
 {
     if (!E.info.err[0]) {
-        if (e != ESP_OK) snprintf(E.info.err, sizeof E.info.err, "%s (%s)", why, esp_err_to_name(e));
+        /* the key and the error's name apart, so the screen can translate the key (aos_eth_err_text) */
+        if (e != ESP_OK) snprintf(E.info.err, sizeof E.info.err, "%s" AOS_ETH_ERR_SEP "%s", why, esp_err_to_name(e));
         else snprintf(E.info.err, sizeof E.info.err, "%s", why);
     }
-    if (!E.lost) aos_hal_log("eth", "not started: %s", E.info.err);     /* the watch's retries say it once */
+    char why_s[128];
+    aos_eth_err_text(E.info.err, NULL, why_s, sizeof why_s);
+    if (!E.lost) aos_hal_log("eth", "not started: %s", why_s);     /* the watch's retries say it once */
     teardown();
     return false;
 }
@@ -531,7 +534,9 @@ static void watch_thread(void *arg)
                 if (start()) E.info.restarts++;
                 else {
                     E.lost = true;
-                    aos_hal_log("eth", "it did not start again (%s): trying every %d s", E.info.err, WATCH_MS * RETRY_EVERY / 1000);
+                    char why_s[128];
+                    aos_eth_err_text(E.info.err, NULL, why_s, sizeof why_s);
+                    aos_hal_log("eth", "it did not start again (%s): trying every %d s", why_s, WATCH_MS * RETRY_EVERY / 1000);
                 }
                 E.silence_done = silent;
             }

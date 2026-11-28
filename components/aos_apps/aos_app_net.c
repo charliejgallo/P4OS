@@ -1867,8 +1867,10 @@ static void link_say(lv_obj_t *l, const aos_eth_info_t *i)
     else if (i->paused) {
         snprintf(t, sizeof t, _("En pausa: %s está usando el puerto SPI"), i->paused_by);
         say(l, t, AOS_C_ORANGE);
-    } else if (!i->running) say(l, i->err[0] ? aos_tr(i->err) : _("El módulo no arrancó"), C_BAD);
-    else if (!i->link) say(l, _("Sin cable, o con nadie del otro lado"), AOS_C_ORANGE);
+    } else if (!i->running) {
+        aos_eth_err_text(i->err, aos_tr, t, sizeof t);
+        say(l, i->err[0] ? t : _("El módulo no arrancó"), C_BAD);
+    } else if (!i->link) say(l, _("Sin cable, o con nadie del otro lado"), AOS_C_ORANGE);
     else {
         snprintf(t, sizeof t, i->full_duplex ? _("%d Mbit/s, dúplex completo") : _("%d Mbit/s, medio dúplex"), i->speed_mbps);
         say(l, t, C_GOOD);

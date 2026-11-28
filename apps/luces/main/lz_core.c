@@ -39,25 +39,30 @@ lz_t LZ;
 
 static uint32_t now_ms(void) { return (uint32_t)aos_hal_uptime_ms(); }
 
-static const char *const ATTR_WORD[LZ_A_COUNT] = { "dimmer", "rojo", "verde", "azul", "blanco", "ambar", "uv", "strobe",
-                                                   "pan", "pan_fino", "tilt", "tilt_fino", "fijo" };
+/* The words of the CSV files (parsed as written); shown through _() */
+static const char *const ATTR_WORD[LZ_A_COUNT] = { N_("dimmer"), N_("rojo"), N_("verde"), N_("azul"), N_("blanco"), N_("ambar"),
+                                                   N_("uv"), N_("strobe"), N_("pan"), N_("pan_fino"), N_("tilt"), N_("tilt_fino"),
+                                                   N_("fijo") };
 
 const char *lz_attr_name(int a) { return a >= 0 && a < LZ_A_COUNT ? ATTR_WORD[a] : "?"; }
+const char *lz_attr_label(int a) { return aos_tr(lz_attr_name(a)); }
 
+/* The names are stored as they are here (patch files look types up by
+ * name); _() translates them where they are drawn. */
 static const char *const BUILTIN[][2] = {
-    { "Dimmer", "dimmer" },
-    { "RGB (3 canales)", "rojo,verde,azul" },
-    { "RGBW (4 canales)", "rojo,verde,azul,blanco" },
-    { "PAR RGB de 7 canales", "dimmer,rojo,verde,azul,strobe,macro=0,velocidad=0" },
-    { "PAR RGBWA+UV (6 canales)", "rojo,verde,azul,blanco,ambar,uv" },
-    { "Cabeza móvil (6 canales)", "pan,tilt,dimmer,rojo,verde,azul" },
-    { "Cabeza móvil (9 canales)", "pan,pan_fino,tilt,tilt_fino,velocidad=0,dimmer,rojo,verde,azul" },
-    { "Strobe (2 canales)", "dimmer,strobe" },
-    { "Máquina de humo", "dimmer" },
+    { N_("Dimmer"), "dimmer" },
+    { N_("RGB (3 canales)"), "rojo,verde,azul" },
+    { N_("RGBW (4 canales)"), "rojo,verde,azul,blanco" },
+    { N_("PAR RGB de 7 canales"), "dimmer,rojo,verde,azul,strobe,macro=0,velocidad=0" },
+    { N_("PAR RGBWA+UV (6 canales)"), "rojo,verde,azul,blanco,ambar,uv" },
+    { N_("Cabeza móvil (6 canales)"), "pan,tilt,dimmer,rojo,verde,azul" },
+    { N_("Cabeza móvil (9 canales)"), "pan,pan_fino,tilt,tilt_fino,velocidad=0,dimmer,rojo,verde,azul" },
+    { N_("Strobe (2 canales)"), "dimmer,strobe" },
+    { N_("Máquina de humo"), "dimmer" },
     /* 2026-11-09: three more of the usual */
-    { "Dimmer + RGB (4 canales)", "dimmer,rojo,verde,azul" },
-    { "Wash RGBW (6 canales)", "dimmer,rojo,verde,azul,blanco,strobe" },
-    { "PAR RGBW de 8 canales", "dimmer,rojo,verde,azul,blanco,strobe,macro=0,velocidad=0" },
+    { N_("Dimmer + RGB (4 canales)"), "dimmer,rojo,verde,azul" },
+    { N_("Wash RGBW (6 canales)"), "dimmer,rojo,verde,azul,blanco,strobe" },
+    { N_("PAR RGBW de 8 canales"), "dimmer,rojo,verde,azul,blanco,strobe,macro=0,velocidad=0" },
 };
 
 /* ---- the folder ---- */
@@ -171,12 +176,14 @@ void lz_types_load(void)
         snprintf(p, sizeof p, "%s/ejemplo-par.csv", dir);
         FILE *f = fopen(p, "w");
         if (f) {
-            fputs("# P4OS Luces: un tipo de aparato (apps/luces/README.md)\n"
-                  "# Una palabra por canal, en orden: dimmer, rojo, verde, azul, blanco, ambar, uv,\n"
-                  "# strobe, pan, pan_fino, tilt, tilt_fino, o un numero (el canal queda fijo en ese\n"
-                  "# valor), o algo=valor (lo mismo, con nombre). Lo dice el manual del aparato.\n"
-                  "nombre,PAR de ejemplo (8 canales)\n"
-                  "canales,dimmer,rojo,verde,azul,blanco,strobe,macro=0,velocidad=0\n", f);
+            /* the file keeps the Spanish name; it is shown through _() like a built-in's */
+            fprintf(f, "# P4OS Luces: un tipo de aparato (apps/luces/README.md)\n"
+                       "# Una palabra por canal, en orden: dimmer, rojo, verde, azul, blanco, ambar, uv,\n"
+                       "# strobe, pan, pan_fino, tilt, tilt_fino, o un numero (el canal queda fijo en ese\n"
+                       "# valor), o algo=valor (lo mismo, con nombre). Lo dice el manual del aparato.\n"
+                       "nombre,%s\n"
+                       "canales,dimmer,rojo,verde,azul,blanco,strobe,macro=0,velocidad=0\n",
+                    N_("PAR de ejemplo (8 canales)"));
             fclose(f);
             type_file(p, "ejemplo-par.csv");
         }
@@ -223,7 +230,7 @@ int lz_fix_add(int type, uint16_t addr, const char *name)
     f->addr = addr;
     f->univ = 0;
     if (name && name[0]) snprintf(f->name, sizeof f->name, "%s", name);
-    else snprintf(f->name, sizeof f->name, "%.18s %u", LZ.types[type].name, (unsigned)(uint8_t)(i + 1));
+    else snprintf(f->name, sizeof f->name, "%.18s %u", aos_tr(LZ.types[type].name), (unsigned)(uint8_t)(i + 1));
     look_default(&LZ.look[i]);
     LZ.from[i] = LZ.shown[i] = LZ.look[i];
     LZ.sel[i] = false;

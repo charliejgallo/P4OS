@@ -832,7 +832,9 @@ static void build_eth(lv_obj_t *p)
         row(g, NULL, 0, _("Lo usa"), v, false, NULL, NULL);
         note(p, _("Una app está usando el puerto. Ethernet vuelve solo unos segundos después de que lo suelte."));
     } else if (!e.running) {
-        note(p, e.err[0] ? _(e.err) : _("No arrancó."));
+        char why[128];
+        aos_eth_err_text(e.err, aos_tr, why, sizeof why);
+        note(p, e.err[0] ? why : _("No arrancó."));
     } else {
         g = group(p, _("ESTADO"));
         if (e.link) snprintf(v, sizeof v, "%d Mbit/s, %s", e.speed_mbps, e.full_duplex ? _("dúplex completo") : _("medio dúplex"));

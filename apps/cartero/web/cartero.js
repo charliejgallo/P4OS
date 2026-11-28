@@ -1487,8 +1487,25 @@ async function sendBoard(final, opt) {
   }
 }
 
+/* The board's errors come in Spanish, as keys (main/ct_job.c web_err() and
+ * cartero.c): it cannot translate them in its threads. Here they are; a key
+ * may be followed by a detail (": ..." live, " ..." in a run's file). */
+const BOARD_ERRS = [N_('no se encontró el servidor (DNS)'), N_('no se pudo conectar'), N_('no se pudo enviar el pedido'),
+  N_('la respuesta se cortó'), N_('la respuesta no es HTTP'), N_('no hay memoria'),
+  N_('la placa todavía no tiene hora (para verificar el certificado)'), N_('el certificado del servidor no se pudo verificar'),
+  N_('no se pudo establecer la conexión segura (TLS)'), N_('la dirección no es http:// ni https://'),
+  N_('se acabó el tiempo de espera'), N_('cancelado'), N_('demasiadas redirecciones'), N_('falló el pedido'),
+  N_('la placa todavía está con el pedido anterior'), N_('no se encontró /data/cartero/web/pedido.json'),
+  N_('no se pudo empezar el pedido')].sort((a, b) => b.length - a.length);
+function boardErr(s) {
+  s = String(s || '');
+  if (s === 'skipped') return tr('salteado');
+  const k = BOARD_ERRS.find(k => s === k || s.startsWith(k + ':') || s.startsWith(k + ' '));
+  return k ? tr(k) + s.slice(k.length) : s;
+}
+
 async function fromBoard(j, wall) {
-  if (!j.ok) return failResp(j.error || tr('sin respuesta'), j.ms ?? wall, 'board');
+  if (!j.ok) return failResp((j.error_key ? tr(j.error_key) + (j.error_detail ? ': ' + j.error_detail : '') : boardErr(j.error)) || tr('sin respuesta'), j.ms ?? wall, 'board');
   const headers = Array.isArray(j.headers) ? j.headers.filter(x => Array.isArray(x)) : [];
   const ct = hget(headers, 'content-type') || '';
   let text = typeof j.body === 'string' ? j.body : '', bytes = null, note = '';
@@ -3564,7 +3581,7 @@ function runTable(res, running, run) {
     if (open.has(i)) {
       tbody.append(h('tr', { class: 'ctrdet' }, h('td', { colspan: 6 },
         h('div', { class: 'mono small', style: 'margin-bottom:4px' }, it.url || ''),
-        it.error ? h('div', { class: 'ctscripterr' }, it.error) : null,
+        it.error ? h('div', { class: 'ctscripterr' }, boardErr(it.error)) : null,
         (it.tests || []).map(t => h('div', { class: 'cttest' }, h('span', { class: t.skipped ? 'ctsk' : t.ok ? 'ctok' : 'ctko' }, t.skipped ? '–' : t.ok ? '✓' : '✗'),
           h('div', {}, t.name, t.error ? h('div', { class: 'ctterr' }, t.error) : null))),
         (it.console || []).length ? h('div', { class: 'ctcons' }, it.console.map(l => h('div', { class: 'ctl-' + l.level }, l.text))) : null)));

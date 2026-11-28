@@ -253,7 +253,7 @@ bool ir_hw_listening(void);
 bool ir_hw_capture(uint32_t *seen, ir_capture_t *out);   /* one newer than *seen */
 uint32_t ir_hw_capture_seq(void);           /* where a new listener starts */
 uint32_t ir_hw_sent(void);                  /* transmissions done */
-const char *ir_hw_error(void);              /* "" none; cleared when read */
+const char *ir_hw_error(void);              /* "" none; cleared when read; translated: call it from the app's thread */
 void ir_hw_idle_close(void);                /* closes the LED's pin if nothing is queued */
 bool ir_hw_find(const uint32_t *d, int n, unsigned cls_mask);
 /* Several buttons of one remote at once: a device's score is the mean of

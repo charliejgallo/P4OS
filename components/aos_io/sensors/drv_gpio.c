@@ -10,6 +10,12 @@
  */
 #include "sens_int.h"
 
+/* aos_io cannot call the translator: the names are only marked, and the UIs
+ * translate them where they show a sensor's chip */
+#ifndef N_
+#define N_(s) s
+#endif
+
 #define OWNER AOS_IO_OWNER_SENSORS
 
 static int need_pin2(sens_io_t *io, sens_slot_t *s)
@@ -184,7 +190,7 @@ const sens_drv_t DRV_HCSR04 = {
 
 const sens_drv_t DRV_PING = {
     .prio = SP_REG, .cat = SC(DIST),
-    .pub = { "ping", "Ultrasonido", { 0 }, 0, false, false, false, false, AOS_SENSOR_BUS_GPIO, 1 },
+    .pub = { "ping", N_("Ultrasonido"), { 0 }, 0, false, false, false, false, AOS_SENSOR_BUS_GPIO, 1 },
     .flags = SF_NOPROBE,
     .init = ping_init, .read = ping_read, .fini = us_fini,
 };
@@ -361,10 +367,10 @@ static void pulse_fini(sens_slot_t *s)
         .flags = SF_NOPROBE, .init = pulse_init, .read = pulse_read, .fini = pulse_fini, \
     }
 
-PULSE_DRV(DRV_PULSE, "pulse", "Pulsos", OTHER);
-PULSE_DRV(DRV_FLOW, "flow", "Caudal", OTHER);
-PULSE_DRV(DRV_RAIN, "rain", "Lluvia", ENV);
-PULSE_DRV(DRV_WIND, "wind", "Anemómetro", ENV);
+PULSE_DRV(DRV_PULSE, "pulse", N_("Pulsos"), OTHER);
+PULSE_DRV(DRV_FLOW, "flow", N_("Caudal"), OTHER);
+PULSE_DRV(DRV_RAIN, "rain", N_("Lluvia"), ENV);
+PULSE_DRV(DRV_WIND, "wind", N_("Anemómetro"), ENV);
 PULSE_DRV(DRV_GEIGER, "geiger", "Geiger", OTHER);
 
 /* ---- a digital input: a contact, a button, a PIR ----
@@ -395,7 +401,7 @@ static int input_read(sens_io_t *io, sens_slot_t *s)
 
 const sens_drv_t DRV_INPUT = {
     .prio = SP_REG, .cat = SC(OTHER),
-    .pub = { "input", "Entrada", { 0 }, 0, false, false, false, false, AOS_SENSOR_BUS_GPIO, 1 },
+    .pub = { "input", N_("Entrada"), { 0 }, 0, false, false, false, false, AOS_SENSOR_BUS_GPIO, 1 },
     .flags = SF_NOPROBE, .init = input_init, .read = input_read,
 };
 

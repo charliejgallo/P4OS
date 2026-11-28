@@ -171,13 +171,19 @@ final request:
      "times": { "connect": 12, "send": 1, "wait": 60, "download": 12 },
      "headers": [ ["Content-Type", "application/json"], ["Content-Length", "51"] ],
      "size": 51, "cut": false, "binary": false, "redirects": 0, "final_url": "http://127.0.0.1:8470/post",
-     "body": "{...}", "file": "/data/cartero/web/respuesta.bin", "error": "" }
+     "body": "{...}", "file": "/data/cartero/web/respuesta.bin", "error": "",
+     "error_key": "", "error_detail": "" }
    ```
 
    The body always goes to `respuesta.bin` too; `body` is in the JSON only
    when it is text and under 48 KB (otherwise `""`, and the page reads the
    file). `ok` false with `error` is a request that got no answer (DNS,
-   connect, TLS, timeout).
+   connect, TLS, timeout). `error` is in Spanish whatever the board's
+   language (the board builds it in a thread of its own, which cannot
+   translate): `error_key` is its Spanish key and `error_detail` the rest,
+   and the page shows `tr(error_key)`. A run's `error`, in its file, is
+   also the Spanish key and then the detail; the page translates the keys
+   it knows.
 
 The app also puts `estado`, `{"v":1,"busy":false,"n":7}`, when it opens
 and whenever that changes: a 404 for it means the app is not open, and the

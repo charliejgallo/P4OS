@@ -332,6 +332,9 @@ static void estado_put(bool force)
     aos_hal_live_put(CT_APP_ID, "estado", "application/json", b, strlen(b));
 }
 
+/* why goes in Spanish (an N_() key, or a parser's message): the timer may run
+ * with another app in front, whose catalogue _() would use; the page
+ * translates it (BOARD_ERRS in web/cartero.js) */
 static void web_refuse(int n, const char *why)
 {
     char b[600];
@@ -356,7 +359,7 @@ static void live_take(void)
         if (!strncmp(msg, "send", 4)) {
             int num = atoi(msg + 4);
             if (CA.web && !CA.web->done) {
-                web_refuse(num, _("la placa todavía está con el pedido anterior"));
+                web_refuse(num, N_("la placa todavía está con el pedido anterior"));
                 continue;
             }
             if (CA.web) {
@@ -368,7 +371,7 @@ static void live_take(void)
             size_t len = 0;
             char *t = ct_read_file(path, 8u * 1024 * 1024, &len);
             if (!t) {
-                web_refuse(num, _("no se encontró /data/cartero/web/pedido.json"));
+                web_refuse(num, N_("no se encontró /data/cartero/web/pedido.json"));
                 continue;
             }
             char err[160];
@@ -382,7 +385,7 @@ static void live_take(void)
             j->max_body = CA.st.max_kb * 1024;
             if (!ct_job_start(j)) {
                 ct_job_free(j);
-                web_refuse(num, _("no se pudo empezar el pedido"));
+                web_refuse(num, N_("no se pudo empezar el pedido"));
                 continue;
             }
             CA.web = j;

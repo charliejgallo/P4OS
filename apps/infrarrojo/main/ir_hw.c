@@ -54,7 +54,10 @@ static int        s_head, s_count;
 static int        s_listen;        /* IR_WHO_* bits */
 static ir_capture_t *s_cap;         /* the last one finished */
 static uint32_t   s_sent;
-static char       s_err[96];
+/* the last error: its key (N_, translated where it is shown) and its data */
+static const char *s_err_key;
+static int        s_err_gpio;
+static char       s_err_who[48];
 static bool       s_idle_close;
 static int        s_loop = -1;      /* -1 idle/waiting, 0 nothing heard, 1 heard */
 static bool       s_loop_req;
@@ -78,14 +81,15 @@ static void lock(void) { aos_hal_mutex_lock(s_mx); }
 static void unlock(void) { aos_hal_mutex_unlock(s_mx); }
 static uint32_t now_ms(void) { return (uint32_t)aos_hal_uptime_ms(); }
 
-static void set_err(const char *what, int gpio)
+/* on the thread: _() here would use the catalogue of whatever app is in
+ * front, so the key goes untranslated and ir_hw_error() translates it */
+static void set_err(const char *key, int gpio)
 {
     const char *who = aos_io_owner(gpio);
     lock();
-    if (who && strcmp(who, IR_OWNER))
-        snprintf(s_err, sizeof s_err, "GPIO%d: %s (%s)", gpio, what, who);
-    else
-        snprintf(s_err, sizeof s_err, "GPIO%d: %s", gpio, what);
+    s_err_key = key;
+    s_err_gpio = gpio;
+    snprintf(s_err_who, sizeof s_err_who, "%s", who && strcmp(who, IR_OWNER) ? who : "");
     unlock();
 }
 
@@ -294,13 +298,13 @@ static void worker(void *arg)
             if (!rx) {
                 rx = aos_io_ir_rx_open(want_rx, IR_GAP_US, IR_OWNER);
                 rx_gpio = want_rx;
-                if (!rx) set_err(_("no se pudo abrir el receptor"), want_rx);
+                if (!rx) set_err(N_("no se pudo abrir el receptor"), want_rx);
             }
             if (!tx) {
                 tx = aos_io_ir_tx_open(want_tx, IR_OWNER);
                 tx_gpio = want_tx;
                 tx_carrier = 0;
-                if (!tx) set_err(_("no se pudo abrir el LED"), want_tx);
+                if (!tx) set_err(N_("no se pudo abrir el LED"), want_tx);
             }
             if (tx && rx) {
                 aos_io_ir_set_carrier(tx, carrier, 33);
@@ -321,7 +325,7 @@ static void worker(void *arg)
                 tx = aos_io_ir_tx_open(want_tx, IR_OWNER);
                 tx_gpio = want_tx;
                 tx_carrier = 0;
-                if (!tx) set_err(_("no se pudo abrir el LED"), want_tx);
+                if (!tx) set_err(N_("no se pudo abrir el LED"), want_tx);
             }
             if (tx) {
                 if (slot.carrier != tx_carrier) {
@@ -350,7 +354,7 @@ static void worker(void *arg)
             rx = aos_io_ir_rx_open(want_rx, IR_GAP_US, IR_OWNER);
             rx_gpio = want_rx;
             if (!rx) {
-                set_err(_("no se pudo abrir el receptor"), want_rx);
+                set_err(N_("no se pudo abrir el receptor"), want_rx);
                 lock();
                 s_listen = 0;
                 unlock();
@@ -592,12 +596,15 @@ uint32_t ir_hw_sent(void)
 
 const char *ir_hw_error(void)
 {
-    static char out[96];
+    static char out[160];
     out[0] = 0;
     if (!s_mx) return out;
     lock();
-    memcpy(out, s_err, sizeof out);
-    s_err[0] = 0;
+    if (s_err_key) {
+        if (s_err_who[0]) snprintf(out, sizeof out, "GPIO%d: %s (%s)", s_err_gpio, _(s_err_key), s_err_who);
+        else snprintf(out, sizeof out, "GPIO%d: %s", s_err_gpio, _(s_err_key));
+    }
+    s_err_key = NULL;
     unlock();
     return out;
 }

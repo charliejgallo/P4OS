@@ -703,7 +703,7 @@ static void port_card(lv_obj_t *parent, const aos_io_port_t *pt, int32_t w)
         if (!sc && cs[0]) sc = aos_sensor_chip_find(cs);
         aos_label(r, sc ? AOS_SYM_THERMOMETER : !strcmp(m->name, "target") ? AOS_SYM_DEVELOPER_BOARD : AOS_SYM_PUZZLE, &aos_sym_28, AOS_C_DIM);
         aos_label(r, m->name, aos_font_body, AOS_C_TEXT);
-        if (sc && strcmp(sc->id, m->name)) aos_label(r, sc->name, aos_font_small, C_MOD);
+        if (sc && strcmp(sc->id, m->name)) aos_label(r, _(sc->name), aos_font_small, C_MOD);
         if (m->args[0]) {
             lv_obj_t *a = lv_label_create(r);
             lv_obj_set_style_text_font(a, &aos_mono_18, 0);
@@ -719,7 +719,7 @@ static void port_card(lv_obj_t *parent, const aos_io_port_t *pt, int32_t w)
         for (int i = 0; i < aos_sensor_count() && o < sizeof det; i++) {
             msens_t s;
             if (!msens_at(i, &s) || s.declared || strcmp(s.port, pt->name)) continue;
-            o += (size_t)snprintf(det + o, sizeof det - o, "%s%s 0x%02X", o ? ", " : "", s.chip, s.addr);
+            o += (size_t)snprintf(det + o, sizeof det - o, "%s%s 0x%02X", o ? ", " : "", _(s.chip), s.addr);
         }
         if (det[0]) {
             char t[160];
@@ -928,7 +928,7 @@ static int chips_of_cat(int cat, int *out, int max)
         const aos_sensor_chip_t *c = aos_sensor_chip_at(i);
         if (aos_sensor_chip_cat(c) != cat) continue;
         int j = n++;
-        for (; j > 0 && strcasecmp(aos_sensor_chip_at(out[j - 1])->name, c->name) > 0; j--) out[j] = out[j - 1];
+        for (; j > 0 && strcasecmp(_(aos_sensor_chip_at(out[j - 1])->name), _(c->name)) > 0; j--) out[j] = out[j - 1];
         out[j] = i;
     }
     return n;
@@ -1124,7 +1124,7 @@ static void form_build(void)
     section(sh, _("QUÉ ES"));
     r = chips_row(sh, iw);
     int ids[AOS_SENSOR_CHIPS_FORM], nid = chips_of_cat(F.cat, ids, AOS_SENSOR_CHIPS_FORM);
-    for (int i = 0; i < nid; i++) chip(r, aos_sensor_chip_at(ids[i])->name, F.kind == ids[i], f_kind_cb, (void *)(intptr_t)ids[i]);
+    for (int i = 0; i < nid; i++) chip(r, _(aos_sensor_chip_at(ids[i])->name), F.kind == ids[i], f_kind_cb, (void *)(intptr_t)ids[i]);
     if (F.cat == AOS_SENSOR_CAT_OTHER) chip(r, "RS485", F.kind == F_RS485, f_kind_cb, (void *)(intptr_t)F_RS485);
     bool rs = F.kind == F_RS485;
     const aos_sensor_chip_t *c = rs ? NULL : aos_sensor_chip_at(F.kind);
@@ -1519,7 +1519,7 @@ static void sensor_card(lv_obj_t *parent, int i, const msens_t *s, int32_t w)
     char t[64];
     char where[8];
     sens_where(s, where, sizeof where);
-    snprintf(t, sizeof t, "%s · %s %s", s->chip, s->port, where);
+    snprintf(t, sizeof t, "%s · %s %s", _(s->chip), s->port, where);
     lv_obj_t *info = aos_label(head, t, aos_font_caption, AOS_C_DIM);
     lv_obj_align(info, LV_ALIGN_RIGHT_MID, 0, -12);
     lv_obj_t *tag = aos_label(head, s->declared ? "modules.txt" : _("detectado"), aos_font_tiny, s->declared ? C_MOD : lv_color_hex(0x93C5FD));
@@ -1586,7 +1586,7 @@ static void cand_rows(lv_obj_t *parent, int32_t w)
         lv_obj_align(pl, LV_ALIGN_LEFT_MID, 0, 18);
         const aos_sensor_chip_t *sc = aos_sensor_chip_find(c[i].chip);
         char t[96];
-        snprintf(t, sizeof t, _("¿Es un %s?"), sc ? sc->name : c[i].chip);
+        snprintf(t, sizeof t, _("¿Es un %s?"), _(sc ? sc->name : c[i].chip));
         lv_obj_t *q = aos_label(r, t, aos_font_body, AOS_C_TEXT);
         lv_obj_align(q, LV_ALIGN_LEFT_MID, 100, -14);
         char may[96];
