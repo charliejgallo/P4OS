@@ -421,17 +421,23 @@ static void bot_frame(lmb_app_t *a)
 {
     lmb_game_t *g = a->g;
     static uint32_t rs = 12345;
-    if (a->screen != SCR_GAME) {
+    bool fresh = false;
+    if (a->screen != SCR_GAME) fresh = true;
+    else if (g->state && a->now > a->death_t0 + 2500) fresh = true;
+    if (fresh) {
+        /* each run on a floor of its own, so every theme and guardian gets played */
+        lmb_panel_close(a);
         lmb_new_run(a, lmb_rnd(&rs, CL_N), false);
+        g->depth = (uint8_t)(getenv("LMB_BOTDEPTH") ? atoi(getenv("LMB_BOTDEPTH")) : 1 + lmb_rnd(&rs, LMB_FLOORS));
+        if (g->depth == 1) { lmb_enter_floor(a); aos_hal_log(LMB_TAG, "bot: class %d floor 1", g->cls); return; }
+        g->level = (uint8_t)(1 + g->depth / 2);
+        g->hpmax0 = (int16_t)(g->hpmax0 + g->depth * 4);
+        g->e[0].hp = (int16_t)lmb_hero_hpmax(g);
+        lmb_enter_floor(a);
+        aos_hal_log(LMB_TAG, "bot: class %d floor %d", g->cls, g->depth);
         return;
     }
-    if (g->state) {
-        if (a->now > a->death_t0 + 2500) {
-            lmb_panel_close(a);
-            lmb_new_run(a, lmb_rnd(&rs, CL_N), false);
-        }
-        return;
-    }
+    if (g->state) return;
     if (a->panel) {
         lmb_panel_close(a);
         return;
@@ -462,8 +468,12 @@ static void bot_frame(lmb_app_t *a)
         }
     }
     if (r < 9) {
+        /* tries gear and scrolls; unknown potions only when hurt */
         for (int s = 0; s < LMB_INV; s++)
-            if (g->inv[s].kind && lmb_rnd(&rs, 4) == 0) { lmb_item_use(a, s); return; }
+            if (g->inv[s].kind && g->inv[s].kind != IK_POTION && s != g->eq_w && s != g->eq_a && lmb_rnd(&rs, 4) == 0) {
+                lmb_item_use(a, s);
+                return;
+            }
     }
     if (g->map[h->y][h->x].t == C_STAIRS || g->map[h->y][h->x].t == C_ALTAR) {
         if (lmb_act_context(a)) return;
@@ -471,6 +481,23 @@ static void bot_frame(lmb_app_t *a)
     for (int y = 0; y < g->h; y++)
         for (int x = 0; x < g->w; x++)
             if ((g->map[y][x].t == C_STAIRS || g->map[y][x].t == C_ALTAR) && (g->map[y][x].fl & F_SEEN) && lmb_path_to(a, x, y)) return;
+    /* the frontier: a seen cell beside one never seen, the nearest first */
+    for (int pass = 0; pass < 2; pass++) {
+        int bx = -1, by = -1, bd = 1 << 30;
+        for (int y = 1; y < g->h - 1; y++)
+            for (int x = 1; x < g->w - 1; x++) {
+                if (!(g->map[y][x].fl & F_SEEN) || !lmb_walkable(g, x, y, false)) continue;
+                bool edge = false;
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                        if (!(g->map[y + dy][x + dx].fl & F_SEEN)) edge = true;
+                if (!edge) continue;
+                int d = lmb_dist(x, y, h->x, h->y) * 4 + lmb_rnd(&rs, 4);
+                if (d > 4 && d < bd) { bd = d; bx = x; by = y; }
+            }
+        if (bx >= 0 && lmb_path_to(a, bx, by)) return;
+        if (bx >= 0) g->map[by][bx].fl &= (uint8_t)~F_SEEN;
+    }
     for (int t = 0; t < 30; t++) {
         int x = lmb_rnd(&rs, g->w), y = lmb_rnd(&rs, g->h);
         if (lmb_walkable(g, x, y, false) && lmb_dist(x, y, h->x, h->y) > 4 && lmb_path_to(a, x, y)) return;

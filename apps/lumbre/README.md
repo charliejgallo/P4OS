@@ -190,6 +190,11 @@ Simulator switches (`AOS_SIM_BUILTIN` only):
 | `LMB_SHARDS=n`, `LMB_UNLOCK=1` | cinders to spend, every hero |
 | `LMB_TITLE=n` | the hero shown on the title |
 | `LMB_TOUCHLOG=1` | logs every tap and the cell it lands on |
+| `LMB_BOT=1` | plays by itself and starts again when it dies, each run on a random floor (`LMB_BOTDEPTH=n`: always that one); with AddressSanitizer it is the test for writes out of bounds |
+
+Tested this way (2026-11-28): five minutes of the bot under
+AddressSanitizer, runs on floors 4, 7, 9 and 11 and every theme's monsters,
+deaths and new runs, no error; from floor 1 it reaches the first guardian.
 
 The pictures above come from these, with `lang=en` in the simulator's
 preferences and the gamepad of the script (`pad 10 0 0 100` is L, `pad 1`

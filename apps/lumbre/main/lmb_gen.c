@@ -661,7 +661,7 @@ void lmb_gen_floor(lmb_game_t *g)
     }
 
     /* monsters of the theme */
-    int nmon = (boss ? 3 : 6) + g->depth + lmb_rnd(&rs, 3);
+    int nmon = (boss ? 3 : 4) + g->depth + lmb_rnd(&rs, 3);
     uint8_t pool[M_N];
     int np = 0;
     for (int m = 0; m < M_SLAGLING; m++)
@@ -685,7 +685,7 @@ void lmb_gen_floor(lmb_game_t *g)
             continue;
         }
         if (lmb_dist(x, y, sx, sy) < 6) continue;
-        int pack = m == M_RAT ? lmb_range(&rs, 2, 3) : 1;
+        int pack = m == M_RAT ? (g->depth <= 2 ? 2 : lmb_range(&rs, 2, 3)) : 1;
         for (int k = 0; k < pack; k++) {
             int xx = x, yy = y;
             if (k) {
@@ -693,7 +693,7 @@ void lmb_gen_floor(lmb_game_t *g)
                 yy += lmb_range(&rs, -1, 1);
                 if (!lmb_walkable(g, xx, yy, true) || lmb_ent_at(g, xx, yy) >= 0) continue;
             }
-            if (lmb_spawn_mon(g, m, xx, yy)) g->e[g->ne - 1].sleep = (uint8_t)(lmb_rnd(&rs, 100) < 60 ? 1 : 0);
+            if (lmb_spawn_mon(g, m, xx, yy)) g->e[g->ne - 1].sleep = (uint8_t)(lmb_rnd(&rs, 100) < (g->depth <= 3 ? 75 : 60) ? 1 : 0);
         }
     }
     g->map[sy][sx].fl &= (uint8_t)~F_NOSPAWN;

@@ -34,7 +34,7 @@ const lmb_classdef_t lmb_classes[CL_N] = {
         { N_("Paso sombrío"), N_("Desvanecerse") },
         { N_("Salta a una casilla que ves, hasta cinco de distancia."),
           N_("Ocho turnos invisible; el primer golpe hace el triple.") },
-        { 3, 2 }, { 2, 3 }, 22, 6, 4, WP_DAGGERS, AR_LEATHER, 0,
+        { 3, 2 }, { 2, 3 }, 24, 6, 4, WP_DAGGERS, AR_LEATHER, 0,
     },
     [CL_WITCH] = {
         N_("Ceniza"), N_("la Bruja"),
@@ -43,7 +43,7 @@ const lmb_classdef_t lmb_classes[CL_N] = {
         { N_("Brasa"), N_("Escarcha") },
         { N_("Una brasa a un enemigo que ves: lo quema."),
           N_("Hiela a todos los que tenés cerca durante tres turnos.") },
-        { 4, 5 }, { 1, 3 }, 18, 9, 5, WP_STAFF, AR_ROBE, 0xFFA868,
+        { 4, 5 }, { 1, 3 }, 21, 9, 5, WP_STAFF, AR_ROBE, 0xFFA868,
     },
     [CL_LAMP] = {
         N_("Tobías"), N_("el Farolero"),
@@ -63,7 +63,7 @@ const lmb_classdef_t lmb_classes[CL_N] = {
 
 const lmb_mondef_t lmb_mons[M_N] = {
     [M_RAT] = { N_("Rata gigante"), N_("Rápida y cobarde: huye cuando la lastimás y vuelve con otras."),
-                "m.rat", 6, 1, 3, 0, 15, 70, 2, MF_FAST | MF_FLEE, TC | TV | TF, 1, 0, 0, 0 },
+                "m.rat", 6, 1, 2, 0, 15, 65, 2, MF_FAST | MF_FLEE, TC | TV | TF, 1, 0, 0, 0 },
     [M_SKELETON] = { N_("Esqueleto"), N_("Se vuelve a armar si no lo rematás con fuego o luz."),
                      "m.skeleton", 12, 2, 4, 1, 10, 75, 4, MF_UNDEAD | MF_REVIVE, TC, 1, 0, 0x60FFC0, 0 },
     [M_WRAITH] = { N_("Ánima"), N_("Atraviesa paredes y roba brasa. Le teme a la luz fuerte."),
