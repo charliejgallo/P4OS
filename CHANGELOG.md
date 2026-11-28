@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+- **Parejas** (new, `apps/memotest`, "Pairs"): the memory game. Cards
+  that turn over in 3D with their shadow and sound, six boards from 4×3 to
+  6×6 and five themes drawn by the game, each with its back; alone against
+  the clock or counting tries (records and stars), two on the same screen,
+  or against the board at four levels of memory, from Dreamy to Flawless.
+- **Lumbre** (new, `apps/lumbre`): a turn-based roguelike in
+  high-resolution pixel art. A well of twelve floors made from the run's
+  seed (crypt, mushroom caves, flooded ruins, the forge), where you see what
+  is lit and remember the rest in blue; four heroes with two skills each,
+  fourteen monsters, four bosses, unidentified potions and scrolls, cinders
+  that buy heroes and upgrades at the camp, and a daily run. Its art is a
+  pack the Store installs with it (`lumbre_p4.pak`).
+- **Billar** (new, `apps/billar`, "Billiards"): 8-ball, 9-ball and three
+  cushions in 3D, upright. Rolling, sliding and spinning balls, spin chosen
+  on the cue ball, the cue pulled back in a slot, a camera that turns round
+  the table; the board at four levels working out its shots with the same
+  physics, two on one screen, and practice with eleven set-up shots. No
+  pack: the table, the room and the sounds are made by the app.
+- **Corsario** (new, `apps/piratas`, "Corsair"): a pirate ship among
+  islands drawn live in 3D on Planeo's engine, with a sea of moving waves.
+  Five worlds with their weather (the Caribbean at noon, a volcano at dusk,
+  fog and ghost ships by moonlight, a storm, the ice of the north), four
+  missions in each (buoys, smuggling past the navy, races, an escorted
+  convoy), sailing by the wind, broadsides, a shipyard and a free voyage
+  with ports. Lying down; no pack.
+- **The four games in five languages**, and English and German reviewed
+  (two German sentences said the opposite).
+- **Names and errors in the board's language that came in Spanish**:
+  Luces' fixture types and channel words, the GPIO sensors' names (Flow,
+  Rain, Pulses...) in Modules, Datalog and the portal, Ethernet's errors
+  ("no W5500 answers on the port"), and the errors Cartero and Infrarrojo
+  make in their worker threads. What is stored stays as it was. Pato
+  goma's texts in German, French, Italian and Portuguese too.
 - **Accessibility** (Settings, Accessibility): **larger text** in two
   steps for the whole system and the apps (at the next restart), **more
   contrast** (lighter secondary text, the shell's glass nearly solid),
