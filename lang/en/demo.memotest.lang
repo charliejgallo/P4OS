@@ -1,0 +1,191 @@
+# amoledos-lang 1   es -> en
+# demo.memotest.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/memotest/main/memotest.c:72
+Contra reloj	Against the clock
+
+#: apps/memotest/main/memotest.c:72
+Por intentos	Fewest tries
+
+#: apps/memotest/main/memotest.c:72
+Dos jugadores	Two players
+
+#: apps/memotest/main/memotest.c:72
+Contra la placa	Against the board
+
+#: apps/memotest/main/memotest.c:75
+Distraída	Dreamy
+
+#: apps/memotest/main/memotest.c:75
+Atenta	Alert
+
+#: apps/memotest/main/memotest.c:75
+Memoriosa	Sharp
+
+#: apps/memotest/main/memotest.c:75
+Infalible	Flawless
+
+#: apps/memotest/main/memotest.c:907
+Turno del jugador %d	Player %d's turn
+
+#: apps/memotest/main/memotest.c:910
+La placa piensa…	The board is thinking…
+
+#: apps/memotest/main/memotest.c:910
+Tu turno	Your turn
+
+#: apps/memotest/main/memotest.c:912
+Encontrá los pares	Find the pairs
+
+#: apps/memotest/main/memotest.c:1020
+¡Listo!	Done!
+
+#: apps/memotest/main/memotest.c:1079
+¡Par! Seguís jugando	A pair! Play again
+
+#: apps/memotest/main/memotest.c:1081
+¡Par!	A pair!
+
+#: apps/memotest/main/memotest.c:1291
+#: apps/memotest/main/memotest.c:1733
+Parejas	Pairs
+
+#: apps/memotest/main/memotest.c:1317
+Placa	Board
+
+#: apps/memotest/main/memotest.c:1317
+Vos	You
+
+#: apps/memotest/main/memotest.c:1319
+Jugador %d	Player %d
+
+#: apps/memotest/main/memotest.c:1331
+Tiempo	Time
+
+#: apps/memotest/main/memotest.c:1335
+Intentos	Tries
+
+#: apps/memotest/main/memotest.c:1338
+Pares	Pairs
+
+#: apps/memotest/main/memotest.c:1389
+#: apps/memotest/main/memotest.c:1423
+Sonido: sí	Sound: on
+
+#: apps/memotest/main/memotest.c:1389
+#: apps/memotest/main/memotest.c:1423
+Sonido: no	Sound: off
+
+#: apps/memotest/main/memotest.c:1413
+Pausa	Pause
+
+#: apps/memotest/main/memotest.c:1417
+Seguir	Resume
+
+#: apps/memotest/main/memotest.c:1419
+Empezar de nuevo	Start over
+
+#: apps/memotest/main/memotest.c:1421
+#: apps/memotest/main/memotest.c:1519
+Menú	Menu
+
+#: apps/memotest/main/memotest.c:1462
+#: apps/memotest/main/memotest.c:1471
+¡Empate!	It's a tie!
+
+#: apps/memotest/main/memotest.c:1465
+¡Ganó el jugador %d!	Player %d wins!
+
+#: apps/memotest/main/memotest.c:1470
+¡Le ganaste a la placa!	You beat the board!
+
+#: apps/memotest/main/memotest.c:1471
+Ganó la placa	The board wins
+
+#: apps/memotest/main/memotest.c:1474
+¡Completaste el tablero!	Board complete!
+
+#: apps/memotest/main/memotest.c:1499
+%s · %d intentos	%s · %d tries
+
+#: apps/memotest/main/memotest.c:1501
+¡Nuevo récord!	New record!
+
+#: apps/memotest/main/memotest.c:1504
+Récord: %s	Record: %s
+
+#: apps/memotest/main/memotest.c:1506
+Récord: %d intentos	Record: %d tries
+
+#: apps/memotest/main/memotest.c:1510
+Placa %s	Board: %s
+
+#: apps/memotest/main/memotest.c:1518
+Otra vez	Play again
+
+#: apps/memotest/main/memotest.c:1613
+Encontrá todos los pares lo más rápido que puedas.	Find all the pairs as fast as you can.
+
+#: apps/memotest/main/memotest.c:1614
+Sin apuro: cuenta cuántas veces das vuelta dos cartas.	No hurry: it counts how many times you turn two cards over.
+
+#: apps/memotest/main/memotest.c:1615
+Dos personas por turnos. Quien encuentra un par sigue jugando.	Two people taking turns. Whoever finds a pair plays again.
+
+#: apps/memotest/main/memotest.c:1645
+Récord en %d×%d: %s	Record on %d×%d: %s
+
+#: apps/memotest/main/memotest.c:1647
+Récord en %d×%d: %d intentos	Record on %d×%d: %d tries
+
+#: apps/memotest/main/memotest.c:1650
+Gana quien junta más pares	Whoever collects more pairs wins
+
+#: apps/memotest/main/memotest.c:1653
+Se olvida de casi todo	Forgets almost everything
+
+#: apps/memotest/main/memotest.c:1653
+Se acuerda de bastante	Remembers quite a lot
+
+#: apps/memotest/main/memotest.c:1654
+Casi no se olvida de nada	Hardly forgets a thing
+
+#: apps/memotest/main/memotest.c:1654
+No se olvida de nada	Never forgets a thing
+
+#: apps/memotest/main/memotest.c:1658
+Sin récord todavía	No record yet
+
+#: apps/memotest/main/memotest.c:1771
+Modo	Mode
+
+#: apps/memotest/main/memotest.c:1780
+Memoria de la placa	The board's memory
+
+#: apps/memotest/main/memotest.c:1794
+Tablero	Board size
+
+#: apps/memotest/main/memotest.c:1814
+Tema	Theme
+
+#: apps/memotest/main/memotest.c:1849
+Jugar	Play
+
+#: apps/memotest/main/mt_art.c:1282
+Animales	Animals
+
+#: apps/memotest/main/mt_art.c:1282
+Banderas	Flags
+
+#: apps/memotest/main/mt_art.c:1282
+Comidas	Food
+
+#: apps/memotest/main/mt_art.c:1282
+Caritas	Faces
+
+#: apps/memotest/main/mt_art.c:1282
+Formas	Shapes
