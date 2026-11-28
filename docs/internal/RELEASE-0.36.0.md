@@ -53,6 +53,13 @@ Settings → Accessibility: **larger text** in two steps, **more contrast**, **r
 2. `main` y su CI; revisar su catálogo (las cuatro apps nuevas, Lumbre con
    su pack, los íconos).
 3. Tag `v0.36.0` y su CI (borrador).
-4. Revisar el borrador: cada archivo que nombra el catálogo en su release,
-   por tamaño y SHA-256, y las capturas.
+4. Hecho el 2026-11-28: tag en `25a5c31a`, el CI del tag pasó (borrador
+   con 113 archivos). Las 519 referencias del catálogo (paquetes, packs,
+   partes del sistema y capturas), cada una en su release (42 en
+   `v0.36.0`, 3 en `v0.35.1`, 39 en `v0.35.0`, 4 en `v0.34.2`, 1 en
+   `v0.34.1`, 103 en `v0.33.0`, 4 en `v0.32.1`, 16 en `v0.32.0`, 65 en
+   `v0.31.0`, 214 en `v0.30.0`, 13 en `v0.29.0`, 15 en `v0.28.0`), con su
+   tamaño, y 197 también por SHA-256: sin un error. Las dos imágenes del
+   firmware dicen `v0.36.0` y coinciden. El catálogo: 89 apps (4 en
+   "Nuevas") y 11 partes del sistema.
 5. Estas notas en el borrador; publicar con el OK del usuario.
