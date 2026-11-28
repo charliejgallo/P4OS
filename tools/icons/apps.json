@@ -1527,6 +1527,62 @@
     "b": "un cuentaganado mecánico",
     "c": "un tablero de estadio"
    }
+  },
+  {
+   "id": "demo.memotest",
+   "name": "Parejas",
+   "group": "nuevas",
+   "colors": [
+    "#FF6B8B",
+    "#7B2CBF"
+   ],
+   "juguete": {
+    "a": "una carta boca abajo y su pareja dada vuelta",
+    "b": "cuatro cartas: un par descubierto",
+    "c": "una carta dándose vuelta"
+   }
+  },
+  {
+   "id": "demo.lumbre",
+   "name": "Lumbre",
+   "group": "nuevas",
+   "colors": [
+    "#E8582A",
+    "#2A1420"
+   ],
+   "juguete": {
+    "a": "una antorcha en el muro de piedra",
+    "b": "espada y escudo cruzados",
+    "c": "un arco de piedra con luz adentro"
+   }
+  },
+  {
+   "id": "demo.billar",
+   "name": "Billar",
+   "group": "nuevas",
+   "colors": [
+    "#1F8A46",
+    "#3F2615"
+   ],
+   "juguete": {
+    "a": "la bola 8",
+    "b": "las bolas en el triángulo",
+    "c": "la bola blanca y el taco"
+   }
+  },
+  {
+   "id": "demo.piratas",
+   "name": "Corsario",
+   "group": "nuevas",
+   "colors": [
+    "#1E6E9E",
+    "#F0A050"
+   ],
+   "juguete": {
+    "a": "el barco a vela sobre las olas",
+    "b": "un cañón",
+    "c": "una isla con palmera y el barco"
+   }
   }
  ]
 }
