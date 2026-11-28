@@ -365,12 +365,16 @@ void bi_game_drill(bi_game_t *g, int d)
             put(g, 0, 0.32f, -0.15f);
             put(g, 1, -0.45f, 0.95f);
             aim_at(g, 0.15f - 0.4f * R, 0.35f + 2 * R);
+            /* the middle of the shots that score (tools: tried on the Mac) */
+            g->aim += 0.072f;
+            g->spin_a = -0.15f;
         } else {
             put(g, 2, 0.45f, -0.95f);
             put(g, 0, 0.20f, -0.60f);
             put(g, 1, 0.40f, 1.05f);
             aim_at(g, 0.45f + 1.6f * R, -0.95f + 0.2f * R);
-            g->spin_a = 0.35f;
+            g->aim += 0.058f;
+            g->spin_a = 0.45f;
         }
         (void)hl;
     }
