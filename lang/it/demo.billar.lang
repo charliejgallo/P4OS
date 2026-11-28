@@ -1,0 +1,385 @@
+# amoledos-lang 1   es -> it
+# demo.billar.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/billar/main/bi_game.c:36
+Recta a la esquina	Dritta nell'angolo
+
+#: apps/billar/main/bi_game.c:36
+Tiro recto: la 1 a la tronera de la esquina.	Tiro dritto: la 1 nella buca d'angolo.
+
+#: apps/billar/main/bi_game.c:37
+Corte a 30 grados	Taglio a 30 gradi
+
+#: apps/billar/main/bi_game.c:37
+Pegale de costado a la 1 para que vaya a la esquina.	Colpisci la 1 di lato perché vada nell'angolo.
+
+#: apps/billar/main/bi_game.c:38
+Corte fino	Taglio fine
+
+#: apps/billar/main/bi_game.c:38
+Un corte de 60 grados: apenas rozá la 1.	Un taglio di 60 gradi: sfiora appena la 1.
+
+#: apps/billar/main/bi_game.c:39
+Golpe seco	Colpo secco
+
+#: apps/billar/main/bi_game.c:39
+Metela y que la blanca quede donde estaba la 1.	Imbucala e lascia la bianca dov'era la 1.
+
+#: apps/billar/main/bi_game.c:40
+Retroceso	Effetto retro
+
+#: apps/billar/main/bi_game.c:40
+Pegale abajo a la blanca: que vuelva después del golpe.	Colpisci la bianca in basso: torna indietro dopo il colpo.
+
+#: apps/billar/main/bi_game.c:41
+Corrido	A seguire
+
+#: apps/billar/main/bi_game.c:41
+Pegale arriba a la blanca: que siga detrás de la 1.	Colpisci la bianca in alto: segue la 1.
+
+#: apps/billar/main/bi_game.c:42
+Por la banda	Di sponda
+
+#: apps/billar/main/bi_game.c:42
+La 1 a la tronera del medio de enfrente, de rebote.	La 1 nella buca centrale di fronte, di sponda.
+
+#: apps/billar/main/bi_game.c:43
+Combinación	Combinazione
+
+#: apps/billar/main/bi_game.c:43
+La blanca a la 1, la 1 a la 2, la 2 a la esquina.	La bianca sulla 1, la 1 sulla 2, la 2 nell'angolo.
+
+#: apps/billar/main/bi_game.c:44
+Bola tapada	Palla coperta
+
+#: apps/billar/main/bi_game.c:44
+La 2 tapa el camino: tocá la 1 primero, por la banda.	La 2 blocca la strada: tocca prima la 1, di sponda.
+
+#: apps/billar/main/bi_game.c:45
+Tres bandas: el paraguas	Tre sponde: l'ombrello
+
+#: apps/billar/main/bi_game.c:45
+La blanca a la roja, tres bandas y a la amarilla.	La bianca sulla rossa, tre sponde e sulla gialla.
+
+#: apps/billar/main/bi_game.c:46
+Tres bandas: la vuelta	Tre sponde: il giro
+
+#: apps/billar/main/bi_game.c:46
+Pegale fino a la roja y dale la vuelta a la mesa con efecto.	Colpisci fine la rossa e fai il giro del tavolo con effetto.
+
+#: apps/billar/main/bi_game.c:419
+¡Bien hecho!	Ben fatto!
+
+#: apps/billar/main/bi_game.c:419
+Casi: otra vez	Quasi: riprova
+
+#: apps/billar/main/bi_game.c:470
+#: apps/billar/main/bi_game.c:544
+Falta: no tocaste ninguna bola	Fallo: non hai toccato nessuna palla
+
+#: apps/billar/main/bi_game.c:472
+Falta: con la mesa abierta no se toca primero la 8	Fallo: a tavolo aperto non si tocca prima la 8
+
+#: apps/billar/main/bi_game.c:473
+Falta: primero tenías que tocar la 8	Fallo: dovevi toccare prima la 8
+
+#: apps/billar/main/bi_game.c:475
+Falta: primero tenías que tocar una lisa	Fallo: dovevi toccare prima una piena
+
+#: apps/billar/main/bi_game.c:475
+Falta: primero tenías que tocar una rayada	Fallo: dovevi toccare prima una spezzata
+
+#: apps/billar/main/bi_game.c:477
+#: apps/billar/main/bi_game.c:546
+#: apps/billar/main/bi_game.c:548
+Falta: la blanca entró	Fallo: la bianca è entrata
+
+#: apps/billar/main/bi_game.c:478
+#: apps/billar/main/bi_game.c:547
+Falta: ninguna bola tocó una banda	Fallo: nessuna palla ha toccato una sponda
+
+#: apps/billar/main/bi_game.c:483
+La 8 vuelve a su lugar	La 8 torna al suo posto
+
+#: apps/billar/main/bi_game.c:487
+¡La 8 adentro!	La 8 è dentro!
+
+#: apps/billar/main/bi_game.c:492
+La 8 entró con falta	La 8 è entrata con fallo
+
+#: apps/billar/main/bi_game.c:492
+La 8 entró antes de tiempo	La 8 è entrata troppo presto
+
+#: apps/billar/main/bi_game.c:504
+Lisas para %s	Piene per %s
+
+#: apps/billar/main/bi_game.c:504
+Rayadas para %s	Spezzate per %s
+
+#: apps/billar/main/bi_game.c:545
+Falta: primero tenías que tocar la %d	Fallo: dovevi toccare prima la %d
+
+#: apps/billar/main/bi_game.c:554
+¡La 9 adentro!	La 9 è dentro!
+
+#: apps/billar/main/bi_game.c:563
+Tres faltas seguidas	Tre falli di fila
+
+#: apps/billar/main/bi_game.c:572
+La 9 vuelve a su lugar	La 9 torna al suo posto
+
+#: apps/billar/main/bi_game.c:587
+¡Carambola!	Carambola!
+
+#: apps/billar/main/bi_game.c:596
+Faltaron bandas	Sponde mancanti
+
+#: apps/billar/main/bi_game.c:618
+Mesa limpia: otra vez	Tavolo pulito: ancora
+
+#: apps/billar/main/bi_hud.c:137
+Tiro %d de %d, bien %d de %d	Tiro %d di %d, riusciti %d di %d
+
+#: apps/billar/main/bi_hud.c:142
+Práctica libre	Pratica libera
+
+#: apps/billar/main/bi_hud.c:143
+Quedan %d bolas	Restano %d palle
+
+#: apps/billar/main/bi_hud.c:159
+Mesa abierta	Tavolo aperto
+
+#: apps/billar/main/bi_hud.c:162
+A la 8	Sulla 8
+
+#: apps/billar/main/bi_hud.c:171
+Faltas seguidas: %d	Falli di fila: %d
+
+#: apps/billar/main/bi_hud.c:188
+a %d	a %d
+
+#: apps/billar/main/bi_hud.c:355
+Más rápido	Più veloce
+
+#: apps/billar/main/bi_hud.c:355
+Tocá la mesa para apurar	Tocca il tavolo per accelerare
+
+#: apps/billar/main/bi_hud.c:358
+La placa piensa...	La scheda pensa...
+
+#: apps/billar/main/bi_hud.c:358
+Tira la placa	Tira la scheda
+
+#: apps/billar/main/bi_hud.c:360
+Bola en mano detrás de la línea: arrastrá la blanca	Palla in mano dietro la linea: trascina la bianca
+
+#: apps/billar/main/bi_hud.c:360
+Bola en mano: arrastrá la blanca	Palla in mano: trascina la bianca
+
+#: apps/billar/main/bi_hud.c:362
+Saque: tirá fuerte a la punta	Spaccata: tira forte sulla prima
+
+#: apps/billar/main/bi_hud.c:364
+Tira %s	Tira %s
+
+#: apps/billar/main/bi_hud.c:397
+3D	3D
+
+#: apps/billar/main/bi_hud.c:397
+Arriba	Alto
+
+#: apps/billar/main/bi_hud.c:402
+Detrás	Dietro
+
+#: apps/billar/main/bi_menu.c:195
+Bola 8, bola 9 y tres bandas	Palla 8, palla 9 e tre sponde
+
+#: apps/billar/main/bi_menu.c:197
+#: apps/billar/main/bi_menu.c:244
+Contra la placa	Contro la scheda
+
+#: apps/billar/main/bi_menu.c:198
+#: apps/billar/main/bi_menu.c:244
+De a dos	In due
+
+#: apps/billar/main/bi_menu.c:199
+#: apps/billar/main/bi_menu.c:299
+#: apps/billar/main/billar.c:161
+Práctica	Pratica
+
+#: apps/billar/main/bi_menu.c:201
+#: apps/billar/main/bi_menu.c:335
+Mesa	Tavolo
+
+#: apps/billar/main/bi_menu.c:202
+#: apps/billar/main/bi_menu.c:372
+Ajustes	Impostazioni
+
+#: apps/billar/main/bi_menu.c:245
+Juego	Gioco
+
+#: apps/billar/main/bi_menu.c:247
+Bola 8	Palla 8
+
+#: apps/billar/main/bi_menu.c:248
+Bola 9	Palla 9
+
+#: apps/billar/main/bi_menu.c:249
+Tres bandas	Tre sponde
+
+#: apps/billar/main/bi_menu.c:251
+La placa juega	La scheda gioca
+
+#: apps/billar/main/bi_menu.c:253
+Principiante	Principiante
+
+#: apps/billar/main/bi_menu.c:253
+Aficionado	Amatore
+
+#: apps/billar/main/bi_menu.c:253
+Bueno	Bravo
+
+#: apps/billar/main/bi_menu.c:253
+Experto	Esperto
+
+#: apps/billar/main/bi_menu.c:261
+Carambolas para ganar	Punti per vincere
+
+#: apps/billar/main/bi_menu.c:271
+#: apps/billar/main/bi_menu.c:309
+#: apps/billar/main/bi_menu.c:380
+Volver	Indietro
+
+#: apps/billar/main/bi_menu.c:272
+Jugar	Gioca
+
+#: apps/billar/main/bi_menu.c:300
+Libre, con las quince	Libera, con tutte e quindici
+
+#: apps/billar/main/bi_menu.c:301
+Tiros armados	Tiri preparati
+
+#: apps/billar/main/bi_menu.c:336
+Madera	Legno
+
+#: apps/billar/main/bi_menu.c:339
+Paño	Panno
+
+#: apps/billar/main/bi_menu.c:344
+Listo	Fatto
+
+#: apps/billar/main/bi_menu.c:373
+Línea guía	Linea guida
+
+#: apps/billar/main/bi_menu.c:375
+No	No
+
+#: apps/billar/main/bi_menu.c:376
+Corta	Corta
+
+#: apps/billar/main/bi_menu.c:377
+Larga	Lunga
+
+#: apps/billar/main/bi_menu.c:378
+Sonido	Suono
+
+#: apps/billar/main/bi_menu.c:379
+#: apps/billar/main/billar.c:863
+#: apps/billar/main/billar.c:892
+Sonido: sí	Suono: sì
+
+#: apps/billar/main/bi_menu.c:379
+#: apps/billar/main/billar.c:863
+#: apps/billar/main/billar.c:892
+Sonido: no	Suono: no
+
+#: apps/billar/main/bi_mesh.c:30
+Roble	Rovere
+
+#: apps/billar/main/bi_mesh.c:30
+Nogal	Noce
+
+#: apps/billar/main/bi_mesh.c:30
+Caoba	Mogano
+
+#: apps/billar/main/bi_mesh.c:30
+Negra	Nero
+
+#: apps/billar/main/bi_mesh.c:31
+Verde	Verde
+
+#: apps/billar/main/bi_mesh.c:31
+Azul	Blu
+
+#: apps/billar/main/bi_mesh.c:31
+Bordó	Bordeaux
+
+#: apps/billar/main/bi_mesh.c:31
+Gris	Grigio
+
+#: apps/billar/main/bi_mesh.c:31
+Turquesa	Turchese
+
+#: apps/billar/main/billar.c:156
+Vos	Tu
+
+#: apps/billar/main/billar.c:157
+La placa	La scheda
+
+#: apps/billar/main/billar.c:159
+Jugador 1	Giocatore 1
+
+#: apps/billar/main/billar.c:159
+Jugador 2	Giocatore 2
+
+#: apps/billar/main/billar.c:868
+Línea guía: no	Linea guida: no
+
+#: apps/billar/main/billar.c:868
+Línea guía: corta	Linea guida: corta
+
+#: apps/billar/main/billar.c:868
+Línea guía: larga	Linea guida: lunga
+
+#: apps/billar/main/billar.c:883
+Pausa	Pausa
+
+#: apps/billar/main/billar.c:884
+Seguir	Riprendi
+
+#: apps/billar/main/billar.c:886
+Tiro siguiente	Tiro successivo
+
+#: apps/billar/main/billar.c:887
+Tiro anterior	Tiro precedente
+
+#: apps/billar/main/billar.c:889
+Empezar de nuevo	Ricomincia
+
+#: apps/billar/main/billar.c:893
+Salir al menú	Torna al menu
+
+#: apps/billar/main/billar.c:905
+¡Ganaste!	Hai vinto!
+
+#: apps/billar/main/billar.c:905
+Ganó la placa	Vince la scheda
+
+#: apps/billar/main/billar.c:906
+¡Ganó %s!	Vince %s!
+
+#: apps/billar/main/billar.c:920
+%d entradas, mejor serie %d	%d riprese, serie migliore %d
+
+#: apps/billar/main/billar.c:923
+Revancha	Rivincita
+
+#: apps/billar/main/billar.c:924
+Menú	Menu
+
+#: apps/billar/main/billar.c:1116
+No hay memoria para el billar	Memoria insufficiente per il biliardo

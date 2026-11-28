@@ -24,7 +24,7 @@ Brena	Brena
 la Guardiana	die Wächterin
 
 #: apps/lumbre/main/lmb_data.c:23
-Placas, escudo y espada. Aguanta lo que otros no y devuelve los golpes.	Platte, Schild und Schwert. Sie hält aus, was andere nicht aushalten, und schlägt zurück.
+Placas, escudo y espada. Aguanta lo que otros no y devuelve los golpes.	Rüstung, Schild und Schwert. Sie steckt ein, was andere umhaut, und schlägt zurück.
 
 #: apps/lumbre/main/lmb_data.c:25
 Embestida	Schildstoß
@@ -45,7 +45,7 @@ Iska	Iska
 la Sombra	der Schatten
 
 #: apps/lumbre/main/lmb_data.c:32
-Dos cuchillos y una capucha. Pega el doble a quien no la vio venir.	Zwei Messer und eine Kapuze. Trifft doppelt, wer sie nicht kommen sah.
+Dos cuchillos y una capucha. Pega el doble a quien no la vio venir.	Zwei Messer und eine Kapuze. Trifft Ahnungslose doppelt hart.
 
 #: apps/lumbre/main/lmb_data.c:34
 Paso sombrío	Schattenschritt
@@ -141,7 +141,7 @@ Lenta y dura; su baba envenena.	Langsam und zäh; ihr Schleim vergiftet.
 Escarabajo	Käfer
 
 #: apps/lumbre/main/lmb_data.c:77
-Acorazado. Si quedás en línea, embiste.	Gepanzert. Stehst du in seiner Linie, stürmt er los.
+Acorazado. Si quedás en línea, embiste.	Gepanzert. Stehst du in seiner Bahn, stürmt er los.
 
 #: apps/lumbre/main/lmb_data.c:79
 Ahogado	Ertrunkener
@@ -153,7 +153,7 @@ Lento y fuerte. En el agua se cura.	Langsam und stark. Heilt im Wasser.
 Anguila	Aal
 
 #: apps/lumbre/main/lmb_data.c:81
-Vive en el agua honda y muerde a quien pasa por la orilla.	Lebt im tiefen Wasser und beißt, wer am Ufer vorbeigeht.
+Vive en el agua honda y muerde a quien pasa por la orilla.	Lebt in tiefem Wasser und beißt jeden am Ufer.
 
 #: apps/lumbre/main/lmb_data.c:83
 Sapo	Kröte
@@ -282,10 +282,10 @@ Pergamino del salto	Schriftrolle des Sprungs
 Pergamino del sueño	Schriftrolle des Schlafs
 
 #: apps/lumbre/main/lmb_data.c:155
-Dibuja el piso entero en tu memoria.	Zeichnet das ganze Stockwerk in dein Gedächtnis.
+Dibuja el piso entero en tu memoria.	Zeichnet die ganze Ebene in dein Gedächtnis.
 
 #: apps/lumbre/main/lmb_data.c:155
-Te lleva a otro lugar del piso.	Bringt dich an einen anderen Ort des Stockwerks.
+Te lleva a otro lugar del piso.	Bringt dich an einen anderen Ort der Ebene.
 
 #: apps/lumbre/main/lmb_data.c:156
 Duerme a todos los enemigos que ves.	Schläfert alle sichtbaren Feinde ein.
@@ -402,101 +402,101 @@ Llegá al altar	Erreiche den Altar
 #: apps/lumbre/main/lmb_game.c:270
 Se abre el camino	Der Weg öffnet sich
 
-#: apps/lumbre/main/lmb_game.c:336
+#: apps/lumbre/main/lmb_game.c:334
 Juntás %s.	Du sammelst %s.
 
-#: apps/lumbre/main/lmb_game.c:341
+#: apps/lumbre/main/lmb_game.c:339
 Una ascua: se guarda aunque mueras.	Ein Funke: bleibt auch nach dem Tod.
 
-#: apps/lumbre/main/lmb_game.c:362
+#: apps/lumbre/main/lmb_game.c:360
 Agarrás: %s.	Du nimmst: %s.
 
-#: apps/lumbre/main/lmb_game.c:364
+#: apps/lumbre/main/lmb_game.c:362
 La bolsa está llena.	Deine Tasche ist voll.
 
-#: apps/lumbre/main/lmb_game.c:386
+#: apps/lumbre/main/lmb_game.c:384
 Abrís el cofre.	Du öffnest die Truhe.
 
-#: apps/lumbre/main/lmb_game.c:410
+#: apps/lumbre/main/lmb_game.c:408
 ¡Golpe desde las sombras!	Ein Schlag aus dem Schatten!
 
-#: apps/lumbre/main/lmb_game.c:417
+#: apps/lumbre/main/lmb_game.c:415
 %s queda aturdido.	%s ist betäubt.
 
-#: apps/lumbre/main/lmb_game.c:446
+#: apps/lumbre/main/lmb_game.c:444
 Una escalera baja. Tocá a tu héroe (o A) para bajar.	Eine Treppe führt hinab. Tippe deine Figur an (oder A), um hinabzusteigen.
 
-#: apps/lumbre/main/lmb_game.c:451
+#: apps/lumbre/main/lmb_game.c:449
 ¡La Ascua arde otra vez!	Das Herzfeuer brennt wieder!
 
-#: apps/lumbre/main/lmb_game.c:451
+#: apps/lumbre/main/lmb_game.c:449
 Ganaste	Du hast gewonnen
 
-#: apps/lumbre/main/lmb_game.c:494
+#: apps/lumbre/main/lmb_game.c:492
 Te falta brasa (%d).	Zu wenig Glut (%d).
 
-#: apps/lumbre/main/lmb_game.c:498
-Ya dejaste tres faroles en este piso.	Du hast auf diesem Stockwerk schon drei Laternen aufgestellt.
+#: apps/lumbre/main/lmb_game.c:496
+Ya dejaste tres faroles en este piso.	Du hast auf dieser Ebene schon drei Laternen aufgestellt.
 
-#: apps/lumbre/main/lmb_game.c:569
+#: apps/lumbre/main/lmb_game.c:567
 Te plantás detrás del escudo.	Du stellst dich hinter deinen Schild.
 
-#: apps/lumbre/main/lmb_game.c:587
+#: apps/lumbre/main/lmb_game.c:585
 Te desvanecés.	Du verblasst.
 
-#: apps/lumbre/main/lmb_game.c:650
+#: apps/lumbre/main/lmb_game.c:648
 No hay lugar para el farol.	Kein Platz für die Laterne.
 
-#: apps/lumbre/main/lmb_game.c:659
+#: apps/lumbre/main/lmb_game.c:657
 Dejás un farol encendido.	Du stellst eine brennende Laterne ab.
 
-#: apps/lumbre/main/lmb_game.c:745
-#: apps/lumbre/main/lmb_game.c:779
+#: apps/lumbre/main/lmb_game.c:743
+#: apps/lumbre/main/lmb_game.c:777
 Era: %s.	Es war: %s.
 
-#: apps/lumbre/main/lmb_game.c:746
+#: apps/lumbre/main/lmb_game.c:744
 Tomás: %s.	Du trinkst: %s.
 
-#: apps/lumbre/main/lmb_game.c:780
+#: apps/lumbre/main/lmb_game.c:778
 Leés: %s.	Du liest: %s.
 
-#: apps/lumbre/main/lmb_game.c:791
+#: apps/lumbre/main/lmb_game.c:789
 Te sacás: %s.	Du legst ab: %s.
 
-#: apps/lumbre/main/lmb_game.c:794
+#: apps/lumbre/main/lmb_game.c:792
 Te ponés: %s.	Du legst an: %s.
 
-#: apps/lumbre/main/lmb_game.c:819
+#: apps/lumbre/main/lmb_game.c:817
 Dejás: %s.	Du lässt fallen: %s.
 
-#: apps/lumbre/main/lmb_game.c:992
+#: apps/lumbre/main/lmb_game.c:990
 La Abadesa levanta a los muertos.	Die Äbtissin erweckt die Toten.
 
-#: apps/lumbre/main/lmb_game.c:1006
+#: apps/lumbre/main/lmb_game.c:1004
 Madre Micelio pare un bicho.	Mutter Myzel gebiert ein Biest.
 
-#: apps/lumbre/main/lmb_game.c:1041
+#: apps/lumbre/main/lmb_game.c:1039
 El Rey Ahogado se hunde.	Der Ertrunkene König taucht unter.
 
-#: apps/lumbre/main/lmb_game.c:1049
+#: apps/lumbre/main/lmb_game.c:1047
 El Herrero llama a sus diablillos.	Der Schmied ruft seine Teufelchen.
 
-#: apps/lumbre/main/lmb_game.c:1104
+#: apps/lumbre/main/lmb_game.c:1102
 %s te vio.	%s hat dich gesehen.
 
-#: apps/lumbre/main/lmb_game.c:1170
+#: apps/lumbre/main/lmb_game.c:1168
 ¡El escarabajo embiste!	Der Käfer stürmt los!
 
-#: apps/lumbre/main/lmb_game.c:1188
+#: apps/lumbre/main/lmb_game.c:1186
 ¡La lengua del sapo te arrastra!	Die Zunge der Kröte zieht dich heran!
 
-#: apps/lumbre/main/lmb_game.c:1221
+#: apps/lumbre/main/lmb_game.c:1219
 El ánima te roba brasa.	Der Geist stiehlt deine Glut.
 
-#: apps/lumbre/main/lmb_game.c:1279
+#: apps/lumbre/main/lmb_game.c:1277
 Tu luz vuelve a ser la de siempre.	Dein Licht ist wieder wie immer.
 
-#: apps/lumbre/main/lmb_game.c:1307
+#: apps/lumbre/main/lmb_game.c:1305
 El esqueleto se vuelve a armar.	Das Skelett setzt sich wieder zusammen.
 
 #: apps/lumbre/main/lmb_input.c:178
@@ -505,248 +505,248 @@ No hay adónde saltar.	Nirgends ein Ziel für den Sprung.
 #: apps/lumbre/main/lmb_input.c:178
 No hay a quién apuntarle.	Niemand, auf den man zielen kann.
 
-#: apps/lumbre/main/lmb_ui.c:193
+#: apps/lumbre/main/lmb_ui.c:196
 No tenés pociones para tomar.	Du hast keinen Trank zum Trinken.
 
-#: apps/lumbre/main/lmb_ui.c:401
+#: apps/lumbre/main/lmb_ui.c:408
 envenenado	vergiftet
 
-#: apps/lumbre/main/lmb_ui.c:404
+#: apps/lumbre/main/lmb_ui.c:411
 Brasa %d/%d	Glut %d/%d
 
-#: apps/lumbre/main/lmb_ui.c:406
-Piso %d · Nivel %d	Stock %d · Stufe %d
+#: apps/lumbre/main/lmb_ui.c:413
+Piso %d · Nivel %d	Ebene %d · Stufe %d
 
-#: apps/lumbre/main/lmb_ui.c:408
+#: apps/lumbre/main/lmb_ui.c:415
 %d monedas · %d ascuas	%d Münzen · %d Funken
 
-#: apps/lumbre/main/lmb_ui.c:428
+#: apps/lumbre/main/lmb_ui.c:435
 Poción	Trank
 
-#: apps/lumbre/main/lmb_ui.c:442
+#: apps/lumbre/main/lmb_ui.c:449
 Bolsa	Tasche
 
-#: apps/lumbre/main/lmb_ui.c:446
+#: apps/lumbre/main/lmb_ui.c:453
 Bajar	Hinab
 
-#: apps/lumbre/main/lmb_ui.c:447
+#: apps/lumbre/main/lmb_ui.c:454
 Agarrar	Nehmen
 
-#: apps/lumbre/main/lmb_ui.c:448
+#: apps/lumbre/main/lmb_ui.c:455
 Esperar	Warten
 
-#: apps/lumbre/main/lmb_ui.c:630
+#: apps/lumbre/main/lmb_ui.c:637
 Daño %d-%d · Defensa %d · Luz %d	Schaden %d-%d · Verteidigung %d · Licht %d
 
-#: apps/lumbre/main/lmb_ui.c:631
+#: apps/lumbre/main/lmb_ui.c:638
 La bolsa	Die Tasche
 
-#: apps/lumbre/main/lmb_ui.c:677
+#: apps/lumbre/main/lmb_ui.c:684
 Tomar	Trinken
 
-#: apps/lumbre/main/lmb_ui.c:677
+#: apps/lumbre/main/lmb_ui.c:684
 Leer	Lesen
 
-#: apps/lumbre/main/lmb_ui.c:677
+#: apps/lumbre/main/lmb_ui.c:684
 Sacar	Ablegen
 
-#: apps/lumbre/main/lmb_ui.c:677
+#: apps/lumbre/main/lmb_ui.c:684
 Ponerse	Anlegen
 
-#: apps/lumbre/main/lmb_ui.c:679
+#: apps/lumbre/main/lmb_ui.c:686
 Soltar	Fallen lassen
 
-#: apps/lumbre/main/lmb_ui.c:681
+#: apps/lumbre/main/lmb_ui.c:688
 Tocá algo para verlo.	Tippe etwas an, um es anzusehen.
 
-#: apps/lumbre/main/lmb_ui.c:683
-#: apps/lumbre/main/lmb_ui.c:805
+#: apps/lumbre/main/lmb_ui.c:690
+#: apps/lumbre/main/lmb_ui.c:812
 Cerrar	Schließen
 
-#: apps/lumbre/main/lmb_ui.c:734
+#: apps/lumbre/main/lmb_ui.c:741
 Pausa	Pause
 
-#: apps/lumbre/main/lmb_ui.c:736
-piso	Stock
+#: apps/lumbre/main/lmb_ui.c:743
+piso	Ebene
 
-#: apps/lumbre/main/lmb_ui.c:738
+#: apps/lumbre/main/lmb_ui.c:745
 Seguir	Weiter
 
-#: apps/lumbre/main/lmb_ui.c:739
-#: apps/lumbre/main/lmb_ui.c:960
+#: apps/lumbre/main/lmb_ui.c:746
+#: apps/lumbre/main/lmb_ui.c:967
 Cómo se juega	So wird gespielt
 
-#: apps/lumbre/main/lmb_ui.c:740
+#: apps/lumbre/main/lmb_ui.c:747
 Sonido: sí	Ton: an
 
-#: apps/lumbre/main/lmb_ui.c:740
+#: apps/lumbre/main/lmb_ui.c:747
 Sonido: no	Ton: aus
 
-#: apps/lumbre/main/lmb_ui.c:741
+#: apps/lumbre/main/lmb_ui.c:748
 Rendirse	Aufgeben
 
-#: apps/lumbre/main/lmb_ui.c:742
+#: apps/lumbre/main/lmb_ui.c:749
 Guardar y salir	Speichern und beenden
 
-#: apps/lumbre/main/lmb_ui.c:766
+#: apps/lumbre/main/lmb_ui.c:773
 Experiencia %d de %d	Erfahrung %d von %d
 
-#: apps/lumbre/main/lmb_ui.c:774
-Vida %d de %d · Daño %d-%d · Coraza %d	Leben %d von %d · Schaden %d-%d · Panzer %d
+#: apps/lumbre/main/lmb_ui.c:781
+Vida %d de %d · Daño %d-%d · Coraza %d	Leben %d von %d · Schaden %d-%d · Rüstung %d
 
-#: apps/lumbre/main/lmb_ui.c:776
+#: apps/lumbre/main/lmb_ui.c:783
 Duerme.	Schläft.
 
-#: apps/lumbre/main/lmb_ui.c:777
+#: apps/lumbre/main/lmb_ui.c:784
 Congelado.	Erstarrt.
 
-#: apps/lumbre/main/lmb_ui.c:778
+#: apps/lumbre/main/lmb_ui.c:785
 Aturdido.	Betäubt.
 
-#: apps/lumbre/main/lmb_ui.c:779
+#: apps/lumbre/main/lmb_ui.c:786
 Se quema.	Brennt.
 
-#: apps/lumbre/main/lmb_ui.c:790
+#: apps/lumbre/main/lmb_ui.c:797
 Piso	Boden
 
-#: apps/lumbre/main/lmb_ui.c:792
+#: apps/lumbre/main/lmb_ui.c:799
 Pared	Wand
 
-#: apps/lumbre/main/lmb_ui.c:793
+#: apps/lumbre/main/lmb_ui.c:800
 Puerta	Tür
 
-#: apps/lumbre/main/lmb_ui.c:794
+#: apps/lumbre/main/lmb_ui.c:801
 Escalera hacia abajo	Treppe nach unten
 
-#: apps/lumbre/main/lmb_ui.c:795
+#: apps/lumbre/main/lmb_ui.c:802
 Agua baja	Seichtes Wasser
 
-#: apps/lumbre/main/lmb_ui.c:796
+#: apps/lumbre/main/lmb_ui.c:803
 Agua honda: no se puede cruzar	Tiefes Wasser: nicht passierbar
 
-#: apps/lumbre/main/lmb_ui.c:797
+#: apps/lumbre/main/lmb_ui.c:804
 Lava: no se puede cruzar	Lava: nicht passierbar
 
-#: apps/lumbre/main/lmb_ui.c:798
+#: apps/lumbre/main/lmb_ui.c:805
 El altar de la Ascua	Der Altar des Herzfeuers
 
-#: apps/lumbre/main/lmb_ui.c:800
+#: apps/lumbre/main/lmb_ui.c:807
 Un cofre: chocalo para abrirlo	Eine Truhe: lauf dagegen, um sie zu öffnen
 
-#: apps/lumbre/main/lmb_ui.c:801
+#: apps/lumbre/main/lmb_ui.c:808
 Una antorcha	Eine Fackel
 
-#: apps/lumbre/main/lmb_ui.c:802
+#: apps/lumbre/main/lmb_ui.c:809
 Tu farol	Deine Laterne
 
-#: apps/lumbre/main/lmb_ui.c:834
+#: apps/lumbre/main/lmb_ui.c:841
 La Ascua arde otra vez	Das Herzfeuer brennt wieder
 
-#: apps/lumbre/main/lmb_ui.c:834
+#: apps/lumbre/main/lmb_ui.c:841
 Se apagó tu luz	Dein Licht ist erloschen
 
-#: apps/lumbre/main/lmb_ui.c:838
+#: apps/lumbre/main/lmb_ui.c:845
 Te rendiste.	Du hast aufgegeben.
 
-#: apps/lumbre/main/lmb_ui.c:839
-Te mató: %s, en el piso %d.	Getötet von: %s, auf Stock %d.
-
-#: apps/lumbre/main/lmb_ui.c:840
-Caíste en el piso %d.	Du bist auf Stock %d gefallen.
-
-#: apps/lumbre/main/lmb_ui.c:843
-Nivel %d · %d monedas · %d enemigos	Stufe %d · %d Münzen · %d Feinde
-
-#: apps/lumbre/main/lmb_ui.c:845
-Puntaje: %d	Punkte: %d
+#: apps/lumbre/main/lmb_ui.c:846
+Te mató: %s, en el piso %d.	Getötet von: %s, auf Ebene %d.
 
 #: apps/lumbre/main/lmb_ui.c:847
-Te llevás %d ascuas al campamento.	Du bringst %d Funken ins Lager.
+Caíste en el piso %d.	Du bist auf Ebene %d gefallen.
 
 #: apps/lumbre/main/lmb_ui.c:850
-Partida del día: tu mejor puntaje hoy es %u.	Tageslauf: deine beste Punktzahl heute ist %u.
+Nivel %d · %d monedas · %d enemigos	Stufe %d · %d Münzen · %d Feinde
 
-#: apps/lumbre/main/lmb_ui.c:853
-#: apps/lumbre/main/lmb_ui.c:936
-Volver	Zurück
-
-#: apps/lumbre/main/lmb_ui.c:853
-Otra vez	Nochmal
+#: apps/lumbre/main/lmb_ui.c:852
+Puntaje: %d	Punkte: %d
 
 #: apps/lumbre/main/lmb_ui.c:854
+Te llevás %d ascuas al campamento.	Du bringst %d Funken ins Lager.
+
+#: apps/lumbre/main/lmb_ui.c:857
+Partida del día: tu mejor puntaje hoy es %u.	Tagespartie: deine beste Punktzahl heute ist %u.
+
+#: apps/lumbre/main/lmb_ui.c:860
+#: apps/lumbre/main/lmb_ui.c:943
+Volver	Zurück
+
+#: apps/lumbre/main/lmb_ui.c:860
+Otra vez	Nochmal
+
+#: apps/lumbre/main/lmb_ui.c:861
 Al campamento	Zum Lager
 
-#: apps/lumbre/main/lmb_ui.c:902
+#: apps/lumbre/main/lmb_ui.c:909
 El campamento	Das Lager
 
-#: apps/lumbre/main/lmb_ui.c:903
+#: apps/lumbre/main/lmb_ui.c:910
 Tenés %d ascuas. Las juntás en el pozo y no se pierden al morir.	Du hast %d Funken. Du findest sie im Brunnen und behältst sie nach dem Tod.
 
-#: apps/lumbre/main/lmb_ui.c:908
+#: apps/lumbre/main/lmb_ui.c:915
 %s, %s: ya viene con vos	%s, %s: schon dabei
 
-#: apps/lumbre/main/lmb_ui.c:909
+#: apps/lumbre/main/lmb_ui.c:916
 Sumar a %s, %s (%d)	%s, %s mitnehmen (%d)
 
-#: apps/lumbre/main/lmb_ui.c:919
+#: apps/lumbre/main/lmb_ui.c:926
 Raíces: más vida al empezar	Wurzeln: mehr Leben zu Beginn
 
-#: apps/lumbre/main/lmb_ui.c:919
+#: apps/lumbre/main/lmb_ui.c:926
 Brasero: más brasa al empezar	Kohlenbecken: mehr Glut zu Beginn
 
-#: apps/lumbre/main/lmb_ui.c:920
+#: apps/lumbre/main/lmb_ui.c:927
 Alforja: algo más en la bolsa	Satteltasche: etwas mehr in der Tasche
 
-#: apps/lumbre/main/lmb_ui.c:934
-Partidas: %u · Piso más hondo: %d · Victorias: %d	Läufe: %u · Tiefstes Stockwerk: %d · Siege: %d
+#: apps/lumbre/main/lmb_ui.c:941
+Partidas: %u · Piso más hondo: %d · Victorias: %d	Partien: %u · Tiefste Ebene: %d · Siege: %d
 
-#: apps/lumbre/main/lmb_ui.c:962
-Bajá doce pisos del pozo hasta la Ascua y volvé a encenderla. Cada tres pisos cambia el lugar y espera un guardián.	Steig zwölf Stockwerke den Brunnen hinab zum Herzfeuer und entfache es neu. Alle drei Stockwerke ändert sich der Ort, und ein Wächter wartet.
+#: apps/lumbre/main/lmb_ui.c:969
+Bajá doce pisos del pozo hasta la Ascua y volvé a encenderla. Cada tres pisos cambia el lugar y espera un guardián.	Steig zwölf Ebenen den Brunnen hinab zum Herzfeuer und entfache es neu. Alle drei Ebenen ändert sich der Ort, und ein Wächter wartet.
 
-#: apps/lumbre/main/lmb_ui.c:963
+#: apps/lumbre/main/lmb_ui.c:970
 Tocá una casilla para caminar hasta ahí; tocá un enemigo al lado tuyo para pegarle. Tocá a tu héroe para esperar, agarrar lo que hay o bajar la escalera. Mantené apretado sobre algo para ver qué es.	Tippe ein Feld an, um hinzugehen; tippe einen Feind neben dir an, um zuzuschlagen. Tippe deine Figur an, um zu warten, etwas aufzuheben oder die Treppe zu nehmen. Halte etwas gedrückt, um zu sehen, was es ist.
 
-#: apps/lumbre/main/lmb_ui.c:964
+#: apps/lumbre/main/lmb_ui.c:971
 Abajo están tus dos habilidades (gastan brasa, que vuelve sola), la poción rápida, la bolsa y esperar.	Unten sind deine zwei Fähigkeiten (sie kosten Glut, die von selbst zurückkommt), der schnelle Trank, die Tasche und Warten.
 
-#: apps/lumbre/main/lmb_ui.c:965
+#: apps/lumbre/main/lmb_ui.c:972
 Ves lo que alumbra tu luz y lo que alumbran las antorchas. Las pociones y los pergaminos no dicen qué son hasta que los usás.	Du siehst, was dein Licht und die Fackeln erhellen. Tränke und Schriftrollen verraten erst beim Benutzen, was sie sind.
 
-#: apps/lumbre/main/lmb_ui.c:966
-Si morís, se pierde todo menos las ascuas: en el campamento compran héroes nuevos y mejoras. La partida del día es el mismo pozo para todos.	Wenn du stirbst, ist alles verloren außer den Funken: im Lager kaufen sie neue Helden und Verbesserungen. Der Tageslauf ist für alle derselbe Brunnen.
+#: apps/lumbre/main/lmb_ui.c:973
+Si morís, se pierde todo menos las ascuas: en el campamento compran héroes nuevos y mejoras. La partida del día es el mismo pozo para todos.	Wenn du stirbst, ist alles verloren außer den Funken: im Lager kaufen sie neue Helden und Verbesserungen. Die Tagespartie ist für alle derselbe Brunnen.
 
-#: apps/lumbre/main/lmb_ui.c:967
+#: apps/lumbre/main/lmb_ui.c:974
 Con joystick: la cruz camina (dos direcciones, en diagonal), A agarra, espera o baja, B abre la bolsa, L y R son las habilidades, START pausa. Al apuntar, la cruz mueve el cuadro, A confirma y B cancela.	Mit Gamepad: das Steuerkreuz läuft (zwei Richtungen für diagonal), A nimmt, wartet oder steigt hinab, B öffnet die Tasche, L und R sind die Fähigkeiten, START pausiert. Beim Zielen bewegt das Kreuz den Rahmen, A bestätigt, B bricht ab.
 
-#: apps/lumbre/main/lmb_ui.c:973
+#: apps/lumbre/main/lmb_ui.c:980
 Entendido	Verstanden
 
-#: apps/lumbre/main/lmb_ui.c:1054
+#: apps/lumbre/main/lmb_ui.c:1061
 Se suma en el campamento.	Kommt im Lager dazu.
 
-#: apps/lumbre/main/lmb_ui.c:1061
+#: apps/lumbre/main/lmb_ui.c:1068
 Bajar al pozo	In den Brunnen
 
-#: apps/lumbre/main/lmb_ui.c:1063
-Seguir la partida	Lauf fortsetzen
+#: apps/lumbre/main/lmb_ui.c:1070
+Seguir la partida	Partie fortsetzen
 
-#: apps/lumbre/main/lmb_ui.c:1066
-Partida del día (hoy: %u)	Tageslauf (heute: %u)
+#: apps/lumbre/main/lmb_ui.c:1073
+Partida del día (hoy: %u)	Tagespartie (heute: %u)
 
-#: apps/lumbre/main/lmb_ui.c:1067
-Partida del día	Tageslauf
+#: apps/lumbre/main/lmb_ui.c:1074
+Partida del día	Tagespartie
 
-#: apps/lumbre/main/lmb_ui.c:1075
+#: apps/lumbre/main/lmb_ui.c:1082
 Campamento	Lager
 
-#: apps/lumbre/main/lmb_ui.c:1078
+#: apps/lumbre/main/lmb_ui.c:1085
 Ayuda	Hilfe
 
 #: apps/lumbre/main/lumbre.c:161
 Bajás al pozo. Que no se apague tu luz.	Du steigst in den Brunnen. Lass dein Licht nicht erlöschen.
 
 #: apps/lumbre/main/lumbre.c:182
-Piso %d de %d	Stock %d von %d
+Piso %d de %d	Ebene %d von %d
 
 #: apps/lumbre/main/lumbre.c:323
 Falta el arte de Lumbre (lumbre_p4.pak). Instalalo desde la Tienda junto con el juego.	Die Grafik von Lumbre fehlt (lumbre_p4.pak). Installiere sie mit dem Spiel aus dem Store.

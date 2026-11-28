@@ -5,7 +5,7 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/piratas/main/piratas.c:664
+#: apps/piratas/main/piratas.c:685
 Armando el mundo: %s	Making the world: %s
 
 #: apps/piratas/main/pr_menu.c:14
@@ -140,7 +140,7 @@ Zarpar	Set sail
 Comprar · %d	Buy · %d
 
 #: apps/piratas/main/pr_menu.c:342
-Al máximo	At the top
+Al máximo	Maxed out
 
 #: apps/piratas/main/pr_menu.c:357
 El oro se gana con las misiones y hundiendo barcos.	Gold comes from missions and from sinking ships.

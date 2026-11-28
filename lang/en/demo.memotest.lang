@@ -45,7 +45,7 @@ Encontrá los pares	Find the pairs
 ¡Listo!	Done!
 
 #: apps/memotest/main/memotest.c:1079
-¡Par! Seguís jugando	A pair! Play again
+¡Par! Seguís jugando	A pair! Go again
 
 #: apps/memotest/main/memotest.c:1081
 ¡Par!	A pair!
@@ -175,17 +175,17 @@ Tema	Theme
 #: apps/memotest/main/memotest.c:1849
 Jugar	Play
 
-#: apps/memotest/main/mt_art.c:1282
+#: apps/memotest/main/mt_art.c:1278
 Animales	Animals
 
-#: apps/memotest/main/mt_art.c:1282
+#: apps/memotest/main/mt_art.c:1278
 Banderas	Flags
 
-#: apps/memotest/main/mt_art.c:1282
+#: apps/memotest/main/mt_art.c:1278
 Comidas	Food
 
-#: apps/memotest/main/mt_art.c:1282
+#: apps/memotest/main/mt_art.c:1278
 Caritas	Faces
 
-#: apps/memotest/main/mt_art.c:1282
+#: apps/memotest/main/mt_art.c:1278
 Formas	Shapes

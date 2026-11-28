@@ -71,74 +71,74 @@ Tres bandas: la vuelta	Dreiband: um den Tisch
 #: apps/billar/main/bi_game.c:46
 Pegale fino a la roja y dale la vuelta a la mesa con efecto.	Triff die Rote dünn und lauf mit Effet um den Tisch.
 
-#: apps/billar/main/bi_game.c:414
+#: apps/billar/main/bi_game.c:419
 ¡Bien hecho!	Gut gemacht!
 
-#: apps/billar/main/bi_game.c:414
+#: apps/billar/main/bi_game.c:419
 Casi: otra vez	Knapp: noch mal
 
-#: apps/billar/main/bi_game.c:465
-#: apps/billar/main/bi_game.c:539
+#: apps/billar/main/bi_game.c:470
+#: apps/billar/main/bi_game.c:544
 Falta: no tocaste ninguna bola	Foul: keine Kugel getroffen
 
-#: apps/billar/main/bi_game.c:467
+#: apps/billar/main/bi_game.c:472
 Falta: con la mesa abierta no se toca primero la 8	Foul: bei offenem Tisch nicht zuerst die 8
 
-#: apps/billar/main/bi_game.c:468
-Falta: primero tenías que tocar la 8	Foul: zuerst musste die 8 kommen
+#: apps/billar/main/bi_game.c:473
+Falta: primero tenías que tocar la 8	Foul: nicht zuerst die 8 angespielt
 
-#: apps/billar/main/bi_game.c:470
-Falta: primero tenías que tocar una lisa	Foul: zuerst musste eine Volle kommen
+#: apps/billar/main/bi_game.c:475
+Falta: primero tenías que tocar una lisa	Foul: nicht zuerst eine Volle angespielt
 
-#: apps/billar/main/bi_game.c:470
-Falta: primero tenías que tocar una rayada	Foul: zuerst musste eine Halbe kommen
+#: apps/billar/main/bi_game.c:475
+Falta: primero tenías que tocar una rayada	Foul: nicht zuerst eine Halbe angespielt
 
-#: apps/billar/main/bi_game.c:472
-#: apps/billar/main/bi_game.c:541
-#: apps/billar/main/bi_game.c:543
+#: apps/billar/main/bi_game.c:477
+#: apps/billar/main/bi_game.c:546
+#: apps/billar/main/bi_game.c:548
 Falta: la blanca entró	Foul: die Weiße ist gefallen
 
-#: apps/billar/main/bi_game.c:473
-#: apps/billar/main/bi_game.c:542
+#: apps/billar/main/bi_game.c:478
+#: apps/billar/main/bi_game.c:547
 Falta: ninguna bola tocó una banda	Foul: keine Kugel an der Bande
 
-#: apps/billar/main/bi_game.c:478
+#: apps/billar/main/bi_game.c:483
 La 8 vuelve a su lugar	Die 8 kommt auf ihren Punkt zurück
 
-#: apps/billar/main/bi_game.c:482
+#: apps/billar/main/bi_game.c:487
 ¡La 8 adentro!	Die 8 ist drin!
 
-#: apps/billar/main/bi_game.c:487
+#: apps/billar/main/bi_game.c:492
 La 8 entró con falta	Die 8 fiel mit einem Foul
 
-#: apps/billar/main/bi_game.c:487
+#: apps/billar/main/bi_game.c:492
 La 8 entró antes de tiempo	Die 8 fiel zu früh
 
-#: apps/billar/main/bi_game.c:499
+#: apps/billar/main/bi_game.c:504
 Lisas para %s	Volle für %s
 
-#: apps/billar/main/bi_game.c:499
+#: apps/billar/main/bi_game.c:504
 Rayadas para %s	Halbe für %s
 
-#: apps/billar/main/bi_game.c:540
-Falta: primero tenías que tocar la %d	Foul: zuerst musste die %d kommen
+#: apps/billar/main/bi_game.c:545
+Falta: primero tenías que tocar la %d	Foul: nicht zuerst die %d angespielt
 
-#: apps/billar/main/bi_game.c:549
+#: apps/billar/main/bi_game.c:554
 ¡La 9 adentro!	Die 9 ist drin!
 
-#: apps/billar/main/bi_game.c:558
+#: apps/billar/main/bi_game.c:563
 Tres faltas seguidas	Drei Fouls in Folge
 
-#: apps/billar/main/bi_game.c:567
+#: apps/billar/main/bi_game.c:572
 La 9 vuelve a su lugar	Die 9 kommt auf ihren Punkt zurück
 
-#: apps/billar/main/bi_game.c:582
+#: apps/billar/main/bi_game.c:587
 ¡Carambola!	Karambolage!
 
-#: apps/billar/main/bi_game.c:591
+#: apps/billar/main/bi_game.c:596
 Faltaron bandas	Zu wenige Banden
 
-#: apps/billar/main/bi_game.c:613
+#: apps/billar/main/bi_game.c:618
 Mesa limpia: otra vez	Tisch leer: noch mal
 
 #: apps/billar/main/bi_hud.c:137
@@ -288,13 +288,13 @@ Larga	Lang
 Sonido	Ton
 
 #: apps/billar/main/bi_menu.c:379
-#: apps/billar/main/billar.c:862
-#: apps/billar/main/billar.c:891
+#: apps/billar/main/billar.c:863
+#: apps/billar/main/billar.c:892
 Sonido: sí	Ton: an
 
 #: apps/billar/main/bi_menu.c:379
-#: apps/billar/main/billar.c:862
-#: apps/billar/main/billar.c:891
+#: apps/billar/main/billar.c:863
+#: apps/billar/main/billar.c:892
 Sonido: no	Ton: aus
 
 #: apps/billar/main/bi_mesh.c:30
@@ -336,50 +336,50 @@ Jugador 1	Spieler 1
 #: apps/billar/main/billar.c:159
 Jugador 2	Spieler 2
 
-#: apps/billar/main/billar.c:867
+#: apps/billar/main/billar.c:868
 Línea guía: no	Hilfslinie: aus
 
-#: apps/billar/main/billar.c:867
+#: apps/billar/main/billar.c:868
 Línea guía: corta	Hilfslinie: kurz
 
-#: apps/billar/main/billar.c:867
+#: apps/billar/main/billar.c:868
 Línea guía: larga	Hilfslinie: lang
 
-#: apps/billar/main/billar.c:882
+#: apps/billar/main/billar.c:883
 Pausa	Pause
 
-#: apps/billar/main/billar.c:883
+#: apps/billar/main/billar.c:884
 Seguir	Weiter
 
-#: apps/billar/main/billar.c:885
+#: apps/billar/main/billar.c:886
 Tiro siguiente	Nächster Stoß
 
-#: apps/billar/main/billar.c:886
+#: apps/billar/main/billar.c:887
 Tiro anterior	Vorheriger Stoß
 
-#: apps/billar/main/billar.c:888
+#: apps/billar/main/billar.c:889
 Empezar de nuevo	Neu beginnen
 
-#: apps/billar/main/billar.c:892
+#: apps/billar/main/billar.c:893
 Salir al menú	Zurück zum Menü
 
-#: apps/billar/main/billar.c:904
+#: apps/billar/main/billar.c:905
 ¡Ganaste!	Gewonnen!
 
-#: apps/billar/main/billar.c:904
+#: apps/billar/main/billar.c:905
 Ganó la placa	Das Board hat gewonnen
 
-#: apps/billar/main/billar.c:905
+#: apps/billar/main/billar.c:906
 ¡Ganó %s!	%s hat gewonnen!
 
-#: apps/billar/main/billar.c:919
+#: apps/billar/main/billar.c:920
 %d entradas, mejor serie %d	%d Aufnahmen, beste Serie %d
 
-#: apps/billar/main/billar.c:922
+#: apps/billar/main/billar.c:923
 Revancha	Revanche
 
-#: apps/billar/main/billar.c:923
+#: apps/billar/main/billar.c:924
 Menú	Menü
 
 #: apps/billar/main/billar.c:1116
-No hay memoria para el billar	Nicht genug Speicher für das Billard
+No hay memoria para el billar	Nicht genug Speicher für Billard

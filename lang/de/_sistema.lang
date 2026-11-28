@@ -13172,6 +13172,9 @@ Atasco	Stau
 #: apps/bastion  (nombre de app)
 Bastión	Bastion
 
+#: apps/billar  (nombre de app)
+Billar	Billard
+
 #: apps/blackjack  (nombre de app)
 Blackjack	Blackjack
 
@@ -13289,11 +13292,17 @@ tap	tap
 #: apps/luces  (nombre de app)
 Luces	Licht
 
+#: apps/lumbre  (nombre de app)
+Lumbre	Lumbre
+
 #: apps/malla  (nombre de app)
 Malla	Mesh
 
 #: apps/marcador  (nombre de app)
 Marcador	Punktezähler
+
+#: apps/memotest  (nombre de app)
+Parejas	Paare
 
 #: apps/mesa  (nombre de app)
 Juegos de mesa	Brettspiele
@@ -13321,6 +13330,9 @@ Pato goma	Pato goma
 
 #: apps/pinball  (nombre de app)
 Pinball 3D	Pinball 3D
+
+#: apps/piratas  (nombre de app)
+Corsario	Korsar
 
 #: apps/pixel  (nombre de app)
 Pixel Art	Pixel Art

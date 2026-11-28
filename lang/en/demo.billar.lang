@@ -60,86 +60,86 @@ Bola tapada	Snookered
 La 2 tapa el camino: tocá la 1 primero, por la banda.	The 2 is in the way: hit the 1 first, off a cushion.
 
 #: apps/billar/main/bi_game.c:45
-Tres bandas: el paraguas	Three cushions: the umbrella
+Tres bandas: el paraguas	Three-cushion: the umbrella
 
 #: apps/billar/main/bi_game.c:45
 La blanca a la roja, tres bandas y a la amarilla.	The white to the red, three cushions and to the yellow.
 
 #: apps/billar/main/bi_game.c:46
-Tres bandas: la vuelta	Three cushions: around the table
+Tres bandas: la vuelta	Three-cushion: around the table
 
 #: apps/billar/main/bi_game.c:46
 Pegale fino a la roja y dale la vuelta a la mesa con efecto.	Hit the red thin and go round the table with side.
 
-#: apps/billar/main/bi_game.c:414
+#: apps/billar/main/bi_game.c:419
 ¡Bien hecho!	Well done!
 
-#: apps/billar/main/bi_game.c:414
-Casi: otra vez	Close: again
+#: apps/billar/main/bi_game.c:419
+Casi: otra vez	Close: try again
 
-#: apps/billar/main/bi_game.c:465
-#: apps/billar/main/bi_game.c:539
+#: apps/billar/main/bi_game.c:470
+#: apps/billar/main/bi_game.c:544
 Falta: no tocaste ninguna bola	Foul: you hit no ball
 
-#: apps/billar/main/bi_game.c:467
-Falta: con la mesa abierta no se toca primero la 8	Foul: on an open table the 8 is not hit first
-
-#: apps/billar/main/bi_game.c:468
-Falta: primero tenías que tocar la 8	Foul: you had to hit the 8 first
-
-#: apps/billar/main/bi_game.c:470
-Falta: primero tenías que tocar una lisa	Foul: you had to hit a solid first
-
-#: apps/billar/main/bi_game.c:470
-Falta: primero tenías que tocar una rayada	Foul: you had to hit a stripe first
-
 #: apps/billar/main/bi_game.c:472
-#: apps/billar/main/bi_game.c:541
-#: apps/billar/main/bi_game.c:543
-Falta: la blanca entró	Foul: the cue ball went in
+Falta: con la mesa abierta no se toca primero la 8	Foul: on an open table, the 8 can't be hit first
 
 #: apps/billar/main/bi_game.c:473
-#: apps/billar/main/bi_game.c:542
-Falta: ninguna bola tocó una banda	Foul: no ball reached a cushion
+Falta: primero tenías que tocar la 8	Foul: you had to hit the 8 first
+
+#: apps/billar/main/bi_game.c:475
+Falta: primero tenías que tocar una lisa	Foul: you had to hit a solid first
+
+#: apps/billar/main/bi_game.c:475
+Falta: primero tenías que tocar una rayada	Foul: you had to hit a stripe first
+
+#: apps/billar/main/bi_game.c:477
+#: apps/billar/main/bi_game.c:546
+#: apps/billar/main/bi_game.c:548
+Falta: la blanca entró	Foul: the cue ball went in
 
 #: apps/billar/main/bi_game.c:478
+#: apps/billar/main/bi_game.c:547
+Falta: ninguna bola tocó una banda	Foul: no ball reached a cushion
+
+#: apps/billar/main/bi_game.c:483
 La 8 vuelve a su lugar	The 8 goes back on its spot
 
-#: apps/billar/main/bi_game.c:482
+#: apps/billar/main/bi_game.c:487
 ¡La 8 adentro!	The 8 is in!
 
-#: apps/billar/main/bi_game.c:487
+#: apps/billar/main/bi_game.c:492
 La 8 entró con falta	The 8 went in on a foul
 
-#: apps/billar/main/bi_game.c:487
+#: apps/billar/main/bi_game.c:492
 La 8 entró antes de tiempo	The 8 went in too early
 
-#: apps/billar/main/bi_game.c:499
+#: apps/billar/main/bi_game.c:504
 Lisas para %s	Solids for %s
 
-#: apps/billar/main/bi_game.c:499
+#: apps/billar/main/bi_game.c:504
 Rayadas para %s	Stripes for %s
 
-#: apps/billar/main/bi_game.c:540
+#: apps/billar/main/bi_game.c:545
 Falta: primero tenías que tocar la %d	Foul: you had to hit the %d first
 
-#: apps/billar/main/bi_game.c:549
+#: apps/billar/main/bi_game.c:554
 ¡La 9 adentro!	The 9 is in!
 
-#: apps/billar/main/bi_game.c:558
+#: apps/billar/main/bi_game.c:563
 Tres faltas seguidas	Three fouls in a row
 
-#: apps/billar/main/bi_game.c:567
+#: apps/billar/main/bi_game.c:572
 La 9 vuelve a su lugar	The 9 goes back on its spot
 
-#: apps/billar/main/bi_game.c:582
+#: apps/billar/main/bi_game.c:587
 ¡Carambola!	Carom!
 
-#: apps/billar/main/bi_game.c:591
+#: apps/billar/main/bi_game.c:596
 Faltaron bandas	Not enough cushions
 
-#: apps/billar/main/bi_game.c:613
-Mesa limpia: otra vez	Table cleared: again
+#: apps/billar/main/bi_game.c:618
+Mesa limpia: otra vez	Table cleared: re-rack
 
 #: apps/billar/main/bi_hud.c:137
 Tiro %d de %d, bien %d de %d	Shot %d of %d, made %d of %d
@@ -181,7 +181,7 @@ Bola en mano detrás de la línea: arrastrá la blanca	Ball in hand behind the l
 Bola en mano: arrastrá la blanca	Ball in hand: drag the cue ball
 
 #: apps/billar/main/bi_hud.c:362
-Saque: tirá fuerte a la punta	The break: hit the front ball hard
+Saque: tirá fuerte a la punta	Break: hit the head ball hard
 
 #: apps/billar/main/bi_hud.c:364
 Tira %s	%s to shoot
@@ -196,7 +196,7 @@ Arriba	Top
 Detrás	Behind
 
 #: apps/billar/main/bi_menu.c:195
-Bola 8, bola 9 y tres bandas	8-ball, 9-ball and three cushions
+Bola 8, bola 9 y tres bandas	8-ball, 9-ball and three-cushion
 
 #: apps/billar/main/bi_menu.c:197
 #: apps/billar/main/bi_menu.c:244
@@ -229,7 +229,7 @@ Bola 8	8-ball
 Bola 9	9-ball
 
 #: apps/billar/main/bi_menu.c:249
-Tres bandas	Three cushions
+Tres bandas	Three-cushion
 
 #: apps/billar/main/bi_menu.c:251
 La placa juega	The board plays
@@ -288,13 +288,13 @@ Larga	Long
 Sonido	Sound
 
 #: apps/billar/main/bi_menu.c:379
-#: apps/billar/main/billar.c:862
-#: apps/billar/main/billar.c:891
+#: apps/billar/main/billar.c:863
+#: apps/billar/main/billar.c:892
 Sonido: sí	Sound: on
 
 #: apps/billar/main/bi_menu.c:379
-#: apps/billar/main/billar.c:862
-#: apps/billar/main/billar.c:891
+#: apps/billar/main/billar.c:863
+#: apps/billar/main/billar.c:892
 Sonido: no	Sound: off
 
 #: apps/billar/main/bi_mesh.c:30
@@ -336,50 +336,50 @@ Jugador 1	Player 1
 #: apps/billar/main/billar.c:159
 Jugador 2	Player 2
 
-#: apps/billar/main/billar.c:867
+#: apps/billar/main/billar.c:868
 Línea guía: no	Guide line: off
 
-#: apps/billar/main/billar.c:867
+#: apps/billar/main/billar.c:868
 Línea guía: corta	Guide line: short
 
-#: apps/billar/main/billar.c:867
+#: apps/billar/main/billar.c:868
 Línea guía: larga	Guide line: long
 
-#: apps/billar/main/billar.c:882
+#: apps/billar/main/billar.c:883
 Pausa	Pause
 
-#: apps/billar/main/billar.c:883
+#: apps/billar/main/billar.c:884
 Seguir	Resume
 
-#: apps/billar/main/billar.c:885
+#: apps/billar/main/billar.c:886
 Tiro siguiente	Next shot
 
-#: apps/billar/main/billar.c:886
+#: apps/billar/main/billar.c:887
 Tiro anterior	Previous shot
 
-#: apps/billar/main/billar.c:888
+#: apps/billar/main/billar.c:889
 Empezar de nuevo	Start again
 
-#: apps/billar/main/billar.c:892
+#: apps/billar/main/billar.c:893
 Salir al menú	Back to the menu
 
-#: apps/billar/main/billar.c:904
+#: apps/billar/main/billar.c:905
 ¡Ganaste!	You won!
 
-#: apps/billar/main/billar.c:904
+#: apps/billar/main/billar.c:905
 Ganó la placa	The board won
 
-#: apps/billar/main/billar.c:905
+#: apps/billar/main/billar.c:906
 ¡Ganó %s!	%s won!
 
-#: apps/billar/main/billar.c:919
+#: apps/billar/main/billar.c:920
 %d entradas, mejor serie %d	%d innings, best run %d
 
-#: apps/billar/main/billar.c:922
+#: apps/billar/main/billar.c:923
 Revancha	Rematch
 
-#: apps/billar/main/billar.c:923
+#: apps/billar/main/billar.c:924
 Menú	Menu
 
 #: apps/billar/main/billar.c:1116
-No hay memoria para el billar	Not enough memory for the billiards
+No hay memoria para el billar	Not enough memory for Billiards

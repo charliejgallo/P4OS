@@ -45,7 +45,7 @@ Iska	Iska
 la Sombra	the Shade
 
 #: apps/lumbre/main/lmb_data.c:32
-Dos cuchillos y una capucha. Pega el doble a quien no la vio venir.	Two knives and a hood. Hits twice as hard whoever did not see her coming.
+Dos cuchillos y una capucha. Pega el doble a quien no la vio venir.	Two knives and a hood. Hits the unwary twice as hard.
 
 #: apps/lumbre/main/lmb_data.c:34
 Paso sombrío	Shadow Step
@@ -141,7 +141,7 @@ Lenta y dura; su baba envenena.	Slow and tough; its slime poisons.
 Escarabajo	Beetle
 
 #: apps/lumbre/main/lmb_data.c:77
-Acorazado. Si quedás en línea, embiste.	Armoured. If you stand in its line, it charges.
+Acorazado. Si quedás en línea, embiste.	Armoured. Line up with it and it charges.
 
 #: apps/lumbre/main/lmb_data.c:79
 Ahogado	Drowned
@@ -402,101 +402,101 @@ Llegá al altar	Reach the altar
 #: apps/lumbre/main/lmb_game.c:270
 Se abre el camino	The way opens
 
-#: apps/lumbre/main/lmb_game.c:336
+#: apps/lumbre/main/lmb_game.c:334
 Juntás %s.	You pick up %s.
 
-#: apps/lumbre/main/lmb_game.c:341
+#: apps/lumbre/main/lmb_game.c:339
 Una ascua: se guarda aunque mueras.	A cinder: kept even if you die.
 
-#: apps/lumbre/main/lmb_game.c:362
+#: apps/lumbre/main/lmb_game.c:360
 Agarrás: %s.	You take: %s.
 
-#: apps/lumbre/main/lmb_game.c:364
+#: apps/lumbre/main/lmb_game.c:362
 La bolsa está llena.	Your bag is full.
 
-#: apps/lumbre/main/lmb_game.c:386
+#: apps/lumbre/main/lmb_game.c:384
 Abrís el cofre.	You open the chest.
 
-#: apps/lumbre/main/lmb_game.c:410
+#: apps/lumbre/main/lmb_game.c:408
 ¡Golpe desde las sombras!	A blow from the shadows!
 
-#: apps/lumbre/main/lmb_game.c:417
+#: apps/lumbre/main/lmb_game.c:415
 %s queda aturdido.	%s is stunned.
 
-#: apps/lumbre/main/lmb_game.c:446
+#: apps/lumbre/main/lmb_game.c:444
 Una escalera baja. Tocá a tu héroe (o A) para bajar.	Stairs lead down. Tap your hero (or A) to descend.
 
-#: apps/lumbre/main/lmb_game.c:451
+#: apps/lumbre/main/lmb_game.c:449
 ¡La Ascua arde otra vez!	The Heartfire burns again!
 
-#: apps/lumbre/main/lmb_game.c:451
+#: apps/lumbre/main/lmb_game.c:449
 Ganaste	You won
 
-#: apps/lumbre/main/lmb_game.c:494
+#: apps/lumbre/main/lmb_game.c:492
 Te falta brasa (%d).	Not enough ember (%d).
 
-#: apps/lumbre/main/lmb_game.c:498
+#: apps/lumbre/main/lmb_game.c:496
 Ya dejaste tres faroles en este piso.	You already left three lanterns on this floor.
 
-#: apps/lumbre/main/lmb_game.c:569
+#: apps/lumbre/main/lmb_game.c:567
 Te plantás detrás del escudo.	You set yourself behind your shield.
 
-#: apps/lumbre/main/lmb_game.c:587
+#: apps/lumbre/main/lmb_game.c:585
 Te desvanecés.	You fade away.
 
-#: apps/lumbre/main/lmb_game.c:650
+#: apps/lumbre/main/lmb_game.c:648
 No hay lugar para el farol.	There is no room for the lantern.
 
-#: apps/lumbre/main/lmb_game.c:659
+#: apps/lumbre/main/lmb_game.c:657
 Dejás un farol encendido.	You leave a lit lantern.
 
-#: apps/lumbre/main/lmb_game.c:745
-#: apps/lumbre/main/lmb_game.c:779
+#: apps/lumbre/main/lmb_game.c:743
+#: apps/lumbre/main/lmb_game.c:777
 Era: %s.	It was: %s.
 
-#: apps/lumbre/main/lmb_game.c:746
+#: apps/lumbre/main/lmb_game.c:744
 Tomás: %s.	You drink: %s.
 
-#: apps/lumbre/main/lmb_game.c:780
+#: apps/lumbre/main/lmb_game.c:778
 Leés: %s.	You read: %s.
 
-#: apps/lumbre/main/lmb_game.c:791
+#: apps/lumbre/main/lmb_game.c:789
 Te sacás: %s.	You take off: %s.
 
-#: apps/lumbre/main/lmb_game.c:794
+#: apps/lumbre/main/lmb_game.c:792
 Te ponés: %s.	You put on: %s.
 
-#: apps/lumbre/main/lmb_game.c:819
+#: apps/lumbre/main/lmb_game.c:817
 Dejás: %s.	You drop: %s.
 
-#: apps/lumbre/main/lmb_game.c:992
+#: apps/lumbre/main/lmb_game.c:990
 La Abadesa levanta a los muertos.	The Abbess raises the dead.
 
-#: apps/lumbre/main/lmb_game.c:1006
-Madre Micelio pare un bicho.	Mother Mycel gives birth to a creature.
+#: apps/lumbre/main/lmb_game.c:1004
+Madre Micelio pare un bicho.	Mother Mycel spawns a creature.
 
-#: apps/lumbre/main/lmb_game.c:1041
+#: apps/lumbre/main/lmb_game.c:1039
 El Rey Ahogado se hunde.	The Drowned King sinks.
 
-#: apps/lumbre/main/lmb_game.c:1049
+#: apps/lumbre/main/lmb_game.c:1047
 El Herrero llama a sus diablillos.	The Smith calls his imps.
 
-#: apps/lumbre/main/lmb_game.c:1104
+#: apps/lumbre/main/lmb_game.c:1102
 %s te vio.	%s saw you.
 
-#: apps/lumbre/main/lmb_game.c:1170
+#: apps/lumbre/main/lmb_game.c:1168
 ¡El escarabajo embiste!	The beetle charges!
 
-#: apps/lumbre/main/lmb_game.c:1188
+#: apps/lumbre/main/lmb_game.c:1186
 ¡La lengua del sapo te arrastra!	The toad's tongue drags you in!
 
-#: apps/lumbre/main/lmb_game.c:1221
+#: apps/lumbre/main/lmb_game.c:1219
 El ánima te roba brasa.	The wraith steals your ember.
 
-#: apps/lumbre/main/lmb_game.c:1279
+#: apps/lumbre/main/lmb_game.c:1277
 Tu luz vuelve a ser la de siempre.	Your light is back to normal.
 
-#: apps/lumbre/main/lmb_game.c:1307
+#: apps/lumbre/main/lmb_game.c:1305
 El esqueleto se vuelve a armar.	The skeleton pulls itself together.
 
 #: apps/lumbre/main/lmb_input.c:178
@@ -505,241 +505,241 @@ No hay adónde saltar.	There is nowhere to leap to.
 #: apps/lumbre/main/lmb_input.c:178
 No hay a quién apuntarle.	There is no one to aim at.
 
-#: apps/lumbre/main/lmb_ui.c:193
+#: apps/lumbre/main/lmb_ui.c:196
 No tenés pociones para tomar.	You have no potion to drink.
 
-#: apps/lumbre/main/lmb_ui.c:401
+#: apps/lumbre/main/lmb_ui.c:408
 envenenado	poisoned
 
-#: apps/lumbre/main/lmb_ui.c:404
+#: apps/lumbre/main/lmb_ui.c:411
 Brasa %d/%d	Ember %d/%d
 
-#: apps/lumbre/main/lmb_ui.c:406
+#: apps/lumbre/main/lmb_ui.c:413
 Piso %d · Nivel %d	Floor %d · Level %d
 
-#: apps/lumbre/main/lmb_ui.c:408
+#: apps/lumbre/main/lmb_ui.c:415
 %d monedas · %d ascuas	%d coins · %d cinders
 
-#: apps/lumbre/main/lmb_ui.c:428
+#: apps/lumbre/main/lmb_ui.c:435
 Poción	Potion
 
-#: apps/lumbre/main/lmb_ui.c:442
+#: apps/lumbre/main/lmb_ui.c:449
 Bolsa	Bag
 
-#: apps/lumbre/main/lmb_ui.c:446
+#: apps/lumbre/main/lmb_ui.c:453
 Bajar	Descend
 
-#: apps/lumbre/main/lmb_ui.c:447
+#: apps/lumbre/main/lmb_ui.c:454
 Agarrar	Pick up
 
-#: apps/lumbre/main/lmb_ui.c:448
+#: apps/lumbre/main/lmb_ui.c:455
 Esperar	Wait
 
-#: apps/lumbre/main/lmb_ui.c:630
+#: apps/lumbre/main/lmb_ui.c:637
 Daño %d-%d · Defensa %d · Luz %d	Damage %d-%d · Defence %d · Light %d
 
-#: apps/lumbre/main/lmb_ui.c:631
+#: apps/lumbre/main/lmb_ui.c:638
 La bolsa	The bag
 
-#: apps/lumbre/main/lmb_ui.c:677
+#: apps/lumbre/main/lmb_ui.c:684
 Tomar	Drink
 
-#: apps/lumbre/main/lmb_ui.c:677
+#: apps/lumbre/main/lmb_ui.c:684
 Leer	Read
 
-#: apps/lumbre/main/lmb_ui.c:677
+#: apps/lumbre/main/lmb_ui.c:684
 Sacar	Take off
 
-#: apps/lumbre/main/lmb_ui.c:677
+#: apps/lumbre/main/lmb_ui.c:684
 Ponerse	Put on
 
-#: apps/lumbre/main/lmb_ui.c:679
+#: apps/lumbre/main/lmb_ui.c:686
 Soltar	Drop
 
-#: apps/lumbre/main/lmb_ui.c:681
+#: apps/lumbre/main/lmb_ui.c:688
 Tocá algo para verlo.	Tap something to look at it.
 
-#: apps/lumbre/main/lmb_ui.c:683
-#: apps/lumbre/main/lmb_ui.c:805
+#: apps/lumbre/main/lmb_ui.c:690
+#: apps/lumbre/main/lmb_ui.c:812
 Cerrar	Close
 
-#: apps/lumbre/main/lmb_ui.c:734
+#: apps/lumbre/main/lmb_ui.c:741
 Pausa	Pause
 
-#: apps/lumbre/main/lmb_ui.c:736
+#: apps/lumbre/main/lmb_ui.c:743
 piso	floor
 
-#: apps/lumbre/main/lmb_ui.c:738
+#: apps/lumbre/main/lmb_ui.c:745
 Seguir	Resume
 
-#: apps/lumbre/main/lmb_ui.c:739
-#: apps/lumbre/main/lmb_ui.c:960
+#: apps/lumbre/main/lmb_ui.c:746
+#: apps/lumbre/main/lmb_ui.c:967
 Cómo se juega	How to play
 
-#: apps/lumbre/main/lmb_ui.c:740
+#: apps/lumbre/main/lmb_ui.c:747
 Sonido: sí	Sound: on
 
-#: apps/lumbre/main/lmb_ui.c:740
+#: apps/lumbre/main/lmb_ui.c:747
 Sonido: no	Sound: off
 
-#: apps/lumbre/main/lmb_ui.c:741
+#: apps/lumbre/main/lmb_ui.c:748
 Rendirse	Give up
 
-#: apps/lumbre/main/lmb_ui.c:742
+#: apps/lumbre/main/lmb_ui.c:749
 Guardar y salir	Save and quit
 
-#: apps/lumbre/main/lmb_ui.c:766
+#: apps/lumbre/main/lmb_ui.c:773
 Experiencia %d de %d	Experience %d of %d
 
-#: apps/lumbre/main/lmb_ui.c:774
+#: apps/lumbre/main/lmb_ui.c:781
 Vida %d de %d · Daño %d-%d · Coraza %d	Life %d of %d · Damage %d-%d · Armour %d
 
-#: apps/lumbre/main/lmb_ui.c:776
+#: apps/lumbre/main/lmb_ui.c:783
 Duerme.	Asleep.
 
-#: apps/lumbre/main/lmb_ui.c:777
+#: apps/lumbre/main/lmb_ui.c:784
 Congelado.	Frozen.
 
-#: apps/lumbre/main/lmb_ui.c:778
+#: apps/lumbre/main/lmb_ui.c:785
 Aturdido.	Stunned.
 
-#: apps/lumbre/main/lmb_ui.c:779
+#: apps/lumbre/main/lmb_ui.c:786
 Se quema.	Burning.
 
-#: apps/lumbre/main/lmb_ui.c:790
+#: apps/lumbre/main/lmb_ui.c:797
 Piso	Floor
 
-#: apps/lumbre/main/lmb_ui.c:792
+#: apps/lumbre/main/lmb_ui.c:799
 Pared	Wall
 
-#: apps/lumbre/main/lmb_ui.c:793
+#: apps/lumbre/main/lmb_ui.c:800
 Puerta	Door
 
-#: apps/lumbre/main/lmb_ui.c:794
+#: apps/lumbre/main/lmb_ui.c:801
 Escalera hacia abajo	Stairs down
 
-#: apps/lumbre/main/lmb_ui.c:795
+#: apps/lumbre/main/lmb_ui.c:802
 Agua baja	Shallow water
 
-#: apps/lumbre/main/lmb_ui.c:796
+#: apps/lumbre/main/lmb_ui.c:803
 Agua honda: no se puede cruzar	Deep water: cannot be crossed
 
-#: apps/lumbre/main/lmb_ui.c:797
+#: apps/lumbre/main/lmb_ui.c:804
 Lava: no se puede cruzar	Lava: cannot be crossed
 
-#: apps/lumbre/main/lmb_ui.c:798
+#: apps/lumbre/main/lmb_ui.c:805
 El altar de la Ascua	The altar of the Heartfire
 
-#: apps/lumbre/main/lmb_ui.c:800
+#: apps/lumbre/main/lmb_ui.c:807
 Un cofre: chocalo para abrirlo	A chest: walk into it to open it
 
-#: apps/lumbre/main/lmb_ui.c:801
+#: apps/lumbre/main/lmb_ui.c:808
 Una antorcha	A torch
 
-#: apps/lumbre/main/lmb_ui.c:802
+#: apps/lumbre/main/lmb_ui.c:809
 Tu farol	Your lantern
 
-#: apps/lumbre/main/lmb_ui.c:834
+#: apps/lumbre/main/lmb_ui.c:841
 La Ascua arde otra vez	The Heartfire burns again
 
-#: apps/lumbre/main/lmb_ui.c:834
+#: apps/lumbre/main/lmb_ui.c:841
 Se apagó tu luz	Your light went out
 
-#: apps/lumbre/main/lmb_ui.c:838
+#: apps/lumbre/main/lmb_ui.c:845
 Te rendiste.	You gave up.
 
-#: apps/lumbre/main/lmb_ui.c:839
+#: apps/lumbre/main/lmb_ui.c:846
 Te mató: %s, en el piso %d.	Killed by: %s, on floor %d.
 
-#: apps/lumbre/main/lmb_ui.c:840
+#: apps/lumbre/main/lmb_ui.c:847
 Caíste en el piso %d.	You fell on floor %d.
 
-#: apps/lumbre/main/lmb_ui.c:843
+#: apps/lumbre/main/lmb_ui.c:850
 Nivel %d · %d monedas · %d enemigos	Level %d · %d coins · %d foes
 
-#: apps/lumbre/main/lmb_ui.c:845
+#: apps/lumbre/main/lmb_ui.c:852
 Puntaje: %d	Score: %d
 
-#: apps/lumbre/main/lmb_ui.c:847
+#: apps/lumbre/main/lmb_ui.c:854
 Te llevás %d ascuas al campamento.	You take %d cinders back to the camp.
 
-#: apps/lumbre/main/lmb_ui.c:850
+#: apps/lumbre/main/lmb_ui.c:857
 Partida del día: tu mejor puntaje hoy es %u.	Daily run: your best score today is %u.
 
-#: apps/lumbre/main/lmb_ui.c:853
-#: apps/lumbre/main/lmb_ui.c:936
+#: apps/lumbre/main/lmb_ui.c:860
+#: apps/lumbre/main/lmb_ui.c:943
 Volver	Back
 
-#: apps/lumbre/main/lmb_ui.c:853
+#: apps/lumbre/main/lmb_ui.c:860
 Otra vez	Again
 
-#: apps/lumbre/main/lmb_ui.c:854
+#: apps/lumbre/main/lmb_ui.c:861
 Al campamento	To the camp
 
-#: apps/lumbre/main/lmb_ui.c:902
+#: apps/lumbre/main/lmb_ui.c:909
 El campamento	The camp
 
-#: apps/lumbre/main/lmb_ui.c:903
+#: apps/lumbre/main/lmb_ui.c:910
 Tenés %d ascuas. Las juntás en el pozo y no se pierden al morir.	You have %d cinders. You find them in the well and keep them when you die.
 
-#: apps/lumbre/main/lmb_ui.c:908
+#: apps/lumbre/main/lmb_ui.c:915
 %s, %s: ya viene con vos	%s, %s: already with you
 
-#: apps/lumbre/main/lmb_ui.c:909
+#: apps/lumbre/main/lmb_ui.c:916
 Sumar a %s, %s (%d)	Bring %s, %s (%d)
 
-#: apps/lumbre/main/lmb_ui.c:919
+#: apps/lumbre/main/lmb_ui.c:926
 Raíces: más vida al empezar	Roots: more life to start with
 
-#: apps/lumbre/main/lmb_ui.c:919
+#: apps/lumbre/main/lmb_ui.c:926
 Brasero: más brasa al empezar	Brazier: more ember to start with
 
-#: apps/lumbre/main/lmb_ui.c:920
+#: apps/lumbre/main/lmb_ui.c:927
 Alforja: algo más en la bolsa	Saddlebag: something more in the bag
 
-#: apps/lumbre/main/lmb_ui.c:934
+#: apps/lumbre/main/lmb_ui.c:941
 Partidas: %u · Piso más hondo: %d · Victorias: %d	Runs: %u · Deepest floor: %d · Wins: %d
 
-#: apps/lumbre/main/lmb_ui.c:962
+#: apps/lumbre/main/lmb_ui.c:969
 Bajá doce pisos del pozo hasta la Ascua y volvé a encenderla. Cada tres pisos cambia el lugar y espera un guardián.	Go down twelve floors of the well to the Heartfire and light it again. Every three floors the place changes and a guardian waits.
 
-#: apps/lumbre/main/lmb_ui.c:963
+#: apps/lumbre/main/lmb_ui.c:970
 Tocá una casilla para caminar hasta ahí; tocá un enemigo al lado tuyo para pegarle. Tocá a tu héroe para esperar, agarrar lo que hay o bajar la escalera. Mantené apretado sobre algo para ver qué es.	Tap a cell to walk there; tap an enemy next to you to hit it. Tap your hero to wait, pick up what is there or take the stairs. Hold your finger on anything to see what it is.
 
-#: apps/lumbre/main/lmb_ui.c:964
+#: apps/lumbre/main/lmb_ui.c:971
 Abajo están tus dos habilidades (gastan brasa, que vuelve sola), la poción rápida, la bolsa y esperar.	At the bottom are your two skills (they spend ember, which comes back by itself), the quick potion, the bag and wait.
 
-#: apps/lumbre/main/lmb_ui.c:965
+#: apps/lumbre/main/lmb_ui.c:972
 Ves lo que alumbra tu luz y lo que alumbran las antorchas. Las pociones y los pergaminos no dicen qué son hasta que los usás.	You see what your light reaches and what the torches light. Potions and scrolls do not say what they are until you use them.
 
-#: apps/lumbre/main/lmb_ui.c:966
+#: apps/lumbre/main/lmb_ui.c:973
 Si morís, se pierde todo menos las ascuas: en el campamento compran héroes nuevos y mejoras. La partida del día es el mismo pozo para todos.	If you die, everything is lost but the cinders: at the camp they buy new heroes and upgrades. The daily run is the same well for everyone.
 
-#: apps/lumbre/main/lmb_ui.c:967
+#: apps/lumbre/main/lmb_ui.c:974
 Con joystick: la cruz camina (dos direcciones, en diagonal), A agarra, espera o baja, B abre la bolsa, L y R son las habilidades, START pausa. Al apuntar, la cruz mueve el cuadro, A confirma y B cancela.	With a gamepad: the D-pad walks (two directions for a diagonal), A picks up, waits or descends, B opens the bag, L and R are the skills, START pauses. When aiming, the D-pad moves the frame, A confirms and B cancels.
 
-#: apps/lumbre/main/lmb_ui.c:973
+#: apps/lumbre/main/lmb_ui.c:980
 Entendido	Got it
 
-#: apps/lumbre/main/lmb_ui.c:1054
+#: apps/lumbre/main/lmb_ui.c:1061
 Se suma en el campamento.	Joins at the camp.
 
-#: apps/lumbre/main/lmb_ui.c:1061
+#: apps/lumbre/main/lmb_ui.c:1068
 Bajar al pozo	Into the well
 
-#: apps/lumbre/main/lmb_ui.c:1063
+#: apps/lumbre/main/lmb_ui.c:1070
 Seguir la partida	Continue the run
 
-#: apps/lumbre/main/lmb_ui.c:1066
+#: apps/lumbre/main/lmb_ui.c:1073
 Partida del día (hoy: %u)	Daily run (today: %u)
 
-#: apps/lumbre/main/lmb_ui.c:1067
+#: apps/lumbre/main/lmb_ui.c:1074
 Partida del día	Daily run
 
-#: apps/lumbre/main/lmb_ui.c:1075
+#: apps/lumbre/main/lmb_ui.c:1082
 Campamento	Camp
 
-#: apps/lumbre/main/lmb_ui.c:1078
+#: apps/lumbre/main/lmb_ui.c:1085
 Ayuda	Help
 
 #: apps/lumbre/main/lumbre.c:161

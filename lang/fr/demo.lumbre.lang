@@ -1,0 +1,752 @@
+# amoledos-lang 1   es -> fr
+# demo.lumbre.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/lumbre/main/lmb_data.c:14
+La Cripta	La Crypte
+
+#: apps/lumbre/main/lmb_data.c:14
+Las Cuevas de Hongos	Les Grottes fongiques
+
+#: apps/lumbre/main/lmb_data.c:14
+Las Ruinas Inundadas	Les Ruines englouties
+
+#: apps/lumbre/main/lmb_data.c:14
+La Forja	La Forge
+
+#: apps/lumbre/main/lmb_data.c:22
+Brena	Brena
+
+#: apps/lumbre/main/lmb_data.c:22
+la Guardiana	la Gardienne
+
+#: apps/lumbre/main/lmb_data.c:23
+Placas, escudo y espada. Aguanta lo que otros no y devuelve los golpes.	Plaques, bouclier et épée. Elle encaisse ce que d'autres ne peuvent pas et rend les coups.
+
+#: apps/lumbre/main/lmb_data.c:25
+Embestida	Charge
+
+#: apps/lumbre/main/lmb_data.c:25
+Baluarte	Rempart
+
+#: apps/lumbre/main/lmb_data.c:26
+Golpe de escudo a un vecino: lo empuja y lo deja aturdido.	Coup de bouclier sur un voisin : le repousse et l'étourdit.
+
+#: apps/lumbre/main/lmb_data.c:27
+Cinco turnos: recibís la mitad del daño y devolvés cada golpe.	Cinq tours : tu subis la moitié des dégâts et rends chaque coup.
+
+#: apps/lumbre/main/lmb_data.c:31
+Iska	Iska
+
+#: apps/lumbre/main/lmb_data.c:31
+la Sombra	l'Ombre
+
+#: apps/lumbre/main/lmb_data.c:32
+Dos cuchillos y una capucha. Pega el doble a quien no la vio venir.	Deux couteaux, une capuche. Dégâts doublés si on ne l'a pas vue venir.
+
+#: apps/lumbre/main/lmb_data.c:34
+Paso sombrío	Pas de l'ombre
+
+#: apps/lumbre/main/lmb_data.c:34
+Desvanecerse	Disparaître
+
+#: apps/lumbre/main/lmb_data.c:35
+Salta a una casilla que ves, hasta cinco de distancia.	Bondit vers une case visible, jusqu'à cinq cases.
+
+#: apps/lumbre/main/lmb_data.c:36
+Ocho turnos invisible; el primer golpe hace el triple.	Invisible huit tours ; le premier coup inflige le triple.
+
+#: apps/lumbre/main/lmb_data.c:40
+Ceniza	Ceniza
+
+#: apps/lumbre/main/lmb_data.c:40
+la Bruja	la Sorcière
+
+#: apps/lumbre/main/lmb_data.c:41
+Un bastón con una brasa viva. Poca carne, mucho fuego.	Un bâton à braise vive. Peu de chair, beaucoup de feu.
+
+#: apps/lumbre/main/lmb_data.c:43
+Brasa	Braise
+
+#: apps/lumbre/main/lmb_data.c:43
+Escarcha	Givre
+
+#: apps/lumbre/main/lmb_data.c:44
+Una brasa a un enemigo que ves: lo quema.	Une braise sur un ennemi visible : elle le brûle.
+
+#: apps/lumbre/main/lmb_data.c:45
+Hiela a todos los que tenés cerca durante tres turnos.	Gèle tous ceux près de toi pendant trois tours.
+
+#: apps/lumbre/main/lmb_data.c:49
+Tobías	Tobias
+
+#: apps/lumbre/main/lmb_data.c:49
+el Farolero	le Lanternier
+
+#: apps/lumbre/main/lmb_data.c:50
+Un farol en una pértiga: ve más lejos que nadie y espanta a los muertos.	Une lanterne sur une perche : il voit plus loin que tous et effraie les morts.
+
+#: apps/lumbre/main/lmb_data.c:52
+Fogonazo	Éclat
+
+#: apps/lumbre/main/lmb_data.c:52
+Farol	Lanterne
+
+#: apps/lumbre/main/lmb_data.c:53
+Un destello: aturde a los que ves cerca y quema a los muertos.	Un éclair : étourdit ceux que tu vois près de toi et brûle les morts.
+
+#: apps/lumbre/main/lmb_data.c:54
+Deja un farol encendido en el piso; ilumina y aleja a las ánimas.	Pose une lanterne allumée ; elle éclaire et repousse les spectres.
+
+#: apps/lumbre/main/lmb_data.c:65
+Rata gigante	Rat géant
+
+#: apps/lumbre/main/lmb_data.c:65
+Rápida y cobarde: huye cuando la lastimás y vuelve con otras.	Rapide et lâche : fuit blessé et revient avec d'autres.
+
+#: apps/lumbre/main/lmb_data.c:67
+Esqueleto	Squelette
+
+#: apps/lumbre/main/lmb_data.c:67
+Se vuelve a armar si no lo rematás con fuego o luz.	Se remonte si tu ne l'achèves pas par le feu ou la lumière.
+
+#: apps/lumbre/main/lmb_data.c:69
+Ánima	Spectre
+
+#: apps/lumbre/main/lmb_data.c:69
+Atraviesa paredes y roba brasa. Le teme a la luz fuerte.	Traverse les murs, vole ta braise. Craint la lumière vive.
+
+#: apps/lumbre/main/lmb_data.c:71
+Murciélago	Chauve-souris
+
+#: apps/lumbre/main/lmb_data.c:71
+Vuela sin rumbo fijo y muy rápido.	Vole vite et dans tous les sens.
+
+#: apps/lumbre/main/lmb_data.c:73
+Escupehongo	Crachampi
+
+#: apps/lumbre/main/lmb_data.c:73
+No se mueve, pero escupe esporas venenosas de lejos.	Ne bouge pas, mais crache de loin des spores vénéneuses.
+
+#: apps/lumbre/main/lmb_data.c:75
+Babosa	Limace
+
+#: apps/lumbre/main/lmb_data.c:75
+Lenta y dura; su baba envenena.	Lente et coriace ; sa bave empoisonne.
+
+#: apps/lumbre/main/lmb_data.c:77
+Escarabajo	Scarabée
+
+#: apps/lumbre/main/lmb_data.c:77
+Acorazado. Si quedás en línea, embiste.	Cuirassé. Si tu es dans son axe, il charge.
+
+#: apps/lumbre/main/lmb_data.c:79
+Ahogado	Noyé
+
+#: apps/lumbre/main/lmb_data.c:79
+Lento y fuerte. En el agua se cura.	Lent et fort. Se soigne dans l'eau.
+
+#: apps/lumbre/main/lmb_data.c:81
+Anguila	Anguille
+
+#: apps/lumbre/main/lmb_data.c:81
+Vive en el agua honda y muerde a quien pasa por la orilla.	Vit en eau profonde et mord qui longe la rive.
+
+#: apps/lumbre/main/lmb_data.c:83
+Sapo	Crapaud
+
+#: apps/lumbre/main/lmb_data.c:83
+Salta dos casillas y te trae con la lengua.	Saute de deux cases et t'attire avec sa langue.
+
+#: apps/lumbre/main/lmb_data.c:85
+Diablillo	Diablotin
+
+#: apps/lumbre/main/lmb_data.c:85
+Vuela, guarda distancia y tira fuego.	Vole, reste à l'écart et lance du feu.
+
+#: apps/lumbre/main/lmb_data.c:87
+Autómata	Automate
+
+#: apps/lumbre/main/lmb_data.c:87
+Una guardia de bronce: lenta, blindada y brutal.	Un garde de bronze : lent, blindé et brutal.
+
+#: apps/lumbre/main/lmb_data.c:89
+Escoria	Scorie
+
+#: apps/lumbre/main/lmb_data.c:89
+Cuando la golpeás fuerte se parte en dos.	Frappée fort, elle se fend en deux.
+
+#: apps/lumbre/main/lmb_data.c:91
+Escorita	Scoriette
+
+#: apps/lumbre/main/lmb_data.c:91
+Un pedazo de escoria, todavía caliente.	Un bout de scorie, encore chaud.
+
+#: apps/lumbre/main/lmb_data.c:93
+La Abadesa de Hueso	L'Abbesse d'Os
+
+#: apps/lumbre/main/lmb_data.c:93
+Levanta a los muertos y dispara almas.	Relève les morts et tire des âmes.
+
+#: apps/lumbre/main/lmb_data.c:95
+Madre Micelio	Mère Mycélium
+
+#: apps/lumbre/main/lmb_data.c:95
+No se mueve: escupe esporas y pare bichos.	Ne bouge pas : crache des spores et enfante des bestioles.
+
+#: apps/lumbre/main/lmb_data.c:97
+El Rey Ahogado	Le Roi Noyé
+
+#: apps/lumbre/main/lmb_data.c:97
+Se hunde en el agua y sale al lado tuyo.	Plonge sous l'eau et ressort à côté de toi.
+
+#: apps/lumbre/main/lmb_data.c:99
+El Herrero de Ceniza	Le Forgeron de Cendre
+
+#: apps/lumbre/main/lmb_data.c:99
+Su martillo prende fuego el piso.	Son marteau embrase le sol.
+
+#: apps/lumbre/main/lmb_data.c:136
+Poción roja	Potion rouge
+
+#: apps/lumbre/main/lmb_data.c:136
+Poción naranja	Potion orange
+
+#: apps/lumbre/main/lmb_data.c:136
+Poción celeste	Potion bleu ciel
+
+#: apps/lumbre/main/lmb_data.c:137
+Poción verde	Potion verte
+
+#: apps/lumbre/main/lmb_data.c:137
+Poción violeta	Potion violette
+
+#: apps/lumbre/main/lmb_data.c:137
+Poción blanca	Potion blanche
+
+#: apps/lumbre/main/lmb_data.c:140
+Poción de curación	Potion de soin
+
+#: apps/lumbre/main/lmb_data.c:140
+Poción de brasa	Potion de braise
+
+#: apps/lumbre/main/lmb_data.c:140
+Poción de vigor	Potion de vigueur
+
+#: apps/lumbre/main/lmb_data.c:141
+Poción de luz	Potion de lumière
+
+#: apps/lumbre/main/lmb_data.c:141
+Poción de veneno	Potion de poison
+
+#: apps/lumbre/main/lmb_data.c:141
+Poción de llamarada	Potion de flammes
+
+#: apps/lumbre/main/lmb_data.c:144
+Cierra heridas y corta el veneno.	Soigne les plaies et le poison.
+
+#: apps/lumbre/main/lmb_data.c:144
+Llena tu brasa.	Remplit ta braise.
+
+#: apps/lumbre/main/lmb_data.c:145
+Te da más vida para siempre.	Plus de vie pour toujours.
+
+#: apps/lumbre/main/lmb_data.c:145
+Tu luz llega mucho más lejos por un rato.	Ta lumière porte plus loin un moment.
+
+#: apps/lumbre/main/lmb_data.c:146
+Mejor no tomarla.	À ne pas boire.
+
+#: apps/lumbre/main/lmb_data.c:146
+Estalla en llamas alrededor tuyo.	Explose en flammes autour de toi.
+
+#: apps/lumbre/main/lmb_data.c:149
+Pergamino de sello rojo	Parchemin au sceau rouge
+
+#: apps/lumbre/main/lmb_data.c:149
+Pergamino de sello azul	Parchemin au sceau bleu
+
+#: apps/lumbre/main/lmb_data.c:149
+Pergamino de sello verde	Parchemin au sceau vert
+
+#: apps/lumbre/main/lmb_data.c:152
+Pergamino del mapa	Parchemin de carte
+
+#: apps/lumbre/main/lmb_data.c:152
+Pergamino del salto	Parchemin de saut
+
+#: apps/lumbre/main/lmb_data.c:152
+Pergamino del sueño	Parchemin de sommeil
+
+#: apps/lumbre/main/lmb_data.c:155
+Dibuja el piso entero en tu memoria.	Dessine tout l'étage dans ta mémoire.
+
+#: apps/lumbre/main/lmb_data.c:155
+Te lleva a otro lugar del piso.	T'emmène ailleurs dans l'étage.
+
+#: apps/lumbre/main/lmb_data.c:156
+Duerme a todos los enemigos que ves.	Endort tous les ennemis que tu vois.
+
+#: apps/lumbre/main/lmb_data.c:159
+Espada	Épée
+
+#: apps/lumbre/main/lmb_data.c:159
+Hacha	Hache
+
+#: apps/lumbre/main/lmb_data.c:159
+Maza	Masse
+
+#: apps/lumbre/main/lmb_data.c:159
+Dagas	Dagues
+
+#: apps/lumbre/main/lmb_data.c:159
+Bastón	Bâton
+
+#: apps/lumbre/main/lmb_data.c:159
+Martillo	Marteau
+
+#: apps/lumbre/main/lmb_data.c:162
+Cuero	Cuir
+
+#: apps/lumbre/main/lmb_data.c:162
+Cota de malla	Cotte de mailles
+
+#: apps/lumbre/main/lmb_data.c:162
+Placas	Plaques
+
+#: apps/lumbre/main/lmb_data.c:162
+Túnica rúnica	Robe runique
+
+#: apps/lumbre/main/lmb_data.c:165
+Anillo de vida	Anneau de vie
+
+#: apps/lumbre/main/lmb_data.c:165
+Anillo de brasa	Anneau de braise
+
+#: apps/lumbre/main/lmb_data.c:165
+Anillo de luz	Anneau de lumière
+
+#: apps/lumbre/main/lmb_data.c:165
+Anillo de fuerza	Anneau de force
+
+#: apps/lumbre/main/lmb_data.c:168
+Más vida mientras lo llevás.	Plus de vie tant que tu le portes.
+
+#: apps/lumbre/main/lmb_data.c:168
+Más brasa y se recupera antes.	Plus de braise, et elle revient vite.
+
+#: apps/lumbre/main/lmb_data.c:169
+Tu luz llega más lejos.	Ta lumière porte plus loin.
+
+#: apps/lumbre/main/lmb_data.c:169
+Pegás más fuerte.	Tu frappes plus fort.
+
+#: apps/lumbre/main/lmb_data.c:200
+%d monedas	%d pièces
+
+#: apps/lumbre/main/lmb_data.c:203
+Ascua	Tison
+
+#: apps/lumbre/main/lmb_data.c:229
+No sabés qué hace hasta tomarla.	Tu ne sais pas ce qu'elle fait avant de la boire.
+
+#: apps/lumbre/main/lmb_data.c:234
+No sabés qué dice hasta leerlo.	Tu ne sais pas ce qu'il dit avant de le lire.
+
+#: apps/lumbre/main/lmb_data.c:241
+ A veces aturde.	 Étourdit parfois.
+
+#: apps/lumbre/main/lmb_data.c:242
+ A veces pega dos veces.	 Frappe parfois deux fois.
+
+#: apps/lumbre/main/lmb_data.c:243
+#: apps/lumbre/main/lmb_data.c:251
+ Da más brasa.	 Plus de braise.
+
+#: apps/lumbre/main/lmb_data.c:244
+ Golpes muy desparejos.	 Coups très inégaux.
+
+#: apps/lumbre/main/lmb_data.c:245
+Daño %d-%d.	Dégâts %d-%d.
+
+#: apps/lumbre/main/lmb_data.c:250
+Defensa %d.	Défense %d.
+
+#: apps/lumbre/main/lmb_data.c:257
+Cuenta para el puntaje.	Compte pour le score.
+
+#: apps/lumbre/main/lmb_data.c:260
+Un pedazo de la Ascua. Se guarda aunque mueras: se gasta en el campamento.	Un tison du Foyer. Se garde même si tu meurs : à dépenser au camp.
+
+#: apps/lumbre/main/lmb_game.c:159
+Nivel %d	Niveau %d
+
+#: apps/lumbre/main/lmb_game.c:160
+Más vida y más fuerza	Plus de vie et de force
+
+#: apps/lumbre/main/lmb_game.c:254
+%s se desarma... por ahora.	%s s'écroule... pour l'instant.
+
+#: apps/lumbre/main/lmb_game.c:256
+Cae %s.	%s tombe.
+
+#: apps/lumbre/main/lmb_game.c:267
+La Ascua	Le Foyer
+
+#: apps/lumbre/main/lmb_game.c:267
+Llegá al altar	Atteins l'autel
+
+#: apps/lumbre/main/lmb_game.c:270
+Se abre el camino	Le chemin s'ouvre
+
+#: apps/lumbre/main/lmb_game.c:334
+Juntás %s.	Tu ramasses %s.
+
+#: apps/lumbre/main/lmb_game.c:339
+Una ascua: se guarda aunque mueras.	Un tison : se garde même si tu meurs.
+
+#: apps/lumbre/main/lmb_game.c:360
+Agarrás: %s.	Tu prends : %s.
+
+#: apps/lumbre/main/lmb_game.c:362
+La bolsa está llena.	Le sac est plein.
+
+#: apps/lumbre/main/lmb_game.c:384
+Abrís el cofre.	Tu ouvres le coffre.
+
+#: apps/lumbre/main/lmb_game.c:408
+¡Golpe desde las sombras!	Coup venu de l'ombre !
+
+#: apps/lumbre/main/lmb_game.c:415
+%s queda aturdido.	%s est étourdi.
+
+#: apps/lumbre/main/lmb_game.c:444
+Una escalera baja. Tocá a tu héroe (o A) para bajar.	Un escalier descend. Touche ton héros (ou A) pour descendre.
+
+#: apps/lumbre/main/lmb_game.c:449
+¡La Ascua arde otra vez!	Le Foyer brûle de nouveau !
+
+#: apps/lumbre/main/lmb_game.c:449
+Ganaste	Tu as gagné
+
+#: apps/lumbre/main/lmb_game.c:492
+Te falta brasa (%d).	Manque de braise (%d).
+
+#: apps/lumbre/main/lmb_game.c:496
+Ya dejaste tres faroles en este piso.	Tu as déjà posé trois lanternes à cet étage.
+
+#: apps/lumbre/main/lmb_game.c:567
+Te plantás detrás del escudo.	Tu te campes derrière ton bouclier.
+
+#: apps/lumbre/main/lmb_game.c:585
+Te desvanecés.	Tu disparais.
+
+#: apps/lumbre/main/lmb_game.c:648
+No hay lugar para el farol.	Pas de place pour la lanterne.
+
+#: apps/lumbre/main/lmb_game.c:657
+Dejás un farol encendido.	Tu poses une lanterne allumée.
+
+#: apps/lumbre/main/lmb_game.c:743
+#: apps/lumbre/main/lmb_game.c:777
+Era: %s.	C'était : %s.
+
+#: apps/lumbre/main/lmb_game.c:744
+Tomás: %s.	Tu bois : %s.
+
+#: apps/lumbre/main/lmb_game.c:778
+Leés: %s.	Tu lis : %s.
+
+#: apps/lumbre/main/lmb_game.c:789
+Te sacás: %s.	Tu retires : %s.
+
+#: apps/lumbre/main/lmb_game.c:792
+Te ponés: %s.	Tu mets : %s.
+
+#: apps/lumbre/main/lmb_game.c:817
+Dejás: %s.	Tu lâches : %s.
+
+#: apps/lumbre/main/lmb_game.c:990
+La Abadesa levanta a los muertos.	L'Abbesse relève les morts.
+
+#: apps/lumbre/main/lmb_game.c:1004
+Madre Micelio pare un bicho.	Mère Mycélium pond une bestiole.
+
+#: apps/lumbre/main/lmb_game.c:1039
+El Rey Ahogado se hunde.	Le Roi Noyé plonge.
+
+#: apps/lumbre/main/lmb_game.c:1047
+El Herrero llama a sus diablillos.	Le Forgeron appelle ses diablotins.
+
+#: apps/lumbre/main/lmb_game.c:1102
+%s te vio.	%s t'a vu.
+
+#: apps/lumbre/main/lmb_game.c:1168
+¡El escarabajo embiste!	Le scarabée charge !
+
+#: apps/lumbre/main/lmb_game.c:1186
+¡La lengua del sapo te arrastra!	La langue du crapaud t'attire !
+
+#: apps/lumbre/main/lmb_game.c:1219
+El ánima te roba brasa.	Le spectre vole ta braise.
+
+#: apps/lumbre/main/lmb_game.c:1277
+Tu luz vuelve a ser la de siempre.	Ta lumière redevient normale.
+
+#: apps/lumbre/main/lmb_game.c:1305
+El esqueleto se vuelve a armar.	Le squelette se remonte.
+
+#: apps/lumbre/main/lmb_input.c:178
+No hay adónde saltar.	Nulle part où sauter.
+
+#: apps/lumbre/main/lmb_input.c:178
+No hay a quién apuntarle.	Personne à viser.
+
+#: apps/lumbre/main/lmb_ui.c:196
+No tenés pociones para tomar.	Tu n'as pas de potion à boire.
+
+#: apps/lumbre/main/lmb_ui.c:408
+envenenado	empoisonné
+
+#: apps/lumbre/main/lmb_ui.c:411
+Brasa %d/%d	Braise %d/%d
+
+#: apps/lumbre/main/lmb_ui.c:413
+Piso %d · Nivel %d	Étage %d · Niveau %d
+
+#: apps/lumbre/main/lmb_ui.c:415
+%d monedas · %d ascuas	%d pièces · %d tisons
+
+#: apps/lumbre/main/lmb_ui.c:435
+Poción	Potion
+
+#: apps/lumbre/main/lmb_ui.c:449
+Bolsa	Sac
+
+#: apps/lumbre/main/lmb_ui.c:453
+Bajar	Descendre
+
+#: apps/lumbre/main/lmb_ui.c:454
+Agarrar	Prendre
+
+#: apps/lumbre/main/lmb_ui.c:455
+Esperar	Attendre
+
+#: apps/lumbre/main/lmb_ui.c:637
+Daño %d-%d · Defensa %d · Luz %d	Dégâts %d-%d · Défense %d · Lumière %d
+
+#: apps/lumbre/main/lmb_ui.c:638
+La bolsa	Le sac
+
+#: apps/lumbre/main/lmb_ui.c:684
+Tomar	Boire
+
+#: apps/lumbre/main/lmb_ui.c:684
+Leer	Lire
+
+#: apps/lumbre/main/lmb_ui.c:684
+Sacar	Retirer
+
+#: apps/lumbre/main/lmb_ui.c:684
+Ponerse	Mettre
+
+#: apps/lumbre/main/lmb_ui.c:686
+Soltar	Lâcher
+
+#: apps/lumbre/main/lmb_ui.c:688
+Tocá algo para verlo.	Touche un objet pour le voir.
+
+#: apps/lumbre/main/lmb_ui.c:690
+#: apps/lumbre/main/lmb_ui.c:812
+Cerrar	Fermer
+
+#: apps/lumbre/main/lmb_ui.c:741
+Pausa	Pause
+
+#: apps/lumbre/main/lmb_ui.c:743
+piso	étage
+
+#: apps/lumbre/main/lmb_ui.c:745
+Seguir	Reprendre
+
+#: apps/lumbre/main/lmb_ui.c:746
+#: apps/lumbre/main/lmb_ui.c:967
+Cómo se juega	Comment jouer
+
+#: apps/lumbre/main/lmb_ui.c:747
+Sonido: sí	Son : oui
+
+#: apps/lumbre/main/lmb_ui.c:747
+Sonido: no	Son : non
+
+#: apps/lumbre/main/lmb_ui.c:748
+Rendirse	Abandon
+
+#: apps/lumbre/main/lmb_ui.c:749
+Guardar y salir	Enregistrer et quitter
+
+#: apps/lumbre/main/lmb_ui.c:773
+Experiencia %d de %d	Expérience %d sur %d
+
+#: apps/lumbre/main/lmb_ui.c:781
+Vida %d de %d · Daño %d-%d · Coraza %d	Vie %d sur %d · Dégâts %d-%d · Armure %d
+
+#: apps/lumbre/main/lmb_ui.c:783
+Duerme.	Endormi.
+
+#: apps/lumbre/main/lmb_ui.c:784
+Congelado.	Gelé.
+
+#: apps/lumbre/main/lmb_ui.c:785
+Aturdido.	Étourdi.
+
+#: apps/lumbre/main/lmb_ui.c:786
+Se quema.	En feu.
+
+#: apps/lumbre/main/lmb_ui.c:797
+Piso	Sol
+
+#: apps/lumbre/main/lmb_ui.c:799
+Pared	Mur
+
+#: apps/lumbre/main/lmb_ui.c:800
+Puerta	Porte
+
+#: apps/lumbre/main/lmb_ui.c:801
+Escalera hacia abajo	Escalier descendant
+
+#: apps/lumbre/main/lmb_ui.c:802
+Agua baja	Eau peu profonde
+
+#: apps/lumbre/main/lmb_ui.c:803
+Agua honda: no se puede cruzar	Eau profonde : infranchissable
+
+#: apps/lumbre/main/lmb_ui.c:804
+Lava: no se puede cruzar	Lave : infranchissable
+
+#: apps/lumbre/main/lmb_ui.c:805
+El altar de la Ascua	L'autel du Foyer
+
+#: apps/lumbre/main/lmb_ui.c:807
+Un cofre: chocalo para abrirlo	Un coffre : fonce dessus pour l'ouvrir
+
+#: apps/lumbre/main/lmb_ui.c:808
+Una antorcha	Une torche
+
+#: apps/lumbre/main/lmb_ui.c:809
+Tu farol	Ta lanterne
+
+#: apps/lumbre/main/lmb_ui.c:841
+La Ascua arde otra vez	Le Foyer brûle de nouveau
+
+#: apps/lumbre/main/lmb_ui.c:841
+Se apagó tu luz	Ta lumière s'est éteinte
+
+#: apps/lumbre/main/lmb_ui.c:845
+Te rendiste.	Tu as abandonné.
+
+#: apps/lumbre/main/lmb_ui.c:846
+Te mató: %s, en el piso %d.	Tué par : %s, à l'étage %d.
+
+#: apps/lumbre/main/lmb_ui.c:847
+Caíste en el piso %d.	Tu es tombé à l'étage %d.
+
+#: apps/lumbre/main/lmb_ui.c:850
+Nivel %d · %d monedas · %d enemigos	Niveau %d · %d pièces · %d ennemis
+
+#: apps/lumbre/main/lmb_ui.c:852
+Puntaje: %d	Score : %d
+
+#: apps/lumbre/main/lmb_ui.c:854
+Te llevás %d ascuas al campamento.	Tu rapportes %d tisons au camp.
+
+#: apps/lumbre/main/lmb_ui.c:857
+Partida del día: tu mejor puntaje hoy es %u.	Partie du jour : ton record du jour est %u.
+
+#: apps/lumbre/main/lmb_ui.c:860
+#: apps/lumbre/main/lmb_ui.c:943
+Volver	Retour
+
+#: apps/lumbre/main/lmb_ui.c:860
+Otra vez	Rejouer
+
+#: apps/lumbre/main/lmb_ui.c:861
+Al campamento	Au camp
+
+#: apps/lumbre/main/lmb_ui.c:909
+El campamento	Le camp
+
+#: apps/lumbre/main/lmb_ui.c:910
+Tenés %d ascuas. Las juntás en el pozo y no se pierden al morir.	Tu as %d tisons. Tu les trouves dans le puits et les gardes en mourant.
+
+#: apps/lumbre/main/lmb_ui.c:915
+%s, %s: ya viene con vos	%s, %s : déjà avec toi
+
+#: apps/lumbre/main/lmb_ui.c:916
+Sumar a %s, %s (%d)	Recruter %s, %s (%d)
+
+#: apps/lumbre/main/lmb_ui.c:926
+Raíces: más vida al empezar	Racines : plus de vie au départ
+
+#: apps/lumbre/main/lmb_ui.c:926
+Brasero: más brasa al empezar	Brasero : plus de braise au départ
+
+#: apps/lumbre/main/lmb_ui.c:927
+Alforja: algo más en la bolsa	Besace : un peu plus dans le sac
+
+#: apps/lumbre/main/lmb_ui.c:941
+Partidas: %u · Piso más hondo: %d · Victorias: %d	Parties : %u · Étage max : %d · Victoires : %d
+
+#: apps/lumbre/main/lmb_ui.c:969
+Bajá doce pisos del pozo hasta la Ascua y volvé a encenderla. Cada tres pisos cambia el lugar y espera un guardián.	Descends douze étages du puits jusqu'au Foyer et rallume-le. Tous les trois étages, le lieu change et un gardien attend.
+
+#: apps/lumbre/main/lmb_ui.c:970
+Tocá una casilla para caminar hasta ahí; tocá un enemigo al lado tuyo para pegarle. Tocá a tu héroe para esperar, agarrar lo que hay o bajar la escalera. Mantené apretado sobre algo para ver qué es.	Touche une case pour y aller ; touche un ennemi voisin pour le frapper. Touche ton héros pour attendre, ramasser ce qu'il y a ou descendre l'escalier. Maintiens appuyé sur un objet pour voir ce que c'est.
+
+#: apps/lumbre/main/lmb_ui.c:971
+Abajo están tus dos habilidades (gastan brasa, que vuelve sola), la poción rápida, la bolsa y esperar.	En bas, tes deux compétences (elles coûtent de la braise, qui revient seule), la potion rapide, le sac et attendre.
+
+#: apps/lumbre/main/lmb_ui.c:972
+Ves lo que alumbra tu luz y lo que alumbran las antorchas. Las pociones y los pergaminos no dicen qué son hasta que los usás.	Tu vois ce qu'éclairent ta lumière et les torches. Potions et parchemins ne révèlent leur effet qu'à l'usage.
+
+#: apps/lumbre/main/lmb_ui.c:973
+Si morís, se pierde todo menos las ascuas: en el campamento compran héroes nuevos y mejoras. La partida del día es el mismo pozo para todos.	Si tu meurs, tu perds tout sauf les tisons : au camp, ils paient de nouveaux héros et des améliorations. La partie du jour est le même puits pour tous.
+
+#: apps/lumbre/main/lmb_ui.c:974
+Con joystick: la cruz camina (dos direcciones, en diagonal), A agarra, espera o baja, B abre la bolsa, L y R son las habilidades, START pausa. Al apuntar, la cruz mueve el cuadro, A confirma y B cancela.	À la manette : la croix fait marcher (deux directions pour une diagonale), A ramasse, attend ou descend, B ouvre le sac, L et R sont les compétences, START met en pause. En visant, la croix déplace le cadre, A valide et B annule.
+
+#: apps/lumbre/main/lmb_ui.c:980
+Entendido	Compris
+
+#: apps/lumbre/main/lmb_ui.c:1061
+Se suma en el campamento.	Se recrute au camp.
+
+#: apps/lumbre/main/lmb_ui.c:1068
+Bajar al pozo	Dans le puits
+
+#: apps/lumbre/main/lmb_ui.c:1070
+Seguir la partida	Reprendre la partie
+
+#: apps/lumbre/main/lmb_ui.c:1073
+Partida del día (hoy: %u)	Partie du jour (auj. : %u)
+
+#: apps/lumbre/main/lmb_ui.c:1074
+Partida del día	Partie du jour
+
+#: apps/lumbre/main/lmb_ui.c:1082
+Campamento	Camp
+
+#: apps/lumbre/main/lmb_ui.c:1085
+Ayuda	Aide
+
+#: apps/lumbre/main/lumbre.c:161
+Bajás al pozo. Que no se apague tu luz.	Tu descends dans le puits. Garde ta lumière allumée.
+
+#: apps/lumbre/main/lumbre.c:182
+Piso %d de %d	Étage %d sur %d
+
+#: apps/lumbre/main/lumbre.c:323
+Falta el arte de Lumbre (lumbre_p4.pak). Instalalo desde la Tienda junto con el juego.	Graphismes de Lumbre absents (lumbre_p4.pak). Installe-les depuis la Boutique avec le jeu.
