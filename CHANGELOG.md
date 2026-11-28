@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **An update could undo itself because of Zigbee**: when the C6's radio
+  did not come back from the reset the Zigbee stack gives it at start (seen
+  on the first boot after the update to 0.35.1), the stack stopped the
+  whole board; on an update's trial boot that made the board go back to the
+  firmware it had. Zigbee now says it could not start and the board goes
+  on without it until the next restart.
+
 ## 0.35.1 — 2026-11-27
 
 The Store no longer runs out of downloads after an app's page.

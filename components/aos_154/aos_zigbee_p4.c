@@ -205,9 +205,33 @@ static void probe_timer(void *arg)
     if (++n <= 20 && esp_zigbee_task_queue_post(probe, NULL) != ESP_OK) aos_hal_log(TAG, "probe: the queue did not take it");
 }
 
+/* The C6's radio that does not come back from the stack's reset (or speaks
+ * a spinel the stack does not take). OpenThread calls this and then dies
+ * (spinel_driver.cpp, ResetCoprocessor: DieNow), and without a callback
+ * esp_radio_spinel asserts first: either way the whole board restarted, and
+ * on the first boot of an update that is the trial failing, so the update
+ * was undone. It happened on the board after the OTA to 0.35.1, 2026-11-28
+ * ("assert failed: radio_spinel_coprocessor_reset_failure_callback"); the
+ * same firmware started Zigbee on the next boots. So this never returns: the
+ * stack's task stays here, Zigbee says it could not start, and the board
+ * goes on without it until the next restart, which tries again. */
+static volatile bool s_radio_dead;
+
+static void radio_gone(const char *why)
+{
+    s_radio_dead = true;
+    s_state = AOS_ZB_FAILED;
+    aos_hal_log(TAG, "%s: Zigbee is off until the board restarts", why);
+    for (;;) vTaskDelay(portMAX_DELAY);
+}
+static void rcp_reset_failed(void) { radio_gone("the C6's radio did not come back from its reset"); }
+static void rcp_incompatible(void) { radio_gone("the C6's radio firmware does not match the stack"); }
+
 static void stack_task(void *arg)
 {
     (void)arg;
+    esp_radio_spinel_set_coprocessor_reset_failure_callback(rcp_reset_failed);
+    esp_radio_spinel_set_compatibility_error_callback(rcp_incompatible);
     /* the stack keeps its network in NVS: not in the table's "nvs", which
      * the apps' keys fill (aos_hal_p4.c, "Where they live"), and with no
      * room there the formation waited forever with no word (on the board,
@@ -307,6 +331,7 @@ bool aos_zigbee_start(int channel)
 bool aos_zigbee_p4_start(int channel, bool emu)
 {
     if (s_state == AOS_ZB_STARTING || s_state == AOS_ZB_FORMED) return emu == s_emu;
+    if (s_radio_dead) return false;     /* its task is parked in radio_gone(): a restart */
     if (channel < 11 || channel > 26) return false;
     s_channel = (uint8_t)channel;
     s_emu = emu;
