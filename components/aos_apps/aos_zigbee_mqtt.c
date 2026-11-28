@@ -248,10 +248,34 @@ static const char *dev_class(const char *unit, const char *name)
     if (!strcmp(unit, "hPa") || !strcmp(unit, "kPa")) return "pressure";
     if (!strcmp(unit, "ppm") && (strstr(name, "CO2") || strstr(name, "co2"))) return "carbon_dioxide";
     if (!strcmp(unit, "%")) {
-        if (strstr(name, "hum") || strstr(name, "Hum")) return "humidity";
-        if (strstr(name, "bat") || strstr(name, "Bat")) return "battery";
+        /* the name is in the board's language: humidity and battery in the
+         * five ("humedad", "humidity", "Feuchte", "umidità", "umidade";
+         * "batería", "Batterie", "bateria", "Akku") */
+        char low[40];
+        size_t k = 0;
+        for (; name[k] && k + 1 < sizeof low; k++) low[k] = (char)((name[k] >= 'A' && name[k] <= 'Z') ? name[k] + 32 : name[k]);
+        low[k] = 0;
+        if (strstr(low, "hum") || strstr(low, "umid") || strstr(low, "feucht")) return "humidity";
+        if (strstr(low, "bat") || strstr(low, "akku")) return "battery";
     }
     return NULL;
+}
+
+/* A ZCL value's device class by its cluster (and attribute), whatever the
+ * language of its name */
+static const char *cluster_class(uint16_t cl, uint16_t attr)
+{
+    switch (cl) {
+    case 0x0402: return "temperature";
+    case 0x0405: return "humidity";
+    case 0x0403: return "pressure";
+    case 0x0400: return "illuminance";
+    case 0x040D: return "carbon_dioxide";
+    case 0x042A: return "pm25";
+    case 0x0702: return "energy";
+    case 0x0B04: return attr == 0x050B ? "power" : attr == 0x0505 ? "voltage" : attr == 0x0508 ? "current" : NULL;
+    default: return NULL;
+    }
 }
 
 /* the device's state: every value it has, as Home Assistant's templates read them */
@@ -356,7 +380,13 @@ static int entities(const aos_zigbee_dev_t *d, ent_t *e, int max)
         char num[16], unit[12], w[24];
         if (!meas_value(d, &d->meas[i], &name, num, sizeof num, unit, sizeof unit)) continue;
         snprintf(w, sizeof w, "m%04x_%04x", d->meas[i].cluster, d->meas[i].attr);
-        ENT("sensor", w, name ? name : w, "\"val_tpl\":\"{{value_json.%s}}\",\"unit_of_meas\":\"%s\",\"stat_cla\":\"measurement\"", w, unit);
+        const char *cla = cluster_class(d->meas[i].cluster, d->meas[i].attr);
+        char extra[48] = "";
+        if (cla) snprintf(extra, sizeof extra, ",\"dev_cla\":\"%s\"", cla);
+        /* energy is a total that only grows, as Home Assistant's energy panel wants it */
+        const char *stc = cla && !strcmp(cla, "energy") ? "total_increasing" : "measurement";
+        ENT("sensor", w, name ? name : w, "\"val_tpl\":\"{{value_json.%s}}\",\"unit_of_meas\":\"%s\",\"stat_cla\":\"%s\"%s", w,
+            unit, stc, extra);
     }
     for (int i = 0; i < d->ndp; i++) {
         char name[32], val[40], unit[12], w[24];
