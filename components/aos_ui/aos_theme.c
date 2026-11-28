@@ -1,3 +1,4 @@
+#include "aos_a11y.h"
 #include "aos_theme.h"
 #include "aos_hal.h"
 #include "aos_ui.h"
@@ -102,6 +103,22 @@ void aos_theme_init(void)
     aos_font_small   = pick(24);
     aos_font_caption = pick(20);
     aos_font_tiny    = pick(16);
+    /* larger text (Settings, Accessibility): every role one or two sizes up,
+     * the titles from the second step; the clocks and big numbers stay */
+    int big = aos_a11y_text();
+    if (big >= 1) {
+        aos_font_body    = pick(32);
+        aos_font_small   = pick(28);
+        aos_font_caption = pick(24);
+        aos_font_tiny    = pick(20);
+    }
+    if (big >= 2) {
+        aos_font_title   = pick(48);
+        aos_font_body    = pick(36);
+        aos_font_small   = pick(32);
+        aos_font_caption = pick(28);
+        aos_font_tiny    = pick(24);
+    }
 #ifdef AOS_SIM
     aos_font_huge    = sim_font(64, aos_font_huge);
     aos_font_large   = sim_font(48, aos_font_large);

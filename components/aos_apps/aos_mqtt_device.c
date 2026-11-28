@@ -18,6 +18,7 @@
  */
 #include "aos_mqtt_device.h"
 #include "aos_mqtt.h"
+#include "aos_zigbee_mqtt.h"
 #include "aos_hal.h"
 #include "aos_i18n.h"
 
@@ -93,10 +94,10 @@ static bool publish_config(const char *id, const ent_t *e)
     snprintf(ip, sizeof ip, "%s", aos_hal_net_ip() ? aos_hal_net_ip() : "");
     bool button = !strcmp(e->comp, "button");
     int k = snprintf(buf, sizeof buf,
-                     "{\"~\":\"p4os/%s\",\"name\":\"%s\",\"uniq_id\":\"p4os_board_%s_%s\",%s%s,"
+                     "{\"~\":\"p4os/%s\",\"name\":\"%s\",\"uniq_id\":\"p4os_board_%s_%s\",\"avty_t\":\"%s\",%s%s,"
                      "\"dev\":{\"ids\":[\"p4os_board_%s\"],\"name\":\"P4OS %.24s\",\"mf\":\"Waveshare\","
                      "\"mdl\":\"ESP32-P4-WIFI6-Touch-LCD-5\",\"sw\":\"%.32s\",\"cu\":\"http://%s.local\"}}",
-                     id, e->name, id, e->what, button ? "" : "\"stat_t\":\"~/state\",", e->rest, id,
+                     id, e->name, id, e->what, aos_mqtt_avail_topic(), button ? "" : "\"stat_t\":\"~/state\",", e->rest, id,
                      aos_hal_device_name(), aos_hal_firmware_version(), id);
     (void)ip;
     if (k <= 0 || k > AOS_MQTT_PUB_MAX) return true;      /* does not fit: skipped */
@@ -157,6 +158,7 @@ static void on_message(const char *topic, const uint8_t *payload, size_t len)
 
 static void tick(void)
 {
+    aos_mqtt_availability(true);        /* the last will: "offline" in Home Assistant when the board goes */
     if (aos_mqtt_state() != AOS_MQTT_CONNECTED) return;
     char id[40], topic[96];
     slug(id, sizeof id);
@@ -208,6 +210,9 @@ void aos_mqtt_device_set(bool on)
     aos_hal_pref_set_i32(PREF_ON, on);
     if (on) { s_connects = UINT32_MAX; start(); }
     else {
+        aos_zbm_config_t zc;
+        aos_zbm_config(&zc);
+        if (!zc.on) aos_mqtt_availability(false);
         /* the device leaves Home Assistant: its configs emptied */
         char id[40], topic[128];
         slug(id, sizeof id);

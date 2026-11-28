@@ -14,3 +14,8 @@ idf_component_register(
     REQUIRES aos_hal aos_fonts lvgl
     PRIV_REQUIRES mbedtls aos_io monocypher aos_backup
 )
+# AOS_C_DIM as a call in the firmware's own code (aos_theme.h, aos_a11y.c);
+# the apps built apart keep the constant
+if(NOT CMAKE_SCRIPT_MODE_FILE)
+    target_compile_definitions(${COMPONENT_LIB} PUBLIC AOS_THEME_DYNAMIC)
+endif()

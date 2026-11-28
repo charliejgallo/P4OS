@@ -156,8 +156,9 @@ The state goes out when it changes and every five minutes; a device that
 leaves the network has its configs emptied, so Home Assistant drops it. The
 service subscribes to `p4os/zigbee/+/set/#` by itself.
 
-There is no last will yet: if the board goes off, Home Assistant keeps the
-last values. Tried in the simulator against `tools/fake_mqtt.py` (the
+Every entity has `p4os/<name>/status` as its availability: the board
+publishes "online" there when it connects, and the broker publishes
+"offline" (its last will) when it goes without a word. Tried in the simulator against `tools/fake_mqtt.py` (the
 two-relay module switched by a command, a Tuya sensor's temperature,
 humidity and battery with their classes); not yet against a real Home
 Assistant.

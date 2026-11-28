@@ -15,6 +15,7 @@
 #include "aos_theme.h"
 #include "aos_hal.h"
 #include "aos_ui.h"
+#include "aos_a11y.h"
 #include "aos_fonts.h"
 #include "aos_sys_glyphs.h"
 
@@ -172,6 +173,7 @@ static void ring(const char *what)
     S.ring_left = 24;
     aos_hal_display_on(true);
     aos_hal_activity();
+    aos_a11y_alert();                   /* flash alerts (Settings, Accessibility) */
     char buf[64];
     snprintf(buf, sizeof buf, "%s", what);
     aos_ui_toast(buf, 6000);

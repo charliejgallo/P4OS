@@ -16,6 +16,7 @@
  * The background is a flat translucent dark, not a real blur: a blur of the
  * whole screen per frame is what UI.md says to avoid on this panel.
  */
+#include "aos_a11y.h"
 #include "aos_internal.h"
 #include "aos_text_safe.h"
 #include "aos_hal.h"
@@ -68,7 +69,7 @@ static void settle(lv_obj_t *o, bool open)
     lv_anim_set_var(&a, o);
     lv_anim_set_exec_cb(&a, y_cb);
     lv_anim_set_values(&a, lv_obj_get_y(o), open ? 0 : -g->h);
-    lv_anim_set_duration(&a, 220);
+    lv_anim_set_duration(&a, aos_a11y_ms(220));
     lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
     lv_anim_set_completed_cb(&a, hidden_cb);
     lv_anim_start(&a);

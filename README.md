@@ -320,6 +320,10 @@ The home screen has icon pages, folders, a dock and widgets.
   app, those taken off the home screen too, in the Store's categories: a
   card each with three apps big and a cluster of the rest that opens the
   whole category. Its pictures are made only while it is on screen.
+- **Accessibility** (since 0.35.2, Settings, Accessibility): larger text,
+  more contrast, reduce motion, flash alerts for notifications and alarms,
+  and a floating button with Home, Back, the control centre, notifications,
+  a screenshot and Lock, for whoever cannot use the gestures.
 - **The status bar** shows the Wi-Fi or the board's own network, the card
   and the USB, and the services working in the background: the Zigbee
   radio in a colour for each mode (its own network, open to join,

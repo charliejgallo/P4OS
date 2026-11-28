@@ -304,7 +304,7 @@ if(EXISTS ${AOS_ESP_JPEG_INC}/esp_jpeg_dec.h)
 endif()
 
 target_compile_options(p4os_sim PRIVATE -Wall -Wextra -Wno-unused-parameter)
-target_compile_definitions(p4os_sim PRIVATE AOS_SIM_BUILTIN AOS_SIM)
+target_compile_definitions(p4os_sim PRIVATE AOS_SIM_BUILTIN AOS_SIM AOS_THEME_DYNAMIC)
 target_link_libraries(p4os_sim PRIVATE lvgl ${SDL2_LIBRARIES} m aos_cjson
     $<$<BOOL:${AOS_LUA_SRC}>:aos_lua>
     $<$<BOOL:${AOS_UPY_SRC}>:aos_upy>
