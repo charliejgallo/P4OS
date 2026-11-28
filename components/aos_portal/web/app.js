@@ -1193,6 +1193,8 @@ async function pageMqtt() {
   const f = {};
   for (const k of ['host', 'port', 'user', 'pass', 'client_id', 'sub', 'keepalive']) f[k] = h('input', { type: k === 'pass' ? 'password' : 'text' });
   const en = h('input', { type: 'checkbox' });
+  /* the board as a Home Assistant device (aos_mqtt_device.h) */
+  const had = h('input', { type: 'checkbox', onchange: () => post('mqtt/config', { ha_device: had.checked }).then(() => toast(tr('Guardado'))).catch(e => toast(e.message, true)) });
   const stLine = h('div', { class: 'mid' }), stNote = h('div', { class: 'note' });
   const save = () => {
     const b = { host: f.host.value.trim(), port: +f.port.value || 1883, user: f.user.value.trim(), client_id: f.client_id.value.trim(),
@@ -1261,6 +1263,7 @@ async function pageMqtt() {
     for (const k of ['host', 'port', 'user', 'client_id', 'sub', 'keepalive']) if (!f[k].matches(':focus') && document.activeElement !== f[k] && !f[k].dataset.touched) f[k].value = c[k];
     f.pass.placeholder = c.has_pass ? tr('(guardada; escribí otra para cambiarla)') : tr('sin contraseña');
     en.checked = c.enabled;
+    had.checked = !!c.ha_device;
     try { topics = (await api('mqtt/topics')).topics; } catch {}
     drawList();
     if (sel) loadTopic();
@@ -1276,7 +1279,8 @@ async function pageMqtt() {
         lab(tr('Suscripción (separá con comas)'), f.sub),
         h('div', { class: 'btns', style: 'margin-top:14px' }, h('button', { class: 'btn pri', onclick: () => { for (const k in f) delete f[k].dataset.touched; save(); } }, tr('Guardar')),
           h('button', { class: 'btn', onclick: () => post('mqtt/reconnect').then(() => toast(tr('Reconectando…'))) }, tr('Reconectar')),
-          h('label', { class: 'muted' }, en, ' ' + tr('Encendido')))),
+          h('label', { class: 'muted' }, en, ' ' + tr('Encendido')),
+          h('label', { class: 'muted', title: tr('Su CPU, temperatura, memoria, Wi-Fi, tarjeta y firmware, y un botón para reiniciarla.') }, had, ' ' + tr('La placa en Home Assistant')))),
       h('div', { class: 'card pad' }, h('h2', { style: 'margin-top:0' }, tr('Publicar')), lab(tr('Tópico'), pt), lab(tr('Mensaje'), pp),
         h('div', { class: 'btns', style: 'margin-top:14px' }, h('button', { class: 'btn pri', onclick: pub }, tr('Publicar')), pq, h('label', { class: 'muted' }, pr, ' ' + tr('Retener'))),
         h('p', { class: 'note' }, tr('QoS 1 espera la confirmación del broker. Un mensaje vacío y retenido borra el retenido del tópico.')))),

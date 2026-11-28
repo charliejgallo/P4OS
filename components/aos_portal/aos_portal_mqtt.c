@@ -16,6 +16,7 @@
 #include "aos_portal_mqtt.h"
 #include "aos_i18n.h"
 #include "aos_hal.h"
+#include "aos_mqtt_device.h"
 #include "aos_mqtt.h"
 #include "cJSON.h"
 
@@ -75,6 +76,7 @@ static void api_status(aos_httpd_req_t *r)
     cJSON_AddNumberToObject(o, "version", aos_mqtt_version());
     cJSON *jc = cJSON_AddObjectToObject(o, "config");
     cJSON_AddBoolToObject(jc, "enabled", c.enabled);
+    cJSON_AddBoolToObject(jc, "ha_device", aos_mqtt_device_on());
     cJSON_AddStringToObject(jc, "host", c.host);
     cJSON_AddNumberToObject(jc, "port", c.port);
     cJSON_AddStringToObject(jc, "user", c.user);
@@ -252,6 +254,16 @@ static void api_config(aos_httpd_req_t *r)
     if (cJSON_IsNumber(v = cJSON_GetObjectItemCaseSensitive(b, "port"))) c.port = v->valueint;
     if (cJSON_IsNumber(v = cJSON_GetObjectItemCaseSensitive(b, "keepalive"))) c.keepalive = v->valueint;
     if (cJSON_IsBool(v = cJSON_GetObjectItemCaseSensitive(b, "enabled"))) c.enabled = cJSON_IsTrue(v);
+    /* the board as a Home Assistant device: by itself it touches nothing
+     * else (saving the broker's settings reconnects) */
+    if (cJSON_IsBool(v = cJSON_GetObjectItemCaseSensitive(b, "ha_device"))) {
+        aos_mqtt_device_set(cJSON_IsTrue(v));
+        if (cJSON_GetArraySize(b) == 1) {
+            cJSON_Delete(b);
+            aos_httpd_send_json(r, 200, "{\"ok\":true}");
+            return;
+        }
+    }
     cJSON_Delete(b);
     aos_mqtt_set_config(&c);
     aos_httpd_send_json(r, 200, "{\"ok\":true}");

@@ -25,6 +25,7 @@
 #include "esp_timer.h"
 #include "esp_zigbee.h"
 #include "ezbee/zha.h"
+#include "ezbee/nwk.h"
 #include "esp_radio_spinel.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -169,6 +170,42 @@ void aos_zigbee_emu_endpoints(ezb_af_device_desc_t dev);
 void aos_zigbee_emu_handlers(void);
 bool aos_zigbee_emu_signal(const ezb_app_signal_t *sig);
 
+/* The network's outgoing frame counter. Every frame the board sends
+ * carries it, and a device drops a frame whose counter is not above the
+ * last it took from the board (a replay, as far as it can tell). The
+ * stack keeps it in its NVS, but after a few restarts in a row the board
+ * came back below it: the two-relay module took nothing from the board for
+ * seven minutes ("not delivered (167)" on every command, on the board,
+ * 2026-11-28, after a morning of updates) while the board heard it fine.
+ * So it is also kept here, in the preferences, every 1024 frames, and on
+ * the way back to the network it starts 16384 above the last kept. */
+#define FC_STEP   1024u
+#define FC_MARGIN 16384u
+static uint32_t s_fc_kept;
+static const char *fc_key(void) { return s_emu ? "zbe_fc" : "zb_fc"; }
+
+static void fc_keep(void *ctx)
+{
+    (void)ctx;
+    uint32_t now = ezb_nwk_get_frame_counter();
+    if (now >= s_fc_kept + FC_STEP || now < s_fc_kept) {
+        s_fc_kept = now;
+        aos_hal_pref_set_i32(fc_key(), (int32_t)now);
+    }
+}
+
+static void fc_restore(void)
+{
+    int32_t kept = 0;
+    uint32_t now = ezb_nwk_get_frame_counter(), want = now;
+    if (aos_hal_pref_get_i32(fc_key(), &kept) && (uint32_t)kept + FC_MARGIN > now) want = (uint32_t)kept + FC_MARGIN;
+    if (want != now) ezb_nwk_set_frame_counter(want);
+    aos_hal_log(TAG, "frame counter: the stack's %lu, kept %lu, from %lu on", (unsigned long)now, (unsigned long)(uint32_t)kept,
+                (unsigned long)want);
+    s_fc_kept = want;
+    aos_hal_pref_set_i32(fc_key(), (int32_t)want);
+}
+
 static bool on_signal(const ezb_app_signal_t *sig)
 {
     if (s_emu) {
@@ -194,6 +231,7 @@ static bool on_signal(const ezb_app_signal_t *sig)
         if (p && p->status == 0) {
             s_state = AOS_ZB_FORMED;
             aos_hal_log(TAG, "back on its network, channel %u", s_channel);
+            fc_restore();
             aos_zigbee_devices_network_up();
             return true;
         }
@@ -204,7 +242,10 @@ static bool on_signal(const ezb_app_signal_t *sig)
         return true;
     case EZB_BDB_SIGNAL_FORMATION:
         s_state = (p && p->status == 0) ? AOS_ZB_FORMED : AOS_ZB_FAILED;
-        if (s_state == AOS_ZB_FORMED) aos_zigbee_devices_network_up();
+        if (s_state == AOS_ZB_FORMED) {
+            fc_restore();
+            aos_zigbee_devices_network_up();
+        }
         aos_hal_log(TAG, s_state == AOS_ZB_FORMED ? "the network is formed, on channel %u" : "the formation failed (channel %u)",
                     s_channel);
         return true;
@@ -251,6 +292,8 @@ static void probe_timer(void *arg)
                     (unsigned long)s_lost_in, (unsigned long)s_late_out, (unsigned long)s_lost_out);
     }
     if (++n <= 20 && esp_zigbee_task_queue_post(probe, NULL) != ESP_OK) aos_hal_log(TAG, "probe: the queue did not take it");
+    /* every 30 s, the frame counter kept (on the stack's task: its API) */
+    if (n % 10 == 0 && (s_state == AOS_ZB_FORMED)) esp_zigbee_task_queue_post(fc_keep, NULL);
 }
 
 /* The C6's radio that does not come back from the stack's reset (or speaks

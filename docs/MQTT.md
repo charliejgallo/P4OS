@@ -162,6 +162,20 @@ two-relay module switched by a command, a Tuya sensor's temperature,
 humidity and battery with their classes); not yet against a real Home
 Assistant.
 
+## The board itself in Home Assistant
+
+Since 0.35.2 the board can show up in Home Assistant as a device of its
+own, "P4OS <name>" (`components/aos_apps/aos_mqtt_device.c`): switched on
+in the MQTT app (Connection, *The board in Home Assistant*) or on the
+portal's MQTT page. Every 30 s it publishes `p4os/<name>/state`, retained,
+with the two cores' load, the chip's temperature, the internal RAM and the
+PSRAM free, the Wi-Fi's signal and address, the card's free space, the
+uptime, the firmware and the last reset's reason, each a sensor through
+the discovery (the diagnostic ones marked so); and a **Restart** button,
+`p4os/<name>/restart` with `PRESS`. `<name>` is the board's name, so two
+boards on one broker are two devices. Switching it off empties its configs
+on the broker and Home Assistant drops the device.
+
 ## Testing without a house
 
 `tools/fake_mqtt.py` is an MQTT 3.1.1 broker written with the standard library

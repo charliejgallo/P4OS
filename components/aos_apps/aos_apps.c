@@ -51,6 +51,8 @@ void aos_apps_register_builtin(void)
     void aos_sys_status_start(void);
     void aos_zbm_boot(void);
     aos_zbm_boot();                 /* the Zigbee devices on MQTT for Home Assistant, if left on */
+    void aos_mqtt_device_boot(void);
+    aos_mqtt_device_boot();         /* the board itself as a Home Assistant device, if left on */
     aos_sys_status_start();         /* Zigbee's and the bot's glyphs in the status bar */                 /* the Telegram bot's service: waits for its switch, token and network */
 }
 

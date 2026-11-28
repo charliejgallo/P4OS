@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **The board itself in Home Assistant over MQTT**: CPU, chip temperature,
+  memory, Wi-Fi, the card's free space, uptime, firmware and the last
+  reset's reason as sensors, and a restart button, with the discovery. A
+  switch in the MQTT app and on the portal's MQTT page (`docs/MQTT.md`).
+- **Zigbee: the network's frame counter kept across restarts.** After a
+  morning of restarts the board came back with its outgoing NWK frame
+  counter below what the devices last took, and they dropped everything it
+  sent as replays (a two-relay module ignored every command for seven
+  minutes, "not delivered" each time, while the board heard it). It is now
+  kept in the preferences every 1024 frames, and the board starts 16384
+  above the last kept.
 - **Zigbee devices in Home Assistant over MQTT**: the devices of the
   board's own network published on the MQTT broker at home the way
   Zigbee2MQTT does it, with Home Assistant's discovery, so they appear

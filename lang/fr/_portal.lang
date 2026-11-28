@@ -3509,3 +3509,7 @@ Home Assistant por MQTT	Home Assistant par MQTT
 Publicar los equipos	Publier les appareils
 Tema base	Sujet de base
 Descubrimiento	Découverte
+
+#: MQTT, la placa en Home Assistant (aos_mqtt_device.c, aos_app_mqtt.c, app.js)
+Su CPU, temperatura, memoria, Wi-Fi, tarjeta y firmware, y un botón para reiniciarla.	Son CPU, sa température, sa mémoire, son Wi-Fi, sa carte SD et son firmware, et un bouton pour la redémarrer.
+La placa en Home Assistant	La carte dans Home Assistant

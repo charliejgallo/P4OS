@@ -21,6 +21,7 @@
  * through it); the screen only reads its table and queues publishes.
  */
 #include "aos_apps.h"
+#include "aos_mqtt_device.h"
 #include "aos_mqtt.h"
 #include "aos_i18n.h"
 #include "aos_theme.h"
@@ -1811,6 +1812,11 @@ static void ka_cb(lv_event_t *e)
     cfg_apply(&c);
 }
 
+static void ha_dev_cb(lv_event_t *e)
+{
+    aos_mqtt_device_set(lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED));
+}
+
 static void enable_cb(lv_event_t *e)
 {
     aos_mqtt_set_enabled(lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED));
@@ -1982,6 +1988,19 @@ static void build_con(void)
     }
     lv_obj_t *ac = card(right, rw, LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(ac, LV_FLEX_FLOW_COLUMN);
+    /* the board as a Home Assistant device (aos_mqtt_device.h) */
+    lv_obj_t *hc = card(right, rw, LV_SIZE_CONTENT);
+    lv_obj_t *hr = box(hc, rw - 48, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(hr, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(hr, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_t *hl = aos_label(hr, _("La placa en Home Assistant"), aos_font_body, AOS_C_TEXT);
+    lv_obj_set_flex_grow(hl, 1);
+    lv_obj_t *hs = lv_switch_create(hr);
+    lv_obj_set_size(hs, 96, 52);
+    lv_obj_set_style_bg_color(hs, AOS_C_GREEN, LV_PART_INDICATOR | LV_STATE_CHECKED);
+    lv_obj_set_state(hs, LV_STATE_CHECKED, aos_mqtt_device_on());
+    lv_obj_add_event_cb(hs, ha_dev_cb, LV_EVENT_VALUE_CHANGED, NULL);
+    caption(right, _("Publica la placa como un equipo de Home Assistant: su CPU, temperatura, memoria, Wi-Fi, tarjeta y firmware, y un botón para reiniciarla."), rw);
     link_row(ac, rw, _("Reconectar"), AOS_C_ACCENT, false, reconnect_cb);
     link_row(ac, rw, _("Leer mqtt.txt de la tarjeta"), AOS_C_ACCENT, true, import_cb);
     link_row(ac, rw, _("Vaciar la tabla de tópicos"), AOS_C_RED, true, clear_cb);

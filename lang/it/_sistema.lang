@@ -13054,3 +13054,12 @@ Gas	Gas
 Batería baja	Batteria scarica
 Salida %d	Uscita %d
 Acción	Azione
+
+#: MQTT, la placa en Home Assistant (aos_mqtt_device.c, aos_app_mqtt.c, app.js)
+La placa en Home Assistant	La scheda in Home Assistant
+Publica la placa como un equipo de Home Assistant: su CPU, temperatura, memoria, Wi-Fi, tarjeta y firmware, y un botón para reiniciarla.	Pubblica la scheda come dispositivo di Home Assistant: CPU, temperatura, memoria, Wi-Fi, scheda SD e firmware, e un pulsante per riavviarla.
+CPU 0	CPU 0
+CPU 1	CPU 1
+RAM interna libre	RAM interna libera
+Dirección IP	Indirizzo IP
+Tarjeta libre	Scheda SD libera
