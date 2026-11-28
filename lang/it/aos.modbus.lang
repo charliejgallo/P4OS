@@ -41,6 +41,12 @@ El eco volvió distinto.	L'eco è tornata diversa.
 #: apps/modbus/main/mb_bus.c:1260
 El monitor escucha un bus RS485: por TCP no hay nada que escuchar.	Il monitor ascolta un bus RS485: via TCP non c'è nulla da ascoltare.
 
+#: apps/modbus/main/mb_prof.c:157
+no se pudo abrir %s	impossibile aprire %s
+
+#: apps/modbus/main/mb_prof.c:211
+%d líneas sin entender	%d righe non comprese
+
 #: apps/modbus/main/mb_proto.c:150
 leer coils	leggi coil
 

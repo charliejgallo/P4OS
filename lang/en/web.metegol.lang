@@ -5,47 +5,92 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/metegol/web/metegol.js:133
+#: apps/metegol/web/metegol.js:15
+lisa	plain
+
+#: apps/metegol/web/metegol.js:15
+rayas	stripes
+
+#: apps/metegol/web/metegol.js:15
+bastones	wide stripes
+
+#: apps/metegol/web/metegol.js:15
+franja	band
+
+#: apps/metegol/web/metegol.js:15
+banda	sash
+
+#: apps/metegol/web/metegol.js:15
+mitades	halves
+
+#: apps/metegol/web/metegol.js:15
+cuadros	checks
+
+#: apps/metegol/web/metegol.js:15
+vivos	trim
+
+#: apps/metegol/web/metegol.js:15
+aros	hoops
+
+#: apps/metegol/web/metegol.js:16
+Camiseta	Shirt
+
+#: apps/metegol/web/metegol.js:16
+Diseño	Pattern
+
+#: apps/metegol/web/metegol.js:16
+Mangas	Sleeves
+
+#: apps/metegol/web/metegol.js:16
+Cuello	Collar
+
+#: apps/metegol/web/metegol.js:17
+Pantalón	Shorts
+
+#: apps/metegol/web/metegol.js:17
+Medias	Socks
+
+#: apps/metegol/web/metegol.js:134
 Metegol	Table Football
 
-#: apps/metegol/web/metegol.js:139
+#: apps/metegol/web/metegol.js:140
 Cargando…	Loading…
 
-#: apps/metegol/web/metegol.js:141
+#: apps/metegol/web/metegol.js:142
 Guardar	Save
 
-#: apps/metegol/web/metegol.js:160
+#: apps/metegol/web/metegol.js:161
 Nombre	Name
 
-#: apps/metegol/web/metegol.js:162
+#: apps/metegol/web/metegol.js:163
 Bandera (trazos)	Flag (stripes)
 
-#: apps/metegol/web/metegol.js:170
+#: apps/metegol/web/metegol.js:171
 Clubes	Clubs
 
-#: apps/metegol/web/metegol.js:170
+#: apps/metegol/web/metegol.js:171
 Selecciones	National teams
 
-#: apps/metegol/web/metegol.js:179
+#: apps/metegol/web/metegol.js:180
 Guardado: la placa los toma al volver al menú	Saved: the board picks them up back at the menu
 
-#: apps/metegol/web/metegol.js:184
+#: apps/metegol/web/metegol.js:185
 ¿Volver a los equipos de fábrica? Se pierden los cambios.	Go back to the factory teams? The changes are lost.
 
-#: apps/metegol/web/metegol.js:187
+#: apps/metegol/web/metegol.js:188
 Listo: la app los escribe de nuevo al abrirse	Done: the app writes them again when it opens
 
-#: apps/metegol/web/metegol.js:194
+#: apps/metegol/web/metegol.js:195
 Metegol: los equipos	Table Football: the teams
 
-#: apps/metegol/web/metegol.js:195
+#: apps/metegol/web/metegol.js:196
 Los nombres, las tres letras del marcador y los colores de cada camiseta. Sin escudos: el diseño y los colores alcanzan.	The names, the three letters on the scoreboard and the colours of each shirt. No crests: the design and the colours are enough.
 
-#: apps/metegol/web/metegol.js:198
+#: apps/metegol/web/metegol.js:199
 Abrir en la placa	Open on the board
 
-#: apps/metegol/web/metegol.js:199
+#: apps/metegol/web/metegol.js:200
 Volver a los de fábrica	Back to the factory ones
 
-#: apps/metegol/web/metegol.js:202
+#: apps/metegol/web/metegol.js:203
 Todavía no hay equipos: abrí Metegol una vez en la placa.	No teams yet: open Table Football once on the board.

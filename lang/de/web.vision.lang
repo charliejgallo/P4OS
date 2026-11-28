@@ -336,6 +336,9 @@ Falta el motor de visión: instalá la app de nuevo.	Die Bilderkennung fehlt: in
 #: apps/vision/web/vision.js:42
 El modelo no cargó.	Das Modell wurde nicht geladen.
 
+#: apps/vision/web/vision.js:66
+Visión	Vision
+
 #: apps/vision/web/vision.js:76
 Conectando…	Verbinde…
 

@@ -5,47 +5,92 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/metegol/web/metegol.js:133
+#: apps/metegol/web/metegol.js:15
+lisa	uni
+
+#: apps/metegol/web/metegol.js:15
+rayas	rayures
+
+#: apps/metegol/web/metegol.js:15
+bastones	larges rayures
+
+#: apps/metegol/web/metegol.js:15
+franja	bande
+
+#: apps/metegol/web/metegol.js:15
+banda	écharpe
+
+#: apps/metegol/web/metegol.js:15
+mitades	moitiés
+
+#: apps/metegol/web/metegol.js:15
+cuadros	damier
+
+#: apps/metegol/web/metegol.js:15
+vivos	liserés
+
+#: apps/metegol/web/metegol.js:15
+aros	cerclé
+
+#: apps/metegol/web/metegol.js:16
+Camiseta	Maillot
+
+#: apps/metegol/web/metegol.js:16
+Diseño	Motif
+
+#: apps/metegol/web/metegol.js:16
+Mangas	Manches
+
+#: apps/metegol/web/metegol.js:16
+Cuello	Col
+
+#: apps/metegol/web/metegol.js:17
+Pantalón	Short
+
+#: apps/metegol/web/metegol.js:17
+Medias	Bas
+
+#: apps/metegol/web/metegol.js:134
 Metegol	Baby-foot
 
-#: apps/metegol/web/metegol.js:139
+#: apps/metegol/web/metegol.js:140
 Cargando…	Chargement…
 
-#: apps/metegol/web/metegol.js:141
+#: apps/metegol/web/metegol.js:142
 Guardar	Enregistrer
 
-#: apps/metegol/web/metegol.js:160
+#: apps/metegol/web/metegol.js:161
 Nombre	Nom
 
-#: apps/metegol/web/metegol.js:162
+#: apps/metegol/web/metegol.js:163
 Bandera (trazos)	Drapeau (bandes)
 
-#: apps/metegol/web/metegol.js:170
+#: apps/metegol/web/metegol.js:171
 Clubes	Clubs
 
-#: apps/metegol/web/metegol.js:170
+#: apps/metegol/web/metegol.js:171
 Selecciones	Sélections
 
-#: apps/metegol/web/metegol.js:179
+#: apps/metegol/web/metegol.js:180
 Guardado: la placa los toma al volver al menú	Enregistré : la carte les prend au retour au menu
 
-#: apps/metegol/web/metegol.js:184
+#: apps/metegol/web/metegol.js:185
 ¿Volver a los equipos de fábrica? Se pierden los cambios.	Revenir aux équipes d'usine ? Les changements sont perdus.
 
-#: apps/metegol/web/metegol.js:187
+#: apps/metegol/web/metegol.js:188
 Listo: la app los escribe de nuevo al abrirse	C'est fait : l'app les réécrit à l'ouverture
 
-#: apps/metegol/web/metegol.js:194
+#: apps/metegol/web/metegol.js:195
 Metegol: los equipos	Baby-foot : les équipes
 
-#: apps/metegol/web/metegol.js:195
+#: apps/metegol/web/metegol.js:196
 Los nombres, las tres letras del marcador y los colores de cada camiseta. Sin escudos: el diseño y los colores alcanzan.	Les noms, les trois lettres du tableau d'affichage et les couleurs de chaque maillot. Pas d'écussons : le dessin et les couleurs suffisent.
 
-#: apps/metegol/web/metegol.js:198
+#: apps/metegol/web/metegol.js:199
 Abrir en la placa	Ouvrir sur la carte
 
-#: apps/metegol/web/metegol.js:199
+#: apps/metegol/web/metegol.js:200
 Volver a los de fábrica	Revenir à celles d'usine
 
-#: apps/metegol/web/metegol.js:202
+#: apps/metegol/web/metegol.js:203
 Todavía no hay equipos: abrí Metegol una vez en la placa.	Pas encore d'équipes : ouvre Baby-foot une fois sur la carte.

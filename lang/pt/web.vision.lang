@@ -336,6 +336,9 @@ Falta el motor de visión: instalá la app de nuevo.	Falta o motor de visão: in
 #: apps/vision/web/vision.js:42
 El modelo no cargó.	O modelo não carregou.
 
+#: apps/vision/web/vision.js:66
+Visión	Visão
+
 #: apps/vision/web/vision.js:76
 Conectando…	Conectando…
 

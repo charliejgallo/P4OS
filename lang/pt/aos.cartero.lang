@@ -32,6 +32,57 @@ No se pudo empezar el pedido	Não foi possível iniciar o pedido
 #: apps/cartero/main/cartero.c:287
 Los scripts cambiaron variables del entorno, pero no hay ninguno activo	Os scripts mudaram variáveis do ambiente, mas não há nenhum ativo
 
+#: apps/cartero/main/cartero.c:359
+la placa todavía está con el pedido anterior	a placa ainda está ocupada com o pedido anterior
+
+#: apps/cartero/main/cartero.c:371
+no se encontró /data/cartero/web/pedido.json	/data/cartero/web/pedido.json não encontrado
+
+#: apps/cartero/main/cartero.c:385
+no se pudo empezar el pedido	não foi possível iniciar o pedido
+
+#: apps/cartero/main/ct_job.c:598
+no se encontró el servidor (DNS)	servidor não encontrado (DNS)
+
+#: apps/cartero/main/ct_job.c:599
+no se pudo conectar	falha ao conectar
+
+#: apps/cartero/main/ct_job.c:600
+no se pudo enviar el pedido	não foi possível enviar o pedido
+
+#: apps/cartero/main/ct_job.c:601
+la respuesta se cortó	a resposta foi cortada
+
+#: apps/cartero/main/ct_job.c:602
+la respuesta no es HTTP	a resposta não é HTTP
+
+#: apps/cartero/main/ct_job.c:603
+no hay memoria	sem memória
+
+#: apps/cartero/main/ct_job.c:604
+la placa todavía no tiene hora (para verificar el certificado)	a placa ainda não tem hora (para verificar o certificado)
+
+#: apps/cartero/main/ct_job.c:606
+el certificado del servidor no se pudo verificar	não foi possível verificar o certificado do servidor
+
+#: apps/cartero/main/ct_job.c:607
+no se pudo establecer la conexión segura (TLS)	não foi possível estabelecer a conexão segura (TLS)
+
+#: apps/cartero/main/ct_job.c:608
+la dirección no es http:// ni https://	o endereço não é http:// nem https://
+
+#: apps/cartero/main/ct_job.c:609
+se acabó el tiempo de espera	o tempo de espera acabou
+
+#: apps/cartero/main/ct_job.c:610
+cancelado	cancelado
+
+#: apps/cartero/main/ct_job.c:611
+demasiadas redirecciones	redirecionamentos demais
+
+#: apps/cartero/main/ct_job.c:612
+falló el pedido	o pedido falhou
+
 #: apps/cartero/main/ct_ui.c:259
 No se encontró el servidor (DNS)	Servidor não encontrado (DNS)
 
@@ -416,6 +467,9 @@ Suelto: sin guardar en una colección	Avulso: sem salvar numa coleção
 
 #: apps/cartero/main/ct_ui_req.c:1037
 Enviar	Enviar
+
+#: apps/cartero/main/ct_ui_req.c:1040
+https://api.ejemplo.com/v1/usuarios  o  {{base}}/usuarios	https://api.exemplo.com/v1/usuarios  ou  {{base}}/usuarios
 
 #: apps/cartero/main/ct_ui_req.c:1045
 Parámetros	Parâmetros

@@ -6,9 +6,9 @@
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
 #: apps/infrarrojo/main/infrarrojo.c:405
+#: apps/infrarrojo/main/ir_base.c:618
 #: apps/infrarrojo/main/ir_learn.c:393
 #: apps/infrarrojo/main/ir_learn.c:563
-#: apps/infrarrojo/main/ir_remote.c:1125
 Cancelar	Abbrechen
 
 #: apps/infrarrojo/main/infrarrojo.c:456
@@ -147,324 +147,377 @@ No volvió nada. Revisar el cableado, la alimentación del receptor y que el LED
 Controles	Fernbedienungen
 
 #: apps/infrarrojo/main/infrarrojo.c:901
-#: apps/infrarrojo/main/ir_base.c:593
+#: apps/infrarrojo/main/ir_base.c:717
 #: apps/infrarrojo/main/ir_learn.c:542
 #: apps/infrarrojo/main/ir_remote.c:892
 Aprender	Lernen
 
 #: apps/infrarrojo/main/infrarrojo.c:901
-#: apps/infrarrojo/main/ir_base.c:564
-#: apps/infrarrojo/main/ir_base.c:599
+#: apps/infrarrojo/main/ir_base.c:688
+#: apps/infrarrojo/main/ir_base.c:723
 Códigos	Codes
 
-#: apps/infrarrojo/main/ir_base.c:52
+#: apps/infrarrojo/main/ir_base.c:64
 Teles y audio	TV und Audio
 
-#: apps/infrarrojo/main/ir_base.c:52
+#: apps/infrarrojo/main/ir_base.c:64
 Aires	Klimaanlagen
 
-#: apps/infrarrojo/main/ir_base.c:52
+#: apps/infrarrojo/main/ir_base.c:64
 Ventiladores	Ventilatoren
 
-#: apps/infrarrojo/main/ir_base.c:52
+#: apps/infrarrojo/main/ir_base.c:64
 Luces	Lampen
 
-#: apps/infrarrojo/main/ir_base.c:57
+#: apps/infrarrojo/main/ir_base.c:69
 Frío	Kühlen
 
-#: apps/infrarrojo/main/ir_base.c:57
+#: apps/infrarrojo/main/ir_base.c:69
 Calor	Heizen
 
-#: apps/infrarrojo/main/ir_base.c:57
+#: apps/infrarrojo/main/ir_base.c:69
 Seco	Entfeuchten
 
-#: apps/infrarrojo/main/ir_base.c:58
-#: apps/infrarrojo/main/ir_base.c:58
+#: apps/infrarrojo/main/ir_base.c:70
+#: apps/infrarrojo/main/ir_base.c:70
 Ventilación	Lüften
 
-#: apps/infrarrojo/main/ir_base.c:58
+#: apps/infrarrojo/main/ir_base.c:70
 Auto	Auto
 
-#: apps/infrarrojo/main/ir_base.c:59
+#: apps/infrarrojo/main/ir_base.c:71
 Frío/calor	Heizen/Kühlen
 
-#: apps/infrarrojo/main/ir_base.c:59
+#: apps/infrarrojo/main/ir_base.c:71
 Bajo	Niedrig
 
-#: apps/infrarrojo/main/ir_base.c:59
+#: apps/infrarrojo/main/ir_base.c:71
 Mínimo	Minimum
 
-#: apps/infrarrojo/main/ir_base.c:60
-#: apps/infrarrojo/main/ir_base.c:60
-#: apps/infrarrojo/main/ir_base.c:60
+#: apps/infrarrojo/main/ir_base.c:72
+#: apps/infrarrojo/main/ir_base.c:72
+#: apps/infrarrojo/main/ir_base.c:72
 Medio	Mittel
 
-#: apps/infrarrojo/main/ir_base.c:61
+#: apps/infrarrojo/main/ir_base.c:73
 Medio bajo	Mittel niedrig
 
-#: apps/infrarrojo/main/ir_base.c:61
+#: apps/infrarrojo/main/ir_base.c:73
 Medio alto	Mittel hoch
 
-#: apps/infrarrojo/main/ir_base.c:62
+#: apps/infrarrojo/main/ir_base.c:74
 Alto	Hoch
 
-#: apps/infrarrojo/main/ir_base.c:62
-#: apps/infrarrojo/main/ir_base.c:62
-#: apps/infrarrojo/main/ir_base.c:62
+#: apps/infrarrojo/main/ir_base.c:74
+#: apps/infrarrojo/main/ir_base.c:74
+#: apps/infrarrojo/main/ir_base.c:74
 Máximo	Maximum
 
-#: apps/infrarrojo/main/ir_base.c:62
-#: apps/infrarrojo/main/ir_base.c:63
+#: apps/infrarrojo/main/ir_base.c:74
+#: apps/infrarrojo/main/ir_base.c:75
 Silencioso	Leise
 
-#: apps/infrarrojo/main/ir_base.c:63
-#: apps/infrarrojo/main/ir_base.c:64
+#: apps/infrarrojo/main/ir_base.c:75
+#: apps/infrarrojo/main/ir_base.c:76
 Turbo	Turbo
 
-#: apps/infrarrojo/main/ir_base.c:63
+#: apps/infrarrojo/main/ir_base.c:75
 Potente	Stark
 
-#: apps/infrarrojo/main/ir_base.c:64
+#: apps/infrarrojo/main/ir_base.c:76
 Eco	Eco
 
-#: apps/infrarrojo/main/ir_base.c:64
+#: apps/infrarrojo/main/ir_base.c:76
 Noche	Nacht
 
-#: apps/infrarrojo/main/ir_base.c:65
+#: apps/infrarrojo/main/ir_base.c:77
 Ninguno	Keiner
 
-#: apps/infrarrojo/main/ir_base.c:65
-#: apps/infrarrojo/main/ir_base.c:69
-#: apps/infrarrojo/main/ir_base.c:92
+#: apps/infrarrojo/main/ir_base.c:77
+#: apps/infrarrojo/main/ir_base.c:81
+#: apps/infrarrojo/main/ir_base.c:104
 Normal	Normal
 
-#: apps/infrarrojo/main/ir_base.c:65
+#: apps/infrarrojo/main/ir_base.c:77
 Sí	Ja
 
-#: apps/infrarrojo/main/ir_base.c:65
+#: apps/infrarrojo/main/ir_base.c:77
 No	Nein
 
-#: apps/infrarrojo/main/ir_base.c:66
+#: apps/infrarrojo/main/ir_base.c:78
 Oscila	Schwenken
 
-#: apps/infrarrojo/main/ir_base.c:66
+#: apps/infrarrojo/main/ir_base.c:78
 Fijo	Fest
 
-#: apps/infrarrojo/main/ir_base.c:66
+#: apps/infrarrojo/main/ir_base.c:78
 Quieto	Stopp
 
-#: apps/infrarrojo/main/ir_base.c:67
-#: apps/infrarrojo/main/ir_base.c:67
-#: apps/infrarrojo/main/ir_base.c:87
+#: apps/infrarrojo/main/ir_base.c:79
+#: apps/infrarrojo/main/ir_base.c:79
+#: apps/infrarrojo/main/ir_base.c:99
 #: apps/infrarrojo/main/ir_store.c:186
 Arriba	Oben
 
-#: apps/infrarrojo/main/ir_base.c:67
-#: apps/infrarrojo/main/ir_base.c:67
-#: apps/infrarrojo/main/ir_base.c:87
+#: apps/infrarrojo/main/ir_base.c:79
+#: apps/infrarrojo/main/ir_base.c:79
+#: apps/infrarrojo/main/ir_base.c:99
 #: apps/infrarrojo/main/ir_store.c:187
 Abajo	Unten
 
-#: apps/infrarrojo/main/ir_base.c:68
-Horizontal	Horizontal
+#: apps/infrarrojo/main/ir_base.c:80
+Horizontal	Waagerecht
 
-#: apps/infrarrojo/main/ir_base.c:68
+#: apps/infrarrojo/main/ir_base.c:80
 Vertical	Vertikal
 
-#: apps/infrarrojo/main/ir_base.c:68
+#: apps/infrarrojo/main/ir_base.c:80
 Los dos	Beide
 
-#: apps/infrarrojo/main/ir_base.c:69
+#: apps/infrarrojo/main/ir_base.c:81
 Al revés	Rückwärts
 
-#: apps/infrarrojo/main/ir_base.c:81
+#: apps/infrarrojo/main/ir_base.c:93
 #: apps/infrarrojo/main/ir_store.c:179
 Apagar	Ausschalten
 
-#: apps/infrarrojo/main/ir_base.c:81
+#: apps/infrarrojo/main/ir_base.c:93
 #: apps/infrarrojo/main/ir_store.c:178
 Encender	Einschalten
 
-#: apps/infrarrojo/main/ir_base.c:82
-#: apps/infrarrojo/main/ir_base.c:306
+#: apps/infrarrojo/main/ir_base.c:94
+#: apps/infrarrojo/main/ir_base.c:323
 #: apps/infrarrojo/main/ir_store.c:177
 Encender/apagar	Ein/Aus
 
-#: apps/infrarrojo/main/ir_base.c:83
+#: apps/infrarrojo/main/ir_base.c:95
 #: apps/infrarrojo/main/ir_store.c:182
 Volumen +	Lautstärke +
 
-#: apps/infrarrojo/main/ir_base.c:83
+#: apps/infrarrojo/main/ir_base.c:95
 #: apps/infrarrojo/main/ir_store.c:183
 Volumen −	Lautstärke −
 
-#: apps/infrarrojo/main/ir_base.c:84
+#: apps/infrarrojo/main/ir_base.c:96
 #: apps/infrarrojo/main/ir_store.c:181
 Silencio	Stumm
 
-#: apps/infrarrojo/main/ir_base.c:84
+#: apps/infrarrojo/main/ir_base.c:96
 #: apps/infrarrojo/main/ir_store.c:184
 Canal +	Kanal +
 
-#: apps/infrarrojo/main/ir_base.c:85
+#: apps/infrarrojo/main/ir_base.c:97
 #: apps/infrarrojo/main/ir_store.c:185
 Canal −	Kanal −
 
-#: apps/infrarrojo/main/ir_base.c:85
+#: apps/infrarrojo/main/ir_base.c:97
 #: apps/infrarrojo/main/ir_store.c:180
 Fuente	Quelle
 
-#: apps/infrarrojo/main/ir_base.c:86
+#: apps/infrarrojo/main/ir_base.c:98
 #: apps/infrarrojo/main/ir_store.c:196
 Reproducir	Wiedergabe
 
-#: apps/infrarrojo/main/ir_base.c:86
+#: apps/infrarrojo/main/ir_base.c:98
 #: apps/infrarrojo/main/ir_store.c:197
 Pausa	Pause
 
-#: apps/infrarrojo/main/ir_base.c:86
+#: apps/infrarrojo/main/ir_base.c:98
 #: apps/infrarrojo/main/ir_store.c:199
 Detener	Stopp
 
-#: apps/infrarrojo/main/ir_base.c:87
+#: apps/infrarrojo/main/ir_base.c:99
 #: apps/infrarrojo/main/ir_store.c:188
 Izquierda	Links
 
-#: apps/infrarrojo/main/ir_base.c:88
+#: apps/infrarrojo/main/ir_base.c:100
 #: apps/infrarrojo/main/ir_store.c:189
 Derecha	Rechts
 
-#: apps/infrarrojo/main/ir_base.c:88
-#: apps/infrarrojo/main/ir_base.c:88
+#: apps/infrarrojo/main/ir_base.c:100
+#: apps/infrarrojo/main/ir_base.c:100
 #: apps/infrarrojo/main/ir_store.c:190
 OK	OK
 
-#: apps/infrarrojo/main/ir_base.c:89
+#: apps/infrarrojo/main/ir_base.c:101
 #: apps/infrarrojo/main/ir_store.c:191
 Volver	Zurück
 
-#: apps/infrarrojo/main/ir_base.c:89
+#: apps/infrarrojo/main/ir_base.c:101
 #: apps/infrarrojo/main/ir_store.c:192
 Inicio	Start
 
-#: apps/infrarrojo/main/ir_base.c:89
+#: apps/infrarrojo/main/ir_base.c:101
 #: apps/infrarrojo/main/ir_store.c:193
 Menú	Menü
 
-#: apps/infrarrojo/main/ir_base.c:90
+#: apps/infrarrojo/main/ir_base.c:102
 #: apps/infrarrojo/main/ir_store.c:194
 Info	Info
 
-#: apps/infrarrojo/main/ir_base.c:90
+#: apps/infrarrojo/main/ir_base.c:102
 Más luz	Heller
 
-#: apps/infrarrojo/main/ir_base.c:90
+#: apps/infrarrojo/main/ir_base.c:102
 Menos luz	Dunkler
 
-#: apps/infrarrojo/main/ir_base.c:91
+#: apps/infrarrojo/main/ir_base.c:103
 Más fría	Kälter
 
-#: apps/infrarrojo/main/ir_base.c:91
+#: apps/infrarrojo/main/ir_base.c:103
 Más cálida	Wärmer
 
-#: apps/infrarrojo/main/ir_base.c:91
+#: apps/infrarrojo/main/ir_base.c:103
 Luz de noche	Nachtlicht
 
-#: apps/infrarrojo/main/ir_base.c:92
+#: apps/infrarrojo/main/ir_base.c:104
 Oscilar	Schwenken
 
-#: apps/infrarrojo/main/ir_base.c:196
-#: apps/infrarrojo/main/ir_portal.c:160
+#: apps/infrarrojo/main/ir_base.c:208
+#: apps/infrarrojo/main/ir_portal.c:186
 #: apps/infrarrojo/main/ir_remote.c:826
 No se pudo mandar	Senden fehlgeschlagen
 
-#: apps/infrarrojo/main/ir_base.c:314
+#: apps/infrarrojo/main/ir_base.c:339
 #: apps/infrarrojo/main/ir_learn.c:306
+#: apps/infrarrojo/main/ir_portal.c:279
 #: apps/infrarrojo/main/ir_remote.c:1201
 No se pudo escribir en la tarjeta	Konnte nicht auf die Karte schreiben
 
-#: apps/infrarrojo/main/ir_base.c:315
+#: apps/infrarrojo/main/ir_base.c:340
+#: apps/infrarrojo/main/ir_portal.c:278
 Agregado a Controles	Zu Fernbedienungen hinzugefügt
 
-#: apps/infrarrojo/main/ir_base.c:399
+#: apps/infrarrojo/main/ir_base.c:424
 Códigos de SmartIR, licencia MIT: © 2019 Vassilis Panos, 2024 Li Tin O've Weedle.	Codes von SmartIR, MIT-Lizenz: © 2019 Vassilis Panos, 2024 Li Tin O've Weedle.
 
-#: apps/infrarrojo/main/ir_base.c:426
+#: apps/infrarrojo/main/ir_base.c:451
 %d modelo	%d Modell
 
-#: apps/infrarrojo/main/ir_base.c:426
+#: apps/infrarrojo/main/ir_base.c:451
 %d modelos	%d Modelle
 
-#: apps/infrarrojo/main/ir_base.c:443
+#: apps/infrarrojo/main/ir_base.c:468
 código %d de SmartIR	SmartIR-Code %d
 
-#: apps/infrarrojo/main/ir_base.c:444
-#: apps/infrarrojo/main/ir_base.c:475
+#: apps/infrarrojo/main/ir_base.c:469
+#: apps/infrarrojo/main/ir_base.c:500
 modelo sin nombre	Modell ohne Namen
 
-#: apps/infrarrojo/main/ir_base.c:470
+#: apps/infrarrojo/main/ir_base.c:495
+#: apps/infrarrojo/main/ir_base.c:595
+#: apps/infrarrojo/main/ir_portal.c:279
 No se pudo leer este modelo de la base.	Dieses Modell ließ sich nicht aus der Bibliothek lesen.
 
-#: apps/infrarrojo/main/ir_base.c:477
+#: apps/infrarrojo/main/ir_base.c:502
 %s · %s · código %d de SmartIR · %d códigos	%s · %s · SmartIR-Code %d · %d Codes
 
-#: apps/infrarrojo/main/ir_base.c:489
+#: apps/infrarrojo/main/ir_base.c:514
 Modos: %s · de %d a %d °C	Modi: %s · %d bis %d °C
 
-#: apps/infrarrojo/main/ir_base.c:494
+#: apps/infrarrojo/main/ir_base.c:519
 Probar: prender	Testen: an
 
-#: apps/infrarrojo/main/ir_base.c:495
+#: apps/infrarrojo/main/ir_base.c:520
 Probar: apagar	Testen: aus
 
-#: apps/infrarrojo/main/ir_base.c:496
-#: apps/infrarrojo/main/ir_base.c:502
+#: apps/infrarrojo/main/ir_base.c:521
+#: apps/infrarrojo/main/ir_base.c:527
 Agregar a Controles	Zu Fernbedienungen
 
-#: apps/infrarrojo/main/ir_base.c:497
+#: apps/infrarrojo/main/ir_base.c:522
 Prender manda frío a 24 °C (o el primer modo que tenga). Si el aire contesta, es este modelo.	An sendet Kühlen bei 24 °C (oder den ersten Modus). Reagiert das Gerät, ist es dieses Modell.
 
-#: apps/infrarrojo/main/ir_base.c:503
+#: apps/infrarrojo/main/ir_base.c:528
 Tocá un comando para probarlo antes de agregarlo.	Tippe auf einen Befehl, um ihn vor dem Hinzufügen zu testen.
 
-#: apps/infrarrojo/main/ir_base.c:512
+#: apps/infrarrojo/main/ir_base.c:569
+#: apps/infrarrojo/main/ir_base.c:738
+#: apps/infrarrojo/main/ir_base.c:761
+#: apps/infrarrojo/main/ir_portal.c:264
+Ya hay una búsqueda en curso	Es läuft schon eine Suche
+
+#: apps/infrarrojo/main/ir_base.c:609
+Todos	Alle
+
+#: apps/infrarrojo/main/ir_base.c:612
+Buscando con 1 botón. Con dos o tres botones del mismo control se distingue mejor el modelo.	Suche mit 1 Taste. Zwei oder drei Tasten derselben Fernbedienung unterscheiden das Modell besser.
+
+#: apps/infrarrojo/main/ir_base.c:613
+Buscando con %d botones del mismo control.	Suche mit %d Tasten derselben Fernbedienung.
+
+#: apps/infrarrojo/main/ir_base.c:619
+Apuntá el control a la placa y apretá otro botón (no el mismo)…	Richte die Fernbedienung auf die Platine und drücke eine andere Taste (nicht dieselbe)…
+
+#: apps/infrarrojo/main/ir_base.c:621
+Sumar otro botón	Weitere Taste hinzufügen
+
+#: apps/infrarrojo/main/ir_base.c:621
+Cambiar el último botón	Letzte Taste ersetzen
+
+#: apps/infrarrojo/main/ir_base.c:623
+#: apps/infrarrojo/main/ir_portal.c:270
 Buscando en la base…	Durchsuche die Bibliothek…
 
-#: apps/infrarrojo/main/ir_base.c:512
+#: apps/infrarrojo/main/ir_base.c:623
 Listo.	Fertig.
 
-#: apps/infrarrojo/main/ir_base.c:523
+#: apps/infrarrojo/main/ir_base.c:634
 Ningún control de la base manda algo parecido. Puede ser un modelo que SmartIR no tiene.	Keine Fernbedienung der Bibliothek sendet etwas Ähnliches. Vielleicht ein Modell, das SmartIR nicht hat.
 
-#: apps/infrarrojo/main/ir_base.c:527
-Mandan este mismo código:	Diese senden genau diesen Code:
-
-#: apps/infrarrojo/main/ir_base.c:528
+#: apps/infrarrojo/main/ir_base.c:638
 Los más parecidos, de más a menos:	Die ähnlichsten, die besten zuerst:
 
-#: apps/infrarrojo/main/ir_base.c:567
+#: apps/infrarrojo/main/ir_base.c:639
+Tienen todos los botones leídos:	Sie haben alle gelesenen Tasten:
+
+#: apps/infrarrojo/main/ir_base.c:639
+Mandan este mismo código:	Diese senden genau diesen Code:
+
+#: apps/infrarrojo/main/ir_base.c:666
+1 código parecido	1 ähnlicher Code
+
+#: apps/infrarrojo/main/ir_base.c:666
+%d códigos parecidos	%d ähnliche Codes
+
+#: apps/infrarrojo/main/ir_base.c:668
+%d %% · %d de %d botones · %s · %s · %s	%d %% · %d von %d Tasten · %s · %s · %s
+
+#: apps/infrarrojo/main/ir_base.c:676
+#: apps/infrarrojo/main/ir_remote.c:1121
+Probar	Testen
+
+#: apps/infrarrojo/main/ir_base.c:677
+Ver y agregar	Ansehen und hinzufügen
+
+#: apps/infrarrojo/main/ir_base.c:691
 #: apps/infrarrojo/main/ir_learn.c:412
 Falta la base de códigos	Die Code-Bibliothek fehlt
 
-#: apps/infrarrojo/main/ir_base.c:568
+#: apps/infrarrojo/main/ir_base.c:692
 Es infrarrojo_p4.pak, en la carpeta apps de la tarjeta. Se arma con apps/infrarrojo/tools/pack_smartir.py a partir de SmartIR, y tools/install_apps.sh la sube.	Das ist infrarrojo_p4.pak im Ordner apps der Karte. apps/infrarrojo/tools/pack_smartir.py baut sie aus SmartIR, tools/install_apps.sh lädt sie hoch.
 
-#: apps/infrarrojo/main/ir_base.c:570
+#: apps/infrarrojo/main/ir_base.c:694
 Sin ella se aprenden y se mandan códigos igual.	Ohne sie werden Codes trotzdem gelernt und gesendet.
 
-#: apps/infrarrojo/main/ir_base.c:579
-#: apps/infrarrojo/main/ir_base.c:586
+#: apps/infrarrojo/main/ir_base.c:703
+#: apps/infrarrojo/main/ir_base.c:710
 Marcas	Marken
 
-#: apps/infrarrojo/main/ir_base.c:586
+#: apps/infrarrojo/main/ir_base.c:710
 Resultados	Ergebnisse
 
-#: apps/infrarrojo/main/ir_base.c:593
+#: apps/infrarrojo/main/ir_base.c:717
 #: apps/infrarrojo/main/ir_learn.c:593
 ¿De qué control es?	Von welcher Fernbedienung?
 
-#: apps/infrarrojo/main/ir_base.c:609
-Ya hay una búsqueda en curso	Es läuft schon eine Suche
+#: apps/infrarrojo/main/ir_hw.c:297
+#: apps/infrarrojo/main/ir_hw.c:353
+no se pudo abrir el receptor	Empfänger konnte nicht geöffnet werden
+
+#: apps/infrarrojo/main/ir_hw.c:303
+#: apps/infrarrojo/main/ir_hw.c:324
+no se pudo abrir el LED	LED konnte nicht geöffnet werden
 
 #: apps/infrarrojo/main/ir_learn.c:239
 Aprendido: %s	Gelernt: %s
@@ -563,76 +616,83 @@ Guardar en un aparato	In einem Gerät speichern
 #: apps/infrarrojo/main/ir_learn.c:592
 Mandar	Senden
 
-#: apps/infrarrojo/main/ir_out.c:211
+#: apps/infrarrojo/main/ir_out.c:213
 el LED de la placa	die LED der Platine
 
-#: apps/infrarrojo/main/ir_out.c:214
+#: apps/infrarrojo/main/ir_out.c:216
 el emisor Zigbee %s	den Zigbee-Sender %s
 
-#: apps/infrarrojo/main/ir_out.c:215
+#: apps/infrarrojo/main/ir_out.c:217
 el emisor Zigbee %s (no está en la red)	den Zigbee-Sender %s (nicht im Netz)
 
-#: apps/infrarrojo/main/ir_out.c:233
+#: apps/infrarrojo/main/ir_out.c:235
 El emisor Zigbee no tomó el código	Der Zigbee-Sender hat den Code nicht angenommen
 
-#: apps/infrarrojo/main/ir_out.c:247
-#: apps/infrarrojo/main/ir_out.c:295
+#: apps/infrarrojo/main/ir_out.c:249
+#: apps/infrarrojo/main/ir_out.c:297
 La red Zigbee no está andando	Das Zigbee-Netz läuft nicht
 
-#: apps/infrarrojo/main/ir_out.c:250
+#: apps/infrarrojo/main/ir_out.c:252
 Ese código es muy largo para el emisor Zigbee	Dieser Code ist zu lang für den Zigbee-Sender
 
-#: apps/infrarrojo/main/ir_out.c:297
+#: apps/infrarrojo/main/ir_out.c:299
 Ese emisor Zigbee no está en la red	Dieser Zigbee-Sender ist nicht im Netz
 
-#: apps/infrarrojo/main/ir_out.c:312
+#: apps/infrarrojo/main/ir_out.c:314
 El emisor Zigbee está ocupado: esperá que termine	Der Zigbee-Sender ist beschäftigt: warten, bis er fertig ist
 
-#: apps/infrarrojo/main/ir_out.c:352
+#: apps/infrarrojo/main/ir_out.c:354
 Mandando por el emisor Zigbee… (%d en espera)	Sende über den Zigbee-Sender… (%d wartend)
 
-#: apps/infrarrojo/main/ir_out.c:353
+#: apps/infrarrojo/main/ir_out.c:355
 Mandando por el emisor Zigbee…	Sende über den Zigbee-Sender…
 
-#: apps/infrarrojo/main/ir_out.c:466
+#: apps/infrarrojo/main/ir_out.c:474
 El emisor Zigbee está ocupado	Der Zigbee-Sender ist beschäftigt
 
-#: apps/infrarrojo/main/ir_portal.c:120
+#: apps/infrarrojo/main/ir_portal.c:134
 #: apps/infrarrojo/main/ir_proto.c:441
 crudo	roh
 
-#: apps/infrarrojo/main/ir_portal.c:158
+#: apps/infrarrojo/main/ir_portal.c:184
 Va por el emisor Zigbee	Unterwegs über den Zigbee-Sender
 
-#: apps/infrarrojo/main/ir_portal.c:158
+#: apps/infrarrojo/main/ir_portal.c:184
 Mandado	Gesendet
 
-#: apps/infrarrojo/main/ir_portal.c:172
+#: apps/infrarrojo/main/ir_portal.c:198
 Escuchando	Höre zu
 
-#: apps/infrarrojo/main/ir_portal.c:176
-#: apps/infrarrojo/main/ir_portal.c:227
+#: apps/infrarrojo/main/ir_portal.c:202
+#: apps/infrarrojo/main/ir_portal.c:282
+#: apps/infrarrojo/main/ir_portal.c:353
 #: apps/infrarrojo/main/ir_remote.c:839
 Listo	Fertig
 
-#: apps/infrarrojo/main/ir_portal.c:181
+#: apps/infrarrojo/main/ir_portal.c:207
 #: apps/infrarrojo/main/ir_remote.c:660
 Sale por %s	Sendet über %s
 
-#: apps/infrarrojo/main/ir_portal.c:186
+#: apps/infrarrojo/main/ir_portal.c:212
 No encuentro ese aparato	Gerät nicht gefunden
 
-#: apps/infrarrojo/main/ir_portal.c:202
+#: apps/infrarrojo/main/ir_portal.c:228
 Protocolo desconocido	Unbekanntes Protokoll
 
-#: apps/infrarrojo/main/ir_portal.c:210
+#: apps/infrarrojo/main/ir_portal.c:236
 Sin duraciones	Keine Dauern
 
-#: apps/infrarrojo/main/ir_portal.c:229
+#: apps/infrarrojo/main/ir_portal.c:263
+Esas capturas ya no están	Diese Aufnahmen sind nicht mehr da
+
+#: apps/infrarrojo/main/ir_portal.c:284
 Pedido desconocido	Unbekannte Anfrage
 
-#: apps/infrarrojo/main/ir_portal.c:279
+#: apps/infrarrojo/main/ir_portal.c:334
 Pedido ilegible	Unlesbare Anfrage
+
+#: apps/infrarrojo/main/ir_portal.c:353
+Ningún control de la base manda algo parecido.	Keine Fernbedienung der Bibliothek sendet etwas Ähnliches.
 
 #: apps/infrarrojo/main/ir_proto.c:392
 %d duraciones, %s ms	%d Dauern, %s ms
@@ -770,9 +830,6 @@ Dirección (hexa)	Adresse (hex)
 #: apps/infrarrojo/main/ir_remote.c:1115
 Comando (hexa)	Befehl (hex)
 
-#: apps/infrarrojo/main/ir_remote.c:1121
-Probar	Testen
-
 #: apps/infrarrojo/main/ir_remote.c:1122
 Código a mano	Code von Hand
 
@@ -844,42 +901,3 @@ Amarillo	Gelb
 
 #: apps/infrarrojo/main/ir_store.c:208
 Azul	Blau
-
-#: apps/infrarrojo/main/ir_base.c:609
-Todos	Alle
-
-#: apps/infrarrojo/main/ir_base.c:612
-Buscando con 1 botón. Con dos o tres botones del mismo control se distingue mejor el modelo.	Suche mit 1 Taste. Zwei oder drei Tasten derselben Fernbedienung unterscheiden das Modell besser.
-
-#: apps/infrarrojo/main/ir_base.c:613
-Buscando con %d botones del mismo control.	Suche mit %d Tasten derselben Fernbedienung.
-
-#: apps/infrarrojo/main/ir_base.c:619
-Apuntá el control a la placa y apretá otro botón (no el mismo)…	Richte die Fernbedienung auf die Platine und drücke eine andere Taste (nicht dieselbe)…
-
-#: apps/infrarrojo/main/ir_base.c:621
-Sumar otro botón	Weitere Taste hinzufügen
-
-#: apps/infrarrojo/main/ir_base.c:621
-Cambiar el último botón	Letzte Taste ersetzen
-
-#: apps/infrarrojo/main/ir_base.c:639
-Tienen todos los botones leídos:	Sie haben alle gelesenen Tasten:
-
-#: apps/infrarrojo/main/ir_base.c:666
-1 código parecido	1 ähnlicher Code
-
-#: apps/infrarrojo/main/ir_base.c:666
-%d códigos parecidos	%d ähnliche Codes
-
-#: apps/infrarrojo/main/ir_base.c:668
-%d %% · %d de %d botones · %s · %s · %s	%d %% · %d von %d Tasten · %s · %s · %s
-
-#: apps/infrarrojo/main/ir_base.c:677
-Ver y agregar	Ansehen und hinzufügen
-
-#: apps/infrarrojo/main/ir_portal.c:263
-Esas capturas ya no están	Diese Aufnahmen sind nicht mehr da
-
-#: apps/infrarrojo/main/ir_portal.c:353
-Ningún control de la base manda algo parecido.	Keine Fernbedienung der Bibliothek sendet etwas Ähnliches.

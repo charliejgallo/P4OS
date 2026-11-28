@@ -336,6 +336,9 @@ Falta el motor de visión: instalá la app de nuevo.	Manca il motore di visione:
 #: apps/vision/web/vision.js:42
 El modelo no cargó.	Il modello non si è caricato.
 
+#: apps/vision/web/vision.js:66
+Visión	Visione
+
 #: apps/vision/web/vision.js:76
 Conectando…	Connessione…
 

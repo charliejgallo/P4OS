@@ -51,38 +51,38 @@ Rechazar	Refuser
 #: components/aos_ui/aos_panels.c:526
 Atender	Répondre
 
-#: components/aos_ui/aos_home.c:662
+#: components/aos_ui/aos_home.c:666
 Home Assistant: configurar en Ajustes	Home Assistant : à configurer dans Réglages
 
-#: components/aos_ui/aos_home.c:663
+#: components/aos_ui/aos_home.c:667
 Clima: próximamente	Météo : bientôt
 
-#: components/aos_ui/aos_home.c:1030
-#: components/aos_ui/aos_home.c:1292
+#: components/aos_ui/aos_home.c:1061
+#: components/aos_ui/aos_home.c:1323
 #: components/aos_ui/aos_widget_edit.c:190
 #: components/aos_apps/aos_app_bus.c:1118
 Listo	OK
 
-#: components/aos_ui/aos_home.c:1045
+#: components/aos_ui/aos_home.c:1076
 + Widget	+ Widget
 
-#: components/aos_ui/aos_home.c:1171
+#: components/aos_ui/aos_home.c:1202
 Nombre de la carpeta	Nom du dossier
 
-#: components/aos_ui/aos_home.c:1292
+#: components/aos_ui/aos_home.c:1323
 #: components/aos_apps/aos_app_modules.c:753
 Editar	Modifier
 
-#: components/aos_ui/aos_home.c:1299
-#: components/aos_apps/aos_app_files.c:2589
+#: components/aos_ui/aos_home.c:1330
+#: components/aos_apps/aos_app_files.c:2596
 #: components/aos_apps/aos_app_music.c:1021
 #: components/aos_apps/aos_app_photos.c:1555
 Carpeta vacía	Dossier vide
 
-#: components/aos_ui/aos_home.c:1334
+#: components/aos_ui/aos_home.c:1365
 No se pudo guardar el inicio	Impossible d'enregistrer l'accueil
 
-#: components/aos_ui/aos_home.c:1363
+#: components/aos_ui/aos_home.c:1394
 #: components/aos_apps/aos_app_files.c:335
 #: components/aos_apps/aos_app_music.c:805
 #: components/aos_apps/aos_app_settings.c:2364
@@ -91,119 +91,151 @@ Carpeta	Dossier
 #: components/aos_ui/aos_i18n.c:737
 Español	Espagnol
 
-#: components/aos_ui/aos_lock.c:186
+#: components/aos_ui/aos_library.c:36
+Juegos	Jeux
+
+#: components/aos_ui/aos_library.c:36
+Sonido e imagen	Son et image
+
+#: components/aos_ui/aos_library.c:36
+#: components/aos_apps/aos_app_settings.c:1150
+#: components/aos_apps/aos_app_net.c:2982  (nombre de app)
+Red	Réseau
+
+#: components/aos_ui/aos_library.c:37
+#: components/aos_apps/aos_macropad.c:170
+Taller	Atelier
+
+#: components/aos_ui/aos_library.c:37
+#: components/aos_apps/aos_app_files.c:3595
+Crear	Créer
+
+#: components/aos_ui/aos_library.c:37
+Programar	Programmation
+
+#: components/aos_ui/aos_library.c:38
+Útiles	Utilitaires
+
+#: components/aos_ui/aos_library.c:38
+#: components/aos_apps/aos_app_sysmon.c:44
+Sistema	Système
+
+#: components/aos_ui/aos_library.c:306
+Biblioteca de apps	Bibliothèque d'apps
+
+#: components/aos_ui/aos_lock.c:201
 Demasiados intentos: esperá %u s	Trop d'essais : attends %u s
 
-#: components/aos_ui/aos_lock.c:315
+#: components/aos_ui/aos_lock.c:330
 #: components/aos_ui/aos_pair_ui.c:94
 #: components/aos_ui/aos_search.c:776
 #: components/aos_apps/aos_app_bench.c:251
 Cancelar	Annuler
 
-#: components/aos_ui/aos_lock.c:342
+#: components/aos_ui/aos_lock.c:357
 Código incorrecto	Code incorrect
 
-#: components/aos_ui/aos_lock.c:431
-#: components/aos_ui/aos_lock.c:721
+#: components/aos_ui/aos_lock.c:446
+#: components/aos_ui/aos_lock.c:862
 Ingresá el código	Saisis le code
 
-#: components/aos_ui/aos_lock.c:495
+#: components/aos_ui/aos_lock.c:510
 domingo	dimanche
 
-#: components/aos_ui/aos_lock.c:495
+#: components/aos_ui/aos_lock.c:510
 lunes	lundi
 
-#: components/aos_ui/aos_lock.c:495
+#: components/aos_ui/aos_lock.c:510
 martes	mardi
 
-#: components/aos_ui/aos_lock.c:495
+#: components/aos_ui/aos_lock.c:510
 miércoles	mercredi
 
-#: components/aos_ui/aos_lock.c:495
+#: components/aos_ui/aos_lock.c:510
 jueves	jeudi
 
-#: components/aos_ui/aos_lock.c:496
+#: components/aos_ui/aos_lock.c:511
 viernes	vendredi
 
-#: components/aos_ui/aos_lock.c:496
+#: components/aos_ui/aos_lock.c:511
 sábado	samedi
 
-#: components/aos_ui/aos_lock.c:497
+#: components/aos_ui/aos_lock.c:512
 #: components/aos_apps/aos_app_calendar.c:58
 enero	janvier
 
-#: components/aos_ui/aos_lock.c:497
+#: components/aos_ui/aos_lock.c:512
 #: components/aos_apps/aos_app_calendar.c:58
 febrero	février
 
-#: components/aos_ui/aos_lock.c:497
+#: components/aos_ui/aos_lock.c:512
 #: components/aos_apps/aos_app_calendar.c:58
 marzo	mars
 
-#: components/aos_ui/aos_lock.c:497
+#: components/aos_ui/aos_lock.c:512
 #: components/aos_apps/aos_app_calendar.c:58
 abril	avril
 
-#: components/aos_ui/aos_lock.c:497
+#: components/aos_ui/aos_lock.c:512
 #: components/aos_apps/aos_app_calendar.c:58
 mayo	mai
 
-#: components/aos_ui/aos_lock.c:497
+#: components/aos_ui/aos_lock.c:512
 #: components/aos_apps/aos_app_calendar.c:58
 junio	juin
 
-#: components/aos_ui/aos_lock.c:498
+#: components/aos_ui/aos_lock.c:513
 #: components/aos_apps/aos_app_calendar.c:59
 julio	juillet
 
-#: components/aos_ui/aos_lock.c:498
+#: components/aos_ui/aos_lock.c:513
 #: components/aos_apps/aos_app_calendar.c:59
 agosto	août
 
-#: components/aos_ui/aos_lock.c:498
+#: components/aos_ui/aos_lock.c:513
 #: components/aos_apps/aos_app_calendar.c:59
 septiembre	septembre
 
-#: components/aos_ui/aos_lock.c:498
+#: components/aos_ui/aos_lock.c:513
 #: components/aos_apps/aos_app_calendar.c:59
 octubre	octobre
 
-#: components/aos_ui/aos_lock.c:498
+#: components/aos_ui/aos_lock.c:513
 #: components/aos_apps/aos_app_calendar.c:59
 noviembre	novembre
 
-#: components/aos_ui/aos_lock.c:499
+#: components/aos_ui/aos_lock.c:514
 #: components/aos_apps/aos_app_calendar.c:60
 diciembre	décembre
 
-#: components/aos_ui/aos_lock.c:502
+#: components/aos_ui/aos_lock.c:517
 %s %d de %s	%s %d %s
 
-#: components/aos_ui/aos_lock.c:504
+#: components/aos_ui/aos_lock.c:519
 sin hora todavía	pas encore d'heure
 
-#: components/aos_ui/aos_lock.c:529
+#: components/aos_ui/aos_lock.c:544
 #: components/aos_apps/aos_app_macropad.c:2192
 #: components/aos_apps/aos_app_macropad.c:2383
-#: components/aos_apps/aos_app_mqtt.c:1496
+#: components/aos_apps/aos_app_mqtt.c:1497
 Mensaje	Message
 
-#: components/aos_ui/aos_lock.c:535
+#: components/aos_ui/aos_lock.c:550
 Notificación	Notification
 
-#: components/aos_ui/aos_lock.c:549
+#: components/aos_ui/aos_lock.c:564
 y %d más	et %d de plus
 
-#: components/aos_ui/aos_lock.c:562
+#: components/aos_ui/aos_lock.c:577
 #: components/aos_ui/aos_panels.c:555
-#: components/aos_apps/aos_app_files.c:2698
+#: components/aos_apps/aos_app_files.c:2705
 #: components/aos_apps/aos_app_music.c:585
 Música	Musique
 
-#: components/aos_ui/aos_lock.c:672
+#: components/aos_ui/aos_lock.c:813
 Modo seguro: deslizá hacia arriba, sin código	Mode sans échec : glisse vers le haut, sans code
 
-#: components/aos_ui/aos_lock.c:673
+#: components/aos_ui/aos_lock.c:814
 Deslizá hacia arriba para desbloquear	Glisse vers le haut pour déverrouiller
 
 #: components/aos_ui/aos_pair_ui.c:77
@@ -236,6 +268,7 @@ Grabar	Écrire
 Inicio	Accueil
 
 #: components/aos_ui/aos_panels.c:355
+#: components/aos_apps/aos_macropad.c:159
 Bloquear	Bloquer
 
 #: components/aos_ui/aos_panels.c:376
@@ -301,7 +334,7 @@ Wi-Fi	Wi-Fi
 #: components/aos_ui/aos_search.c:209
 #: components/aos_apps/aos_app_settings.c:66
 #: components/aos_apps/aos_app_settings.c:873
-#: components/aos_apps/_pending/aos_app_settings.c:1781
+#: components/aos_apps/aos_macropad.c:156
 Pantalla	Écran
 
 #: components/aos_ui/aos_search.c:210
@@ -369,7 +402,7 @@ Desarrollador	Développeur
 Acerca de	À propos
 
 #: components/aos_ui/aos_search.c:480
-#: components/aos_apps/aos_app_files.c:4167
+#: components/aos_apps/aos_app_files.c:4183
 Copiado	Copié
 
 #: components/aos_ui/aos_search.c:601
@@ -379,7 +412,7 @@ Cuenta	Calcul
 Tocá para copiarlo	Touche pour copier
 
 #: components/aos_ui/aos_search.c:623
-#: components/aos_apps/aos_app_files.c:2701
+#: components/aos_apps/aos_app_files.c:2708
 Apps	Apps
 
 #: components/aos_ui/aos_search.c:641
@@ -387,8 +420,8 @@ Apps	Apps
 Notas	Notes
 
 #: components/aos_ui/aos_search.c:645
-#: components/aos_apps/aos_app_files.c:2835
-#: components/aos_apps/aos_app_files.c:5084  (nombre de app)
+#: components/aos_apps/aos_app_files.c:2842
+#: components/aos_apps/aos_app_files.c:5100  (nombre de app)
 Archivos	Fichiers
 
 #: components/aos_ui/aos_search.c:654
@@ -399,7 +432,7 @@ Nada con eso	Rien trouvé
 
 #: components/aos_ui/aos_search.c:760
 #: components/aos_apps/aos_app_bus.c:1728
-#: components/aos_apps/aos_app_files.c:3132
+#: components/aos_apps/aos_app_files.c:3139
 #: components/aos_apps/aos_app_store.c:1394
 Buscar	Chercher
 
@@ -410,6 +443,7 @@ Buscar	Chercher
 Temperatura	Température
 
 #: components/aos_ui/aos_sensor_text.c:27
+#: components/aos_apps/aos_zigbee_mqtt.c:320
 Humedad	Humidité
 
 #: components/aos_ui/aos_sensor_text.c:27
@@ -417,10 +451,12 @@ Humedad	Humidité
 Presión	Pression
 
 #: components/aos_ui/aos_sensor_text.c:28
+#: components/aos_apps/aos_zigbee_mqtt.c:343
 Luz	Lumière
 
 #: components/aos_ui/aos_sensor_text.c:28
 #: components/aos_apps/aos_app_bench.c:555
+#: components/aos_apps/aos_zigbee_mqtt.c:324
 #: components/aos_apps/_pending/aos_app_settings.c:3041
 Tensión	Tension
 
@@ -600,10 +636,12 @@ Factor de potencia	Facteur de puissance
 
 #: components/aos_ui/aos_sensor_text.c:52
 #: components/aos_apps/aos_app_ha.c:233
+#: components/aos_apps/aos_zigbee_mqtt.c:330
 Movimiento	Mouvement
 
 #: components/aos_ui/aos_sensor_text.c:52
 #: components/aos_apps/aos_app_bot.c:629
+#: components/aos_apps/aos_zigbee_mqtt.c:326
 Presencia	Présence
 
 #: components/aos_ui/aos_sensor_text.c:52
@@ -649,7 +687,7 @@ Quieto	Fixe
 
 #: components/aos_ui/aos_sensor_text.c:58
 #: components/aos_apps/aos_app_elec.c:604
-#: components/aos_apps/aos_app_settings.c:2721
+#: components/aos_apps/aos_app_settings.c:2734
 Blanco	Blanc
 
 #: components/aos_ui/aos_sensor_text.c:58
@@ -664,6 +702,7 @@ NOx crudo	NOx brut
 #: components/aos_ui/aos_sensor_text.c:59
 #: components/aos_apps/aos_app_settings.c:1154
 #: components/aos_apps/aos_app_sysmon.c:1219
+#: components/aos_apps/aos_zigbee_mqtt.c:377
 Señal	Signal
 
 #: components/aos_ui/aos_sensor_text.c:59
@@ -672,7 +711,7 @@ Imán	Aimant
 #: components/aos_ui/aos_sensor_text.c:62
 #: components/aos_apps/aos_app_clock.c:501
 #: components/aos_apps/aos_app_clock.c:1028
-#: components/aos_apps/_pending/aos_app_alarm.c:161
+#: components/aos_apps/aos_zigbee_mqtt.c:331
 Alarma	Alarme
 
 #: components/aos_ui/aos_sensor_text.c:62
@@ -885,7 +924,7 @@ Acelerómetro y giróscopo	Accéléromètre et gyroscope
 
 #: components/aos_ui/aos_sensor_text.c:212
 #: components/aos_ui/aos_sensor_text.c:212
-#: components/aos_apps/aos_app_settings.c:2855
+#: components/aos_apps/aos_app_settings.c:2879
 Acelerómetro	Accéléromètre
 
 #: components/aos_ui/aos_sensor_text.c:213
@@ -1080,21 +1119,23 @@ Permitir	Autoriser
 No hay apps abiertas	Aucune app ouverte
 
 #: components/aos_ui/aos_textsel.c:338
-#: components/aos_apps/aos_app_files.c:3659
-#: components/aos_apps/aos_app_files.c:3745
+#: components/aos_apps/aos_app_files.c:3675
+#: components/aos_apps/aos_app_files.c:3761
+#: components/aos_apps/aos_macropad.c:153
 Cortar	Couper
 
 #: components/aos_ui/aos_textsel.c:339
-#: components/aos_apps/aos_app_files.c:3658
-#: components/aos_apps/aos_app_files.c:3745
+#: components/aos_apps/aos_app_files.c:3674
+#: components/aos_apps/aos_app_files.c:3761
 #: components/aos_apps/aos_app_macropad.c:2170
 Copiar	Copier
 
 #: components/aos_ui/aos_textsel.c:340
-#: components/aos_apps/aos_app_files.c:2960
+#: components/aos_apps/aos_app_files.c:2967
 Seleccionar	Sélectionner
 
 #: components/aos_ui/aos_textsel.c:341
+#: components/aos_apps/aos_macropad.c:152
 Pegar	Coller
 
 #: components/aos_ui/aos_textsel.c:342
@@ -1182,11 +1223,11 @@ La hora y la fecha, grandes.	L'heure et la date, en grand.
 Chico	Petit
 
 #: components/aos_ui/aos_widget_edit.c:42
-#: components/aos_apps/aos_app_settings.c:2719
+#: components/aos_apps/aos_app_settings.c:2732
 Mediano	Moyen
 
 #: components/aos_ui/aos_widget_edit.c:42
-#: components/aos_apps/aos_app_settings.c:2719
+#: components/aos_apps/aos_app_settings.c:2732
 Grande	Grand
 
 #: components/aos_ui/aos_widget_edit.c:266
@@ -1202,9 +1243,9 @@ Hasta %d	Jusqu'à %d
 no está ahora	absent
 
 #: components/aos_ui/aos_widget_edit.c:437
-#: components/aos_apps/aos_app_files.c:707
-#: components/aos_apps/aos_app_files.c:3997
-#: components/aos_apps/aos_app_files.c:4014
+#: components/aos_apps/aos_app_files.c:714
+#: components/aos_apps/aos_app_files.c:4013
+#: components/aos_apps/aos_app_files.c:4030
 Tamaño	Taille
 
 #: components/aos_ui/aos_widget_edit.c:468
@@ -1245,11 +1286,11 @@ conectando…	connexion…
 sin conexión	non connecté
 
 #: components/aos_apps/aos_app_bench.c:275
-#: components/aos_apps/aos_app_mqtt.c:1947
+#: components/aos_apps/aos_app_mqtt.c:1953
 sin configurar	non configuré
 
 #: components/aos_apps/aos_app_bench.c:287
-#: components/aos_apps/aos_app_zigbee.c:1012
+#: components/aos_apps/aos_app_zigbee.c:1074
 #: components/aos_apps/_pending/aos_app_settings.c:2164
 #: components/aos_154/aos_zigbee_devices.c:892
 apagada	éteinte
@@ -1300,13 +1341,14 @@ Salida apagada	Sortie coupée
 Tope %s V: la entrada es de %s V y la fuente no eleva.	Max %s V : l'entrée est de %s V et l'alim ne peut pas élever.
 
 #: components/aos_apps/aos_app_bench.c:439
-#: components/aos_apps/aos_app_mqtt.c:1949
+#: components/aos_apps/aos_app_mqtt.c:1955
 #: components/aos_apps/aos_app_settings.c:349
 #: components/aos_apps/aos_app_settings.c:1830
 ninguna	aucune
 
 #: components/aos_apps/aos_app_bench.c:550
 #: components/aos_apps/aos_app_bot.c:484
+#: components/aos_apps/aos_zigbee_mqtt.c:343
 Salida	Sortie
 
 #: components/aos_apps/aos_app_bench.c:572
@@ -1366,12 +1408,12 @@ Cada toma, una fila de un CSV en la carpeta logs de la tarjeta.	Chaque mesure, u
 
 #: components/aos_apps/aos_app_bench.c:736
 #: components/aos_apps/aos_app_ha.c:603
-#: components/aos_apps/aos_app_mqtt.c:1433
+#: components/aos_apps/aos_app_mqtt.c:1434
 mín	min
 
 #: components/aos_apps/aos_app_bench.c:736
 #: components/aos_apps/aos_app_ha.c:600
-#: components/aos_apps/aos_app_mqtt.c:1431
+#: components/aos_apps/aos_app_mqtt.c:1432
 máx	max
 
 #: components/aos_apps/aos_app_bench.c:784
@@ -1433,7 +1475,7 @@ Bot de Telegram	Bot Telegram
 TOKEN	TOKEN
 
 #: components/aos_apps/aos_app_bot.c:355
-#: components/aos_apps/aos_app_zigbee.c:716
+#: components/aos_apps/aos_app_zigbee.c:778
 Guardado	Enregistré
 
 #: components/aos_apps/aos_app_bot.c:355
@@ -1607,7 +1649,7 @@ cuando llega a…	quand il atteint…
 prendido	allumé
 
 #: components/aos_apps/aos_app_bot.c:648
-#: components/aos_apps/aos_app_zigbee.c:1007
+#: components/aos_apps/aos_app_zigbee.c:1069
 #: components/aos_apps/aos_bot.c:717
 hay alguien	quelqu'un
 
@@ -1713,8 +1755,8 @@ Como mucho, una vez cada	Au plus une fois toutes les
 
 #: components/aos_apps/aos_app_bot.c:725
 #: components/aos_apps/aos_app_clock.c:538
-#: components/aos_apps/aos_app_files.c:3516
-#: components/aos_apps/aos_app_files.c:3664
+#: components/aos_apps/aos_app_files.c:3531
+#: components/aos_apps/aos_app_files.c:3680
 Borrar	Effacer
 
 #: components/aos_apps/aos_app_bot.c:727
@@ -1731,7 +1773,7 @@ libre	libre
 
 #: components/aos_apps/aos_app_bus.c:329
 #: components/aos_apps/aos_app_bus.c:1661
-#: components/aos_apps/aos_app_files.c:2588
+#: components/aos_apps/aos_app_files.c:2595
 #: components/aos_apps/aos_app_modules.c:1420
 Buscando…	Recherche…
 
@@ -1761,11 +1803,11 @@ Tocá Escanear.	Touche Scanner.
 #: components/aos_apps/aos_app_bus.c:495
 #: components/aos_apps/aos_app_net.c:1575
 #: components/aos_apps/aos_app_net.c:1656
-#: components/aos_apps/aos_app_zigbee.c:297
+#: components/aos_apps/aos_app_zigbee.c:300
 Escanear	Scanner
 
 #: components/aos_apps/aos_app_bus.c:519
-#: components/aos_apps/aos_app_files.c:2590
+#: components/aos_apps/aos_app_files.c:2597
 Leyendo…	Lecture…
 
 #: components/aos_apps/aos_app_bus.c:520
@@ -2462,6 +2504,12 @@ Pomodoro: a descansar	Pomodoro : pause
 #: components/aos_apps/aos_app_clock.c:1002
 Pomodoro: a trabajar	Pomodoro : au travail
 
+#: components/aos_apps/aos_app_clock.c:1074
+mañana %d:%02d	demain %d:%02d
+
+#: components/aos_apps/aos_app_clock.c:1082
+Próxima alarma	Prochaine alarme
+
 #: components/aos_apps/aos_app_convert.c:74
 Longitud	Longueur
 
@@ -2619,7 +2667,7 @@ libra por pulgada²	livre par pouce²
 milímetro de mercurio	millimètre de mercure
 
 #: components/aos_apps/aos_app_convert.c:137
-#: components/aos_apps/aos_app_zigbee.c:206
+#: components/aos_apps/aos_app_zigbee.c:209
 Datos	Données
 
 #: components/aos_apps/aos_app_convert.c:138
@@ -2918,7 +2966,7 @@ El nombre es demasiado largo.	Le nom est trop long.
 1 elemento	1 élément
 
 #: components/aos_apps/aos_app_files.c:293
-#: components/aos_apps/aos_app_files.c:3984
+#: components/aos_apps/aos_app_files.c:4000
 %s elementos	%s éléments
 
 #: components/aos_apps/aos_app_files.c:297
@@ -2982,8 +3030,9 @@ Tabla CSV	Tableau CSV
 Datos o configuración	Données ou réglages
 
 #: components/aos_apps/aos_app_files.c:341
-#: components/aos_apps/aos_app_files.c:2700
-#: components/aos_apps/aos_app_settings.c:2833
+#: components/aos_apps/aos_app_files.c:2707
+#: components/aos_apps/aos_app_settings.c:2857
+#: components/aos_apps/aos_mqtt_device.c:82
 Firmware	Firmware
 
 #: components/aos_apps/aos_app_files.c:342
@@ -2996,528 +3045,535 @@ App de P4OS	App P4OS
 Documento	Document
 
 #: components/aos_apps/aos_app_files.c:345
+#: apps/video  (nombre de app)
+Video	Vidéo
+
+#: components/aos_apps/aos_app_files.c:346
 Archivo	Fichier
 
-#: components/aos_apps/aos_app_files.c:393
+#: components/aos_apps/aos_app_files.c:400
 menu.txt ordena la pantalla de inicio.	menu.txt organise l'écran d'accueil.
 
-#: components/aos_apps/aos_app_files.c:394
+#: components/aos_apps/aos_app_files.c:401
 modules.txt dice qué hay conectado al header.	modules.txt indique ce qui est sur le connecteur.
 
-#: components/aos_apps/aos_app_files.c:395
+#: components/aos_apps/aos_app_files.c:402
 ha.txt tiene los paneles de Home Assistant.	ha.txt contient les panneaux Home Assistant.
 
-#: components/aos_apps/aos_app_files.c:396
+#: components/aos_apps/aos_app_files.c:403
 prefs.txt guarda los ajustes del sistema.	prefs.txt garde les réglages du système.
 
-#: components/aos_apps/aos_app_files.c:397
+#: components/aos_apps/aos_app_files.c:404
 En /apps están las apps instaladas.	/apps contient les apps installées.
 
-#: components/aos_apps/aos_app_files.c:398
+#: components/aos_apps/aos_app_files.c:405
 En /firmware está lo que graba el Programador.	/firmware contient ce qu'écrit le Programmateur.
 
-#: components/aos_apps/aos_app_files.c:399
+#: components/aos_apps/aos_app_files.c:406
 En /data guardan su estado las apps.	Les apps gardent leur état dans /data.
 
-#: components/aos_apps/aos_app_files.c:400
+#: components/aos_apps/aos_app_files.c:407
 En /lang están los idiomas.	/lang contient les langues.
 
-#: components/aos_apps/aos_app_files.c:401
+#: components/aos_apps/aos_app_files.c:408
 En /icons están los íconos de las apps.	/icons contient les icônes des apps.
 
-#: components/aos_apps/aos_app_files.c:707
+#: components/aos_apps/aos_app_files.c:714
 #: components/aos_apps/aos_app_macropad.c:2521
 #: components/aos_apps/aos_app_net.c:2232
 #: components/aos_apps/aos_app_net.c:2604
 Nombre	Nom
 
-#: components/aos_apps/aos_app_files.c:707
+#: components/aos_apps/aos_app_files.c:714
 Fecha	Date
 
-#: components/aos_apps/aos_app_files.c:707
+#: components/aos_apps/aos_app_files.c:714
 #: components/aos_apps/aos_app_settings.c:1735
 #: components/aos_apps/aos_app_sysmon.c:1230
 Tipo	Type
 
-#: components/aos_apps/aos_app_files.c:989
+#: components/aos_apps/aos_app_files.c:996
 No se pudo leer %s	%s illisible
 
-#: components/aos_apps/aos_app_files.c:991
+#: components/aos_apps/aos_app_files.c:998
 #: components/aos_flasher/aos_flasher.c:222
 No se pudo crear %s	Impossible de créer %s
 
-#: components/aos_apps/aos_app_files.c:1006
+#: components/aos_apps/aos_app_files.c:1013
 Error al leer %s	Erreur de lecture de %s
 
-#: components/aos_apps/aos_app_files.c:1013
+#: components/aos_apps/aos_app_files.c:1020
 No entra %s: la tarjeta está llena	%s ne tient pas : carte SD pleine
 
-#: components/aos_apps/aos_app_files.c:1023
+#: components/aos_apps/aos_app_files.c:1030
 Error al escribir %s	Erreur d'écriture de %s
 
-#: components/aos_apps/aos_app_files.c:1044
+#: components/aos_apps/aos_app_files.c:1051
 No se encontró %s	%s introuvable
 
-#: components/aos_apps/aos_app_files.c:1047
+#: components/aos_apps/aos_app_files.c:1054
 No se pudo crear la carpeta %s	Impossible de créer le dossier %s
 
-#: components/aos_apps/aos_app_files.c:1057
+#: components/aos_apps/aos_app_files.c:1064
 Ruta demasiado larga: %s	Chemin trop long : %s
 
-#: components/aos_apps/aos_app_files.c:1083
+#: components/aos_apps/aos_app_files.c:1090
 No se pudo borrar la carpeta %s	Impossible d'effacer le dossier %s
 
-#: components/aos_apps/aos_app_files.c:1085
+#: components/aos_apps/aos_app_files.c:1092
 No se pudo borrar %s	Impossible d'effacer %s
 
-#: components/aos_apps/aos_app_files.c:1098
+#: components/aos_apps/aos_app_files.c:1105
 No hay memoria.	Plus de mémoire.
 
-#: components/aos_apps/aos_app_files.c:1113
+#: components/aos_apps/aos_app_files.c:1120
 Hace falta %s y quedan %s libres.	Il faut %s et il ne reste que %s.
 
-#: components/aos_apps/aos_app_files.c:1120
+#: components/aos_apps/aos_app_files.c:1127
 No hay memoria para copiar.	Pas de mémoire pour copier.
 
-#: components/aos_apps/aos_app_files.c:1129
+#: components/aos_apps/aos_app_files.c:1136
 No se puede copiar %s dentro de sí misma.	Impossible de copier %s dans lui-même.
 
-#: components/aos_apps/aos_app_files.c:1131
-#: components/aos_apps/aos_app_files.c:1154
+#: components/aos_apps/aos_app_files.c:1138
+#: components/aos_apps/aos_app_files.c:1161
 No hay un nombre libre para %s	Pas de nom libre pour %s
 
-#: components/aos_apps/aos_app_files.c:1152
+#: components/aos_apps/aos_app_files.c:1159
 No se puede mover %s dentro de sí misma.	Impossible de déplacer %s dans lui-même.
 
-#: components/aos_apps/aos_app_files.c:1158
+#: components/aos_apps/aos_app_files.c:1165
 No se pudo mover %s	Impossible de déplacer %s
 
-#: components/aos_apps/aos_app_files.c:2437
-#: components/aos_apps/aos_app_files.c:2696
-#: components/aos_apps/aos_app_files.c:2871
-#: components/aos_apps/aos_app_files.c:2893
+#: components/aos_apps/aos_app_files.c:2444
+#: components/aos_apps/aos_app_files.c:2703
+#: components/aos_apps/aos_app_files.c:2878
+#: components/aos_apps/aos_app_files.c:2900
 Tarjeta	Carte SD
 
-#: components/aos_apps/aos_app_files.c:2553
+#: components/aos_apps/aos_app_files.c:2560
 Buscando… %s encontrados, %s revisados	Recherche… %s trouvés, %s vérifiés
 
-#: components/aos_apps/aos_app_files.c:2554
+#: components/aos_apps/aos_app_files.c:2561
 %s resultados · la búsqueda se cortó ahí	%s résultats · recherche arrêtée là
 
-#: components/aos_apps/aos_app_files.c:2555
+#: components/aos_apps/aos_app_files.c:2562
 1 resultado	1 résultat
 
-#: components/aos_apps/aos_app_files.c:2556
+#: components/aos_apps/aos_app_files.c:2563
 %s resultados	%s résultats
 
-#: components/aos_apps/aos_app_files.c:2559
+#: components/aos_apps/aos_app_files.c:2566
 Leyendo… %s	Lecture… %s
 
-#: components/aos_apps/aos_app_files.c:2566
-#: components/aos_apps/aos_app_files.c:4146
+#: components/aos_apps/aos_app_files.c:2573
+#: components/aos_apps/aos_app_files.c:4162
 %s de %s	%s sur %s
 
-#: components/aos_apps/aos_app_files.c:2570
+#: components/aos_apps/aos_app_files.c:2577
 %s · %s disponibles	%s · %s disponibles
 
-#: components/aos_apps/aos_app_files.c:2574
+#: components/aos_apps/aos_app_files.c:2581
  · leyendo tamaños (%d %%)	 · lecture des tailles (%d %%)
 
-#: components/aos_apps/aos_app_files.c:2578
+#: components/aos_apps/aos_app_files.c:2585
  · no entran todos	 · tout ne tient pas
 
-#: components/aos_apps/aos_app_files.c:2586
+#: components/aos_apps/aos_app_files.c:2593
 No se pudo abrir la carpeta	Impossible d'ouvrir le dossier
 
-#: components/aos_apps/aos_app_files.c:2587
+#: components/aos_apps/aos_app_files.c:2594
 No se encontró nada	Rien trouvé
 
-#: components/aos_apps/aos_app_files.c:2588
+#: components/aos_apps/aos_app_files.c:2595
 Nada coincide en esta carpeta	Aucun résultat dans ce dossier
 
-#: components/aos_apps/aos_app_files.c:2697
+#: components/aos_apps/aos_app_files.c:2704
 #: components/aos_apps/aos_app_photos.c:1240
 #: components/aos_apps/aos_app_photos.c:1245
 #: components/aos_apps/aos_app_photos.c:1382
 Fotos	Photos
 
-#: components/aos_apps/aos_app_files.c:2699
+#: components/aos_apps/aos_app_files.c:2706
 Registros	Journaux
 
-#: components/aos_apps/aos_app_files.c:2732
+#: components/aos_apps/aos_app_files.c:2739
 Esa carpeta no está en la tarjeta	Ce dossier n'est pas sur la carte SD
 
-#: components/aos_apps/aos_app_files.c:2744
+#: components/aos_apps/aos_app_files.c:2751
 Calculando el espacio…	Calcul de l'espace…
 
-#: components/aos_apps/aos_app_files.c:2748
+#: components/aos_apps/aos_app_files.c:2755
 %s libres de %s	%s libres sur %s
 
-#: components/aos_apps/aos_app_files.c:2798
-#: components/aos_apps/aos_app_files.c:2946
+#: components/aos_apps/aos_app_files.c:2805
+#: components/aos_apps/aos_app_files.c:2953
 Ubicaciones	Emplacements
 
-#: components/aos_apps/aos_app_files.c:2806
-#: components/aos_apps/aos_app_files.c:2844
+#: components/aos_apps/aos_app_files.c:2813
+#: components/aos_apps/aos_app_files.c:2851
 #: components/aos_apps/aos_app_ha.c:981
 Favoritos	Favoris
 
-#: components/aos_apps/aos_app_files.c:2810
+#: components/aos_apps/aos_app_files.c:2817
 Mantené apretada una carpeta y elegí Agregar a favoritos.	Maintiens un dossier appuyé et choisis Ajouter aux favoris.
 
-#: components/aos_apps/aos_app_files.c:2848
+#: components/aos_apps/aos_app_files.c:2855
 Mantené apretada una carpeta para agregarla.	Maintiens un dossier appuyé pour l'ajouter.
 
-#: components/aos_apps/aos_app_files.c:2960
+#: components/aos_apps/aos_app_files.c:2967
 OK	OK
 
-#: components/aos_apps/aos_app_files.c:3147
+#: components/aos_apps/aos_app_files.c:3154
 Subcarpetas	Sous-dossiers
 
-#: components/aos_apps/aos_app_files.c:3257
+#: components/aos_apps/aos_app_files.c:3264
 Copiá el paquete a la tarjeta primero	Copie d'abord le paquet sur la carte SD
 
-#: components/aos_apps/aos_app_files.c:3258
+#: components/aos_apps/aos_app_files.c:3265
 La Tienda no pudo tomar el paquete	La Boutique n'a pas pu prendre le paquet
 
-#: components/aos_apps/aos_app_files.c:3260
+#: components/aos_apps/aos_app_files.c:3267
 La Tienda está instalando el paquete	La Boutique installe le paquet
 
-#: components/aos_apps/aos_app_files.c:3265
+#: components/aos_apps/aos_app_files.c:3272
 No se pudo abrir Fotos	Impossible d'ouvrir Photos
 
-#: components/aos_apps/aos_app_files.c:3266
+#: components/aos_apps/aos_app_files.c:3273
 No se pudo abrir Música	Impossible d'ouvrir Musique
 
-#: components/aos_apps/aos_app_files.c:3268
-#: components/aos_apps/aos_app_files.c:3336
+#: components/aos_apps/aos_app_files.c:3276
+Video lo reproduce: está en la Tienda	Vidéo le lit : voir la Boutique
+
+#: components/aos_apps/aos_app_files.c:3278
+No se pudo abrir Video	Impossible d'ouvrir Vidéo
+
+#: components/aos_apps/aos_app_files.c:3283
+#: components/aos_apps/aos_app_files.c:3351
 No se pudo abrir el Programador	Impossible d'ouvrir le Programmateur
 
-#: components/aos_apps/aos_app_files.c:3273
+#: components/aos_apps/aos_app_files.c:3288
 Oficina lo abre: está en la Tienda	Bureau l'ouvre : voir la Boutique
-Video lo reproduce: está en la Tienda	Vidéo le lit : voir la Boutique
-No se pudo abrir Video	Impossible d'ouvrir Vidéo
-Reproducir en Video	Lire dans Vidéo
 
-#: components/aos_apps/aos_app_files.c:3275
-#: components/aos_apps/aos_app_files.c:3328
+#: components/aos_apps/aos_app_files.c:3290
+#: components/aos_apps/aos_app_files.c:3343
 No se pudo abrir Oficina	Impossible d'ouvrir Bureau
 
-#: components/aos_apps/aos_app_files.c:3306
+#: components/aos_apps/aos_app_files.c:3321
 Ya no está	N'existe plus
 
-#: components/aos_apps/aos_app_files.c:3366
-#: components/aos_apps/aos_app_files.c:3595
+#: components/aos_apps/aos_app_files.c:3381
+#: components/aos_apps/aos_app_files.c:3610
 Quitada de favoritos	Retiré des favoris
 
-#: components/aos_apps/aos_app_files.c:3368
-#: components/aos_apps/aos_app_files.c:3600
+#: components/aos_apps/aos_app_files.c:3383
+#: components/aos_apps/aos_app_files.c:3615
 Ya hay 8 favoritos: quitá uno primero	Déjà 8 favoris : retires-en un d'abord
 
-#: components/aos_apps/aos_app_files.c:3371
+#: components/aos_apps/aos_app_files.c:3386
 La ruta es demasiado larga para favoritos	Chemin trop long pour les favoris
 
-#: components/aos_apps/aos_app_files.c:3375
-#: components/aos_apps/aos_app_files.c:3598
+#: components/aos_apps/aos_app_files.c:3390
+#: components/aos_apps/aos_app_files.c:3613
 Agregada a favoritos	Ajouté aux favoris
 
-#: components/aos_apps/aos_app_files.c:3398
+#: components/aos_apps/aos_app_files.c:3413
 Demasiados elementos a la vez	Trop d'éléments à la fois
 
-#: components/aos_apps/aos_app_files.c:3407
+#: components/aos_apps/aos_app_files.c:3422
 Cortado: andá a otra carpeta y tocá Pegar	Coupé : touche Coller dans un autre dossier
 
-#: components/aos_apps/aos_app_files.c:3407
+#: components/aos_apps/aos_app_files.c:3422
 Copiado: andá a otra carpeta y tocá Pegar	Copié : touche Coller dans un autre dossier
 
-#: components/aos_apps/aos_app_files.c:3408
+#: components/aos_apps/aos_app_files.c:3423
 %s elementos para mover: tocá Pegar en otra carpeta	%s éléments à déplacer : touche Coller dans un autre dossier
 
-#: components/aos_apps/aos_app_files.c:3408
+#: components/aos_apps/aos_app_files.c:3423
 %s elementos copiados: tocá Pegar en otra carpeta	%s éléments copiés : touche Coller dans un autre dossier
 
-#: components/aos_apps/aos_app_files.c:3432
+#: components/aos_apps/aos_app_files.c:3447
 Es del sistema: %s Si lo movés, lo que depende de él deja de encontrarlo.	Fichier système : %s Si tu le déplaces, ce qui en dépend ne le trouvera plus.
 
-#: components/aos_apps/aos_app_files.c:3433
+#: components/aos_apps/aos_app_files.c:3448
 ¿Mover archivos del sistema?	Déplacer des fichiers système ?
 
-#: components/aos_apps/aos_app_files.c:3433
+#: components/aos_apps/aos_app_files.c:3448
 Cortar igual	Couper quand même
 
-#: components/aos_apps/aos_app_files.c:3446
-#: components/aos_apps/aos_app_files.c:3473
+#: components/aos_apps/aos_app_files.c:3461
+#: components/aos_apps/aos_app_files.c:3488
 Ya hay una copia en curso	Une copie est déjà en cours
 
-#: components/aos_apps/aos_app_files.c:3486
+#: components/aos_apps/aos_app_files.c:3501
 Hay otra operación en curso	Une autre opération est en cours
 
-#: components/aos_apps/aos_app_files.c:3502
+#: components/aos_apps/aos_app_files.c:3517
 ¿Borrar «%s»?	Effacer « %s » ?
 
-#: components/aos_apps/aos_app_files.c:3503
+#: components/aos_apps/aos_app_files.c:3518
 Se borra la carpeta con todo lo que tiene adentro. La tarjeta no tiene papelera.	Le dossier est effacé avec tout son contenu. La carte SD n'a pas de corbeille.
 
-#: components/aos_apps/aos_app_files.c:3504
+#: components/aos_apps/aos_app_files.c:3519
 Se borra de la tarjeta. No tiene papelera.	Il est effacé de la carte SD. Pas de corbeille.
 
-#: components/aos_apps/aos_app_files.c:3508
+#: components/aos_apps/aos_app_files.c:3523
 ¿Borrar %s elementos?	Effacer %s éléments ?
 
-#: components/aos_apps/aos_app_files.c:3509
+#: components/aos_apps/aos_app_files.c:3524
 Se borran de la tarjeta, las carpetas con todo lo que tienen adentro. No hay papelera.	Ils sont effacés de la carte SD, les dossiers avec tout leur contenu. Pas de corbeille.
 
-#: components/aos_apps/aos_app_files.c:3514
+#: components/aos_apps/aos_app_files.c:3529
 Es del sistema: %s	Fichier système : %s
 
-#: components/aos_apps/aos_app_files.c:3516
+#: components/aos_apps/aos_app_files.c:3531
 Borrar igual	Effacer quand même
 
-#: components/aos_apps/aos_app_files.c:3531
+#: components/aos_apps/aos_app_files.c:3546
 El nombre es demasiado largo	Le nom est trop long
 
-#: components/aos_apps/aos_app_files.c:3533
-#: components/aos_apps/aos_app_files.c:3569
+#: components/aos_apps/aos_app_files.c:3548
+#: components/aos_apps/aos_app_files.c:3584
 Ya hay algo con ese nombre	Ce nom existe déjà
 
-#: components/aos_apps/aos_app_files.c:3534
+#: components/aos_apps/aos_app_files.c:3549
 No se pudo cambiar el nombre	Impossible de renommer
 
-#: components/aos_apps/aos_app_files.c:3544
-#: components/aos_apps/aos_app_files.c:3656
+#: components/aos_apps/aos_app_files.c:3559
+#: components/aos_apps/aos_app_files.c:3672
 Cambiar nombre	Renommer
 
-#: components/aos_apps/aos_app_files.c:3558
+#: components/aos_apps/aos_app_files.c:3573
 Es del sistema: %s Con otro nombre, lo que lo busca no lo encuentra.	Fichier système : %s Renommé, ce qui le cherche ne le trouvera plus.
 
-#: components/aos_apps/aos_app_files.c:3559
+#: components/aos_apps/aos_app_files.c:3574
 ¿Cambiar el nombre?	Renommer ?
 
-#: components/aos_apps/aos_app_files.c:3559
+#: components/aos_apps/aos_app_files.c:3574
 Cambiar igual	Renommer quand même
 
-#: components/aos_apps/aos_app_files.c:3570
+#: components/aos_apps/aos_app_files.c:3585
 No se pudo crear la carpeta	Impossible de créer le dossier
 
-#: components/aos_apps/aos_app_files.c:3579
-#: components/aos_apps/aos_app_files.c:3579
-#: components/aos_apps/aos_app_files.c:3580
-#: components/aos_apps/aos_app_files.c:3619
+#: components/aos_apps/aos_app_files.c:3594
+#: components/aos_apps/aos_app_files.c:3594
+#: components/aos_apps/aos_app_files.c:3595
+#: components/aos_apps/aos_app_files.c:3634
 Carpeta nueva	Nouveau dossier
 
-#: components/aos_apps/aos_app_files.c:3580
-Crear	Créer
-
-#: components/aos_apps/aos_app_files.c:3620
-#: components/aos_apps/aos_app_files.c:3779
+#: components/aos_apps/aos_app_files.c:3635
+#: components/aos_apps/aos_app_files.c:3795
 Mover acá	Déplacer ici
 
-#: components/aos_apps/aos_app_files.c:3620
-#: components/aos_apps/aos_app_files.c:3779
+#: components/aos_apps/aos_app_files.c:3635
+#: components/aos_apps/aos_app_files.c:3795
 Pegar acá	Coller ici
 
-#: components/aos_apps/aos_app_files.c:3622
-#: components/aos_apps/aos_app_files.c:3662
+#: components/aos_apps/aos_app_files.c:3637
+#: components/aos_apps/aos_app_files.c:3678
 Quitar de favoritos	Retirer des favoris
 
-#: components/aos_apps/aos_app_files.c:3622
-#: components/aos_apps/aos_app_files.c:3662
+#: components/aos_apps/aos_app_files.c:3637
+#: components/aos_apps/aos_app_files.c:3678
 Agregar a favoritos	Ajouter aux favoris
 
-#: components/aos_apps/aos_app_files.c:3623
+#: components/aos_apps/aos_app_files.c:3638
 Información de la carpeta	Infos du dossier
 
-#: components/aos_apps/aos_app_files.c:3624
+#: components/aos_apps/aos_app_files.c:3639
 Volver a leer	Relire
 
-#: components/aos_apps/aos_app_files.c:3640
-#: components/aos_apps/aos_app_files.c:4051
+#: components/aos_apps/aos_app_files.c:3655
+#: components/aos_apps/aos_app_files.c:4067
 #: components/aos_apps/aos_app_ha.c:348
 #: components/aos_apps/aos_app_ha.c:741
 Abrir	Ouvrir
 
-#: components/aos_apps/aos_app_files.c:3641
+#: components/aos_apps/aos_app_files.c:3656
 Abrir en Fotos	Voir dans Photos
 
-#: components/aos_apps/aos_app_files.c:3642
+#: components/aos_apps/aos_app_files.c:3657
 Reproducir en Música	Lire dans Musique
 
-#: components/aos_apps/aos_app_files.c:3643
-#: components/aos_apps/aos_app_files.c:3653
+#: components/aos_apps/aos_app_files.c:3658
+#: components/aos_apps/aos_app_files.c:3669
 Abrir en el Programador	Ouvrir dans Programmateur
 
-#: components/aos_apps/aos_app_files.c:3644
+#: components/aos_apps/aos_app_files.c:3659
 Ver	Voir
 
-#: components/aos_apps/aos_app_files.c:3645
-#: components/aos_apps/aos_app_files.c:3650
+#: components/aos_apps/aos_app_files.c:3660
+#: components/aos_apps/aos_app_files.c:3666
 Abrir en Oficina	Ouvrir dans Bureau
 
-#: components/aos_apps/aos_app_files.c:3651
+#: components/aos_apps/aos_app_files.c:3661
+Reproducir en Video	Lire dans Vidéo
+
+#: components/aos_apps/aos_app_files.c:3667
 Ver el contenido	Voir le contenu
 
-#: components/aos_apps/aos_app_files.c:3654
+#: components/aos_apps/aos_app_files.c:3670
 Información	Infos
 
-#: components/aos_apps/aos_app_files.c:3655
+#: components/aos_apps/aos_app_files.c:3671
 Mostrar en su carpeta	Voir dans son dossier
 
-#: components/aos_apps/aos_app_files.c:3657
+#: components/aos_apps/aos_app_files.c:3673
 Duplicar	Dupliquer
 
-#: components/aos_apps/aos_app_files.c:3710
+#: components/aos_apps/aos_app_files.c:3726
 #: components/aos_apps/aos_app_leds.c:394
 #: components/aos_apps/aos_app_modules.c:450
 Ninguno	Aucun
 
-#: components/aos_apps/aos_app_files.c:3710
+#: components/aos_apps/aos_app_files.c:3726
 Todos	Tous
 
-#: components/aos_apps/aos_app_files.c:3715
+#: components/aos_apps/aos_app_files.c:3731
 Elegí archivos	Choix de fichiers
 
-#: components/aos_apps/aos_app_files.c:3716
+#: components/aos_apps/aos_app_files.c:3732
 1 elegido	1 choisi
 
-#: components/aos_apps/aos_app_files.c:3717
+#: components/aos_apps/aos_app_files.c:3733
 %s elegidos	%s choisis
 
-#: components/aos_apps/aos_app_files.c:3745
+#: components/aos_apps/aos_app_files.c:3761
 #: components/aos_apps/aos_app_macropad.c:2083
 Renombrar	Renommer
 
-#: components/aos_apps/aos_app_files.c:3745
+#: components/aos_apps/aos_app_files.c:3761
 Info	Info
 
-#: components/aos_apps/aos_app_files.c:3775
+#: components/aos_apps/aos_app_files.c:3791
 %s elementos para mover	%s éléments à déplacer
 
-#: components/aos_apps/aos_app_files.c:3775
-#: components/aos_apps/aos_app_files.c:4168
+#: components/aos_apps/aos_app_files.c:3791
+#: components/aos_apps/aos_app_files.c:4184
 %s elementos copiados	%s éléments copiés
 
-#: components/aos_apps/aos_app_files.c:3840
+#: components/aos_apps/aos_app_files.c:3856
 #: components/aos_apps/aos_app_flasher.c:996
 #: components/aos_apps/aos_app_settings.c:617
 #: components/aos_apps/aos_app_settings.c:2322
 No hay tarjeta	Pas de carte SD
 
-#: components/aos_apps/aos_app_files.c:3842
+#: components/aos_apps/aos_app_files.c:3858
 Poné una microSD en la ranura de la placa.	Insère une microSD dans la fente de la carte.
 
-#: components/aos_apps/aos_app_files.c:3940
+#: components/aos_apps/aos_app_files.c:3956
 %s y contando…	%s et plus…
 
-#: components/aos_apps/aos_app_files.c:3944
+#: components/aos_apps/aos_app_files.c:3960
 %s archivos, %s carpetas	%s fichiers, %s dossiers
 
-#: components/aos_apps/aos_app_files.c:3992
+#: components/aos_apps/aos_app_files.c:4008
 Selección	Sélection
 
-#: components/aos_apps/aos_app_files.c:3997
+#: components/aos_apps/aos_app_files.c:4013
 Calculando…	Calcul…
 
-#: components/aos_apps/aos_app_files.c:3998
+#: components/aos_apps/aos_app_files.c:4014
 Contiene	Contient
 
-#: components/aos_apps/aos_app_files.c:4019
+#: components/aos_apps/aos_app_files.c:4035
 Modificado	Modifié
 
-#: components/aos_apps/aos_app_files.c:4030
+#: components/aos_apps/aos_app_files.c:4046
 La tarjeta	La carte SD
 
-#: components/aos_apps/aos_app_files.c:4032
+#: components/aos_apps/aos_app_files.c:4048
 Ubicación	Chemin
 
-#: components/aos_apps/aos_app_files.c:4063
+#: components/aos_apps/aos_app_files.c:4079
 Preparando…	Préparation…
 
-#: components/aos_apps/aos_app_files.c:4065
+#: components/aos_apps/aos_app_files.c:4081
 Moviendo…	Déplacement…
 
-#: components/aos_apps/aos_app_files.c:4066
+#: components/aos_apps/aos_app_files.c:4082
 Duplicando…	Duplication…
 
-#: components/aos_apps/aos_app_files.c:4067
+#: components/aos_apps/aos_app_files.c:4083
 Borrando…	Effacement…
 
-#: components/aos_apps/aos_app_files.c:4068
+#: components/aos_apps/aos_app_files.c:4084
 Copiando…	Copie…
 
-#: components/aos_apps/aos_app_files.c:4100
+#: components/aos_apps/aos_app_files.c:4116
 Seguir usando	Continuer
 
-#: components/aos_apps/aos_app_files.c:4144
+#: components/aos_apps/aos_app_files.c:4160
 %s de %s · %s de %s%s%s	%s sur %s · %s sur %s%s%s
 
-#: components/aos_apps/aos_app_files.c:4163
+#: components/aos_apps/aos_app_files.c:4179
 #: components/aos_flasher/aos_flasher.c:336
 #: components/aos_flasher/aos_flasher.c:351
 Cancelado	Annulé
 
-#: components/aos_apps/aos_app_files.c:4164
+#: components/aos_apps/aos_app_files.c:4180
 %s (y %d problemas más)	%s (et %d autres problèmes)
 
-#: components/aos_apps/aos_app_files.c:4167
+#: components/aos_apps/aos_app_files.c:4183
 Movido	Déplacé
 
-#: components/aos_apps/aos_app_files.c:4167
+#: components/aos_apps/aos_app_files.c:4183
 Duplicado	Dupliqué
 
-#: components/aos_apps/aos_app_files.c:4167
+#: components/aos_apps/aos_app_files.c:4183
 Borrado	Effacé
 
-#: components/aos_apps/aos_app_files.c:4168
+#: components/aos_apps/aos_app_files.c:4184
 %s elementos movidos	%s éléments déplacés
 
-#: components/aos_apps/aos_app_files.c:4169
+#: components/aos_apps/aos_app_files.c:4185
 %s elementos duplicados	%s éléments dupliqués
 
-#: components/aos_apps/aos_app_files.c:4169
+#: components/aos_apps/aos_app_files.c:4185
 %s elementos borrados	%s éléments effacés
 
-#: components/aos_apps/aos_app_files.c:4396
+#: components/aos_apps/aos_app_files.c:4412
 %s · se muestra en hexadecimal	%s · affiché en hexadécimal
 
-#: components/aos_apps/aos_app_files.c:4399
+#: components/aos_apps/aos_app_files.c:4415
 %s filas · %d columnas · %s	%s lignes · %d colonnes · %s
 
-#: components/aos_apps/aos_app_files.c:4402
+#: components/aos_apps/aos_app_files.c:4418
 1 línea · %s	1 ligne · %s
 
-#: components/aos_apps/aos_app_files.c:4403
+#: components/aos_apps/aos_app_files.c:4419
 %s líneas · %s	%s lignes · %s
 
-#: components/aos_apps/aos_app_files.c:4407
+#: components/aos_apps/aos_app_files.c:4423
  · leyendo %d %%	 · lecture %d %%
 
-#: components/aos_apps/aos_app_files.c:4411
+#: components/aos_apps/aos_app_files.c:4427
  · se muestra el primer millón de filas	 · le premier million de lignes
 
-#: components/aos_apps/aos_app_files.c:4535
+#: components/aos_apps/aos_app_files.c:4551
 Leyendo la columna…	Lecture de la colonne…
 
-#: components/aos_apps/aos_app_files.c:4545
+#: components/aos_apps/aos_app_files.c:4561
 Esa columna no tiene números	Cette colonne n'a pas de nombres
 
-#: components/aos_apps/aos_app_files.c:4570
+#: components/aos_apps/aos_app_files.c:4586
 mín %s · máx %s · media %s · %s valores, de %s a %s %s	min %s · max %s · moyenne %s · %s valeurs, de %s à %s %s
 
-#: components/aos_apps/aos_app_files.c:4573
+#: components/aos_apps/aos_app_files.c:4589
 mín %s · máx %s · media %s · %s valores	min %s · max %s · moyenne %s · %s valeurs
 
-#: components/aos_apps/aos_app_files.c:4606
-#: components/aos_apps/aos_app_files.c:4733
+#: components/aos_apps/aos_app_files.c:4622
+#: components/aos_apps/aos_app_files.c:4749
 Gráfico	Graphique
 
-#: components/aos_apps/aos_app_files.c:4686
+#: components/aos_apps/aos_app_files.c:4702
 Leyendo el archivo hasta el final…	Lecture du fichier jusqu'au bout…
 
-#: components/aos_apps/aos_app_files.c:4731
+#: components/aos_apps/aos_app_files.c:4747
 Ajustar	Ajuster
 
-#: components/aos_apps/aos_app_files.c:4880
-#: components/aos_apps/aos_app_files.c:4889
+#: components/aos_apps/aos_app_files.c:4896
+#: components/aos_apps/aos_app_files.c:4905
 No se pudo abrir el archivo	Impossible d'ouvrir le fichier
 
 #: components/aos_apps/aos_app_flasher.c:77
@@ -3610,7 +3666,7 @@ Flash borrada	Flash effacée
 
 #: components/aos_apps/aos_app_flasher.c:186
 #: components/aos_apps/aos_app_settings.c:2455
-#: components/aos_apps/aos_app_zigbee.c:782
+#: components/aos_apps/aos_app_zigbee.c:844
 #: components/aos_flasher/aos_flasher_avr.c:866
 No se pudo borrar	Impossible d'effacer
 
@@ -3618,6 +3674,7 @@ No se pudo borrar	Impossible d'effacer
 Borrado cancelado	Effacement annulé
 
 #: components/aos_apps/aos_app_flasher.c:225
+#: components/aos_apps/aos_macropad.c:173
 #: components/aos_apps/aos_app_serial.c:1207  (nombre de app)
 Terminal	Terminal
 
@@ -3948,7 +4005,7 @@ RESTANTE	RESTANT
 ARCHIVOS	FICHIERS
 
 #: components/aos_apps/aos_app_flasher.c:1344
-#: components/aos_apps/aos_app_settings.c:3304
+#: components/aos_apps/aos_app_settings.c:3328
 REGISTRO	JOURNAL
 
 #: components/aos_apps/aos_app_flasher.c:1381
@@ -3975,6 +4032,7 @@ Grabar el volcado	Écrire le dump
 Elegí un firmware	Choisis un firmware
 
 #: components/aos_apps/aos_app_flasher.c:1533
+#: components/aos_apps/aos_macropad.c:174
 #: components/aos_apps/aos_app_flasher.c:1777  (nombre de app)
 Programador	Programmateur
 
@@ -4135,7 +4193,7 @@ hace %u h  ·  ahora	il y a %u h  ·  maintenant
 7 días	7 jours
 
 #: components/aos_apps/aos_app_ha.c:752
-#: components/aos_apps/aos_app_settings.c:2817
+#: components/aos_apps/aos_app_settings.c:2841
 Ahora	Maintenant
 
 #: components/aos_apps/aos_app_ha.c:776
@@ -4157,7 +4215,7 @@ Apretar	Appuyer
 Reproducir / pausar	Lecture / pause
 
 #: components/aos_apps/aos_app_ha.c:782
-#: components/aos_apps/aos_app_zigbee.c:1107
+#: components/aos_apps/aos_app_zigbee.c:1169
 Cerrar con llave	Verrouiller
 
 #: components/aos_apps/aos_app_ha.c:797
@@ -4176,14 +4234,14 @@ Leí ha.txt	ha.txt lu
 No hay nada nuevo en ha.txt	Rien de nouveau dans ha.txt
 
 #: components/aos_apps/aos_app_ha.c:877
-#: components/aos_apps/aos_app_mqtt.c:383
+#: components/aos_apps/aos_app_mqtt.c:384
 Sin configurar	Non configuré
 
 #: components/aos_apps/aos_app_ha.c:878
 Esperando el Wi-Fi	En attente du Wi-Fi
 
 #: components/aos_apps/aos_app_ha.c:879
-#: components/aos_apps/aos_app_mqtt.c:379
+#: components/aos_apps/aos_app_mqtt.c:380
 #: components/aos_apps/aos_app_settings.c:1023
 #: components/aos_apps/aos_app_sysmon.c:1088
 Conectando…	Connexion…
@@ -4195,11 +4253,11 @@ Token rechazado	Token refusé
 Cargando la casa…	Chargement…
 
 #: components/aos_apps/aos_app_ha.c:882
-#: components/aos_apps/aos_app_mqtt.c:378
+#: components/aos_apps/aos_app_mqtt.c:379
 Conectado	Connecté
 
 #: components/aos_apps/aos_app_ha.c:883
-#: components/aos_apps/aos_app_mqtt.c:382
+#: components/aos_apps/aos_app_mqtt.c:383
 #: components/aos_apps/aos_app_net.c:1599
 #: components/aos_apps/aos_app_sysmon.c:1088
 Sin conexión	Pas de connexion
@@ -4227,15 +4285,15 @@ falta	absent
 Leer ha.txt de la tarjeta	Lire ha.txt sur la carte SD
 
 #: components/aos_apps/aos_app_ha.c:904
-#: components/aos_apps/aos_app_mqtt.c:1985
+#: components/aos_apps/aos_app_mqtt.c:2004
 Reconectar	Reconnecter
 
 #: components/aos_apps/aos_app_ha.c:912
 El token se crea en Home Assistant: tu perfil > Seguridad > Tokens de acceso de larga duración. Escribirlo acá es un suplicio, así que va en un archivo ha.txt en la raíz de la tarjeta, con dos renglones: url=http://… (o https://…) y token=…. Al leerlo, P4OS se guarda el token y lo borra del archivo. Un tercer renglón opcional, favs=light.living,switch.cafetera, arma los favoritos.	Le token se crée dans Home Assistant : ton profil > Sécurité > Jetons d'accès de longue durée. Le saisir ici est un supplice, donc il va dans un fichier ha.txt à la racine de la carte SD, avec deux lignes : url=http://… (ou https://…) et token=…. À la lecture, P4OS garde le token et l'efface du fichier. Une troisième ligne facultative, favs=light.living,switch.cafetera, crée les favoris.
 
 #: components/aos_apps/aos_app_ha.c:941
-#: components/aos_apps/aos_app_mqtt.c:46
-#: components/aos_apps/aos_app_mqtt.c:1912
+#: components/aos_apps/aos_app_mqtt.c:47
+#: components/aos_apps/aos_app_mqtt.c:1918
 #: components/aos_apps/aos_app_serial.c:892
 Conexión	Connexion
 
@@ -4755,8 +4813,8 @@ Datos del servicio (JSON)	Données du service (JSON)
 
 #: components/aos_apps/aos_app_macropad.c:2191
 #: components/aos_apps/aos_app_macropad.c:2382
-#: components/aos_apps/aos_app_mqtt.c:1495
-#: components/aos_apps/aos_app_mqtt.c:1639
+#: components/aos_apps/aos_app_mqtt.c:1496
+#: components/aos_apps/aos_app_mqtt.c:1640
 Tópico	Topic
 
 #: components/aos_apps/aos_app_macropad.c:2193
@@ -4787,7 +4845,7 @@ No conozco esa tecla: revisá el nombre.	Touche inconnue : vérifie le nom.
 
 #: components/aos_apps/aos_app_macropad.c:2347
 #: components/aos_apps/aos_app_macropad.c:2382
-#: components/aos_apps/aos_app_mqtt.c:1639
+#: components/aos_apps/aos_app_mqtt.c:1640
 tocá para escribirlo	touche pour le saisir
 
 #: components/aos_apps/aos_app_macropad.c:2348
@@ -4821,9 +4879,9 @@ Datos (JSON, opcional)	Données (JSON, optionnel)
 Home Assistant no está conectado: la entidad se escribe a mano.	Home Assistant n'est pas connecté : saisis l'entité à la main.
 
 #: components/aos_apps/aos_app_macropad.c:2383
-#: components/aos_apps/aos_app_mqtt.c:683
-#: components/aos_apps/aos_app_mqtt.c:1440
-#: components/aos_apps/aos_app_mqtt.c:1711
+#: components/aos_apps/aos_app_mqtt.c:684
+#: components/aos_apps/aos_app_mqtt.c:1441
+#: components/aos_apps/aos_app_mqtt.c:1712
 (vacío)	(vide)
 
 #: components/aos_apps/aos_app_macropad.c:2384
@@ -4833,7 +4891,7 @@ Tópico de estado	Topic d'état
 ninguno: el botón no muestra estado	aucun : le bouton n'affiche pas d'état
 
 #: components/aos_apps/aos_app_macropad.c:2388
-#: components/aos_apps/aos_app_mqtt.c:1371
+#: components/aos_apps/aos_app_mqtt.c:1372
 Retenido	Retenu
 
 #: components/aos_apps/aos_app_macropad.c:2455
@@ -4867,7 +4925,8 @@ Puertos	Ports
 
 #: components/aos_apps/aos_app_modules.c:56
 #: components/aos_apps/aos_widget_sensors.c:180
-#: components/aos_apps/aos_widget_sensors.c:244
+#: components/aos_apps/aos_widget_sensors.c:272
+#: components/aos_apps/aos_widget_sensors.c:274
 Sensores	Capteurs
 
 #: components/aos_apps/aos_app_modules.c:262
@@ -5279,280 +5338,286 @@ No hay sensores	Aucun capteur
 #: components/aos_apps/aos_app_modules.c:1642
 Conectá uno a i2c.ext: SDA al GPIO21 (pin 15), SCL al GPIO22 (pin 17), 3V3 (pin 18) y GND (pin 19). Los BME280, SHT3x/4x, AHT20, INA219/226 y ADS1115 se reconocen solos; también se pueden declarar en modules.txt.	Branches-en un sur i2c.ext : SDA au GPIO21 (broche 15), SCL au GPIO22 (broche 17), 3V3 (broche 18) et GND (broche 19). Les BME280, SHT3x/4x, AHT20, INA219/226 et ADS1115 sont reconnus seuls ; on peut aussi les déclarer dans modules.txt.
 
-#: components/aos_apps/aos_app_mqtt.c:46
+#: components/aos_apps/aos_app_mqtt.c:47
 Explorar	Explorer
 
-#: components/aos_apps/aos_app_mqtt.c:46
-#: components/aos_apps/aos_app_mqtt.c:1629
-#: components/aos_apps/aos_app_mqtt.c:1669
+#: components/aos_apps/aos_app_mqtt.c:47
+#: components/aos_apps/aos_app_mqtt.c:1630
+#: components/aos_apps/aos_app_mqtt.c:1670
 Publicar	Publier
 
-#: components/aos_apps/aos_app_mqtt.c:231
-#: components/aos_apps/aos_app_zigbee.c:1085
-#: components/aos_apps/aos_app_zigbee.c:1177
-#: components/aos_apps/aos_app_zigbee.c:1180
+#: components/aos_apps/aos_app_mqtt.c:232
+#: components/aos_apps/aos_app_zigbee.c:1147
+#: components/aos_apps/aos_app_zigbee.c:1239
+#: components/aos_apps/aos_app_zigbee.c:1242
 recién	à l'instant
 
-#: components/aos_apps/aos_app_mqtt.c:232
-#: components/aos_apps/aos_app_zigbee.c:978
+#: components/aos_apps/aos_app_mqtt.c:233
+#: components/aos_apps/aos_app_zigbee.c:1040
 hace %u s	il y a %u s
 
-#: components/aos_apps/aos_app_mqtt.c:233
-#: components/aos_apps/aos_app_zigbee.c:979
+#: components/aos_apps/aos_app_mqtt.c:234
+#: components/aos_apps/aos_app_zigbee.c:1041
 hace %u min	il y a %u min
 
-#: components/aos_apps/aos_app_mqtt.c:234
+#: components/aos_apps/aos_app_mqtt.c:235
 hace %u h	il y a %u h
 
-#: components/aos_apps/aos_app_mqtt.c:235
+#: components/aos_apps/aos_app_mqtt.c:236
 hace %u días	il y a %u j
 
-#: components/aos_apps/aos_app_mqtt.c:380
+#: components/aos_apps/aos_app_mqtt.c:381
 #: components/aos_apps/aos_app_settings.c:1899
 Sin red	Hors ligne
 
-#: components/aos_apps/aos_app_mqtt.c:381
+#: components/aos_apps/aos_app_mqtt.c:382
 Rechazado	Refusé
 
-#: components/aos_apps/aos_app_mqtt.c:684
+#: components/aos_apps/aos_app_mqtt.c:685
 binario · %u bytes	binaire · %u octets
 
-#: components/aos_apps/aos_app_mqtt.c:868
+#: components/aos_apps/aos_app_mqtt.c:869
 %u tópico	%u topic
 
-#: components/aos_apps/aos_app_mqtt.c:868
+#: components/aos_apps/aos_app_mqtt.c:869
 %u tópicos	%u topics
 
-#: components/aos_apps/aos_app_mqtt.c:948
+#: components/aos_apps/aos_app_mqtt.c:949
 y %d más: usá la búsqueda	et %d de plus : fais une recherche
 
-#: components/aos_apps/aos_app_mqtt.c:960
+#: components/aos_apps/aos_app_mqtt.c:961
 Ningún tópico coincide	Aucun topic ne correspond
 
-#: components/aos_apps/aos_app_mqtt.c:961
+#: components/aos_apps/aos_app_mqtt.c:962
 Esperando mensajes…	En attente de messages…
 
-#: components/aos_apps/aos_app_mqtt.c:962
+#: components/aos_apps/aos_app_mqtt.c:963
 Conectá un broker	Connecte un broker
 
-#: components/aos_apps/aos_app_mqtt.c:962
+#: components/aos_apps/aos_app_mqtt.c:963
 Sin mensajes todavía	Pas encore de messages
 
-#: components/aos_apps/aos_app_mqtt.c:964
+#: components/aos_apps/aos_app_mqtt.c:965
 Probá con otra parte del nombre.	Essaie une autre partie du nom.
 
-#: components/aos_apps/aos_app_mqtt.c:965
+#: components/aos_apps/aos_app_mqtt.c:966
 Suscripto; los tópicos aparecen acá a medida que llegan.	Abonné ; les topics apparaissent ici à leur arrivée.
 
-#: components/aos_apps/aos_app_mqtt.c:966
+#: components/aos_apps/aos_app_mqtt.c:967
 Poné la dirección en Conexión, o un mqtt.txt en la raíz de la tarjeta.	Saisis l'adresse dans Connexion, ou mets un mqtt.txt à la racine de la carte SD.
 
-#: components/aos_apps/aos_app_mqtt.c:967
+#: components/aos_apps/aos_app_mqtt.c:968
 Cuando haya conexión, los tópicos aparecen acá.	Une fois connecté, les topics apparaissent ici.
 
-#: components/aos_apps/aos_app_mqtt.c:1012
+#: components/aos_apps/aos_app_mqtt.c:1013
 %s · %s tópicos · %s msg/s	%s · %s topics · %s msg/s
 
-#: components/aos_apps/aos_app_mqtt.c:1014
-#: components/aos_apps/aos_app_mqtt.c:2051
+#: components/aos_apps/aos_app_mqtt.c:1015
+#: components/aos_apps/aos_app_mqtt.c:2070
 Sin broker configurado	Aucun broker configuré
 
-#: components/aos_apps/aos_app_mqtt.c:1034
-#: components/aos_apps/aos_app_mqtt.c:1104
+#: components/aos_apps/aos_app_mqtt.c:1035
+#: components/aos_apps/aos_app_mqtt.c:1105
 Buscar tópicos	Chercher des topics
 
-#: components/aos_apps/aos_app_mqtt.c:1243
+#: components/aos_apps/aos_app_mqtt.c:1244
 Elegí un tópico	Choisis un topic
 
-#: components/aos_apps/aos_app_mqtt.c:1244
+#: components/aos_apps/aos_app_mqtt.c:1245
 Su último mensaje, cuándo llegó y un gráfico de cada número que trae.	Son dernier message, son heure et un graphique de chaque nombre.
 
-#: components/aos_apps/aos_app_mqtt.c:1325
+#: components/aos_apps/aos_app_mqtt.c:1326
 MENSAJE	MESSAGE
 
-#: components/aos_apps/aos_app_mqtt.c:1342
+#: components/aos_apps/aos_app_mqtt.c:1343
 Mandar una orden	Envoyer un ordre
 
-#: components/aos_apps/aos_app_mqtt.c:1343
+#: components/aos_apps/aos_app_mqtt.c:1344
 Publicar acá	Publier ici
 
-#: components/aos_apps/aos_app_mqtt.c:1376
+#: components/aos_apps/aos_app_mqtt.c:1377
 %s mensaje	%s message
 
-#: components/aos_apps/aos_app_mqtt.c:1376
+#: components/aos_apps/aos_app_mqtt.c:1377
 %s mensajes	%s messages
 
-#: components/aos_apps/aos_app_mqtt.c:1402
+#: components/aos_apps/aos_app_mqtt.c:1403
 #: components/aos_154/aos_zigbee_fmt.c:52
 valor	valeur
 
-#: components/aos_apps/aos_app_mqtt.c:1419
+#: components/aos_apps/aos_app_mqtt.c:1420
 Hace falta más de un valor para el gráfico.	Il faut plus d'une valeur pour le graphique.
 
-#: components/aos_apps/aos_app_mqtt.c:1435
+#: components/aos_apps/aos_app_mqtt.c:1436
 %d valores · %s	%d valeurs · %s
 
-#: components/aos_apps/aos_app_mqtt.c:1447
+#: components/aos_apps/aos_app_mqtt.c:1448
 \n… (recortado: %s en total)	\n… (tronqué : %s au total)
 
-#: components/aos_apps/aos_app_mqtt.c:1516
+#: components/aos_apps/aos_app_mqtt.c:1517
 #: components/aos_apps/aos_macropad.c:391
 Falta el tópico	Topic manquant
 
-#: components/aos_apps/aos_app_mqtt.c:1517
+#: components/aos_apps/aos_app_mqtt.c:1518
 Un tópico para publicar no lleva + ni #	Un topic de publication ne contient ni + ni #
 
-#: components/aos_apps/aos_app_mqtt.c:1518
+#: components/aos_apps/aos_app_mqtt.c:1519
 Primero configurá el broker en Conexión	Configure d'abord le broker dans Connexion
 
-#: components/aos_apps/aos_app_mqtt.c:1519
+#: components/aos_apps/aos_app_mqtt.c:1520
 MQTT está apagado en Conexión	MQTT éteint dans Connexion
 
-#: components/aos_apps/aos_app_mqtt.c:1520
+#: components/aos_apps/aos_app_mqtt.c:1521
 La cola de envío está llena	La file d'envoi est pleine
 
-#: components/aos_apps/aos_app_mqtt.c:1521
+#: components/aos_apps/aos_app_mqtt.c:1522
 Publicado en %.100s	Publié sur %.100s
 
-#: components/aos_apps/aos_app_mqtt.c:1522
+#: components/aos_apps/aos_app_mqtt.c:1523
 En cola: sale cuando haya conexión	En file : part dès qu'il y a connexion
 
-#: components/aos_apps/aos_app_mqtt.c:1550
+#: components/aos_apps/aos_app_mqtt.c:1551
 Cargado en el formulario	Chargé dans le formulaire
 
-#: components/aos_apps/aos_app_mqtt.c:1640
+#: components/aos_apps/aos_app_mqtt.c:1641
 vacío	vide
 
-#: components/aos_apps/aos_app_mqtt.c:1648
+#: components/aos_apps/aos_app_mqtt.c:1649
 Retener	Retenir
 
-#: components/aos_apps/aos_app_mqtt.c:1671
+#: components/aos_apps/aos_app_mqtt.c:1672
 Retenido: el broker lo guarda y se lo da a cada uno que se suscriba después. Un mensaje vacío retenido lo borra.	Retenu : le broker le garde et le donne à chaque abonné ultérieur. Un message vide retenu l'efface.
 
-#: components/aos_apps/aos_app_mqtt.c:1672
+#: components/aos_apps/aos_app_mqtt.c:1673
 QoS 1 espera la confirmación del broker (PUBACK) y reintenta si no llega.	QoS 1 attend la confirmation du broker (PUBACK) et réessaie si elle n'arrive pas.
 
-#: components/aos_apps/aos_app_mqtt.c:1675
+#: components/aos_apps/aos_app_mqtt.c:1676
 #: components/aos_apps/aos_app_net.c:748
 RECIENTES	RÉCENTS
 
-#: components/aos_apps/aos_app_mqtt.c:1678
+#: components/aos_apps/aos_app_mqtt.c:1679
 Lo que publiques queda acá, para mandarlo de nuevo con un toque.	Ce que tu publies reste ici, pour le renvoyer d'une touche.
 
-#: components/aos_apps/aos_app_mqtt.c:1731
+#: components/aos_apps/aos_app_mqtt.c:1732
 Tocá uno para publicarlo otra vez; mantenelo apretado para cargarlo arriba. El alfiler lo deja fijo.	Touche-en un pour le republier ; maintiens-le appuyé pour le charger en haut. L'épingle le fixe.
 
-#: components/aos_apps/aos_app_mqtt.c:1798
+#: components/aos_apps/aos_app_mqtt.c:1799
 Broker (dirección:puerto)	Broker (adresse:port)
 
-#: components/aos_apps/aos_app_mqtt.c:1801
-#: components/aos_apps/aos_app_mqtt.c:1948
+#: components/aos_apps/aos_app_mqtt.c:1802
+#: components/aos_apps/aos_app_mqtt.c:1954
 Usuario	Login
 
-#: components/aos_apps/aos_app_mqtt.c:1801
+#: components/aos_apps/aos_app_mqtt.c:1802
 sin usuario	sans login
 
-#: components/aos_apps/aos_app_mqtt.c:1802
-#: components/aos_apps/aos_app_mqtt.c:1949
+#: components/aos_apps/aos_app_mqtt.c:1803
+#: components/aos_apps/aos_app_mqtt.c:1955
 #: components/aos_apps/aos_app_settings.c:1117
 Contraseña	Mot de passe
 
-#: components/aos_apps/aos_app_mqtt.c:1802
+#: components/aos_apps/aos_app_mqtt.c:1803
 sin contraseña	sans mot de passe
 
-#: components/aos_apps/aos_app_mqtt.c:1803
+#: components/aos_apps/aos_app_mqtt.c:1804
 ID de cliente (vacío: automático)	ID client (vide : automatique)
 
-#: components/aos_apps/aos_app_mqtt.c:1804
+#: components/aos_apps/aos_app_mqtt.c:1805
 Suscripción (separá con comas)	Abonnement (séparé par virgules)
 
-#: components/aos_apps/aos_app_mqtt.c:1819
+#: components/aos_apps/aos_app_mqtt.c:1825
 Reconectando…	Reconnexion…
 
-#: components/aos_apps/aos_app_mqtt.c:1824
+#: components/aos_apps/aos_app_mqtt.c:1830
 Configuración leída de mqtt.txt	Réglages lus dans mqtt.txt
 
-#: components/aos_apps/aos_app_mqtt.c:1824
+#: components/aos_apps/aos_app_mqtt.c:1830
 No hay un mqtt.txt nuevo en la tarjeta	Pas de nouveau mqtt.txt sur la carte SD
 
-#: components/aos_apps/aos_app_mqtt.c:1832
+#: components/aos_apps/aos_app_mqtt.c:1838
 Tabla vacía: los retenidos vuelven al reconectar	Table vidée : les retenus reviennent à la reconnexion
 
-#: components/aos_apps/aos_app_mqtt.c:1869
+#: components/aos_apps/aos_app_mqtt.c:1875
 %s:%d · desde %s	%s:%d · depuis %s
 
-#: components/aos_apps/aos_app_mqtt.c:1872
+#: components/aos_apps/aos_app_mqtt.c:1878
 Poné la dirección del broker abajo, o un mqtt.txt en la tarjeta.	Saisis l'adresse du broker plus bas, ou mets un mqtt.txt sur la carte SD.
 
-#: components/aos_apps/aos_app_mqtt.c:1874
+#: components/aos_apps/aos_app_mqtt.c:1880
 Prendelo para conectar.	Active-le pour te connecter.
 
-#: components/aos_apps/aos_app_mqtt.c:1914
+#: components/aos_apps/aos_app_mqtt.c:1920
 MQTT 3.1.1 · cliente %s	MQTT 3.1.1 · client %s
 
-#: components/aos_apps/aos_app_mqtt.c:1942
+#: components/aos_apps/aos_app_mqtt.c:1948
 BROKER	BROKER
 
-#: components/aos_apps/aos_app_mqtt.c:1947
+#: components/aos_apps/aos_app_mqtt.c:1953
 #: components/aos_apps/aos_app_settings.c:2363
 Servidor	Serveur
 
-#: components/aos_apps/aos_app_mqtt.c:1948
+#: components/aos_apps/aos_app_mqtt.c:1954
 #: components/aos_apps/aos_app_settings.c:2479
 #: components/aos_apps/aos_app_settings.c:2493
 ninguno	aucun
 
-#: components/aos_apps/aos_app_mqtt.c:1952
+#: components/aos_apps/aos_app_mqtt.c:1958
 ID de cliente	ID client
 
-#: components/aos_apps/aos_app_mqtt.c:1952
+#: components/aos_apps/aos_app_mqtt.c:1958
 #: components/aos_154/aos_zigbee_fmt.c:126
 #: components/aos_154/aos_zigbee_fmt.c:134
 automático	automatique
 
-#: components/aos_apps/aos_app_mqtt.c:1953
+#: components/aos_apps/aos_app_mqtt.c:1959
 Suscripción	Abonnement
 
-#: components/aos_apps/aos_app_mqtt.c:1968
+#: components/aos_apps/aos_app_mqtt.c:1974
 CONTADORES	COMPTEURS
 
-#: components/aos_apps/aos_app_mqtt.c:1972
+#: components/aos_apps/aos_app_mqtt.c:1978
 Recibidos	Reçus
 
-#: components/aos_apps/aos_app_mqtt.c:1972
+#: components/aos_apps/aos_app_mqtt.c:1978
 Enviados	Envoyés
 
-#: components/aos_apps/aos_app_mqtt.c:1972
+#: components/aos_apps/aos_app_mqtt.c:1978
 Tópicos	Topics
 
-#: components/aos_apps/aos_app_mqtt.c:1972
+#: components/aos_apps/aos_app_mqtt.c:1978
 Datos recibidos	Données reçues
 
-#: components/aos_apps/aos_app_mqtt.c:1972
+#: components/aos_apps/aos_app_mqtt.c:1978
 Datos enviados	Données envoyées
 
-#: components/aos_apps/aos_app_mqtt.c:1973
+#: components/aos_apps/aos_app_mqtt.c:1979
 Mensajes/s	Messages/s
 
-#: components/aos_apps/aos_app_mqtt.c:1973
+#: components/aos_apps/aos_app_mqtt.c:1979
 Conexiones	Connexions
 
-#: components/aos_apps/aos_app_mqtt.c:1973
+#: components/aos_apps/aos_app_mqtt.c:1979
 Sin confirmar	Non confirmés
 
-#: components/aos_apps/aos_app_mqtt.c:1986
+#: components/aos_apps/aos_app_mqtt.c:1996
+La placa en Home Assistant	La carte dans Home Assistant
+
+#: components/aos_apps/aos_app_mqtt.c:2003
+Publica la placa como un equipo de Home Assistant: su CPU, temperatura, memoria, Wi-Fi, tarjeta y firmware, y un botón para reiniciarla.	Publie la carte comme un appareil de Home Assistant : son CPU, sa température, sa mémoire, son Wi-Fi, sa carte SD et son firmware, et un bouton pour la redémarrer.
+
+#: components/aos_apps/aos_app_mqtt.c:2005
 Leer mqtt.txt de la tarjeta	Lire mqtt.txt sur la carte SD
 
-#: components/aos_apps/aos_app_mqtt.c:1987
+#: components/aos_apps/aos_app_mqtt.c:2006
 Vaciar la tabla de tópicos	Vider la table des topics
 
-#: components/aos_apps/aos_app_mqtt.c:1988
+#: components/aos_apps/aos_app_mqtt.c:2007
 La contraseña es incómoda de tipear: poné un mqtt.txt en la raíz de la tarjeta con renglones host=, port=, user=, password=, client_id= y sub=. P4OS la guarda y la borra del archivo. Sin TLS: sólo brokers de la red local.	Le mot de passe est pénible à taper : mets un mqtt.txt à la racine de la carte SD avec les lignes host=, port=, user=, password=, client_id= et sub=. P4OS le garde et l'efface du fichier. Sans TLS : brokers du réseau local seulement.
 
-#: components/aos_apps/aos_app_mqtt.c:2050
+#: components/aos_apps/aos_app_mqtt.c:2069
 a %s:%d como %s	à %s:%d comme %s
 
-#: components/aos_apps/aos_app_mqtt.c:2064
+#: components/aos_apps/aos_app_mqtt.c:2083
 No hay memoria para abrir MQTT.	Pas assez de mémoire pour ouvrir MQTT.
 
 #: components/aos_apps/aos_app_music.c:373
@@ -5615,6 +5680,10 @@ Copiá archivos .mp3 o .wav a la carpeta %s	Copie des fichiers .mp3 ou .wav dans
 #: components/aos_apps/aos_app_music.c:1086
 #: components/aos_apps/aos_app_music.c:1132
 REPRODUCIENDO DESDE	LECTURE DEPUIS
+
+#: components/aos_apps/aos_app_net.c:59
+#: components/aos_apps/aos_app_net.c:2194
+Cable	Câble
 
 #: components/aos_apps/aos_app_net.c:59
 #: components/aos_apps/aos_app_net.c:2232
@@ -6241,8 +6310,8 @@ sin dirección todavía	pas encore d'adresse
  (privada: la eligió el equipo, no su fabricante)	 (privée : choisie par l'appareil, pas par son fabricant)
 
 #: components/aos_apps/aos_app_net.c:2544
-#: components/aos_apps/aos_app_settings.c:2858
-#: components/aos_apps/aos_app_zigbee.c:1060
+#: components/aos_apps/aos_app_settings.c:2882
+#: components/aos_apps/aos_app_zigbee.c:1122
 #: components/aos_apps/aos_bot.c:854
 sí	oui
 
@@ -6471,7 +6540,7 @@ Copiá fotos .jpg o .png a la carpeta %s	Copie des photos .jpg ou .png dans le d
 nada	rien
 
 #: components/aos_apps/aos_app_serial.c:378
-#: components/aos_apps/aos_app_settings.c:3239
+#: components/aos_apps/aos_app_settings.c:3263
 grabando	enregistre
 
 #: components/aos_apps/aos_app_serial.c:380
@@ -6535,6 +6604,7 @@ Cada línea de los dos canales se compara con estos textos, sin importar mayúsc
 %u veces	%u fois
 
 #: components/aos_apps/aos_app_serial.c:770
+#: components/aos_apps/aos_macropad.c:184
 Aviso	Alerte
 
 #: components/aos_apps/aos_app_serial.c:771
@@ -6746,6 +6816,7 @@ Esperando dispositivos en el conector de 40 pines.	En attente d'appareils sur le
 sin uso todavía	pas encore utilisé
 
 #: components/aos_apps/aos_app_settings.c:470
+#: components/aos_hal/aos_usb_p4.c:865
 sin FAT32 que montar: exFAT y NTFS no se leen	pas de FAT32 à monter : exFAT et NTFS ne sont pas lus
 
 #: components/aos_apps/aos_app_settings.c:525
@@ -6851,9 +6922,9 @@ SALIDA A INTERNET	SORTIE INTERNET
 Por cable	Par câble
 
 #: components/aos_apps/aos_app_settings.c:780
-#: components/aos_apps/aos_app_settings.c:3061
-#: components/aos_apps/aos_app_settings.c:3094
-#: components/aos_apps/aos_app_settings.c:3292
+#: components/aos_apps/aos_app_settings.c:3085
+#: components/aos_apps/aos_app_settings.c:3118
+#: components/aos_apps/aos_app_settings.c:3316
 Ninguna	Aucune
 
 #: components/aos_apps/aos_app_settings.c:781
@@ -6907,7 +6978,7 @@ Con cables sueltos, 8 MHz. Con el módulo en una placa, hasta 40: más reloj es 
 EN EL PORTAL	DANS LE PORTAIL
 
 #: components/aos_apps/aos_app_settings.c:854
-#: components/aos_apps/aos_app_settings.c:3077
+#: components/aos_apps/aos_app_settings.c:3101
 De confianza	De confiance
 
 #: components/aos_apps/aos_app_settings.c:855
@@ -6929,7 +7000,7 @@ Editar inicio	Modifier l'accueil
 En el modo edición, «+ Widget» suma al inicio el reloj, los sensores, Home Assistant y más; tocá un widget para elegir su tamaño y qué muestra, o para quitarlo.	En mode édition, « + Widget » ajoute à l'accueil l'horloge, les capteurs, Home Assistant et plus ; touche un widget pour choisir sa taille et ce qu'il affiche, ou pour le retirer.
 
 #: components/aos_apps/aos_app_settings.c:888
-#: components/aos_apps/aos_app_settings.c:2845
+#: components/aos_apps/aos_app_settings.c:2869
 #: components/aos_portal/aos_portal_store.c:161
 #: components/aos_portal/aos_portal_store.c:272
 sin tarjeta	sans carte SD
@@ -6941,7 +7012,7 @@ modo seguro	mode sans échec
 hubo un cuelgue	il y a eu un blocage
 
 #: components/aos_apps/aos_app_settings.c:911
-#: components/aos_apps/aos_app_settings.c:3337
+#: components/aos_apps/aos_app_settings.c:3361
 Reiniciar la placa	Redémarrer la carte
 
 #: components/aos_apps/aos_app_settings.c:1024
@@ -6951,7 +7022,7 @@ La contraseña WPA2 lleva de 8 a 63 caracteres	Le mot de passe WPA2 fait de 8 à
 Contraseña de	Mot de passe de
 
 #: components/aos_apps/aos_app_settings.c:1034
-#: components/aos_apps/aos_app_zigbee.c:1318
+#: components/aos_apps/aos_app_zigbee.c:1380
 Unirse	Rejoindre
 
 #: components/aos_apps/aos_app_settings.c:1045
@@ -6989,7 +7060,7 @@ Conectados	Connectés
 Compartir la salida	Partager la sortie
 
 #: components/aos_apps/aos_app_settings.c:1124
-#: components/aos_apps/aos_app_settings.c:3099
+#: components/aos_apps/aos_app_settings.c:3123
 Cambiar la contraseña	Changer le mot de passe
 
 #: components/aos_apps/aos_app_settings.c:1131
@@ -7009,10 +7080,6 @@ Compartir la salida: los que se unen a esta red salen por donde sale la placa (e
 
 #: components/aos_apps/aos_app_settings.c:1140
 Compartir la salida: la placa no tiene por dónde salir ahora. Enchufá el cable (Redes, Ethernet): con esta red prendida la placa no busca el Wi-Fi de casa.	Partager la sortie : la carte n'a pas de sortie maintenant. Branche le câble (Réseaux, Ethernet) : avec ce réseau activé, la carte ne cherche pas le Wi-Fi de la maison.
-
-#: components/aos_apps/aos_app_settings.c:1150
-#: components/aos_apps/aos_app_net.c:2982  (nombre de app)
-Red	Réseau
 
 #: components/aos_apps/aos_app_settings.c:1157
 Olvidar esta red	Oublier ce réseau
@@ -7315,7 +7382,7 @@ Hay demasiadas cosas en cola	Trop de choses en attente
 
 #: components/aos_apps/aos_app_settings.c:1913
 #: components/aos_apps/aos_app_settings.c:2116
-#: components/aos_apps/aos_app_settings.c:3191
+#: components/aos_apps/aos_app_settings.c:3215
 Tocá otra vez para reiniciar	Touche encore pour redémarrer
 
 #: components/aos_apps/aos_app_settings.c:1914
@@ -7515,7 +7582,7 @@ Tocá otra vez: los servidores que conocían la clave anterior dejan de dejarla 
 Clave nueva: su línea está en el portal, Respaldo	Nouvelle clé : sa ligne est dans le portail, Sauvegarde
 
 #: components/aos_apps/aos_app_settings.c:2243
-#: components/aos_apps/aos_app_zigbee.c:1222
+#: components/aos_apps/aos_app_zigbee.c:1284
 No se pudo	Échec
 
 #: components/aos_apps/aos_app_settings.c:2258
@@ -7710,22 +7777,24 @@ CPU trabada	CPU bloqué
 Volcado borrado	Vidage effacé
 
 #: components/aos_apps/aos_app_settings.c:2465
+#: components/aos_apps/aos_mqtt_device.c:73
 Temperatura del chip	Température de la puce
 
 #: components/aos_apps/aos_app_settings.c:2466
 CPU (núcleos 0 · 1)	CPU (coeurs 0 · 1)
 
 #: components/aos_apps/aos_app_settings.c:2467
-#: components/aos_apps/aos_app_settings.c:2840
+#: components/aos_apps/aos_app_settings.c:2864
 Interna libre	Interne libre
 
 #: components/aos_apps/aos_app_settings.c:2468
-#: components/aos_apps/aos_app_settings.c:2842
-#: components/aos_apps/aos_app_settings.c:3272
+#: components/aos_apps/aos_app_settings.c:2866
+#: components/aos_apps/aos_app_settings.c:3296
+#: components/aos_apps/aos_mqtt_device.c:75
 PSRAM libre	PSRAM libre
 
 #: components/aos_apps/aos_app_settings.c:2469
-#: components/aos_apps/aos_app_settings.c:2849
+#: components/aos_apps/aos_app_settings.c:2873
 #: components/aos_apps/aos_app_sysmon.c:605
 #: components/aos_apps/aos_app_sysmon.c:1236
 Encendida hace	Allumée depuis
@@ -7743,8 +7812,8 @@ Modo seguro	Mode sans échec
 sí: sin las apps de la tarjeta	oui : sans les apps de la carte SD
 
 #: components/aos_apps/aos_app_settings.c:2475
-#: components/aos_apps/aos_app_settings.c:2858
-#: components/aos_apps/aos_app_zigbee.c:1060
+#: components/aos_apps/aos_app_settings.c:2882
+#: components/aos_apps/aos_app_zigbee.c:1122
 #: components/aos_apps/aos_bot.c:854
 no	non
 
@@ -7804,481 +7873,492 @@ Repetí el código nuevo	Répète le nouveau code
 Elegí el código nuevo	Choisis le nouveau code
 
 #: components/aos_apps/aos_app_settings.c:2598
-#: components/aos_apps/aos_app_settings.c:2711
+#: components/aos_apps/aos_app_settings.c:2724
 Sin código	Sans code
 
 #: components/aos_apps/aos_app_settings.c:2620
 Ingresá el código actual	Saisis le code actuel
 
-#: components/aos_apps/aos_app_settings.c:2698
+#: components/aos_apps/aos_app_settings.c:2700
+Hasta tres widgets a la vez	Trois widgets au plus à la fois
+
+#: components/aos_apps/aos_app_settings.c:2711
 La hora, los mensajes y la música sobre el fondo de pantalla; deslizá hacia arriba para entrar. Aparece al arrancar y cuando la pantalla estuvo apagada el tiempo que elijas.	L'heure, les messages et la musique sur le fond d'écran ; balaie vers le haut pour entrer. Il apparaît au démarrage et quand l'écran est resté éteint le temps que tu choisis.
 
-#: components/aos_apps/aos_app_settings.c:2701
+#: components/aos_apps/aos_app_settings.c:2714
 BLOQUEAR	VERROUILLER
 
-#: components/aos_apps/aos_app_settings.c:2703
+#: components/aos_apps/aos_app_settings.c:2716
 Al apagarse la pantalla	Quand l'écran s'éteint
 
-#: components/aos_apps/aos_app_settings.c:2703
+#: components/aos_apps/aos_app_settings.c:2716
 1 minuto después	1 minute après
 
-#: components/aos_apps/aos_app_settings.c:2703
+#: components/aos_apps/aos_app_settings.c:2716
 5 minutos después	5 minutes après
 
-#: components/aos_apps/aos_app_settings.c:2704
+#: components/aos_apps/aos_app_settings.c:2717
 15 minutos después	15 minutes après
 
-#: components/aos_apps/aos_app_settings.c:2704
+#: components/aos_apps/aos_app_settings.c:2717
 1 hora después	1 heure après
 
-#: components/aos_apps/aos_app_settings.c:2708
+#: components/aos_apps/aos_app_settings.c:2721
 Cuánto tiempo apagada antes de bloquearse. Cuándo se apaga la pantalla se elige en Pantalla.	Combien de temps éteint avant de se verrouiller. Quand l'écran s'éteint se choisit dans Écran.
 
-#: components/aos_apps/aos_app_settings.c:2710
+#: components/aos_apps/aos_app_settings.c:2723
 CÓDIGO	CODE
 
-#: components/aos_apps/aos_app_settings.c:2712
+#: components/aos_apps/aos_app_settings.c:2725
 Código de 4 dígitos	Code à 4 chiffres
 
-#: components/aos_apps/aos_app_settings.c:2713
+#: components/aos_apps/aos_app_settings.c:2726
 Código de 6 dígitos	Code à 6 chiffres
 
-#: components/aos_apps/aos_app_settings.c:2714
+#: components/aos_apps/aos_app_settings.c:2727
 Cambiar el código	Changer le code
 
-#: components/aos_apps/aos_app_settings.c:2715
+#: components/aos_apps/aos_app_settings.c:2728
 Modo seguro: el código no se pide, así que podés quitarlo o cambiarlo sin saberlo.	Mode sans échec : le code n'est pas demandé, tu peux donc le retirer ou le changer sans le connaître.
 
-#: components/aos_apps/aos_app_settings.c:2716
+#: components/aos_apps/aos_app_settings.c:2729
 ¿Te olvidaste el código? Reiniciá con BOOT apretado (modo seguro): ahí no se pide, y lo quitás desde acá. Después de 5 intentos mal, espera 30 s, y más cada vez.	Code oublié ? Redémarre avec BOOT appuyé (mode sans échec) : il n'y est pas demandé, et tu le retires d'ici. Après 5 essais ratés, attente de 30 s, et plus à chaque fois.
 
-#: components/aos_apps/aos_app_settings.c:2718
+#: components/aos_apps/aos_app_settings.c:2731
 #: components/aos_apps/_pending/aos_app_settings.c:2272
 RELOJ	HEURE
 
-#: components/aos_apps/aos_app_settings.c:2720
+#: components/aos_apps/aos_app_settings.c:2733
 Arriba	En haut
 
-#: components/aos_apps/aos_app_settings.c:2720
+#: components/aos_apps/aos_app_settings.c:2733
 Al medio	Au milieu
 
-#: components/aos_apps/aos_app_settings.c:2721
+#: components/aos_apps/aos_app_settings.c:2734
 Color de acento	Couleur d'accent
 
-#: components/aos_apps/aos_app_settings.c:2721
+#: components/aos_apps/aos_app_settings.c:2734
 Tomado de la foto	Tirée de la photo
 
-#: components/aos_apps/aos_app_settings.c:2730
+#: components/aos_apps/aos_app_settings.c:2743
 El color de la foto es el de la foto de la pantalla de bloqueo, aclarado; sin foto, el reloj queda blanco.	La couleur de la photo est celle de la photo de l'écran verrouillé, éclaircie ; sans photo, l'horloge reste blanche.
 
-#: components/aos_apps/aos_app_settings.c:2732
+#: components/aos_apps/aos_app_settings.c:2746
+WIDGETS	WIDGETS
+
+#: components/aos_apps/aos_app_settings.c:2753
+Debajo de la fecha, hasta tres. Cada uno aparece sólo cuando tiene algo para mostrar: una alarma puesta, un sensor conectado, la red Zigbee andando.	Sous la date, jusqu'à trois. Chacun n'apparaît que s'il a quelque chose à montrer : une alarme réglée, un capteur branché, le réseau Zigbee en marche.
+
+#: components/aos_apps/aos_app_settings.c:2756
 QUÉ SE MUESTRA	CE QUI S'AFFICHE
 
-#: components/aos_apps/aos_app_settings.c:2733
+#: components/aos_apps/aos_app_settings.c:2757
 #: components/aos_apps/_pending/aos_app_settings.c:1649
 #: apps/mensajes  (nombre de app)
 Mensajes	Messages
 
-#: components/aos_apps/aos_app_settings.c:2735
+#: components/aos_apps/aos_app_settings.c:2759
 Ocultar el texto con código	Masquer le texte avec code
 
-#: components/aos_apps/aos_app_settings.c:2736
+#: components/aos_apps/aos_app_settings.c:2760
 Los mensajes son las notificaciones: hoy las de las apps, y las del teléfono por Bluetooth y las de Home Assistant cuando lleguen. Con código y el texto oculto, se ve de qué app son pero no qué dicen.	Les messages sont les notifications : aujourd'hui celles des apps, et celles du téléphone par Bluetooth et de Home Assistant quand elles arriveront. Avec code et texte masqué, on voit de quelle app elles sont mais pas ce qu'elles disent.
 
-#: components/aos_apps/aos_app_settings.c:2739
+#: components/aos_apps/aos_app_settings.c:2763
 Bloquear ahora	Verrouiller
 
-#: components/aos_apps/aos_app_settings.c:2747
+#: components/aos_apps/aos_app_settings.c:2771
 PORTAL WEB	PORTAIL WEB
 
-#: components/aos_apps/aos_app_settings.c:2749
+#: components/aos_apps/aos_app_settings.c:2773
 En la red	Sur le réseau
 
-#: components/aos_apps/aos_app_settings.c:2755
+#: components/aos_apps/aos_app_settings.c:2779
 Por Wi-Fi	Par Wi-Fi
 
-#: components/aos_apps/aos_app_settings.c:2759
+#: components/aos_apps/aos_app_settings.c:2783
 Por su red propia	Par son propre réseau
 
-#: components/aos_apps/aos_app_settings.c:2762
+#: components/aos_apps/aos_app_settings.c:2786
 Por el cable USB	Par le câble USB
 
-#: components/aos_apps/aos_app_settings.c:2764
+#: components/aos_apps/aos_app_settings.c:2788
 Sin Wi-Fi no hay código QR: el teléfono tiene que estar en la misma red que la placa, o en la red propia de la placa (Ajustes, Wi-Fi).	Sans Wi-Fi, pas de code QR : le téléphone doit être sur le même réseau que la carte, ou sur le réseau propre de la carte (Réglages, Wi-Fi).
 
-#: components/aos_apps/aos_app_settings.c:2768
+#: components/aos_apps/aos_app_settings.c:2792
 Escaneálo con el teléfono para abrir el portal.	Scanne-le avec le téléphone pour ouvrir le portail.
 
-#: components/aos_apps/aos_app_settings.c:2786
+#: components/aos_apps/aos_app_settings.c:2810
 Cambiar el idioma cierra las apps abiertas.	Changer la langue ferme les apps ouvertes.
 
-#: components/aos_apps/aos_app_settings.c:2790
+#: components/aos_apps/aos_app_settings.c:2814
 Buenos Aires (UTC−3)	Buenos Aires (UTC−3)
 
-#: components/aos_apps/aos_app_settings.c:2790
+#: components/aos_apps/aos_app_settings.c:2814
 Santiago (UTC−4/−3)	Santiago (UTC−4/−3)
 
-#: components/aos_apps/aos_app_settings.c:2791
+#: components/aos_apps/aos_app_settings.c:2815
 São Paulo (UTC−3)	São Paulo (UTC−3)
 
-#: components/aos_apps/aos_app_settings.c:2791
+#: components/aos_apps/aos_app_settings.c:2815
 Ciudad de México (UTC−6)	Mexico (UTC−6)
 
-#: components/aos_apps/aos_app_settings.c:2792
+#: components/aos_apps/aos_app_settings.c:2816
 Nueva York (UTC−5/−4)	New York (UTC−5/−4)
 
-#: components/aos_apps/aos_app_settings.c:2792
+#: components/aos_apps/aos_app_settings.c:2816
 Madrid (UTC+1/+2)	Madrid (UTC+1/+2)
 
-#: components/aos_apps/aos_app_settings.c:2793
+#: components/aos_apps/aos_app_settings.c:2817
 Londres (UTC+0/+1)	Londres (UTC+0/+1)
 
-#: components/aos_apps/aos_app_settings.c:2805
+#: components/aos_apps/aos_app_settings.c:2829
 Sólo a-z, 0-9 y guiones	Seulement a-z, 0-9 et tirets
 
-#: components/aos_apps/aos_app_settings.c:2808
-#: components/aos_apps/aos_app_settings.c:2834
+#: components/aos_apps/aos_app_settings.c:2832
+#: components/aos_apps/aos_app_settings.c:2858
 Nombre en la red	Nom sur le réseau
 
-#: components/aos_apps/aos_app_settings.c:2817
+#: components/aos_apps/aos_app_settings.c:2841
 sin hora (esperando la red)	pas d'heure (attente du réseau)
 
-#: components/aos_apps/aos_app_settings.c:2818
+#: components/aos_apps/aos_app_settings.c:2842
 ZONA HORARIA	FUSEAU HORAIRE
 
-#: components/aos_apps/aos_app_settings.c:2825
+#: components/aos_apps/aos_app_settings.c:2849
 La hora llega por la red (SNTP). La placa no tiene reloj con pila todavía.	L'heure arrive par le réseau (SNTP). La carte n'a pas encore d'horloge à pile.
 
-#: components/aos_apps/aos_app_settings.c:2832
+#: components/aos_apps/aos_app_settings.c:2856
 #: components/aos_apps/_pending/aos_app_settings.c:3301
 Placa	Carte
 
-#: components/aos_apps/aos_app_settings.c:2836
+#: components/aos_apps/aos_app_settings.c:2860
 #: components/aos_apps/_pending/aos_app_settings.c:3262
 MEMORIA	MÉMOIRE
 
-#: components/aos_apps/aos_app_settings.c:2846
+#: components/aos_apps/aos_app_settings.c:2870
 microSD libre	microSD libre
 
-#: components/aos_apps/aos_app_settings.c:2850
+#: components/aos_apps/aos_app_settings.c:2874
 QUÉ HAY	CONTENU
 
-#: components/aos_apps/aos_app_settings.c:2852
+#: components/aos_apps/aos_app_settings.c:2876
 Micrófono	Micro
 
-#: components/aos_apps/aos_app_settings.c:2853
+#: components/aos_apps/aos_app_settings.c:2877
 Parlante	Haut-parleur
 
-#: components/aos_apps/aos_app_settings.c:2853
+#: components/aos_apps/aos_app_settings.c:2877
 Audio full dúplex	Audio full duplex
 
-#: components/aos_apps/aos_app_settings.c:2854
+#: components/aos_apps/aos_app_settings.c:2878
 Conector de expansión	Connecteur d'extension
 
-#: components/aos_apps/aos_app_settings.c:2855
+#: components/aos_apps/aos_app_settings.c:2879
+#: components/aos_apps/aos_zigbee_mqtt.c:322
 #: components/aos_apps/_pending/aos_app_settings.c:1787
 Batería	Batterie
 
-#: components/aos_apps/aos_app_settings.c:2855
+#: components/aos_apps/aos_app_settings.c:2879
 Cámara	Caméra
 
-#: components/aos_apps/aos_app_settings.c:2900
-#: components/aos_apps/aos_app_zigbee.c:581
+#: components/aos_apps/aos_app_settings.c:2924
+#: components/aos_apps/aos_app_zigbee.c:643
 #: components/aos_154/aos_zigbee_devices.c:791
 abierto	ouvert
 
-#: components/aos_apps/aos_app_settings.c:2900
+#: components/aos_apps/aos_app_settings.c:2924
 con contraseña	avec mot de passe
 
-#: components/aos_apps/aos_app_settings.c:2900
+#: components/aos_apps/aos_app_settings.c:2924
 cerrado acá	fermé ici
 
-#: components/aos_apps/aos_app_settings.c:2917
-#: components/aos_apps/aos_app_settings.c:2960
-#: components/aos_apps/aos_app_settings.c:3010
+#: components/aos_apps/aos_app_settings.c:2941
+#: components/aos_apps/aos_app_settings.c:2984
+#: components/aos_apps/aos_app_settings.c:3034
 Tocá otra vez para quitarla	Touche encore pour le retirer
 
-#: components/aos_apps/aos_app_settings.c:2926
+#: components/aos_apps/aos_app_settings.c:2950
 No coinciden: la contraseña no cambió	Pas identiques : le mot de passe n'a pas changé
 
-#: components/aos_apps/aos_app_settings.c:2927
+#: components/aos_apps/aos_app_settings.c:2951
 Contraseña guardada: los navegadores vuelven a entrar	Mot de passe enregistré : les navigateurs doivent se reconnecter
 
-#: components/aos_apps/aos_app_settings.c:2936
+#: components/aos_apps/aos_app_settings.c:2960
 Repetí la contraseña	Répète le mot de passe
 
-#: components/aos_apps/aos_app_settings.c:2942
+#: components/aos_apps/aos_app_settings.c:2966
 Tiene que tener 6 caracteres o más	Il faut 6 caractères ou plus
 
-#: components/aos_apps/aos_app_settings.c:2954
+#: components/aos_apps/aos_app_settings.c:2978
 La contraseña nueva del portal	Le nouveau mot de passe du portail
 
-#: components/aos_apps/aos_app_settings.c:2954
+#: components/aos_apps/aos_app_settings.c:2978
 Una contraseña para el portal	Un mot de passe pour le portail
 
-#: components/aos_apps/aos_app_settings.c:2955
+#: components/aos_apps/aos_app_settings.c:2979
+#: components/aos_apps/aos_macropad.c:163
 Siguiente	Suivant
 
-#: components/aos_apps/aos_app_settings.c:2970
+#: components/aos_apps/aos_app_settings.c:2994
 Tocá otra vez: el token de ahora deja de andar	Touche encore : le jeton actuel ne marchera plus
 
-#: components/aos_apps/aos_app_settings.c:2977
+#: components/aos_apps/aos_app_settings.c:3001
 Tocá otra vez para cerrarlas	Touche encore pour les fermer
 
-#: components/aos_apps/aos_app_settings.c:2979
+#: components/aos_apps/aos_app_settings.c:3003
 Sesiones cerradas	Sessions fermées
 
-#: components/aos_apps/aos_app_settings.c:2991
+#: components/aos_apps/aos_app_settings.c:3015
 Tocá otra vez: habrá que volver a instalarla	Touche encore : il faudra la réinstaller
 
-#: components/aos_apps/aos_app_settings.c:2993
+#: components/aos_apps/aos_app_settings.c:3017
 Se hace uno nuevo al reiniciar	Une nouvelle sera créée au redémarrage
 
-#: components/aos_apps/aos_app_settings.c:3017
+#: components/aos_apps/aos_app_settings.c:3041
 Tocá otra vez: ssh va a avisar que la placa cambió	Touche encore : ssh signalera que la carte a changé
 
-#: components/aos_apps/aos_app_settings.c:3019
+#: components/aos_apps/aos_app_settings.c:3043
 La placa tiene una clave nueva	La carte a une nouvelle clé
 
-#: components/aos_apps/aos_app_settings.c:3037
+#: components/aos_apps/aos_app_settings.c:3061
 SSH (puerto 22)	SSH (port 22)
 
-#: components/aos_apps/aos_app_settings.c:3040
+#: components/aos_apps/aos_app_settings.c:3064
 Clave nueva de la placa	Nouvelle clé de la carte
 
-#: components/aos_apps/aos_app_settings.c:3047
+#: components/aos_apps/aos_app_settings.c:3071
 Una consola de la placa desde la Mac: ssh p4os.local. Sigue las reglas de arriba: donde el portal está abierto entra cualquiera, donde pide la contraseña entra con ella o con una clave de la lista, y donde está cerrado no entra nadie. Lo de arriba es la huella de la placa: ssh la muestra la primera vez.	Une console de la carte depuis le Mac : ssh p4os.local. Elle suit les règles ci-dessus : là où le portail est ouvert tout le monde entre, là où il demande le mot de passe on entre avec lui ou avec une clé de la liste, et là où il est fermé personne n'entre. Ce qui est ci-dessus est l'empreinte de la carte : ssh la montre la première fois.
 
-#: components/aos_apps/aos_app_settings.c:3051
+#: components/aos_apps/aos_app_settings.c:3075
 CLAVES QUE PUEDEN ENTRAR	CLÉS AUTORISÉES
 
-#: components/aos_apps/aos_app_settings.c:3057
-#: components/aos_apps/aos_app_settings.c:3095
+#: components/aos_apps/aos_app_settings.c:3081
+#: components/aos_apps/aos_app_settings.c:3119
 quitar	retirer
 
-#: components/aos_apps/aos_app_settings.c:3062
+#: components/aos_apps/aos_app_settings.c:3086
 Una clave que no está en la lista pide permiso acá, en la pantalla, con su huella: compará con la que da ssh-keygen -lf en la Mac. Quitar una cierra las sesiones de SSH abiertas.	Une clé absente de la liste demande la permission ici, à l'écran, avec son empreinte : compare-la avec celle que donne ssh-keygen -lf sur le Mac. En retirer une ferme les sessions SSH ouvertes.
 
-#: components/aos_apps/aos_app_settings.c:3076
+#: components/aos_apps/aos_app_settings.c:3100
 LA RED POR CABLE	LE RÉSEAU FILAIRE
 
-#: components/aos_apps/aos_app_settings.c:3079
+#: components/aos_apps/aos_app_settings.c:3103
 De confianza: por cable el portal está abierto.	De confiance : par câble le portail est ouvert.
 
-#: components/aos_apps/aos_app_settings.c:3080
+#: components/aos_apps/aos_app_settings.c:3104
 Por cable el portal se porta como en una red que no es de confianza. Una red por cable no tiene nombre para reconocerla: prendelo sólo donde confiás en todo lo que está enchufado.	Par câble le portail se comporte comme sur un réseau qui n'est pas de confiance. Un réseau filaire n'a pas de nom pour le reconnaître : active ceci seulement là où tu as confiance en tout ce qui est branché.
 
-#: components/aos_apps/aos_app_settings.c:3083
+#: components/aos_apps/aos_app_settings.c:3107
 ESTA RED	CE RÉSEAU
 
-#: components/aos_apps/aos_app_settings.c:3086
+#: components/aos_apps/aos_app_settings.c:3110
 De confianza: en esta red el portal está abierto.	De confiance : sur ce réseau le portail est ouvert.
 
-#: components/aos_apps/aos_app_settings.c:3087
+#: components/aos_apps/aos_app_settings.c:3111
 En esta red el portal pide la contraseña.	Sur ce réseau le portail demande le mot de passe.
 
-#: components/aos_apps/aos_app_settings.c:3088
+#: components/aos_apps/aos_app_settings.c:3112
 En esta red el portal está cerrado y la placa no anuncia su nombre. Se entra por la red propia de la placa o por el cable USB.	Sur ce réseau le portail est fermé et la carte n'annonce pas son nom. On y accède par le réseau propre de la carte ou par le câble USB.
 
-#: components/aos_apps/aos_app_settings.c:3093
+#: components/aos_apps/aos_app_settings.c:3117
 REDES DE CONFIANZA	RÉSEAUX DE CONFIANCE
 
-#: components/aos_apps/aos_app_settings.c:3096
+#: components/aos_apps/aos_app_settings.c:3120
 En una red de confianza el portal se abre como siempre. En cualquier otra, la placa no anuncia su nombre y el portal queda cerrado, o pide la contraseña si así se elige abajo.	Sur un réseau de confiance le portail s'ouvre comme toujours. Sur tout autre, la carte n'annonce pas son nom et le portail reste fermé, ou demande le mot de passe si c'est choisi ci-dessous.
 
-#: components/aos_apps/aos_app_settings.c:3098
+#: components/aos_apps/aos_app_settings.c:3122
 CONTRASEÑA	MOT DE PASSE
 
-#: components/aos_apps/aos_app_settings.c:3099
+#: components/aos_apps/aos_app_settings.c:3123
 Poner una contraseña	Définir un mot de passe
 
-#: components/aos_apps/aos_app_settings.c:3100
+#: components/aos_apps/aos_app_settings.c:3124
 Quitar la contraseña	Retirer le mot de passe
 
-#: components/aos_apps/aos_app_settings.c:3103
+#: components/aos_apps/aos_app_settings.c:3127
 PEDIRLA	DEMANDER
 
-#: components/aos_apps/aos_app_settings.c:3104
+#: components/aos_apps/aos_app_settings.c:3128
 Sólo fuera de casa	Seulement hors de chez toi
 
-#: components/aos_apps/aos_app_settings.c:3105
+#: components/aos_apps/aos_app_settings.c:3129
 También en casa y en la red de la placa	Aussi à la maison et sur le réseau de la carte
 
-#: components/aos_apps/aos_app_settings.c:3106
+#: components/aos_apps/aos_app_settings.c:3130
 EN REDES QUE NO SON DE CONFIANZA	SUR LES RÉSEAUX PAS DE CONFIANCE
 
-#: components/aos_apps/aos_app_settings.c:3107
+#: components/aos_apps/aos_app_settings.c:3131
 Portal cerrado	Portail fermé
 
-#: components/aos_apps/aos_app_settings.c:3108
+#: components/aos_apps/aos_app_settings.c:3132
 Abierto con la contraseña	Ouvert avec le mot de passe
 
-#: components/aos_apps/aos_app_settings.c:3110
+#: components/aos_apps/aos_app_settings.c:3134
 El cable USB entra siempre, sin contraseña: quien tiene el cable tiene la placa. La contraseña y estas reglas se cambian sólo acá, nunca desde el portal.	Le câble USB entre toujours, sans mot de passe : qui a le câble a la carte. Le mot de passe et ces règles se changent seulement ici, jamais depuis le portail.
 
-#: components/aos_apps/aos_app_settings.c:3113
+#: components/aos_apps/aos_app_settings.c:3137
 HTTPS (puerto 443)	HTTPS (port 443)
 
-#: components/aos_apps/aos_app_settings.c:3116
+#: components/aos_apps/aos_app_settings.c:3140
 Autoridad nueva	Nouvelle autorité
 
-#: components/aos_apps/aos_app_settings.c:3117
+#: components/aos_apps/aos_app_settings.c:3141
 Reiniciar para aplicarlo	Redémarrer pour appliquer
 
-#: components/aos_apps/aos_app_settings.c:3124
+#: components/aos_apps/aos_app_settings.c:3148
 Con HTTPS, lo que viaja va cifrado, la contraseña incluida, y fuera de casa el portal manda del HTTP al HTTPS. La placa tiene su propia autoridad: se baja desde el portal (Ajustes, Seguridad) y se instala una vez como confiable en la Mac o el iPhone, y el navegador deja de avisar. Lo de arriba es su huella SHA-256, para compararla. Se aplica al reiniciar.	Avec HTTPS, ce qui circule est chiffré, mot de passe compris, et hors de chez toi le portail redirige du HTTP vers le HTTPS. La carte a sa propre autorité : on la télécharge depuis le portail (Réglages, Sécurité) et on l'installe une fois comme fiable sur le Mac ou l'iPhone, et le navigateur arrête d'avertir. Ce qui est ci-dessus est son empreinte SHA-256, pour la comparer. S'applique au redémarrage.
 
-#: components/aos_apps/aos_app_settings.c:3129
+#: components/aos_apps/aos_app_settings.c:3153
 SESIONES Y SCRIPTS	SESSIONS ET SCRIPTS
 
-#: components/aos_apps/aos_app_settings.c:3131
+#: components/aos_apps/aos_app_settings.c:3155
 Navegadores con sesión	Navigateurs connectés
 
-#: components/aos_apps/aos_app_settings.c:3132
+#: components/aos_apps/aos_app_settings.c:3156
 Cerrar todas las sesiones	Fermer toutes les sessions
 
-#: components/aos_apps/aos_app_settings.c:3133
+#: components/aos_apps/aos_app_settings.c:3157
 Token nuevo para scripts	Nouveau jeton pour scripts
 
-#: components/aos_apps/aos_app_settings.c:3136
+#: components/aos_apps/aos_app_settings.c:3160
 El token reemplaza a la contraseña en los scripts de tools/ (cabecera Authorization: Bearer). Se le pasa así: P4OS_TOKEN=<token> tools/ota.sh p4os.local	Le jeton remplace le mot de passe dans les scripts de tools/ (en-tête Authorization: Bearer). On le passe ainsi : P4OS_TOKEN=<token> tools/ota.sh p4os.local
 
-#: components/aos_apps/aos_app_settings.c:3180
+#: components/aos_apps/aos_app_settings.c:3204
 Tocá otra vez para volver a lo de fábrica	Touche encore pour revenir aux réglages d'usine
 
-#: components/aos_apps/aos_app_settings.c:3200
+#: components/aos_apps/aos_app_settings.c:3224
 Tocá otra vez para reiniciar en modo seguro	Touche encore pour redémarrer en mode sans échec
 
-#: components/aos_apps/aos_app_settings.c:3218
+#: components/aos_apps/aos_app_settings.c:3242
 Tocá otra vez para cerrarla	Touche encore pour la fermer
 
-#: components/aos_apps/aos_app_settings.c:3226
+#: components/aos_apps/aos_app_settings.c:3250
 Tocá otra vez para sacarla	Touche encore pour la retirer
 
-#: components/aos_apps/aos_app_settings.c:3234
+#: components/aos_apps/aos_app_settings.c:3258
 en segundo plano	en arrière-plan
 
-#: components/aos_apps/aos_app_settings.c:3235
+#: components/aos_apps/aos_app_settings.c:3259
 trabajando	au travail
 
-#: components/aos_apps/aos_app_settings.c:3236
+#: components/aos_apps/aos_app_settings.c:3260
 usa pines del header	utilise des broches
 
-#: components/aos_apps/aos_app_settings.c:3237
+#: components/aos_apps/aos_app_settings.c:3261
 sonando	joue
 
-#: components/aos_apps/aos_app_settings.c:3238
+#: components/aos_apps/aos_app_settings.c:3262
 con el micrófono	avec le micro
 
-#: components/aos_apps/aos_app_settings.c:3245
+#: components/aos_apps/aos_app_settings.c:3269
 APPS EN SEGUNDO PLANO	APPS EN ARRIÈRE-PLAN
 
-#: components/aos_apps/aos_app_settings.c:3247
+#: components/aos_apps/aos_app_settings.c:3271
 Automático (de fábrica)	Automatique (d'usine)
 
-#: components/aos_apps/aos_app_settings.c:3248
+#: components/aos_apps/aos_app_settings.c:3272
 Cerrar al salir	Fermer en sortant
 
-#: components/aos_apps/aos_app_settings.c:3249
+#: components/aos_apps/aos_app_settings.c:3273
 Mantener abiertas	Garder ouvertes
 
-#: components/aos_apps/aos_app_settings.c:3250
+#: components/aos_apps/aos_app_settings.c:3274
 Al salir de una app, Automático la cierra si ocupa 1 MB de PSRAM o más y no tiene nada andando; Cerrar al salir la cierra si no tiene nada andando; Mantener abiertas la deja, como antes. Andando es usar pines del header, sonar, el micrófono, grabar o trabajar en segundo plano. Con menos de 8 MB de PSRAM libre se cierran también las escondidas que no tienen nada andando.	En sortant d'une app, Automatique la ferme si elle occupe 1 Mo de PSRAM ou plus et n'a rien en cours ; Fermer en sortant la ferme si elle n'a rien en cours ; Garder ouvertes la laisse, comme avant. En cours, c'est utiliser des broches du connecteur, jouer du son, le micro, enregistrer ou travailler en arrière-plan. Avec moins de 8 Mo de PSRAM libre, les apps cachées qui n'ont rien en cours se ferment aussi.
 
-#: components/aos_apps/aos_app_settings.c:3252
+#: components/aos_apps/aos_app_settings.c:3276
 ABIERTAS AHORA	OUVERTES
 
-#: components/aos_apps/aos_app_settings.c:3267
+#: components/aos_apps/aos_app_settings.c:3291
 Ninguna, fuera de Ajustes	Aucune, hors Réglages
 
-#: components/aos_apps/aos_app_settings.c:3273
+#: components/aos_apps/aos_app_settings.c:3297
 Lo que ocupa cada una se mide al salir de ella. Tocar una la cierra.	Ce qu'occupe chacune se mesure quand on la quitte. En toucher une la ferme.
 
-#: components/aos_apps/aos_app_settings.c:3276
+#: components/aos_apps/aos_app_settings.c:3300
 ARRANCAN CON LA PLACA	DÉMARRENT AVEC LA CARTE
 
-#: components/aos_apps/aos_app_settings.c:3286
+#: components/aos_apps/aos_app_settings.c:3310
 no está en la tarjeta	absente de la carte SD
 
-#: components/aos_apps/aos_app_settings.c:3293
+#: components/aos_apps/aos_app_settings.c:3317
 Las apps que lo piden (un registrador de datos, por ejemplo) arrancan escondidas al prender la placa, como si las hubieras abierto y dejado. Tocar una la saca de la lista.	Les apps qui le demandent (un enregistreur de données, par exemple) démarrent cachées à l'allumage de la carte, comme si tu les avais ouvertes et quittées. En toucher une la retire de la liste.
 
-#: components/aos_apps/aos_app_settings.c:3299
+#: components/aos_apps/aos_app_settings.c:3323
 EN PANTALLA	À L'ÉCRAN
 
-#: components/aos_apps/aos_app_settings.c:3300
+#: components/aos_apps/aos_app_settings.c:3324
 Mostrar los toques	Afficher les touchers
 
-#: components/aos_apps/aos_app_settings.c:3301
+#: components/aos_apps/aos_app_settings.c:3325
 Mostrar los fps	Afficher les fps
 
-#: components/aos_apps/aos_app_settings.c:3302
+#: components/aos_apps/aos_app_settings.c:3326
 Un círculo bajo cada dedo que informa el táctil (hasta dos), y los cuadros por segundo que llegan a la pantalla, arriba a la derecha. Quedan prendidos después de reiniciar.	Un cercle sous chaque doigt que signale le tactile (jusqu'à deux), et les images par seconde qui arrivent à l'écran, en haut à droite. Restent activés après un redémarrage.
 
-#: components/aos_apps/aos_app_settings.c:3306
+#: components/aos_apps/aos_app_settings.c:3330
 Sólo errores	Erreurs seules
 
-#: components/aos_apps/aos_app_settings.c:3307
+#: components/aos_apps/aos_app_settings.c:3331
 Errores y avisos	Erreurs et alertes
 
-#: components/aos_apps/aos_app_settings.c:3308
+#: components/aos_apps/aos_app_settings.c:3332
 Todo (de fábrica)	Tout (d'usine)
 
-#: components/aos_apps/aos_app_settings.c:3309
+#: components/aos_apps/aos_app_settings.c:3333
 Lo que llega al Registro del portal y a la consola serie. Este firmware no trae los mensajes de depuración.	Ce qui arrive au Journal du portail et à la console série. Ce firmware n'inclut pas les messages de débogage.
 
-#: components/aos_apps/aos_app_settings.c:3311
+#: components/aos_apps/aos_app_settings.c:3335
 DÓNDE DIBUJA LVGL	OÙ DESSINE LVGL
 
-#: components/aos_apps/aos_app_settings.c:3313
+#: components/aos_apps/aos_app_settings.c:3337
 Dos búferes en PSRAM (de fábrica)	Deux tampons en PSRAM (d'usine)
 
-#: components/aos_apps/aos_app_settings.c:3314
+#: components/aos_apps/aos_app_settings.c:3338
 Uno en PSRAM	Un en PSRAM
 
-#: components/aos_apps/aos_app_settings.c:3315
+#: components/aos_apps/aos_app_settings.c:3339
 Dos en RAM interna	Deux en RAM interne
 
-#: components/aos_apps/aos_app_settings.c:3316
+#: components/aos_apps/aos_app_settings.c:3340
 Uno en RAM interna	Un en RAM interne
 
-#: components/aos_apps/aos_app_settings.c:3317
+#: components/aos_apps/aos_app_settings.c:3341
 FILAS POR BÚFER	LIGNES PAR TAMPON
 
-#: components/aos_apps/aos_app_settings.c:3320
+#: components/aos_apps/aos_app_settings.c:3344
 128 (de fábrica)	128 (d'usine)
 
-#: components/aos_apps/aos_app_settings.c:3322
+#: components/aos_apps/aos_app_settings.c:3346
 Medido en la placa: la pantalla entera se redibuja en 67 ms con dos internos de 56 filas, 67 ms con dos en PSRAM de 128 y 60 ms con 320; pero 320 filas le dejan poca PSRAM a Monster Hop. En RAM interna, si no alcanza, usa menos filas o vuelve a la PSRAM.	Mesuré sur la carte : l'écran entier se redessine en 67 ms avec deux internes de 56 lignes, 67 ms avec deux en PSRAM de 128 et 60 ms avec 320 ; mais 320 lignes laissent peu de PSRAM à Monster Hop. En RAM interne, si ça ne suffit pas, il prend moins de lignes ou revient à la PSRAM.
 
-#: components/aos_apps/aos_app_settings.c:3323
+#: components/aos_apps/aos_app_settings.c:3347
 PANTALLA Y COPIAS	ÉCRAN ET COPIES
 
-#: components/aos_apps/aos_app_settings.c:3325
+#: components/aos_apps/aos_app_settings.c:3349
 Tres búferes del panel (de fábrica)	Trois tampons du panneau (d'usine)
 
-#: components/aos_apps/aos_app_settings.c:3326
+#: components/aos_apps/aos_app_settings.c:3350
 Uno solo	Un seul
 
-#: components/aos_apps/aos_app_settings.c:3327
+#: components/aos_apps/aos_app_settings.c:3351
 Copias con el PPA	Copies avec le PPA
 
-#: components/aos_apps/aos_app_settings.c:3328
+#: components/aos_apps/aos_app_settings.c:3352
 Bandas de los juegos en PSRAM	Bandes des jeux en PSRAM
 
-#: components/aos_apps/aos_app_settings.c:3329
+#: components/aos_apps/aos_app_settings.c:3353
 Con un solo búfer del panel, las apps que dibujan la pantalla entera (los juegos) no tienen el suyo. Sin el PPA, las copias las hace la CPU. Las bandas en PSRAM hacen a Monster Hop acostado la mitad de rápido: están para medir.	Avec un seul tampon du panneau, les apps qui dessinent l'écran entier (les jeux) n'ont pas le leur. Sans le PPA, c'est le CPU qui fait les copies. Les bandes en PSRAM rendent Monster Hop en paysage deux fois plus lent : elles servent à mesurer.
 
-#: components/aos_apps/aos_app_settings.c:3332
+#: components/aos_apps/aos_app_settings.c:3356
 Volver a lo de fábrica	Revenir aux réglages d'usine
 
-#: components/aos_apps/aos_app_settings.c:3334
+#: components/aos_apps/aos_app_settings.c:3358
 Estos se leen al arrancar: hay que reiniciar. Si un ajuste no deja arrancar, el tercer arranque fallido seguido vuelve solo a lo de fábrica.	Ceux-ci sont lus au démarrage : il faut redémarrer. Si un réglage empêche de démarrer, le troisième démarrage raté d'affilée revient tout seul aux réglages d'usine.
 
-#: components/aos_apps/aos_app_settings.c:3338
+#: components/aos_apps/aos_app_settings.c:3362
 Reiniciar en modo seguro	Redémarrer en mode sans échec
 
-#: components/aos_apps/aos_app_settings.c:3339
+#: components/aos_apps/aos_app_settings.c:3363
 El modo seguro arranca sin las apps de la tarjeta, con el dibujo de fábrica y el USB quieto, como con BOOT apretado al encender. El reinicio siguiente vuelve a la normalidad.	Le mode sans échec démarre sans les apps de la carte SD, avec le dessin d'usine et l'USB au repos, comme avec BOOT appuyé à l'allumage. Le redémarrage suivant revient à la normale.
 
 #: components/aos_apps/aos_app_soon.c:31
@@ -8448,7 +8528,7 @@ Tienda	Boutique
 Está en la tarjeta	Sur la carte SD
 
 #: components/aos_apps/aos_app_store.c:1113
-#: components/aos_apps/aos_app_zigbee.c:1356
+#: components/aos_apps/aos_app_zigbee.c:1418
 ¿Seguro? Tocá otra vez	Sûr ? Touche encore
 
 #: components/aos_apps/aos_app_store.c:1122
@@ -8650,9 +8730,6 @@ Tareas	Tâches
 #: components/aos_apps/aos_app_sysmon.c:44
 #: components/aos_apps/aos_app_sysmon.c:1040
 Memoria	Mémoire
-
-#: components/aos_apps/aos_app_sysmon.c:44
-Sistema	Système
 
 #: components/aos_apps/aos_app_sysmon.c:48
 Pila	Pile
@@ -8892,6 +8969,7 @@ FIRMWARE	FIRMWARE
 Partición	Partition
 
 #: components/aos_apps/aos_app_sysmon.c:1236
+#: components/aos_apps/aos_mqtt_device.c:83
 Último reinicio	Dernier redémarrage
 
 #: components/aos_apps/aos_app_sysmon.c:1239
@@ -8903,490 +8981,508 @@ RAM	RAM
 #: components/aos_apps/aos_app_sysmon.c:1427
 La memoria, el procesador y la red de la placa.	La mémoire, le processeur et le réseau de la carte.
 
-#: components/aos_apps/aos_app_zigbee.c:154
+#: components/aos_apps/aos_app_zigbee.c:157
 pedido de asociación	demande d'association
 
-#: components/aos_apps/aos_app_zigbee.c:155
+#: components/aos_apps/aos_app_zigbee.c:158
 respuesta de asociación	réponse d'association
 
-#: components/aos_apps/aos_app_zigbee.c:156
+#: components/aos_apps/aos_app_zigbee.c:159
 aviso de desasociación	avis de désassociation
 
-#: components/aos_apps/aos_app_zigbee.c:157
+#: components/aos_apps/aos_app_zigbee.c:160
 pedido de datos	demande de données
 
-#: components/aos_apps/aos_app_zigbee.c:158
+#: components/aos_apps/aos_app_zigbee.c:161
 pedido de beacon	demande de beacon
 
-#: components/aos_apps/aos_app_zigbee.c:159
+#: components/aos_apps/aos_app_zigbee.c:162
 realineación	réalignement
 
-#: components/aos_apps/aos_app_zigbee.c:160
-#: components/aos_apps/aos_app_zigbee.c:1176
+#: components/aos_apps/aos_app_zigbee.c:163
+#: components/aos_apps/aos_app_zigbee.c:1238
 comando	commande
 
-#: components/aos_apps/aos_app_zigbee.c:170
+#: components/aos_apps/aos_app_zigbee.c:173
 trama corta (%d bytes)	trame courte (%d octets)
 
-#: components/aos_apps/aos_app_zigbee.c:194
+#: components/aos_apps/aos_app_zigbee.c:197
 acepta equipos nuevos	accepte de nouveaux appareils
 
-#: components/aos_apps/aos_app_zigbee.c:194
+#: components/aos_apps/aos_app_zigbee.c:197
 #: components/aos_apps/aos_bot.c:712
 cerrada	fermé
 
-#: components/aos_apps/aos_app_zigbee.c:199
+#: components/aos_apps/aos_app_zigbee.c:202
 Acuse	Acquittement
 
-#: components/aos_apps/aos_app_zigbee.c:202
+#: components/aos_apps/aos_app_zigbee.c:205
 Comando	Commande
 
-#: components/aos_apps/aos_app_zigbee.c:207
+#: components/aos_apps/aos_app_zigbee.c:210
 cifrada en la capa MAC	chiffrée au niveau MAC
 
-#: components/aos_apps/aos_app_zigbee.c:211
+#: components/aos_apps/aos_app_zigbee.c:214
 comando de red	commande réseau
 
-#: components/aos_apps/aos_app_zigbee.c:211
+#: components/aos_apps/aos_app_zigbee.c:214
 datos	données
 
-#: components/aos_apps/aos_app_zigbee.c:212
+#: components/aos_apps/aos_app_zigbee.c:215
 radio	rayon
 
-#: components/aos_apps/aos_app_zigbee.c:212
+#: components/aos_apps/aos_app_zigbee.c:215
 cifrada	chiffrée
 
-#: components/aos_apps/aos_app_zigbee.c:213
+#: components/aos_apps/aos_app_zigbee.c:216
 6LoWPAN (Thread)	6LoWPAN (Thread)
 
-#: components/aos_apps/aos_app_zigbee.c:214
+#: components/aos_apps/aos_app_zigbee.c:217
 6LoWPAN, malla	6LoWPAN, maillage
 
-#: components/aos_apps/aos_app_zigbee.c:217
+#: components/aos_apps/aos_app_zigbee.c:220
 trama de tipo %d	trame de type %d
 
-#: components/aos_apps/aos_app_zigbee.c:221
+#: components/aos_apps/aos_app_zigbee.c:224
 trama de %d bytes, cortada	trame de %d octets, tronquée
 
-#: components/aos_apps/aos_app_zigbee.c:244
-#: components/aos_apps/aos_app_zigbee.c:334
+#: components/aos_apps/aos_app_zigbee.c:247
+#: components/aos_apps/aos_app_zigbee.c:337
 El C6 no tomó el pedido	Le C6 n'a pas pris la demande
 
-#: components/aos_apps/aos_app_zigbee.c:301
+#: components/aos_apps/aos_app_zigbee.c:304
 A fondo (2 s por canal)	En profondeur (2 s par canal)
 
-#: components/aos_apps/aos_app_zigbee.c:303
+#: components/aos_apps/aos_app_zigbee.c:306
 La barra es la energía que hay en el canal; el número, los paquetes que se oyeron mientras se escuchaba. Una red Zigbee o Thread se ve como un canal con paquetes. Para una red nueva conviene uno sin paquetes y lejos del Wi-Fi: Zigbee suele usar el 11, 15, 20 o 25.	La barre est l'énergie sur le canal ; le nombre, les paquets entendus pendant l'écoute. Un réseau Zigbee ou Thread apparaît comme un canal avec des paquets. Pour un nouveau réseau, choisissez-en un sans paquets et loin du Wi-Fi : Zigbee utilise souvent 11, 15, 20 ou 25.
 
-#: components/aos_apps/aos_app_zigbee.c:358
-#: components/aos_apps/aos_app_zigbee.c:1451
-#: components/aos_apps/aos_app_zigbee.c:1536
+#: components/aos_apps/aos_app_zigbee.c:361
+#: components/aos_apps/aos_app_zigbee.c:1515
+#: components/aos_apps/aos_app_zigbee.c:1600
 Escuchar	Écouter
 
-#: components/aos_apps/aos_app_zigbee.c:362
+#: components/aos_apps/aos_app_zigbee.c:365
 Guardar para Wireshark	Enregistrer pour Wireshark
 
-#: components/aos_apps/aos_app_zigbee.c:416
+#: components/aos_apps/aos_app_zigbee.c:419
 Olvidarlos	Les oublier
 
-#: components/aos_apps/aos_app_zigbee.c:429
+#: components/aos_apps/aos_app_zigbee.c:432
 Lo que se oyó mientras se escuchaba, el más reciente arriba. La dirección larga de una corta aparece cuando la red la manda.	Ce qui a été entendu pendant l'écoute, le plus récent en haut. L'adresse longue d'une courte apparaît quand le réseau l'envoie.
 
-#: components/aos_apps/aos_app_zigbee.c:431
+#: components/aos_apps/aos_app_zigbee.c:434
 Todavía nadie: escuchá un canal con tráfico.	Personne pour l'instant : écoutez un canal avec du trafic.
 
-#: components/aos_apps/aos_app_zigbee.c:440
+#: components/aos_apps/aos_app_zigbee.c:443
 coordinador	coordinateur
 
-#: components/aos_apps/aos_app_zigbee.c:447
+#: components/aos_apps/aos_app_zigbee.c:450
 %u paquetes · %d dBm, promedio %d · hace %u s	%u paquets · %d dBm, moyenne %d · il y a %u s
 
-#: components/aos_apps/aos_app_zigbee.c:458
+#: components/aos_apps/aos_app_zigbee.c:461
 canal	canal
 
-#: components/aos_apps/aos_app_zigbee.c:474
+#: components/aos_apps/aos_app_zigbee.c:477
 No se pudo armar la red: ¿el C6 tiene su firmware nuevo? Tienda, Sistema, Firmware de la radio (C6)	Impossible de créer le réseau : le C6 a-t-il son nouveau firmware ? Boutique, Système, Firmware de la radio (C6)
 
-#: components/aos_apps/aos_app_zigbee.c:489
-#: components/aos_apps/aos_app_zigbee.c:512
-#: components/aos_apps/aos_app_zigbee.c:557
-#: components/aos_apps/aos_app_zigbee.c:622
+#: components/aos_apps/aos_app_zigbee.c:492
+#: components/aos_apps/aos_app_zigbee.c:515
+#: components/aos_apps/aos_app_zigbee.c:619
+#: components/aos_apps/aos_app_zigbee.c:684
 La red no tomó el pedido	Le réseau n'a pas accepté la demande
 
-#: components/aos_apps/aos_app_zigbee.c:529
+#: components/aos_apps/aos_app_zigbee.c:536
+Publica los equipos de esta red en el servidor MQTT de casa, y Home Assistant los suma solo (como con Zigbee2MQTT): sus sensores, y sus salidas para manejarlas desde allá.	Publie les appareils de ce réseau sur le serveur MQTT de la maison, et Home Assistant les ajoute tout seul (comme avec Zigbee2MQTT) : leurs capteurs, et leurs sorties pour les commander de là-bas.
+
+#: components/aos_apps/aos_app_zigbee.c:539
+Falta el servidor MQTT: cargalo y prendelo en la app MQTT (o en la página MQTT del portal).	Pas de serveur MQTT : configure-le et active-le dans l'app MQTT (ou sur la page MQTT du portail).
+
+#: components/aos_apps/aos_app_zigbee.c:542
+Conectando con el servidor MQTT...	Connexion au serveur MQTT...
+
+#: components/aos_apps/aos_app_zigbee.c:545
+Esperando que la red Zigbee esté armada.	En attente du réseau Zigbee.
+
+#: components/aos_apps/aos_app_zigbee.c:548
+Publicando %d equipos (%d entidades) en %s. Comandos de Home Assistant: %lu.	Publication de %d appareils (%d entités) sur %s. Commandes de Home Assistant : %lu.
+
+#: components/aos_apps/aos_app_zigbee.c:570
 Sumar Zigbee 3.0	Ajouter Zigbee 3.0
 
-#: components/aos_apps/aos_app_zigbee.c:569
+#: components/aos_apps/aos_app_zigbee.c:584
+Home Assistant por MQTT	Home Assistant par MQTT
+
+#: components/aos_apps/aos_app_zigbee.c:631
 #: components/aos_154/aos_zigbee_tuya.c:78
 contacto	contact
 
-#: components/aos_apps/aos_app_zigbee.c:570
-#: components/aos_apps/aos_app_zigbee.c:582
+#: components/aos_apps/aos_app_zigbee.c:632
+#: components/aos_apps/aos_app_zigbee.c:644
 #: components/aos_154/aos_zigbee_devices.c:792
 #: components/aos_154/aos_zigbee_tuya.c:81
 movimiento	mouvement
 
-#: components/aos_apps/aos_app_zigbee.c:571
+#: components/aos_apps/aos_app_zigbee.c:633
 #: components/aos_154/aos_zigbee_tuya.c:77
 agua	eau
 
-#: components/aos_apps/aos_app_zigbee.c:572
+#: components/aos_apps/aos_app_zigbee.c:634
 #: components/aos_154/aos_zigbee_tuya.c:79
 humo	fumée
 
-#: components/aos_apps/aos_app_zigbee.c:573
+#: components/aos_apps/aos_app_zigbee.c:635
 gas	gaz
 
-#: components/aos_apps/aos_app_zigbee.c:574
-#: components/aos_apps/aos_app_zigbee.c:584
+#: components/aos_apps/aos_app_zigbee.c:636
+#: components/aos_apps/aos_app_zigbee.c:646
 #: components/aos_apps/aos_bot.c:715
 #: components/aos_154/aos_zigbee_devices.c:794
 alarma	alarme
 
-#: components/aos_apps/aos_app_zigbee.c:581
+#: components/aos_apps/aos_app_zigbee.c:643
 #: components/aos_154/aos_zigbee_devices.c:791
 cerrado	fermé
 
-#: components/aos_apps/aos_app_zigbee.c:582
+#: components/aos_apps/aos_app_zigbee.c:644
 #: components/aos_apps/aos_bot.c:713
 #: components/aos_154/aos_zigbee_devices.c:792
 sin movimiento	aucun mouvement
 
-#: components/aos_apps/aos_app_zigbee.c:583
+#: components/aos_apps/aos_app_zigbee.c:645
 #: components/aos_154/aos_zigbee_devices.c:793
 ¡agua!	eau !
 
-#: components/aos_apps/aos_app_zigbee.c:583
+#: components/aos_apps/aos_app_zigbee.c:645
 #: components/aos_apps/aos_bot.c:714
 #: components/aos_154/aos_zigbee_devices.c:793
 seco	sec
 
-#: components/aos_apps/aos_app_zigbee.c:584
+#: components/aos_apps/aos_app_zigbee.c:646
 #: components/aos_apps/aos_bot.c:715
 #: components/aos_154/aos_zigbee_devices.c:794
 normal	normal
 
-#: components/aos_apps/aos_app_zigbee.c:592
-#: components/aos_apps/aos_app_zigbee.c:1033
-#: components/aos_apps/aos_app_zigbee.c:1036
-#: components/aos_apps/aos_app_zigbee.c:1231
+#: components/aos_apps/aos_app_zigbee.c:654
+#: components/aos_apps/aos_app_zigbee.c:1095
+#: components/aos_apps/aos_app_zigbee.c:1098
+#: components/aos_apps/aos_app_zigbee.c:1293
 batería	batterie
 
-#: components/aos_apps/aos_app_zigbee.c:593
+#: components/aos_apps/aos_app_zigbee.c:655
 encendido	marche/arrêt
 
-#: components/aos_apps/aos_app_zigbee.c:594
+#: components/aos_apps/aos_app_zigbee.c:656
 #: components/aos_apps/aos_bot.c:803
 nivel	niveau
 
-#: components/aos_apps/aos_app_zigbee.c:595
+#: components/aos_apps/aos_app_zigbee.c:657
 #: components/aos_154/aos_zigbee_devices.c:959
 color	couleur
 
-#: components/aos_apps/aos_app_zigbee.c:596
-#: components/aos_apps/aos_app_zigbee.c:1229
+#: components/aos_apps/aos_app_zigbee.c:658
+#: components/aos_apps/aos_app_zigbee.c:1291
 #: components/aos_apps/aos_bot.c:800
 #: components/aos_154/aos_zigbee_emu.c:119
 temperatura	température
 
-#: components/aos_apps/aos_app_zigbee.c:597
+#: components/aos_apps/aos_app_zigbee.c:659
 #: components/aos_154/aos_zigbee_fmt.c:30
 presión	pression
 
-#: components/aos_apps/aos_app_zigbee.c:598
-#: components/aos_apps/aos_app_zigbee.c:1230
+#: components/aos_apps/aos_app_zigbee.c:660
+#: components/aos_apps/aos_app_zigbee.c:1292
 #: components/aos_apps/aos_bot.c:801
 #: components/aos_154/aos_zigbee_emu.c:120
 humedad	humidité
 
-#: components/aos_apps/aos_app_zigbee.c:599
+#: components/aos_apps/aos_app_zigbee.c:661
 #: components/aos_apps/aos_bot.c:799
 #: components/aos_154/aos_zigbee_tuya.c:67
 #: components/aos_154/aos_zigbee_tuya.c:68
 presencia	présence
 
-#: components/aos_apps/aos_app_zigbee.c:600
+#: components/aos_apps/aos_app_zigbee.c:662
 #: components/aos_154/aos_zigbee_fmt.c:29
 #: components/aos_154/aos_zigbee_tuya.c:56
 #: components/aos_154/aos_zigbee_tuya.c:57
 luz	lumière
 
-#: components/aos_apps/aos_app_zigbee.c:602
+#: components/aos_apps/aos_app_zigbee.c:664
 medidor	compteur
 
-#: components/aos_apps/aos_app_zigbee.c:603
+#: components/aos_apps/aos_app_zigbee.c:665
 eléctrico	électrique
 
-#: components/aos_apps/aos_app_zigbee.c:708
+#: components/aos_apps/aos_app_zigbee.c:770
 No se pudo guardar	Impossible d'enregistrer
 
-#: components/aos_apps/aos_app_zigbee.c:713
+#: components/aos_apps/aos_app_zigbee.c:775
 Ponele un nombre	Donnez-lui un nom
 
-#: components/aos_apps/aos_app_zigbee.c:717
+#: components/aos_apps/aos_app_zigbee.c:779
 No se pudo guardar (¿hay tarjeta?)	Impossible d'enregistrer (y a-t-il une carte ?)
 
-#: components/aos_apps/aos_app_zigbee.c:746
+#: components/aos_apps/aos_app_zigbee.c:808
 Nombre del equipo	Nom de l'appareil
 
-#: components/aos_apps/aos_app_zigbee.c:746
+#: components/aos_apps/aos_app_zigbee.c:808
 Nombre del código	Nom du code
 
-#: components/aos_apps/aos_app_zigbee.c:753
+#: components/aos_apps/aos_app_zigbee.c:815
 Por ejemplo: Sensor de la cocina	Par exemple : Capteur de la cuisine
 
-#: components/aos_apps/aos_app_zigbee.c:753
+#: components/aos_apps/aos_app_zigbee.c:815
 Por ejemplo: Tele, volumen +	Par exemple : Télé, volume +
 
-#: components/aos_apps/aos_app_zigbee.c:782
+#: components/aos_apps/aos_app_zigbee.c:844
 Código borrado	Code supprimé
 
-#: components/aos_apps/aos_app_zigbee.c:786
+#: components/aos_apps/aos_app_zigbee.c:848
 Mantenelo apretado otra vez para borrarlo	Maintenez-le à nouveau pour le supprimer
 
-#: components/aos_apps/aos_app_zigbee.c:894
+#: components/aos_apps/aos_app_zigbee.c:956
 La placa está emulando un equipo en otra red (pestaña Emular). La red propia y sus equipos quedan guardados: vuelven con Volver a Mi red, que reinicia la placa.	La carte émule un appareil sur un autre réseau (onglet Émuler). Son propre réseau et ses appareils sont conservés : ils reviennent avec Retour à Mon réseau, qui redémarre la carte.
 
-#: components/aos_apps/aos_app_zigbee.c:905
+#: components/aos_apps/aos_app_zigbee.c:967
 Armando la red...	Création du réseau...
 
-#: components/aos_apps/aos_app_zigbee.c:906
+#: components/aos_apps/aos_app_zigbee.c:968
 Armar la red	Créer le réseau
 
-#: components/aos_apps/aos_app_zigbee.c:907
+#: components/aos_apps/aos_app_zigbee.c:969
 Abierta para sumar	Ouvert pour ajouter
 
-#: components/aos_apps/aos_app_zigbee.c:908
+#: components/aos_apps/aos_app_zigbee.c:970
 Abierta: %d s	Ouvert : %d s
 
-#: components/aos_apps/aos_app_zigbee.c:909
+#: components/aos_apps/aos_app_zigbee.c:971
 Sumar equipos	Ajouter des appareils
 
-#: components/aos_apps/aos_app_zigbee.c:918
+#: components/aos_apps/aos_app_zigbee.c:980
 La placa arma su propia red Zigbee, con el C6 de radio, y los equipos se suman a ella: así se prueba cualquiera. Un equipo está en una sola red: para sumarlo acá hay que resetearlo (en general, el botón apretado hasta que parpadea).	La carte crée son propre réseau Zigbee, avec le C6 comme radio, et les appareils le rejoignent : c'est ainsi qu'on peut tous les essayer. Un appareil n'est que sur un réseau : pour l'ajouter ici, réinitialisez-le (en général, bouton maintenu jusqu'à ce qu'il clignote).
 
-#: components/aos_apps/aos_app_zigbee.c:922
+#: components/aos_apps/aos_app_zigbee.c:984
 La red queda abierta mientras estés acá, hasta Cerrar. Reseteá los equipos de a uno: la pantalla avisa cuando entra cada uno y qué es. Si es a pila, tocale el botón cada tanto mientras se configura.	Le réseau reste ouvert tant que vous êtes ici, jusqu'à Fermer. Réinitialisez les appareils un par un : l'écran indique quand chacun rejoint et ce qu'il est. S'il est sur pile, appuyez de temps en temps sur son bouton pendant sa configuration.
 
-#: components/aos_apps/aos_app_zigbee.c:926
+#: components/aos_apps/aos_app_zigbee.c:988
 Red en el canal %u. %d equipos. Los valores llegan cuando el equipo los manda: uno a pila puede tardar en dar noticias (tocale el botón para despertarlo). Una salida se prende o se apaga tocándola. Si un equipo sigue titilando y no termina de sumarse, probá con Sumar Zigbee 3.0. Tocá el nombre de un equipo para ponerle uno tuyo.	Réseau sur le canal %u. %d appareils. Les valeurs arrivent quand l'appareil les envoie : un appareil sur pile peut mettre du temps à donner des nouvelles (appuyez sur son bouton pour le réveiller). Touchez une sortie pour l'allumer ou l'éteindre. Si un appareil continue de clignoter sans finir de rejoindre, essayez Ajouter Zigbee 3.0. Touchez le nom d'un appareil pour lui en donner un à vous.
 
-#: components/aos_apps/aos_app_zigbee.c:964
+#: components/aos_apps/aos_app_zigbee.c:1026
 ¿Seguro?	Sûr ?
 
-#: components/aos_apps/aos_app_zigbee.c:964
+#: components/aos_apps/aos_app_zigbee.c:1026
 Sacar	Retirer
 
-#: components/aos_apps/aos_app_zigbee.c:967
+#: components/aos_apps/aos_app_zigbee.c:1029
 router	routeur
 
-#: components/aos_apps/aos_app_zigbee.c:967
+#: components/aos_apps/aos_app_zigbee.c:1029
 a red eléctrica	sur secteur
 
-#: components/aos_apps/aos_app_zigbee.c:967
+#: components/aos_apps/aos_app_zigbee.c:1029
 a pila	sur pile
 
-#: components/aos_apps/aos_app_zigbee.c:975
+#: components/aos_apps/aos_app_zigbee.c:1037
 sin noticias desde que arrancó la placa	aucune nouvelle depuis le démarrage de la carte
 
-#: components/aos_apps/aos_app_zigbee.c:981
+#: components/aos_apps/aos_app_zigbee.c:1043
 se fue	parti
 
-#: components/aos_apps/aos_app_zigbee.c:982
+#: components/aos_apps/aos_app_zigbee.c:1044
 no contestó	pas de réponse
 
-#: components/aos_apps/aos_app_zigbee.c:983
+#: components/aos_apps/aos_app_zigbee.c:1045
 configurándolo	configuration
 
-#: components/aos_apps/aos_app_zigbee.c:1007
+#: components/aos_apps/aos_app_zigbee.c:1069
 nadie	personne
 
-#: components/aos_apps/aos_app_zigbee.c:1012
+#: components/aos_apps/aos_app_zigbee.c:1074
 salida %d: %s	sortie %d : %s
 
-#: components/aos_apps/aos_app_zigbee.c:1012
+#: components/aos_apps/aos_app_zigbee.c:1074
 #: components/aos_154/aos_zigbee_devices.c:892
 #: components/aos_154/aos_zigbee_emu.c:191
 #: components/aos_154/aos_zigbee_emu.c:368
 prendida	allumée
 
-#: components/aos_apps/aos_app_zigbee.c:1029
+#: components/aos_apps/aos_app_zigbee.c:1091
 #: components/aos_154/aos_zigbee_tuya.c:83
 brillo	luminosité
 
-#: components/aos_apps/aos_app_zigbee.c:1085
-#: components/aos_apps/aos_app_zigbee.c:1177
-#: components/aos_apps/aos_app_zigbee.c:1180
+#: components/aos_apps/aos_app_zigbee.c:1147
+#: components/aos_apps/aos_app_zigbee.c:1239
+#: components/aos_apps/aos_app_zigbee.c:1242
 antes	avant
 
-#: components/aos_apps/aos_app_zigbee.c:1097
+#: components/aos_apps/aos_app_zigbee.c:1159
 Subir	Monter
 
-#: components/aos_apps/aos_app_zigbee.c:1098
-#: components/aos_apps/aos_app_zigbee.c:1451
+#: components/aos_apps/aos_app_zigbee.c:1160
+#: components/aos_apps/aos_app_zigbee.c:1515
 #: components/aos_apps/_pending/aos_app_pomodoro.c:443
 #: components/aos_apps/_pending/aos_app_stopwatch.c:81
 Parar	Stop
 
-#: components/aos_apps/aos_app_zigbee.c:1099
+#: components/aos_apps/aos_app_zigbee.c:1161
 Bajar	Descendre
 
-#: components/aos_apps/aos_app_zigbee.c:1113
+#: components/aos_apps/aos_app_zigbee.c:1175
 Ventilador: otro modo	Ventilateur : mode suivant
 
-#: components/aos_apps/aos_app_zigbee.c:1121
+#: components/aos_apps/aos_app_zigbee.c:1183
 Esperando el control remoto... (tocá para cancelar)	En attente de la télécommande... (touchez pour annuler)
 
-#: components/aos_apps/aos_app_zigbee.c:1121
+#: components/aos_apps/aos_app_zigbee.c:1183
 Aprender un código	Apprendre un code
 
-#: components/aos_apps/aos_app_zigbee.c:1124
+#: components/aos_apps/aos_app_zigbee.c:1186
 Enviar el último aprendido	Envoyer le dernier appris
 
-#: components/aos_apps/aos_app_zigbee.c:1125
+#: components/aos_apps/aos_app_zigbee.c:1187
 Guardarlo...	L'enregistrer...
 
-#: components/aos_apps/aos_app_zigbee.c:1127
+#: components/aos_apps/aos_app_zigbee.c:1189
 enviando...	envoi...
 
-#: components/aos_apps/aos_app_zigbee.c:1128
+#: components/aos_apps/aos_app_zigbee.c:1190
 no tomó el código	il n'a pas pris le code
 
-#: components/aos_apps/aos_app_zigbee.c:1136
+#: components/aos_apps/aos_app_zigbee.c:1198
 Guardados (tocá para mandar, mantené para borrar):	Enregistrés (touchez pour envoyer, maintenez pour supprimer) :
 
-#: components/aos_apps/aos_app_zigbee.c:1205
+#: components/aos_apps/aos_app_zigbee.c:1267
 Reiniciando para emular...	Redémarrage pour émuler...
 
-#: components/aos_apps/aos_app_zigbee.c:1209
+#: components/aos_apps/aos_app_zigbee.c:1271
 Volviendo a la red propia: la placa se reinicia	Retour au réseau propre : la carte redémarre
 
-#: components/aos_apps/aos_app_zigbee.c:1303
+#: components/aos_apps/aos_app_zigbee.c:1365
 Luz y sensor de temperatura	Lumière et capteur de température
 
-#: components/aos_apps/aos_app_zigbee.c:1304
+#: components/aos_apps/aos_app_zigbee.c:1366
 Endpoint 1: una luz que se prende y se apaga (0x0100). Endpoint 2: temperatura, humedad y batería (0x0302). Fabricante P4OS, modelo P4OS-EMU-LT.	Endpoint 1 : une lumière qui s'allume et s'éteint (0x0100). Endpoint 2 : température, humidité et batterie (0x0302). Fabricant P4OS, modèle P4OS-EMU-LT.
 
-#: components/aos_apps/aos_app_zigbee.c:1306
+#: components/aos_apps/aos_app_zigbee.c:1368
 La placa se suma a otra red Zigbee, la de Home Assistant por ejemplo, haciéndose pasar por este equipo, para ver si el coordinador lo lee y lo maneja, y qué le pide. Entra como router, con corriente: un equipo a pila no se puede emular. Antes, en Home Assistant: Agregar dispositivo (ZHA) o Permitir unirse (Zigbee2MQTT).	La carte rejoint un autre réseau Zigbee, celui de Home Assistant par exemple, en se faisant passer pour cet appareil, pour voir si le coordinateur le lit et le pilote, et ce qu'il demande. Elle entre comme routeur, sur secteur : un appareil sur pile ne peut pas être émulé. Avant, dans Home Assistant : Ajouter un appareil (ZHA) ou Permettre de rejoindre (Zigbee2MQTT).
 
-#: components/aos_apps/aos_app_zigbee.c:1310
+#: components/aos_apps/aos_app_zigbee.c:1372
 Hay una red guardada de la vez anterior: la placa vuelve a ella sin que la abran.	Un réseau de la dernière fois est conservé : la carte y retourne sans qu'on l'ouvre.
 
-#: components/aos_apps/aos_app_zigbee.c:1314
+#: components/aos_apps/aos_app_zigbee.c:1376
 Para emular, la placa deja su red un rato: se reinicia y arranca como equipo. Tus equipos quedan guardados y vuelven con Volver a Mi red.	Pour émuler, la carte quitte son réseau un moment : elle redémarre comme appareil. Vos appareils sont conservés et reviennent avec Retour à Mon réseau.
 
-#: components/aos_apps/aos_app_zigbee.c:1316
+#: components/aos_apps/aos_app_zigbee.c:1378
 Reiniciar y emular	Redémarrer et émuler
 
-#: components/aos_apps/aos_app_zigbee.c:1321
+#: components/aos_apps/aos_app_zigbee.c:1383
 Buscando una red abierta... (intento %u de 36)	Recherche d'un réseau ouvert... (essai %u sur 36)
 
-#: components/aos_apps/aos_app_zigbee.c:1324
+#: components/aos_apps/aos_app_zigbee.c:1386
 Fuera de la red	Hors du réseau
 
-#: components/aos_apps/aos_app_zigbee.c:1324
+#: components/aos_apps/aos_app_zigbee.c:1386
 No encontró una red abierta en 3 minutos	Aucun réseau ouvert trouvé en 3 minutes
 
-#: components/aos_apps/aos_app_zigbee.c:1326
+#: components/aos_apps/aos_app_zigbee.c:1388
 Abrí la red en Home Assistant (Agregar dispositivo, o Permitir unirse) y la placa entra sola. Busca en los 16 canales cada 5 s.	Ouvrez le réseau dans Home Assistant (Ajouter un appareil, ou Permettre de rejoindre) et la carte entre seule. Elle cherche sur les 16 canaux toutes les 5 s.
 
-#: components/aos_apps/aos_app_zigbee.c:1329
+#: components/aos_apps/aos_app_zigbee.c:1391
 Buscar otra vez	Chercher à nouveau
 
-#: components/aos_apps/aos_app_zigbee.c:1330
-#: components/aos_apps/aos_app_zigbee.c:1354
+#: components/aos_apps/aos_app_zigbee.c:1392
+#: components/aos_apps/aos_app_zigbee.c:1416
 Volver a Mi red	Retour à Mon réseau
 
-#: components/aos_apps/aos_app_zigbee.c:1333
+#: components/aos_apps/aos_app_zigbee.c:1395
 En la red 0x%04X, canal %u, como 0x%04X	Dans le réseau 0x%04X, canal %u, en tant que 0x%04X
 
-#: components/aos_apps/aos_app_zigbee.c:1335
+#: components/aos_apps/aos_app_zigbee.c:1397
 Con su propia clave de enlace (Zigbee 3.0).	Avec sa propre clé de lien (Zigbee 3.0).
 
-#: components/aos_apps/aos_app_zigbee.c:1335
+#: components/aos_apps/aos_app_zigbee.c:1397
 Sin clave propia todavía (sólo la de la red).	Pas encore de clé propre (seulement celle du réseau).
 
-#: components/aos_apps/aos_app_zigbee.c:1339
+#: components/aos_apps/aos_app_zigbee.c:1401
 Home Assistant pide que se identifique: %u s	Home Assistant demande de s'identifier : %u s
 
-#: components/aos_apps/aos_app_zigbee.c:1342
+#: components/aos_apps/aos_app_zigbee.c:1404
 Luz: prendida	Lumière : allumée
 
-#: components/aos_apps/aos_app_zigbee.c:1342
+#: components/aos_apps/aos_app_zigbee.c:1404
 Luz: apagada	Lumière : éteinte
 
-#: components/aos_apps/aos_app_zigbee.c:1345
+#: components/aos_apps/aos_app_zigbee.c:1407
 La luz la prende y la apaga Home Assistant; tocarla acá también, y Home Assistant tendría que enterarse.	Home Assistant allume et éteint la lumière ; la toucher ici aussi, et Home Assistant devrait s'en apercevoir.
 
-#: components/aos_apps/aos_app_zigbee.c:1350
+#: components/aos_apps/aos_app_zigbee.c:1412
 Un valor nuevo sale según los reportes que configuró el coordinador (abajo, en lo que pidió): un cambio chico puede esperar. Reportar ahora los manda ya.	Une nouvelle valeur part selon les rapports configurés par le coordinateur (en bas, dans ce qu'il a demandé) : un petit changement peut attendre. Signaler maintenant les envoie tout de suite.
 
-#: components/aos_apps/aos_app_zigbee.c:1353
+#: components/aos_apps/aos_app_zigbee.c:1415
 Reportar ahora	Signaler maintenant
 
-#: components/aos_apps/aos_app_zigbee.c:1356
+#: components/aos_apps/aos_app_zigbee.c:1418
 Salir de la red	Quitter le réseau
 
-#: components/aos_apps/aos_app_zigbee.c:1370
+#: components/aos_apps/aos_app_zigbee.c:1432
 Lo que pidió el coordinador	Ce que le coordinateur a demandé
 
-#: components/aos_apps/aos_app_zigbee.c:1407
+#: components/aos_apps/aos_app_zigbee.c:1471
 La radio no contesta: el C6 necesita su firmware nuevo (3.0.9-154.15). 1) Tienda, Sistema, Firmware de la radio (C6): bajarlo. 2) Ajustes, Actualización, Instalar en el C6. Son unos 15 s sin Wi-Fi y la placa se reinicia sola.	La radio ne répond pas : le C6 a besoin de son nouveau firmware (3.0.9-154.15). 1) Boutique, Système, Firmware de la radio (C6) : le télécharger. 2) Réglages, Mise à jour, Installer sur le C6. Environ 15 s sans Wi-Fi, puis la carte redémarre seule.
 
-#: components/aos_apps/aos_app_zigbee.c:1410
+#: components/aos_apps/aos_app_zigbee.c:1474
 El C6 se cayó con la radio prendida y la dejó apagada para no perder el Wi-Fi. Tocá Escanear o Escuchar para probar otra vez.	Le C6 a planté avec la radio allumée et l'a laissée éteinte pour ne pas perdre le Wi-Fi. Touchez Scanner ou Écouter pour réessayer.
 
-#: components/aos_apps/aos_app_zigbee.c:1417
+#: components/aos_apps/aos_app_zigbee.c:1481
 La radio: emulando un equipo	La radio : émule un appareil
 
-#: components/aos_apps/aos_app_zigbee.c:1418
+#: components/aos_apps/aos_app_zigbee.c:1482
 La radio: la red Zigbee, canal %u	La radio : le réseau Zigbee, canal %u
 
-#: components/aos_apps/aos_app_zigbee.c:1419
+#: components/aos_apps/aos_app_zigbee.c:1483
 La radio: armando la red Zigbee	La radio : création du réseau Zigbee
 
-#: components/aos_apps/aos_app_zigbee.c:1420
+#: components/aos_apps/aos_app_zigbee.c:1484
 Escaneando, canal %u	Analyse, canal %u
 
-#: components/aos_apps/aos_app_zigbee.c:1421
+#: components/aos_apps/aos_app_zigbee.c:1485
 Escuchando el canal %u	Écoute du canal %u
 
-#: components/aos_apps/aos_app_zigbee.c:1422
+#: components/aos_apps/aos_app_zigbee.c:1486
 La radio, sin usar	La radio, inutilisée
 
-#: components/aos_apps/aos_app_zigbee.c:1444
+#: components/aos_apps/aos_app_zigbee.c:1508
 Escaneando...	Analyse...
 
-#: components/aos_apps/aos_app_zigbee.c:1446
+#: components/aos_apps/aos_app_zigbee.c:1510
 Hay tráfico en el canal %d: en Escuchar se ve qué es.	Il y a du trafic sur le canal %d : Écouter montre ce que c'est.
 
-#: components/aos_apps/aos_app_zigbee.c:1448
+#: components/aos_apps/aos_app_zigbee.c:1512
 No se oyó ningún paquete. Probá a fondo: las redes tranquilas mandan poco.	Aucun paquet entendu. Essayez en profondeur : les réseaux calmes émettent peu.
 
-#: components/aos_apps/aos_app_zigbee.c:1453
+#: components/aos_apps/aos_app_zigbee.c:1517
 %u paquetes	%u paquets
 
-#: components/aos_apps/aos_app_zigbee.c:1456
+#: components/aos_apps/aos_app_zigbee.c:1520
 %u perdidos en el C6	%u perdus dans le C6
 
-#: components/aos_apps/aos_app_zigbee.c:1461
+#: components/aos_apps/aos_app_zigbee.c:1525
 guardando %u en %s	enregistrement de %u dans %s
 
-#: components/aos_apps/aos_app_zigbee.c:1526
+#: components/aos_apps/aos_app_zigbee.c:1590
 Zigbee y Thread	Zigbee et Thread
 
-#: components/aos_apps/aos_app_zigbee.c:1536
+#: components/aos_apps/aos_app_zigbee.c:1600
 Canales	Canaux
 
-#: components/aos_apps/aos_app_zigbee.c:1536
+#: components/aos_apps/aos_app_zigbee.c:1600
 #: apps/equipos  (nombre de app)
 Equipos	Appareils
 
-#: components/aos_apps/aos_app_zigbee.c:1536
+#: components/aos_apps/aos_app_zigbee.c:1600
 Mi red	Mon réseau
 
-#: components/aos_apps/aos_app_zigbee.c:1536
+#: components/aos_apps/aos_app_zigbee.c:1600
 Emular	Émuler
 
 #: components/aos_apps/aos_bench_log.c:173
@@ -9467,6 +9563,7 @@ En marcha	En marche
 Única	Unique
 
 #: components/aos_apps/aos_bench_scope.c:988
+#: components/aos_apps/aos_macropad.c:155
 Captura	Capture
 
 #: components/aos_apps/aos_bench_scope.c:1146
@@ -9938,8 +10035,76 @@ No terminó la autenticación	L'authentification n'a pas abouti
 Se perdió la conexión	Connexion perdue
 
 #: components/aos_apps/aos_ha.c:952
-#: components/aos_apps/aos_mqtt.c:1350
+#: components/aos_apps/aos_mqtt.c:1371
 No se pudo arrancar el servicio	Impossible de démarrer le service
+
+#: components/aos_apps/aos_macropad.c:154
+Deshacer	Annuler
+
+#: components/aos_apps/aos_macropad.c:158
+Cambiar app	Autre app
+
+#: components/aos_apps/aos_macropad.c:160
+Silencio	Muet
+
+#: components/aos_apps/aos_macropad.c:161
+Anterior	Précédent
+
+#: components/aos_apps/aos_macropad.c:164
+Volumen -	Volume -
+
+#: components/aos_apps/aos_macropad.c:165
+Volumen +	Volume +
+
+#: components/aos_apps/aos_macropad.c:167
+Casa	Maison
+
+#: components/aos_apps/aos_macropad.c:172
+#: components/aos_apps/aos_app_bench.c:960  (nombre de app)
+Banco	Banc
+
+#: components/aos_apps/aos_macropad.c:180
+Soldador	Soudure
+
+#: components/aos_apps/aos_macropad.c:181
+Extractor	Extracteur
+
+#: components/aos_apps/aos_macropad.c:182
+Luz banco	Lampe établi
+
+#: components/aos_apps/aos_macropad.c:189
+Salir monitor	Quitter monitor
+
+#: components/aos_apps/aos_macropad.c:221
+no es un objeto JSON	pas un objet JSON
+
+#: components/aos_apps/aos_macropad.c:223
+falta \"pages\"	il manque \"pages\"
+
+#: components/aos_apps/aos_macropad.c:225
+hace falta al menos una página	il faut au moins une page
+
+#: components/aos_apps/aos_macropad.c:226
+demasiadas páginas (8 como mucho)	trop de pages (8 au plus)
+
+#: components/aos_apps/aos_macropad.c:229
+una página no es un objeto	une page n'est pas un objet
+
+#: components/aos_apps/aos_macropad.c:230
+una página no tiene nombre	une page n'a pas de nom
+
+#: components/aos_apps/aos_macropad.c:233
+\"buttons\" no es una lista	\"buttons\" n'est pas une liste
+
+#: components/aos_apps/aos_macropad.c:234
+una página tiene más de 15 botones	une page a plus de 15 boutons
+
+#: components/aos_apps/aos_macropad.c:236
+un botón no es un objeto ni null	un bouton n'est ni un objet ni null
+
+#: components/aos_apps/aos_macropad.c:255
+#: components/aos_apps/aos_macropad.c:318
+no se entiende el JSON	impossible de lire le JSON
 
 #: components/aos_apps/aos_macropad.c:383
 Falta la combinación de teclas	Combinaison de touches manquante
@@ -10012,7 +10177,7 @@ La secuencia no tiene pasos que entienda	La séquence n'a aucune étape que je c
 
 #: components/aos_apps/aos_modbus.c:42
 #: components/aos_dynapp/aos_dynapp.c:1203
-#: components/aos_portal/aos_portal.c:345
+#: components/aos_portal/aos_portal.c:348
 #: components/aos_portal/aos_portal_live.c:75
 sin memoria	plus de mémoire
 
@@ -10064,44 +10229,65 @@ el equipo tras el gateway no contesta (0B)	l'appareil derrière la passerelle ne
 #: components/aos_apps/aos_modbus.c:263
 excepción Modbus	exception Modbus
 
-#: components/aos_apps/aos_mqtt.c:1112
+#: components/aos_apps/aos_mqtt.c:1133
 El broker rechazó %d de %d suscripciones	Le broker a refusé %d abonnements sur %d
 
-#: components/aos_apps/aos_mqtt.c:1196
+#: components/aos_apps/aos_mqtt.c:1217
 No encuentro %.60s en la red	Je ne trouve pas %.60s sur le réseau
 
-#: components/aos_apps/aos_mqtt.c:1197
+#: components/aos_apps/aos_mqtt.c:1218
 No quedan conexiones TCP libres	Plus de connexions TCP libres
 
-#: components/aos_apps/aos_mqtt.c:1198
+#: components/aos_apps/aos_mqtt.c:1219
 %.60s:%d no contesta	%.60s:%d ne répond pas
 
-#: components/aos_apps/aos_mqtt.c:1204
+#: components/aos_apps/aos_mqtt.c:1225
 El broker no habla MQTT 3.1.1	Le broker ne parle pas MQTT 3.1.1
 
-#: components/aos_apps/aos_mqtt.c:1205
+#: components/aos_apps/aos_mqtt.c:1226
 El broker rechazó el ID de cliente	Le broker a refusé l'ID client
 
-#: components/aos_apps/aos_mqtt.c:1206
+#: components/aos_apps/aos_mqtt.c:1227
 El broker no está disponible	Le broker n'est pas disponible
 
-#: components/aos_apps/aos_mqtt.c:1207
+#: components/aos_apps/aos_mqtt.c:1228
 Usuario o contraseña incorrectos	Utilisateur ou mot de passe incorrect
 
-#: components/aos_apps/aos_mqtt.c:1208
+#: components/aos_apps/aos_mqtt.c:1229
 El broker no autorizó la conexión	Le broker n'a pas autorisé la connexion
 
-#: components/aos_apps/aos_mqtt.c:1209
+#: components/aos_apps/aos_mqtt.c:1230
 El broker rechazó la conexión	Le broker a refusé la connexion
 
-#: components/aos_apps/aos_mqtt.c:1267
+#: components/aos_apps/aos_mqtt.c:1288
 El broker no contestó al CONNECT	Le broker n'a pas répondu au CONNECT
 
-#: components/aos_apps/aos_mqtt.c:1305
+#: components/aos_apps/aos_mqtt.c:1326
 El broker dejó de contestar	Le broker ne répond plus
 
-#: components/aos_apps/aos_mqtt.c:1316
+#: components/aos_apps/aos_mqtt.c:1337
 Se perdió la conexión con el broker	Connexion au broker perdue
+
+#: components/aos_apps/aos_mqtt_device.c:84
+ha\x04Reiniciar	Redémarrer
+
+#: components/aos_apps/aos_mqtt_device.c:71
+CPU 0	CPU 0
+
+#: components/aos_apps/aos_mqtt_device.c:72
+CPU 1	CPU 1
+
+#: components/aos_apps/aos_mqtt_device.c:74
+RAM interna libre	RAM interne libre
+
+#: components/aos_apps/aos_mqtt_device.c:77
+Dirección IP	Adresse IP
+
+#: components/aos_apps/aos_mqtt_device.c:78
+Tarjeta libre	Carte SD libre
+
+#: components/aos_apps/aos_mqtt_device.c:81
+Encendida desde	Démarrée
 
 #: components/aos_apps/aos_nettools.c:447
 No se encontró ese nombre	Nom introuvable
@@ -10251,11 +10437,50 @@ no quedan conexiones libres	plus de connexions libres
 #: components/aos_apps/aos_scope.c:604
 %s:%d no respondió a *IDN?	%s:%d n'a pas répondu à *IDN?
 
+#: components/aos_apps/aos_sys_status.c:94
+Zigbee: emulando	Zigbee : émulation
+
+#: components/aos_apps/aos_sys_status.c:94
+Zigbee: buscando una red	Zigbee : recherche d'un réseau
+
+#: components/aos_apps/aos_sys_status.c:100
+Zigbee: abierta para unir	Zigbee : ouvert aux appareils
+
+#: components/aos_apps/aos_sys_status.c:101
+Zigbee: 1 equipo	Zigbee : 1 appareil
+
+#: components/aos_apps/aos_sys_status.c:102
+Zigbee: %d equipos	Zigbee : %d appareils
+
+#: components/aos_apps/aos_sys_status.c:107
+Zigbee: no arrancó	Zigbee : n'a pas démarré
+
 #: components/aos_apps/aos_widget_sensors.c:206
 Todavía no hay sensores. Conectá uno al header o agregalo en Módulos.	Pas encore de capteurs. Branches-en un sur le connecteur ou ajoute-le dans Modules.
 
-#: components/aos_apps/aos_widget_sensors.c:244
+#: components/aos_apps/aos_widget_sensors.c:274
 Lo que miden los sensores conectados: CO₂, temperatura, humedad…	Ce que mesurent les capteurs connectés : CO₂, température, humidité…
+
+#: components/aos_apps/aos_zigbee_mqtt.c:330
+Puerta	Porte
+
+#: components/aos_apps/aos_zigbee_mqtt.c:330
+Agua	Eau
+
+#: components/aos_apps/aos_zigbee_mqtt.c:331
+Humo	Fumée
+
+#: components/aos_apps/aos_zigbee_mqtt.c:331
+Gas	Gaz
+
+#: components/aos_apps/aos_zigbee_mqtt.c:333
+Batería baja	Batterie faible
+
+#: components/aos_apps/aos_zigbee_mqtt.c:342
+Salida %d	Sortie %d
+
+#: components/aos_apps/aos_zigbee_mqtt.c:351
+Acción	Action
 
 #: components/aos_apps/_pending/aos_app_alarm.c:244
 No hay lugar para mas alarmas	Plus de place pour d'autres alarmes
@@ -11782,132 +12007,141 @@ el C6 rechazó la imagen	le C6 a rejeté l'image
 #: components/aos_hal/aos_net_p4.c:668
 el C6 no activó la imagen	le C6 n'a pas activé l'image
 
-#: components/aos_portal/aos_portal.c:363
+#: components/aos_hal/aos_ota_p4.c:62
+la imagen no entra en la ranura	l'image ne tient pas dans l'emplacement
+
+#: components/aos_portal/aos_portal.c:366
 la placa está ocupada	la carte est occupée
 
-#: components/aos_portal/aos_portal.c:387
-#: components/aos_portal/aos_portal.c:1061
+#: components/aos_portal/aos_portal.c:390
+#: components/aos_portal/aos_portal.c:1091
 #: components/aos_portal/aos_portal_system.c:471
 no se pudo guardar	impossible d'enregistrer
 
-#: components/aos_portal/aos_portal.c:435
+#: components/aos_portal/aos_portal.c:438
 falta id	id absent
 
-#: components/aos_portal/aos_portal.c:442
+#: components/aos_portal/aos_portal.c:445
 sin ícono AIC	sans icône AIC
 
-#: components/aos_portal/aos_portal.c:459
+#: components/aos_portal/aos_portal.c:460
+no hay un pack de íconos	aucun pack d'icônes
+
+#: components/aos_portal/aos_portal.c:466
+el pack no tiene ese ícono	le pack n'a pas cette icône
+
+#: components/aos_portal/aos_portal.c:484
 red o contraseña inválidas (WPA2: de 8 a 63 caracteres)	réseau ou mot de passe invalide (WPA2 : de 8 à 63 caractères)
 
-#: components/aos_portal/aos_portal.c:519
+#: components/aos_portal/aos_portal.c:549
 \"mode\": console o keys; \"host\": true o false; \"pins\": 21/23, 25/27 o both; \"layout\": latam o us	\"mode\": console ou keys ; \"host\": true ou false ; \"pins\": 21/23, 25/27 ou both ; \"layout\": latam ou us
 
-#: components/aos_portal/aos_portal.c:529
+#: components/aos_portal/aos_portal.c:559
 el USB está cambiando de modo	l'USB change de mode
 
-#: components/aos_portal/aos_portal.c:688
+#: components/aos_portal/aos_portal.c:718
 falta \"on\", \"keyboard\", \"music\" o \"forget\"	il manque \"on\", \"keyboard\", \"music\" ou \"forget\"
 
-#: components/aos_portal/aos_portal.c:755
+#: components/aos_portal/aos_portal.c:785
 no hay una imagen del C6 en /firmware/c6.bin	pas d'image du C6 dans /firmware/c6.bin
 
-#: components/aos_portal/aos_portal.c:757
+#: components/aos_portal/aos_portal.c:787
 no se pudo empezar (¿ya hay una en curso?)	impossible de commencer (déjà une en cours ?)
 
-#: components/aos_portal/aos_portal.c:765
+#: components/aos_portal/aos_portal.c:795
 la búsqueda falló	la recherche a échoué
 
-#: components/aos_portal/aos_portal.c:797
+#: components/aos_portal/aos_portal.c:827
 la dirección empieza con http://	l'adresse commence par http://
 
-#: components/aos_portal/aos_portal.c:870
+#: components/aos_portal/aos_portal.c:900
 sin tarjeta o ruta inválida	pas de carte SD ou chemin invalide
 
-#: components/aos_portal/aos_portal.c:874
-#: components/aos_portal/aos_portal.c:954
-#: components/aos_portal/aos_portal.c:1795
-#: components/aos_portal/aos_portal_backup.c:199
+#: components/aos_portal/aos_portal.c:904
+#: components/aos_portal/aos_portal.c:984
+#: components/aos_portal/aos_portal.c:1686
+#: components/aos_portal/aos_portal.c:1689
 no existe	n'existe pas
 
-#: components/aos_portal/aos_portal.c:951
-#: components/aos_portal/aos_portal.c:1018
-#: components/aos_portal/aos_portal.c:1038
-#: components/aos_portal/aos_portal.c:1088
+#: components/aos_portal/aos_portal.c:981
+#: components/aos_portal/aos_portal.c:1048
+#: components/aos_portal/aos_portal.c:1068
+#: components/aos_portal/aos_portal.c:1118
 ruta inválida	chemin invalide
 
-#: components/aos_portal/aos_portal.c:1003
+#: components/aos_portal/aos_portal.c:1033
 no se pudo leer	lecture impossible
 
-#: components/aos_portal/aos_portal.c:1007
+#: components/aos_portal/aos_portal.c:1037
 menu.txt inválido: %s	menu.txt invalide : %s
 
-#: components/aos_portal/aos_portal.c:1021
+#: components/aos_portal/aos_portal.c:1051
 no se pudo abrir	ouverture impossible
 
-#: components/aos_portal/aos_portal.c:1039
+#: components/aos_portal/aos_portal.c:1069
 #: components/aos_portal/aos_portal_system.c:172
 falta Content-Length	Content-Length manque
 
-#: components/aos_portal/aos_portal.c:1041
+#: components/aos_portal/aos_portal.c:1071
 no entra en la tarjeta	trop gros pour la carte SD
 
-#: components/aos_portal/aos_portal.c:1045
+#: components/aos_portal/aos_portal.c:1075
 no se pudo crear (¿existe la carpeta?)	création impossible (le dossier existe ?)
 
-#: components/aos_portal/aos_portal.c:1056
+#: components/aos_portal/aos_portal.c:1086
 se cortó la subida	l'envoi a été coupé
 
-#: components/aos_portal/aos_portal.c:1257
+#: components/aos_portal/aos_portal.c:1287
 ya hay una grabación en curso	une écriture est déjà en cours
 
-#: components/aos_portal/aos_portal.c:1257
+#: components/aos_portal/aos_portal.c:1287
 #: components/aos_portal/aos_portal_bench.c:260
 no se pudo empezar	démarrage impossible
 
-#: components/aos_portal/aos_portal.c:1262
+#: components/aos_portal/aos_portal.c:1292
 falta path	path manque
 
-#: components/aos_portal/aos_portal.c:1293
-#: components/aos_portal/aos_portal.c:1321
+#: components/aos_portal/aos_portal.c:1323
+#: components/aos_portal/aos_portal.c:1351
 ya hay un trabajo en curso	une tâche est déjà en cours
 
-#: components/aos_portal/aos_portal.c:1304
+#: components/aos_portal/aos_portal.c:1334
 no hay una consola abierta	aucune console ouverte
 
-#: components/aos_portal/aos_portal.c:1452
+#: components/aos_portal/aos_portal.c:1482
 la velocidad va de 50 a 5000000 baudios	la vitesse va de 50 à 5000000 bauds
 
-#: components/aos_portal/aos_portal.c:1455
+#: components/aos_portal/aos_portal.c:1485
 el formato es como 8N1 o 7E1	le format est du type 8N1 ou 7E1
 
-#: components/aos_portal/aos_portal.c:1458
+#: components/aos_portal/aos_portal.c:1488
 no se pudo abrir el puerto (¿lo tiene otra app?)	impossible d'ouvrir le port (une autre app l'utilise ?)
 
-#: components/aos_portal/aos_portal.c:1468
+#: components/aos_portal/aos_portal.c:1498
 el canal no está conectado	le canal n'est pas connecté
 
-#: components/aos_portal/aos_portal.c:1471
+#: components/aos_portal/aos_portal.c:1501
 hace falta el canal conectado y la tarjeta	il faut le canal connecté et la carte SD
 
-#: components/aos_portal/aos_portal.c:1478
+#: components/aos_portal/aos_portal.c:1508
 texto vacío	texte vide
 
-#: components/aos_portal/aos_portal.c:1480
+#: components/aos_portal/aos_portal.c:1510
 ya hay 8 avisos	déjà 8 alertes
 
-#: components/aos_portal/aos_portal.c:1534
+#: components/aos_portal/aos_portal.c:1564
 el nombre va con a-z, 0-9 y guiones	le nom prend a-z, 0-9 et tirets
 
-#: components/aos_portal/aos_portal.c:1611
+#: components/aos_portal/aos_portal.c:1641
 Celular	Téléphone
 
-#: components/aos_portal/aos_portal.c:1739
+#: components/aos_portal/aos_portal.c:1770
 falta \"on\"	\"on\" manque
 
-#: components/aos_portal/aos_portal.c:1740
+#: components/aos_portal/aos_portal.c:1771
 la radio está ocupada	la radio est occupée
 
-#: components/aos_portal/aos_portal.c:1749
+#: components/aos_portal/aos_portal.c:1780
 no hay enlace que congelar	aucun lien à figer
 
 #: components/aos_portal/aos_portal_access.c:184
@@ -11916,23 +12150,33 @@ demasiados intentos: esperá un poco	trop d'essais : attends un peu
 #: components/aos_portal/aos_portal_access.c:184
 contraseña incorrecta	mot de passe incorrect
 
-#: components/aos_portal/aos_portal_access.c:222
-nombre desconocido: entrá por la IP de la placa o por su nombre .local	nom inconnu : passe par l'IP de la carte ou son nom .local
-
-#: components/aos_portal/aos_portal_access.c:231
-#: components/aos_portal/aos_portal_access.c:245
-pedido desde otra página: rechazado	requête d'une autre page : refusée
-
-#: components/aos_portal/aos_portal_access.c:249
-pedido sin origen: rechazado	requête sans origine : refusée
-
-#: components/aos_portal/aos_portal_access.c:265
+#: components/aos_portal/aos_portal_access.c:216
+#: components/aos_portal/aos_portal_access.c:281
 el portal está cerrado en esta red	le portail est fermé sur ce réseau
 
-#: components/aos_portal/aos_portal_access.c:275
+#: components/aos_portal/aos_portal_access.c:218
+Ajustes, Portal web	Réglages, Portail web
+
+#: components/aos_portal/aos_portal_access.c:219
+Portal cerrado en esta red	Portail fermé sur ce réseau
+
+#: components/aos_portal/aos_portal_access.c:221
+Esta red no está marcada como de confianza en la placa. Se entra igual por la red propia de la placa o por el cable USB, o se abre con contraseña desde %s, en la placa.	Ce réseau n'est pas marqué comme de confiance sur la carte. On entre quand même par le réseau propre de la carte ou par le câble USB, ou on l'ouvre avec un mot de passe depuis %s, sur la carte.
+
+#: components/aos_portal/aos_portal_access.c:238
+nombre desconocido: entrá por la IP de la placa o por su nombre .local	nom inconnu : passe par l'IP de la carte ou son nom .local
+
+#: components/aos_portal/aos_portal_access.c:247
+#: components/aos_portal/aos_portal_access.c:261
+pedido desde otra página: rechazado	requête d'une autre page : refusée
+
+#: components/aos_portal/aos_portal_access.c:265
+pedido sin origen: rechazado	requête sans origine : refusée
+
+#: components/aos_portal/aos_portal_access.c:291
 todavía no hay certificado: prendé HTTPS en Ajustes, Portal web, y reiniciá	pas encore de certificat : active HTTPS dans Réglages, Portail web, et redémarre
 
-#: components/aos_portal/aos_portal_access.c:302
+#: components/aos_portal/aos_portal_access.c:318
 hace falta entrar con la contraseña	connecte-toi avec le mot de passe
 
 #: components/aos_portal/aos_portal_backup.c:171
@@ -12003,25 +12247,25 @@ ese lugar está vacío (¿guardaste?)	emplacement vide (tu as enregistré ?)
 #: components/aos_portal/aos_portal_modules.c:292
 falta el texto (8 KB como mucho)	le texte manque (8 KB maximum)
 
-#: components/aos_portal/aos_portal_mqtt.c:153
+#: components/aos_portal/aos_portal_mqtt.c:155
 falta t	t manque
 
-#: components/aos_portal/aos_portal_mqtt.c:177
+#: components/aos_portal/aos_portal_mqtt.c:179
 ese tópico no está en la tabla	ce topic n'est pas dans la table
 
-#: components/aos_portal/aos_portal_mqtt.c:219
+#: components/aos_portal/aos_portal_mqtt.c:221
 falta el tópico	topic manquant
 
-#: components/aos_portal/aos_portal_mqtt.c:220
+#: components/aos_portal/aos_portal_mqtt.c:222
 un tópico para publicar no lleva + ni #	un topic à publier ne contient ni + ni #
 
-#: components/aos_portal/aos_portal_mqtt.c:221
+#: components/aos_portal/aos_portal_mqtt.c:223
 no hay broker configurado	aucun broker configuré
 
-#: components/aos_portal/aos_portal_mqtt.c:222
+#: components/aos_portal/aos_portal_mqtt.c:224
 MQTT está apagado	MQTT est éteint
 
-#: components/aos_portal/aos_portal_mqtt.c:224
+#: components/aos_portal/aos_portal_mqtt.c:226
 mensaje demasiado largo o la cola está llena	message trop long ou file pleine
 
 #: components/aos_portal/aos_portal_net.c:90
@@ -12289,10 +12533,19 @@ open: no encuentro «%s»\n	open: « %s » introuvable\n
 Reiniciando la placa...\n	Redémarrage de la carte...\n
 
 #: components/aos_ssh/aos_ssh_cmds.c:1226
+[comando]	[commande]
+
+#: components/aos_ssh/aos_ssh_cmds.c:1226
 esta lista	cette liste
 
 #: components/aos_ssh/aos_ssh_cmds.c:1227
+[-la] [ruta...]	[-la] [chemin...]
+
+#: components/aos_ssh/aos_ssh_cmds.c:1227
 lo que hay en una carpeta (-l con detalle)	le contenu d'un dossier (-l avec détails)
+
+#: components/aos_ssh/aos_ssh_cmds.c:1228
+[carpeta]	[dossier]
 
 #: components/aos_ssh/aos_ssh_cmds.c:1228
 cambia de carpeta (sola: la raíz de la tarjeta)	change de dossier (seul : racine de la carte SD)
@@ -12301,7 +12554,15 @@ cambia de carpeta (sola: la raíz de la tarjeta)	change de dossier (seul : raci
 la carpeta en la que estás	le dossier où tu es
 
 #: components/aos_ssh/aos_ssh_cmds.c:1230
+#: components/aos_ssh/aos_ssh_cmds.c:1238
+archivo...	fichier...
+
+#: components/aos_ssh/aos_ssh_cmds.c:1230
 muestra archivos	affiche des fichiers
+
+#: components/aos_ssh/aos_ssh_cmds.c:1231
+#: components/aos_ssh/aos_ssh_cmds.c:1232
+[-n N] archivo	[-n N] fichier
 
 #: components/aos_ssh/aos_ssh_cmds.c:1231
 las primeras líneas	les premières lignes
@@ -12310,16 +12571,29 @@ las primeras líneas	les premières lignes
 las últimas líneas	les dernières lignes
 
 #: components/aos_ssh/aos_ssh_cmds.c:1233
+#: components/aos_ssh/aos_ssh_cmds.c:1234
+origen destino	source cible
+
+#: components/aos_ssh/aos_ssh_cmds.c:1233
 copia un archivo	copie un fichier
 
 #: components/aos_ssh/aos_ssh_cmds.c:1234
 mueve o renombra	déplace ou renomme
 
 #: components/aos_ssh/aos_ssh_cmds.c:1235
+[-rf] ruta...	[-rf] chemin...
+
+#: components/aos_ssh/aos_ssh_cmds.c:1235
 borra (-r: carpetas con todo adentro)	efface (-r : dossiers avec leur contenu)
 
 #: components/aos_ssh/aos_ssh_cmds.c:1236
+[-p] carpeta...	[-p] dossier...
+
+#: components/aos_ssh/aos_ssh_cmds.c:1236
 crea carpetas	crée des dossiers
+
+#: components/aos_ssh/aos_ssh_cmds.c:1237
+carpeta...	dossier...
 
 #: components/aos_ssh/aos_ssh_cmds.c:1237
 borra carpetas vacías	efface dossiers vides
@@ -12376,7 +12650,13 @@ reinicia la placa	redémarre la carte
 limpia la pantalla	efface l'écran
 
 #: components/aos_ssh/aos_ssh_cmds.c:1255
+texto...	texte...
+
+#: components/aos_ssh/aos_ssh_cmds.c:1255
 escribe lo que le pasen	affiche ses arguments
+
+#: components/aos_ssh/aos_ssh_cmds.c:1256
+[estado]	[état]
 
 #: components/aos_ssh/aos_ssh_cmds.c:1256
 cierra la sesión (también Ctrl-D)	ferme la session (aussi Ctrl-D)
@@ -12386,6 +12666,41 @@ cierra la sesión (también Ctrl-D)	ferme la session (aussi Ctrl-D)
 
 #: components/aos_ssh/aos_ssh_shell.c:702
 «help» muestra los comandos; Ctrl-D o «exit» para salir.\n	« help » montre les commandes ; Ctrl-D ou « exit » pour sortir.\n
+
+#: components/aos_io/aos_eth_p4.c:396
+#: components/aos_io/aos_eth_p4.c:401
+no hay un W5500 que conteste en el puerto	aucun W5500 ne répond sur le port
+
+#: components/aos_io/aos_eth_p4.c:398
+no se pudo preparar el W5500	impossible de préparer le W5500
+
+#: components/aos_io/aos_eth_p4.c:422
+no se pudo crear la interfaz de red	impossible de créer l'interface réseau
+
+#: components/aos_io/aos_eth_p4.c:437
+no se pudo unir el W5500 a la red	impossible de relier le W5500 au réseau
+
+#: components/aos_io/aos_eth_p4.c:440
+el W5500 no arrancó	le W5500 n'a pas démarré
+
+#: components/aos_io/aos_eth_p4.c:758
+la tarjeta dejó de tomar datos	la carte SD n'enregistre plus
+
+#: components/aos_io/aos_eth_p4.c:761
+llegó al tamaño máximo	taille maximale atteinte
+
+#: components/aos_io/aos_eth_p4.c:789
+#: components/aos_io/aos_eth_p4.c:815
+no hay memoria para capturar	pas de mémoire pour capturer
+
+#: components/aos_io/aos_eth_p4.c:790
+Ethernet no está andando	Ethernet n'est pas actif
+
+#: components/aos_io/aos_eth_p4.c:791
+no hay tarjeta donde guardar	pas de carte SD où enregistrer
+
+#: components/aos_io/aos_eth_p4.c:802
+no se pudo crear el archivo en la tarjeta	impossible de créer le fichier sur la carte SD
 
 #: components/aos_154/aos_zigbee_devices.c:367
 Zigbee: 0x%04x no contestó (dormido): tocale el botón	Zigbee : 0x%04x n'a pas répondu (en veille) : appuyez sur son bouton
@@ -12660,6 +12975,12 @@ alta	haute
 #: components/aos_154/aos_zigbee_fmt.c:134
 inteligente	intelligent
 
+#: components/aos_154/aos_zigbee_p4.c:323
+Zigbee se detuvo	Zigbee s'est arrêté
+
+#: components/aos_154/aos_zigbee_p4.c:324
+La radio del C6 no respondió. Reiniciá la placa para que vuelva; el registro dice por qué.	La radio du C6 n'a pas répondu. Redémarre la carte pour la retrouver ; le journal dit pourquoi.
+
 #: components/aos_154/aos_zigbee_tuya.c:50
 bloqueo de teclas	verrouillage des touches
 
@@ -12730,9 +13051,6 @@ energía entregada	énergie produite
 #: components/aos_154/aos_zigbee_tuya.c:111
 salida %d	sortie %d
 
-#: components/aos_apps/aos_app_bench.c:960  (nombre de app)
-Banco	Banc
-
 #: components/aos_apps/aos_app_bot.c:787  (nombre de app)
 Bot	Bot
 
@@ -12760,10 +13078,10 @@ Macro pad	Macro pad
 #: components/aos_apps/aos_app_modules.c:1757  (nombre de app)
 Módulos	Modules
 
-#: components/aos_apps/aos_app_mqtt.c:2117  (nombre de app)
+#: components/aos_apps/aos_app_mqtt.c:2136  (nombre de app)
 MQTT	MQTT
 
-#: components/aos_apps/aos_app_zigbee.c:1569  (nombre de app)
+#: components/aos_apps/aos_app_zigbee.c:1633  (nombre de app)
 Zigbee	Zigbee
 
 #: components/aos_apps/_pending/aos_app_pcremote.c:809  (nombre de app)
@@ -12801,6 +13119,9 @@ Blit test	Blit test
 
 #: apps/bolsa  (nombre de app)
 Bolsa	Bourse
+
+#: apps/botonera  (nombre de app)
+Botonera	Boîte à sons
 
 #: apps/burbujas  (nombre de app)
 Burbujas	Bulles
@@ -12889,15 +13210,6 @@ Golf	Golf
 #: apps/grabador  (nombre de app)
 Grabador	Surveillance
 
-#: apps/vision  (nombre de app)
-Visión	Vision
-
-#: apps/marcador  (nombre de app)
-Marcador	Marqueur
-
-#: apps/botonera  (nombre de app)
-Botonera	Boîte à sons
-
 #: apps/hockey  (nombre de app)
 Hockey de mesa	Air hockey
 
@@ -12915,6 +13227,9 @@ Luces	Lumières
 
 #: apps/malla  (nombre de app)
 Malla	Maillage
+
+#: apps/marcador  (nombre de app)
+Marcador	Marqueur
 
 #: apps/mesa  (nombre de app)
 Juegos de mesa	Jeux de société
@@ -12997,8 +13312,8 @@ Truco	Truco
 #: apps/turbo  (nombre de app)
 Turbo	Turbo
 
-#: apps/video  (nombre de app)
-Video	Vidéo
+#: apps/vision  (nombre de app)
+Visión	Vision
 
 #: apps/visor3d  (nombre de app)
 Visor 3D	Visionneuse 3D
@@ -13014,53 +13329,3 @@ Planeo	Vol plané
 
 #: apps/vuelos  (nombre de app)
 Vuelos	Vols
-
-#: components/aos_ui/aos_library.c, aos_lock.c, aos_app_settings.c, aos_sys_status.c, aos_portal.c (0.35.0)
-Juegos	Jeux
-Sonido e imagen	Son et image
-Taller	Atelier
-Programar	Programmation
-Útiles	Utilitaires
-Biblioteca de apps	Bibliothèque d'apps
-mañana %d:%02d	demain %d:%02d
-Próxima alarma	Prochaine alarme
-Hasta tres widgets a la vez	Trois widgets au plus à la fois
-WIDGETS	WIDGETS
-Debajo de la fecha, hasta tres. Cada uno aparece sólo cuando tiene algo para mostrar: una alarma puesta, un sensor conectado, la red Zigbee andando.	Sous la date, jusqu'à trois. Chacun n'apparaît que s'il a quelque chose à montrer : une alarme réglée, un capteur branché, le réseau Zigbee en marche.
-Zigbee: emulando	Zigbee : émulation
-Zigbee: buscando una red	Zigbee : recherche d'un réseau
-Zigbee: abierta para unir	Zigbee : ouvert aux appareils
-Zigbee: 1 equipo	Zigbee : 1 appareil
-Zigbee: %d equipos	Zigbee : %d appareils
-Zigbee: no arrancó	Zigbee : n'a pas démarré
-no hay un pack de íconos	aucun pack d'icônes
-el pack no tiene ese ícono	le pack n'a pas cette icône
-
-#: components/aos_154/aos_zigbee_p4.c
-Zigbee se detuvo	Zigbee s’est arrêté
-La radio del C6 no respondió. Reiniciá la placa para que vuelva; el registro dice por qué.	La radio du C6 n’a pas répondu. Redémarre la carte pour la retrouver ; le journal dit pourquoi.
-
-#: Zigbee, Home Assistant por MQTT (aos_zigbee_mqtt.c, aos_app_zigbee.c, app.js)
-Publica los equipos de esta red en el servidor MQTT de casa, y Home Assistant los suma solo (como con Zigbee2MQTT): sus sensores, y sus salidas para manejarlas desde allá.	Publie les appareils de ce réseau sur le serveur MQTT de la maison, et Home Assistant les ajoute tout seul (comme avec Zigbee2MQTT) : leurs capteurs, et leurs sorties pour les commander de là-bas.
-Falta el servidor MQTT: cargalo y prendelo en la app MQTT (o en la página MQTT del portal).	Pas de serveur MQTT : configure-le et active-le dans l’app MQTT (ou sur la page MQTT du portail).
-Conectando con el servidor MQTT...	Connexion au serveur MQTT...
-Esperando que la red Zigbee esté armada.	En attente du réseau Zigbee.
-Publicando %d equipos (%d entidades) en %s. Comandos de Home Assistant: %lu.	Publication de %d appareils (%d entités) sur %s. Commandes de Home Assistant : %lu.
-Home Assistant por MQTT	Home Assistant par MQTT
-Puerta	Porte
-Agua	Eau
-Humo	Fumée
-Gas	Gaz
-Batería baja	Batterie faible
-Salida %d	Sortie %d
-Acción	Action
-
-#: MQTT, la placa en Home Assistant (aos_mqtt_device.c, aos_app_mqtt.c, app.js)
-La placa en Home Assistant	La carte dans Home Assistant
-Publica la placa como un equipo de Home Assistant: su CPU, temperatura, memoria, Wi-Fi, tarjeta y firmware, y un botón para reiniciarla.	Publie la carte comme un appareil de Home Assistant : son CPU, sa température, sa mémoire, son Wi-Fi, sa carte SD et son firmware, et un bouton pour la redémarrer.
-CPU 0	CPU 0
-CPU 1	CPU 1
-RAM interna libre	RAM interne libre
-Dirección IP	Adresse IP
-Tarjeta libre	Carte SD libre
-Encendida desde	Démarrée

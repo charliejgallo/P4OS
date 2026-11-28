@@ -336,6 +336,9 @@ Falta el motor de visión: instalá la app de nuevo.	Moteur de vision absent : 
 #: apps/vision/web/vision.js:42
 El modelo no cargó.	Échec du chargement du modèle.
 
+#: apps/vision/web/vision.js:66
+Visión	Vision
+
 #: apps/vision/web/vision.js:76
 Conectando…	Connexion…
 

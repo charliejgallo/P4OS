@@ -32,6 +32,57 @@ No se pudo empezar el pedido	Anfrage konnte nicht gestartet werden
 #: apps/cartero/main/cartero.c:287
 Los scripts cambiaron variables del entorno, pero no hay ninguno activo	Die Scripts haben Umgebungsvariablen geändert, aber keine Umgebung ist aktiv
 
+#: apps/cartero/main/cartero.c:359
+la placa todavía está con el pedido anterior	die Platine ist noch mit der vorigen Anfrage beschäftigt
+
+#: apps/cartero/main/cartero.c:371
+no se encontró /data/cartero/web/pedido.json	/data/cartero/web/pedido.json nicht gefunden
+
+#: apps/cartero/main/cartero.c:385
+no se pudo empezar el pedido	Anfrage konnte nicht gestartet werden
+
+#: apps/cartero/main/ct_job.c:598
+no se encontró el servidor (DNS)	Server nicht gefunden (DNS)
+
+#: apps/cartero/main/ct_job.c:599
+no se pudo conectar	Verbindung fehlgeschlagen
+
+#: apps/cartero/main/ct_job.c:600
+no se pudo enviar el pedido	Anfrage konnte nicht gesendet werden
+
+#: apps/cartero/main/ct_job.c:601
+la respuesta se cortó	die Antwort brach ab
+
+#: apps/cartero/main/ct_job.c:602
+la respuesta no es HTTP	die Antwort ist kein HTTP
+
+#: apps/cartero/main/ct_job.c:603
+no hay memoria	kein Speicher
+
+#: apps/cartero/main/ct_job.c:604
+la placa todavía no tiene hora (para verificar el certificado)	die Platine hat noch keine Uhrzeit (zum Prüfen des Zertifikats)
+
+#: apps/cartero/main/ct_job.c:606
+el certificado del servidor no se pudo verificar	das Zertifikat des Servers ließ sich nicht prüfen
+
+#: apps/cartero/main/ct_job.c:607
+no se pudo establecer la conexión segura (TLS)	sichere Verbindung (TLS) nicht aufgebaut
+
+#: apps/cartero/main/ct_job.c:608
+la dirección no es http:// ni https://	die Adresse ist weder http:// noch https://
+
+#: apps/cartero/main/ct_job.c:609
+se acabó el tiempo de espera	Zeitüberschreitung
+
+#: apps/cartero/main/ct_job.c:610
+cancelado	abgebrochen
+
+#: apps/cartero/main/ct_job.c:611
+demasiadas redirecciones	zu viele Weiterleitungen
+
+#: apps/cartero/main/ct_job.c:612
+falló el pedido	Anfrage fehlgeschlagen
+
 #: apps/cartero/main/ct_ui.c:259
 No se encontró el servidor (DNS)	Server nicht gefunden (DNS)
 
@@ -416,6 +467,9 @@ Suelto: sin guardar en una colección	Einzeln: nicht in einer Sammlung gespeiche
 
 #: apps/cartero/main/ct_ui_req.c:1037
 Enviar	Senden
+
+#: apps/cartero/main/ct_ui_req.c:1040
+https://api.ejemplo.com/v1/usuarios  o  {{base}}/usuarios	https://api.beispiel.de/v1/benutzer  oder  {{base}}/benutzer
 
 #: apps/cartero/main/ct_ui_req.c:1045
 Parámetros	Parameter

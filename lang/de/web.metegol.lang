@@ -5,47 +5,92 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/metegol/web/metegol.js:133
+#: apps/metegol/web/metegol.js:15
+lisa	uni
+
+#: apps/metegol/web/metegol.js:15
+rayas	Streifen
+
+#: apps/metegol/web/metegol.js:15
+bastones	breite Streifen
+
+#: apps/metegol/web/metegol.js:15
+franja	Band
+
+#: apps/metegol/web/metegol.js:15
+banda	Schärpe
+
+#: apps/metegol/web/metegol.js:15
+mitades	Hälften
+
+#: apps/metegol/web/metegol.js:15
+cuadros	Karos
+
+#: apps/metegol/web/metegol.js:15
+vivos	Rand
+
+#: apps/metegol/web/metegol.js:15
+aros	Ringel
+
+#: apps/metegol/web/metegol.js:16
+Camiseta	Trikot
+
+#: apps/metegol/web/metegol.js:16
+Diseño	Muster
+
+#: apps/metegol/web/metegol.js:16
+Mangas	Ärmel
+
+#: apps/metegol/web/metegol.js:16
+Cuello	Kragen
+
+#: apps/metegol/web/metegol.js:17
+Pantalón	Hose
+
+#: apps/metegol/web/metegol.js:17
+Medias	Stutzen
+
+#: apps/metegol/web/metegol.js:134
 Metegol	Tischfußball
 
-#: apps/metegol/web/metegol.js:139
+#: apps/metegol/web/metegol.js:140
 Cargando…	Wird geladen…
 
-#: apps/metegol/web/metegol.js:141
+#: apps/metegol/web/metegol.js:142
 Guardar	Speichern
 
-#: apps/metegol/web/metegol.js:160
+#: apps/metegol/web/metegol.js:161
 Nombre	Name
 
-#: apps/metegol/web/metegol.js:162
+#: apps/metegol/web/metegol.js:163
 Bandera (trazos)	Flagge (Streifen)
 
-#: apps/metegol/web/metegol.js:170
+#: apps/metegol/web/metegol.js:171
 Clubes	Vereine
 
-#: apps/metegol/web/metegol.js:170
+#: apps/metegol/web/metegol.js:171
 Selecciones	Nationalteams
 
-#: apps/metegol/web/metegol.js:179
+#: apps/metegol/web/metegol.js:180
 Guardado: la placa los toma al volver al menú	Gespeichert: das Board übernimmt sie im Menü
 
-#: apps/metegol/web/metegol.js:184
+#: apps/metegol/web/metegol.js:185
 ¿Volver a los equipos de fábrica? Se pierden los cambios.	Zurück zu den Werksteams? Die Änderungen gehen verloren.
 
-#: apps/metegol/web/metegol.js:187
+#: apps/metegol/web/metegol.js:188
 Listo: la app los escribe de nuevo al abrirse	Erledigt: die App schreibt sie beim Öffnen neu
 
-#: apps/metegol/web/metegol.js:194
+#: apps/metegol/web/metegol.js:195
 Metegol: los equipos	Tischfußball: die Teams
 
-#: apps/metegol/web/metegol.js:195
+#: apps/metegol/web/metegol.js:196
 Los nombres, las tres letras del marcador y los colores de cada camiseta. Sin escudos: el diseño y los colores alcanzan.	Die Namen, die drei Buchstaben der Anzeigetafel und die Farben jedes Trikots. Keine Wappen: Muster und Farben reichen.
 
-#: apps/metegol/web/metegol.js:198
+#: apps/metegol/web/metegol.js:199
 Abrir en la placa	Auf dem Board öffnen
 
-#: apps/metegol/web/metegol.js:199
+#: apps/metegol/web/metegol.js:200
 Volver a los de fábrica	Zurück zu den Werksteams
 
-#: apps/metegol/web/metegol.js:202
+#: apps/metegol/web/metegol.js:203
 Todavía no hay equipos: abrí Metegol una vez en la placa.	Noch keine Teams: öffne Tischfußball einmal auf dem Board.
