@@ -8,7 +8,7 @@
  *                           the two cores' load, the chip's temperature, the
  *                           internal RAM and the PSRAM free, the Wi-Fi's
  *                           signal and address, the card's free space (every
- *                           ten minutes: a FAT statvfs is slow), the uptime,
+ *                           ten minutes: a FAT statvfs is slow), when it started,
  *                           the firmware and the last reset's reason
  *   p4os/<name>/restart     PRESS restarts the board (Home Assistant's button)
  *   homeassistant/.../config  the discovery of each, once a session
@@ -24,6 +24,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #define TAG       "mqttdev"
 #define EVERY_MS  30000
@@ -75,7 +76,9 @@ static int entities(ent_t *e)
     E("sensor", "rssi", _("Wi-Fi"), "\"val_tpl\":\"{{value_json.rssi}}\",\"dev_cla\":\"signal_strength\",\"unit_of_meas\":\"dBm\",\"stat_cla\":\"measurement\",\"ent_cat\":\"diagnostic\"");
     E("sensor", "ip", _("Dirección IP"), "\"val_tpl\":\"{{value_json.ip}}\",\"ic\":\"mdi:ip-network\",\"ent_cat\":\"diagnostic\"");
     E("sensor", "sd_free", _("Tarjeta libre"), "\"val_tpl\":\"{{value_json.sd_free}}\",\"dev_cla\":\"data_size\",\"unit_of_meas\":\"GB\",\"ic\":\"mdi:micro-sd\",\"ent_cat\":\"diagnostic\"");
-    E("sensor", "uptime", _("Encendida hace"), "\"val_tpl\":\"{{value_json.uptime}}\",\"dev_cla\":\"duration\",\"unit_of_meas\":\"s\",\"ent_cat\":\"diagnostic\"");
+    /* when it started, which Home Assistant shows as "2 hours ago" (seconds
+     * of uptime came out as "130.00 s") */
+    E("sensor", "started", _("Encendida desde"), "\"val_tpl\":\"{{value_json.started}}\",\"dev_cla\":\"timestamp\",\"ent_cat\":\"diagnostic\"");
     E("sensor", "firmware", _("Firmware"), "\"val_tpl\":\"{{value_json.firmware}}\",\"ic\":\"mdi:chip\",\"ent_cat\":\"diagnostic\"");
     E("sensor", "reset", _("Último reinicio"), "\"val_tpl\":\"{{value_json.reset}}\",\"ic\":\"mdi:restart-alert\",\"ent_cat\":\"diagnostic\"");
     E("button", "restart", _("Reiniciar"), "\"cmd_t\":\"~/restart\",\"pl_prs\":\"PRESS\",\"dev_cla\":\"restart\",\"ent_cat\":\"config\"");
@@ -129,6 +132,12 @@ static void publish_state(const char *id)
         ADD(",\"ip\":\"%.20s\"", aos_hal_net_ip());
     }
     if (!isnan(s_sd_free_gb)) ADD(",\"sd_free\":%.2f", s_sd_free_gb);
+    if (aos_hal_time_is_valid()) {
+        time_t boot = time(NULL) - (time_t)(aos_hal_uptime_ms() / 1000);
+        struct tm t;
+        gmtime_r(&boot, &t);
+        ADD(",\"started\":\"%04d-%02d-%02dT%02d:%02d:%02dZ\"", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec);
+    }
     ADD("}");
 #undef ADD
     snprintf(topic, sizeof topic, "p4os/%s/state", id);
@@ -156,6 +165,10 @@ static void tick(void)
     if (st.connects != s_connects) {
         snprintf(topic, sizeof topic, "p4os/%s/restart", id);
         aos_mqtt_subscribe(topic, 0);
+        /* the "uptime" sensor of the first build, replaced by "started" */
+        char old[128];
+        snprintf(old, sizeof old, "homeassistant/sensor/p4os_board_%s/uptime/config", id);
+        aos_mqtt_publish_len(old, "", 0, 1, true);
         s_connects = st.connects;
         s_next = 0;
         s_sent_ms = 0;
