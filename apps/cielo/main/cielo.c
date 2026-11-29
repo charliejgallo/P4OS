@@ -977,7 +977,8 @@ static void *cl_create(aos_app_t *self, lv_obj_t *root)
     static const char *const CARD[8] = { N_("N"), N_("NE"), N_("E"), N_("SE"), N_("S"), N_("SO"), N_("O"), N_("NO") };
     for (int i = 0; i < 8; i++) a->scene.labels[i] = _(CARD[i]);
     a->scene.labels[8] = _("Ahora");
-    a->alert_fmt = _("%s: pasada visible a las %s, sale por el %s, sube a %d°");
+    snprintf(a->alert_fmt, sizeof a->alert_fmt, "%s", _("Pasada visible a las %s: sale por el %s y sube a %d°"));
+    for (int i = 0; i < 8; i++) snprintf(a->compass_tr[i], sizeof a->compass_tr[i], "%s", _(CARD[i]));
 
     a->az = a->conf.az * 0.017453f;
     a->alt = a->conf.alt * 0.017453f;
@@ -1111,12 +1112,42 @@ static void cl_hide(aos_app_t *self, void *inst)
     if (a) a->hidden = true;
 }
 
+/* A notification of a pass was touched (cl_sat.c makes them): the sky of
+ * now, the whole dome, and that satellite picked, so its card says the pass
+ * and its track crosses the sky. */
+void cl_open_arg(app_t *a, const char *arg)
+{
+    unsigned norad = 0;
+    long when = 0;
+    if (sscanf(arg, "pass:%u:%ld", &norad, &when) < 1 && sscanf(arg, "sat:%u", &norad) != 1) {
+        aos_hal_log("cielo", "opened with an argument it does not know: %.40s", arg);
+        return;
+    }
+    aos_hal_log("cielo", "opened on satellite %u (pass at %ld)", norad, when);
+    if (a->screen != SCR_SKY) cl_show_sky(a);
+    cl_go_live(a);
+    int k = cl_sat_find(a, norad);
+    if (k < 0) {
+        aos_ui_toast(_("Ese satélite ya no se sigue"), 2500);
+        return;
+    }
+    float fov = a->sw > a->sh ? 200 * 0.017453f : 190 * 0.017453f;
+    a->az_target = cl_dome_az(a);
+    a->alt_target = 90 * 0.017453f;
+    a->fov_target = fov;
+    a->anim = true;
+    cl_select(a, OBJ_SAT, k);
+}
+
 static void cl_show(aos_app_t *self, void *inst)
 {
     (void)self;
     app_t *a = (app_t *)inst;
     if (!a) return;
     a->hidden = false;
+    /* opened from one of its notifications: on that satellite */
+    const char *arg = aos_ui_take_open_arg("aos.cielo");
+    if (arg) cl_open_arg(a, arg);
     cl_dirty(a);
 }
 

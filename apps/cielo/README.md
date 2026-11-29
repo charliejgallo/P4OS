@@ -33,6 +33,13 @@ satellites you follow with their passes. Id `aos.cielo`, directory
 - **Settings** (the cog): what is shown (figures, names, Milky Way, Messier,
   planets, satellites, an altitude-azimuth grid, the ground, the daylight
   sky), how many stars, the alerts, the place.
+- **Alerts:** a few minutes before each visible pass (Settings: how long
+  before), one of the app's own notifications (firmware 0.37,
+  `aos_ui_notify`): the banner, the notification centre and the lock
+  screen, under the phone's policy and sound, keyed by the satellite and
+  its pass and taken away when the pass is over. Touching it opens Cielo on
+  that satellite: the sky of now, the whole dome, its card and its track.
+  The app keeps running behind for them only while alerts are on.
 - **Satellites** (the station button): the coming passes over 10 degrees
   for three days, a tap on one goes to it; the orbits' age and a button to
   fetch them again; and the list of the satellites in the file, to choose up
@@ -169,6 +176,8 @@ fake TLE server (below) is what the passes were tried against.
   `CIELO_JD` starts at that Julian date, `CIELO_VIEW="az alt fov"`,
   `CIELO_PICK=<body>` or `h<HR>`, `CIELO_SCREEN=settings|place|date|sats`,
   `CIELO_ALERT_MIN=<minutes>` to see an alert without waiting for one.
+  The simulator's `notify aos.cielo sat:20580 HST` (or `pass:<norad>:<unix>`)
+  puts up a notification that opens Cielo on that satellite.
 - The fps are logged every five seconds with what was asked (frames are
   asked 30 a second while something moves or time runs fast, 10 with a
   satellite up, 1 when still: a low rate with mostly "still" is the policy,

@@ -81,7 +81,7 @@ typedef struct {
 typedef struct {
     int       sat;                  /* index into sats */
     cl_pass_t p;
-    bool      alerted;
+    bool      alerted, withdrawn;   /* its notification went up, and away */
 } cl_passx_t;
 
 /* ---------------------------------------------------------------------------
@@ -231,8 +231,11 @@ typedef struct app {
     double     pass_jd;             /* computed from */
     uint32_t   replan_ms;
     uint32_t   json_ms;
-    const char *alert_fmt;          /* copied translations for alerts made hidden */
-    char       alert_txt[96];
+    /* the alerts' words, copied while in front: an alert goes up from
+     * behind, when _() would read another app's catalogue */
+    char       alert_fmt[96];
+    char       compass_tr[8][8];
+    char       alert_txt[128];
 
     /* panels */
     lv_obj_t  *date_rollers[5];
@@ -295,6 +298,8 @@ void   cl_set_time(app_t *a, double jd);
 void   cl_go_live(app_t *a);
 float  cl_dome_az(const app_t *a);
 void   cl_select(app_t *a, int type, int idx);
+/* what a touched notification hands the app: "pass:<norad>:<unix>" or "sat:<norad>" */
+void   cl_open_arg(app_t *a, const char *arg);
 void   cl_dirty(app_t *a);
 /* style 0 "21:04", 1 "vie 27/11/2026 21:04", 2 "vie 27/11 21:04" */
 void   cl_fmt_time(double jd, char *out, size_t n, int style);

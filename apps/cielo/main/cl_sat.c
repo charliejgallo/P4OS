@@ -18,10 +18,12 @@
  * needs to place the pack's stars), written every half minute while the
  * app is open.
  *
- * An alert goes up alert_min minutes before each visible pass, as a toast
- * with the system's notification sound. While the app is hidden it keeps
- * ticking for that (AOS_APP_FLAG_BACKGROUND, only while alerts are on);
- * its words were translated when it was in front, because _() reads the
+ * An alert goes up alert_min minutes before each visible pass, as one of
+ * the app's own notifications (aos_ui_notify: the banner, the centre, the
+ * lock screen, the phone's policy and sound); touching it opens Cielo on
+ * that satellite (cl_open_arg). While the app is hidden it keeps ticking
+ * for that (AOS_APP_FLAG_BACKGROUND, only while alerts are on); its words
+ * were translated and copied when it was in front, because _() reads the
  * catalogue of the app in front (HANDOFF-APPS.md, section 8).
  */
 #include "cielo.h"
@@ -236,8 +238,10 @@ static void publish(app_t *a, cl_passx_t *out, int n, uint32_t gen)
         for (int i = 0; i < n; i++)
             for (int j = 0; j < a->npasses; j++)
                 if (a->passes[j].alerted && a->passes[j].sat == out[i].sat &&
-                    cl_dabs(a->passes[j].p.rise - out[i].p.rise) < 60.0 / 86400)
+                    cl_dabs(a->passes[j].p.rise - out[i].p.rise) < 60.0 / 86400) {
                     out[i].alerted = true;
+                    out[i].withdrawn = a->passes[j].withdrawn;
+                }
         memcpy(a->passes, out, sizeof(cl_passx_t) * (size_t)n);
         a->npasses = n;
     }
@@ -286,6 +290,7 @@ static void pass_main(void *arg)
                 out[n].sat = k;
                 out[n].p = tmp[i];
                 out[n].alerted = false;
+                out[n].withdrawn = false;
                 n++;
             }
             aos_hal_log("cielo", "passes: %s, %d in %u ms, %u propagations%s", sats[k].el.name, got,
@@ -462,26 +467,40 @@ void cl_sat_tick(app_t *a, double jd_now, uint32_t now_ms)
         now_ms - a->replan_ms > 20000)
         cl_sat_replan(a);
 
-    /* the alerts, against the real clock */
+    /* the alerts, against the real clock: a notification of the app's
+     * (aos_ui_notify, firmware 0.37), keyed by the satellite and its pass,
+     * which touched opens Cielo on that satellite; taken away once the pass
+     * is over */
     if (a->conf.alerts && aos_hal_time_is_valid()) {
         double real = cl_real_jd();
         aos_hal_mutex_lock(a->mutex);
         for (int i = 0; i < a->npasses; i++) {
             cl_passx_t *x = &a->passes[i];
-            if (x->alerted || !x->p.vis_start || x->sat >= a->nsats) continue;
+            if (!x->p.vis_start || x->sat >= a->nsats) continue;
+            unsigned norad = (unsigned)a->sats[x->sat].el.norad;
+            long vs = unix_of(x->p.vis_start);
+            char key[48];
+            snprintf(key, sizeof key, "pass:%u:%ld", norad, vs);
+            if (x->alerted) {
+                if (!x->withdrawn && real > x->p.vis_end + 2.0 / 1440) {
+                    x->withdrawn = true;
+                    aos_ui_notify_withdraw("aos.cielo", key);
+                }
+                continue;
+            }
             double lead = (x->p.vis_start - real) * 1440.0;
             if (lead <= a->conf.alert_min && lead > -1.0) {
                 x->alerted = true;
                 char hm[16];
                 cl_fmt_time(x->p.vis_start, hm, sizeof hm, 0);
-                /* the format was translated in front (alert_fmt); the
-                 * compass point stays as the catalogue had it */
-                snprintf(a->alert_txt, sizeof a->alert_txt, a->alert_fmt ? a->alert_fmt : "%s %s %s %d",
-                         a->sats[x->sat].el.name, hm, a->hidden ? compass(x->p.rise_az) : _(compass(x->p.rise_az)),
+                int ci = (int)floorf(x->p.rise_az * 57.29578f / 45.0f + 0.5f) & 7;
+                snprintf(a->alert_txt, sizeof a->alert_txt, a->alert_fmt[0] ? a->alert_fmt : "%s %s %d", hm,
+                         a->compass_tr[ci][0] ? a->compass_tr[ci] : compass(x->p.rise_az),
                          (int)(x->p.top_el * 57.29578f + 0.5f));
-                aos_hal_log("cielo", "alert: %s", a->alert_txt);
-                aos_ui_toast(a->alert_txt, 6000);
-                aos_ui_sound(AOS_SND_NOTIF);
+                uint32_t uid = aos_ui_notify("aos.cielo", AOS_NOTIF_SCHEDULE, key, a->sats[x->sat].el.name,
+                                             a->alert_txt, key);
+                aos_hal_log("cielo", "alert: %s: %s%s", a->sats[x->sat].el.name, a->alert_txt,
+                            uid ? "" : " (held back by the notification settings)");
             }
         }
         aos_hal_mutex_unlock(a->mutex);

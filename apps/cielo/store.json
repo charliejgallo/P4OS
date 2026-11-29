@@ -1,5 +1,6 @@
 {
  "cat": "utiles",
+ "fw_min": "0.37.0",
  "about": {
   "es": "El cielo de esta noche desde donde está la placa: estrellas, constelaciones, planetas, la Luna y las pasadas de la Estación Espacial.",
   "en": "Tonight's sky from where the board is: stars, constellations, planets, the Moon and the passes of the Space Station."

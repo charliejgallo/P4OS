@@ -27,43 +27,43 @@ vie	Fri
 sáb	Sat
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 N	N
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 NE	NE
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 E	E
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 SE	SE
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 S	S
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 SO	SW
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 O	W
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 NO	NW
 
 #: apps/cielo/main/cielo.c:108
@@ -133,6 +133,10 @@ Satélite de la Tierra	The Earth's satellite
 
 #: apps/cielo/main/cielo.c:218
 Planeta	Planet
+
+#: apps/cielo/main/cielo.c:222
+#: apps/cielo/main/cielo.c:223
+UA	AU
 
 #: apps/cielo/main/cielo.c:227
 Diámetro	Diameter
@@ -210,7 +214,7 @@ Sin pasadas sobre 10° en 3 días	No passes above 10° in 3 days
 pausa	paused
 
 #: apps/cielo/main/cielo.c:394
-#: apps/cielo/main/cielo.c:954
+#: apps/cielo/main/cielo.c:979
 #: apps/cielo/main/cl_ui.c:555
 Ahora	Now
 
@@ -223,12 +227,15 @@ Falta el pack del cielo (cielo_p4.pak)	The sky pack is missing (cielo_p4.pak)
 #: apps/cielo/main/cielo.c:398
 La placa todavía no tiene hora	The board has no time yet
 
-#: apps/cielo/main/cielo.c:946
-#: apps/cielo/main/cielo.c:986
+#: apps/cielo/main/cielo.c:971
+#: apps/cielo/main/cielo.c:1012
 Sin memoria	Out of memory
 
-#: apps/cielo/main/cielo.c:955
-%s: pasada visible a las %s, sale por el %s, sube a %d°	%s: visible pass at %s, rising in the %s, up to %d°
+#: apps/cielo/main/cielo.c:980
+Pasada visible a las %s: sale por el %s y sube a %d°	Visible pass at %s: rises in the %s and climbs to %d°
+
+#: apps/cielo/main/cielo.c:1131
+Ese satélite ya no se sigue	That satellite is no longer followed
 
 #: apps/cielo/main/cl_names.c:18
 Sol	Sun
@@ -668,16 +675,16 @@ Resto de supernova	Supernova remnant
 #: apps/cielo/main/cl_names.c:135
 Objeto de Messier	Messier object
 
-#: apps/cielo/main/cl_sat.c:143
+#: apps/cielo/main/cl_sat.c:146
 Sin red	No network
 
-#: apps/cielo/main/cl_sat.c:178
+#: apps/cielo/main/cl_sat.c:181
 Órbitas actualizadas	Orbits updated
 
-#: apps/cielo/main/cl_sat.c:180
+#: apps/cielo/main/cl_sat.c:183
 La respuesta no trae órbitas	The answer has no orbits
 
-#: apps/cielo/main/cl_sat.c:184
+#: apps/cielo/main/cl_sat.c:187
 No se pudieron bajar las órbitas	The orbits could not be fetched
 
 #: apps/cielo/main/cl_ui.c:296
@@ -890,6 +897,3 @@ Satélites a seguir	Satellites to follow
 
 #: apps/cielo/main/cl_ui.c:660
 Cuando estén las órbitas aparece acá la lista para elegir.	Once the orbits are here, the list to choose from appears here.
-
-#: apps/cielo/main/cielo.c
-UA	AU
