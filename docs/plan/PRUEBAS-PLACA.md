@@ -20,10 +20,13 @@ se prueba.
       sensor, la descripción de una línea), el aviso de error GPIO de
       Infrarrojo, los tipos de aparato de Luces, el error de Ethernet en
       Ajustes y en Red.
-- [ ] Sin publicar todavía (firmware después de la 0.36.0): los avisos de
-      una app desde atrás en el idioma de la placa. Con la placa en inglés,
-      una corrida de Cartero que termina con otra app adelante, y un aviso
-      de Infrarrojo con otra app adelante.
+- [x] Sin publicar todavía (firmware después de la 0.36.0, instalado por
+      OTA el 2026-11-29): los avisos de una app desde atrás en el idioma de
+      la placa. Con la placa en inglés, una corrida de Cartero de 15 s
+      (la colección "Prueba de idioma" contra `fake_api.py --host`) que
+      terminó con otra app adelante: su aviso salió en inglés. El inglés
+      del firmware, ahora comprimido, cargó bien (7848 textos con los de la
+      tarjeta). Falta: un aviso de Infrarrojo con otra app adelante.
 
 ## Después de la 0.35.0 (2026-11-27)
 
