@@ -14,6 +14,12 @@
 #include "aos_hal.h"
 #include "aos_lang_embedded.h"
 
+#ifdef AOS_SIM
+#include <zlib.h>
+#else
+#include "miniz.h"
+#endif
+
 #include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -445,9 +451,31 @@ static const aos_lang_pack_t *embedded_pack(const char *code)
     return NULL;
 }
 
-/* Mutable copy of an embedded catalogue. catalog_parse() unescapes IN PLACE,
- * and the embedded blob is in flash and const: without a copy, the first
- * unescape() writes into read-only memory. */
+/* An embedded catalogue inflated into a buffer of its own (it is zlib in
+ * the flash, tools/gen_lang.py embed): catalog_parse() unescapes IN PLACE,
+ * so it needed a copy anyway. On the board the decompressor is the P4's
+ * ROM's (tinfl, no flash spent), its state on the heap: it is 11 KB, too
+ * much for the stack of whoever changes the language. The simulator has
+ * zlib. */
+static bool inflate_to(const aos_lang_file_t *f, char *out)
+{
+#ifdef AOS_SIM
+    uLongf n = f->len;
+    return uncompress((Bytef *)out, &n, f->blob, f->zlen) == Z_OK && n == f->len;
+#else
+    tinfl_decompressor *d = malloc(sizeof *d);
+    if (!d) {
+        return false;
+    }
+    tinfl_init(d);
+    size_t in = f->zlen, n = f->len;
+    tinfl_status st = tinfl_decompress(d, f->blob, &in, (mz_uint8 *)out, (mz_uint8 *)out, &n,
+                                       TINFL_FLAG_PARSE_ZLIB_HEADER | TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF);
+    free(d);
+    return st == TINFL_STATUS_DONE && n == f->len;
+#endif
+}
+
 static char *embedded_dup(const char *code, const char *file)
 {
     const aos_lang_pack_t *p = embedded_pack(code);
@@ -456,11 +484,13 @@ static char *embedded_dup(const char *code, const char *file)
     }
     for (int i = 0; i < p->nfiles; i++) {
         if (strcmp(p->files[i].file, file) == 0) {
-            size_t n = strlen(p->files[i].blob);
-            char *copy = malloc(n + 1);
-            if (copy) {
-                memcpy(copy, p->files[i].blob, n + 1);
+            char *copy = malloc(p->files[i].len + 1);
+            if (copy && !inflate_to(&p->files[i], copy)) {
+                aos_hal_log("i18n", "the firmware's %s/%s did not inflate", code, file);
+                free(copy);
+                return NULL;
             }
+            if (copy) copy[p->files[i].len] = 0;
             return copy;
         }
     }
@@ -597,7 +627,14 @@ static void forget_all(void)
     for (int i = 0; i < APP_CATS; i++) { catalog_free(&s_cats[i].cat); s_cats[i].id[0] = 0; }
 }
 
+static bool set_lang(const char *code, bool save);
+
 bool aos_i18n_set(const char *code)
+{
+    return set_lang(code, true);
+}
+
+static bool set_lang(const char *code, bool save)
 {
     if (!code || !*code) {
         return false;
@@ -607,7 +644,7 @@ bool aos_i18n_set(const char *code)
         forget_all();
         catalog_free(&s_system);
         snprintf(s_code, sizeof(s_code), "%s", BASE_CODE);
-        aos_hal_pref_set_str(PREF_KEY, BASE_CODE);
+        if (save) aos_hal_pref_set_str(PREF_KEY, BASE_CODE);
         aos_hal_log("i18n", "language: es (source, no pack)");
         return true;
     }
@@ -626,7 +663,7 @@ bool aos_i18n_set(const char *code)
     catalog_free(&s_system);
     s_system = fresh;
     snprintf(s_code, sizeof(s_code), "%s", code);
-    aos_hal_pref_set_str(PREF_KEY, s_code);
+    if (save) aos_hal_pref_set_str(PREF_KEY, s_code);
     aos_hal_log("i18n", "language: %s, %d strings (%s)", s_code, s_system.count, where);
     return true;
 }
@@ -641,10 +678,16 @@ void aos_i18n_init(void)
         return;
     }
     if (!aos_i18n_set(saved)) {
-        /* The card with the pack on it may simply not be in the slot. Keep the
-         * preference so the language comes back when it is, and run in Spanish
-         * meanwhile - which is exactly what the source already says. */
-        aos_hal_log("i18n", "pack '%s' not available, starting in es", saved);
+        /* The card with the pack on it may simply not be in the slot, or the
+         * language is one the firmware no longer carries (German, since
+         * 2026-11-29: it comes from the Store). Keep the preference so the
+         * language comes back when it is there, and run meanwhile in the
+         * firmware's English, closer to most than the Spanish source. */
+        if (strcmp(saved, "en") && set_lang("en", false)) {
+            aos_hal_log("i18n", "pack '%s' not available, in English until it is", saved);
+        } else {
+            aos_hal_log("i18n", "pack '%s' not available, starting in es", saved);
+        }
     }
 }
 

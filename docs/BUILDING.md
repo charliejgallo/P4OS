@@ -294,7 +294,7 @@ translation):
 
 | Catalogue | Holds | Travels |
 |---|---|---|
-| `_sistema.lang` | the system's screens and every app's name on the home screen | in the firmware (English and German only) and on the card |
+| `_sistema.lang` | the system's screens and every app's name on the home screen | in the firmware (English only, zlib-compressed: `gen_lang.py embed en`) and on the card |
 | `_portal.lang` | the web portal | on the card; the browser reads it |
 | `<app id>.lang`, `web.<page>.lang` | one app, one app's portal page | in the app's package |
 

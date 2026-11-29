@@ -305,7 +305,7 @@ endif()
 
 target_compile_options(p4os_sim PRIVATE -Wall -Wextra -Wno-unused-parameter)
 target_compile_definitions(p4os_sim PRIVATE AOS_SIM_BUILTIN AOS_SIM AOS_THEME_DYNAMIC)
-target_link_libraries(p4os_sim PRIVATE lvgl ${SDL2_LIBRARIES} m aos_cjson
+target_link_libraries(p4os_sim PRIVATE lvgl ${SDL2_LIBRARIES} m z aos_cjson
     $<$<BOOL:${AOS_LUA_SRC}>:aos_lua>
     $<$<BOOL:${AOS_UPY_SRC}>:aos_upy>
     $<$<BOOL:${AOS_DOOM_SRC}>:aos_doom>

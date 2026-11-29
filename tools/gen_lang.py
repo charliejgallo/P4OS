@@ -46,6 +46,7 @@ silence.
 import argparse
 import os
 import re
+import zlib
 import sys
 from collections import OrderedDict
 
@@ -823,24 +824,34 @@ def cmd_embed(args):
     out.append(" * las apps no: viajan con cada .so en lang.zip.")
     out.append(" *")
     out.append(" * La tarjeta le GANA a esto (ver catalog_load en aos_i18n.c): asi se")
-    out.append(" * corrige una traduccion sin recompilar, y el tercer idioma entra por")
-    out.append(" * el mismo camino que el segundo.")
+    out.append(" * corrige una traduccion sin recompilar, y los demas idiomas entran")
+    out.append(" * por la Tienda. Va comprimido con zlib; aos_i18n.c lo descomprime.")
     out.append(" */")
     out.append('#include "aos_lang_embedded.h"')
     out.append("")
 
+    # Compressed (zlib, level 9): the English catalogue is 230 KB of text and
+    # 90 KB deflated (2026-11-29). aos_i18n.c inflates it into PSRAM, where
+    # it was copied anyway, with the decompressor in the P4's ROM. The text
+    # is exactly what the file on the card would be: the catalogue's own
+    # escapes (\\n, \\t, \\") stay escaped, catalog_parse() undoes them.
+    sizes = {}
     for code, name, strings, apps, files in packs:
         for fn, pairs in files:
             sym = "blob_%s_%s" % (code, re.sub(r"[^A-Za-z0-9]", "_", fn))
-            out.append("static const char %s[] =" % sym)
-            for k, v in pairs:
-                out.append('    "%s\\t%s\\n"' % (c_escape(k), c_escape(v)))
-            out.append("    ;")
+            # a line left untranslated says nothing (catalog_parse skips it)
+            text = "".join("%s\t%s\n" % (k, v) for k, v in pairs if k != v).encode("utf-8")
+            z = zlib.compress(text, 9)
+            sizes[sym] = (len(text), len(z))
+            out.append("static const unsigned char %s[%d] = {" % (sym, len(z)))
+            for i in range(0, len(z), 20):
+                out.append("    " + ",".join("0x%02x" % b for b in z[i:i + 20]) + ",")
+            out.append("};")
             out.append("")
         out.append("static const aos_lang_file_t files_%s[] = {" % code)
         for fn, pairs in files:
             sym = "blob_%s_%s" % (code, re.sub(r"[^A-Za-z0-9]", "_", fn))
-            out.append('    { "%s", %s },' % (fn, sym))
+            out.append('    { "%s", %s, %d, %d },' % (fn, sym, sizes[sym][1], sizes[sym][0]))
         out.append("};")
         out.append("")
 
@@ -855,12 +866,12 @@ def cmd_embed(args):
     with open(EMBED_OUT, "w", encoding="utf-8") as fh:
         fh.write("\n".join(out))
 
-    total = os.path.getsize(EMBED_OUT)
     print("  %s" % os.path.relpath(EMBED_OUT, REPO))
     for code, name, strings, apps, files in packs:
         print("    %-4s %-10s %3d strings, %2d app catalogues"
               % (code, name, strings, apps))
-    print("    C source: %.1f KB (the real flash figure is in the .map)" % (total / 1024))
+    for sym, (n, z) in sizes.items():
+        print("    %s: %.1f KB of text, %.1f KB in the flash" % (sym, n / 1024, z / 1024))
     print("\n  Regenerate aos_symbols.c if the API changes, and rebuild.")
 
 

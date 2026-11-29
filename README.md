@@ -1545,9 +1545,11 @@ only from the card (the Store's System parts); new texts reach those three
 in a translation pass before each release. **Those three were translated
 with no native speaker reviewing them, and may have mistakes: if you find a
 bad translation, please report it as an issue, and we will fix it.** The
-system's texts in English
-and German travel twice: inside the firmware, so they
-work with no card, and as packs on the card. The two are joined string by
+system's texts in English travel twice: inside the firmware (compressed),
+so they work with no card, and as a pack on the card. German, like the
+other three, comes only from the card since 0.37 (it was 234 KB of the
+firmware's flash): a board left in German with no German on its card shows
+the firmware's English until the pack is there. The two are joined string by
 string with the card's first, so a fix copied to the card wins, and a card
 older than the firmware still gets the new screens translated. An app's
 texts travel only with the app (since 0.20.2: carrying them in the firmware

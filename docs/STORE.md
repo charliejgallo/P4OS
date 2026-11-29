@@ -207,7 +207,7 @@ files to copy. They are in the Store's **System** chip:
 
 | | Where it goes | |
 |---|---|---|
-| **English**, **German** | `lang/<code>/_sistema.lang`, `_portal.lang` | The web portal in that language (it is only read from the card), and the latest translations of the system, which the firmware also carries |
+| **English**, **German** | `lang/<code>/_sistema.lang`, `_portal.lang` | The web portal in that language (it is only read from the card), and the latest translations of the system. The firmware also carries English; German, since 0.37, only comes from here |
 | **Colour emoji** | `fonts/emoji.pak` | 4012 emoji, 16 MB. They show after a restart |
 | **The radio's firmware (C6)** | `firmware/c6.bin` | Getting it only leaves the file there: Settings → Update → "Install on the C6" puts it in the C6 |
 

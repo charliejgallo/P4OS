@@ -33,9 +33,11 @@ void aos_hal_log(const char *tag, const char *fmt, ...)
     (void)tag; (void)fmt;
 }
 
+#ifndef REAL_EMBED
 #include "aos_lang_embedded.h"
 const aos_lang_pack_t aos_lang_packs[1];
 const int aos_lang_pack_count = 0;
+#endif
 
 /* ---- the fake owner ---- */
 static int  s_is_app;               /* 0: the firmware's code */
@@ -69,6 +71,40 @@ static void put(const char *dir, const char *file, const char *text)
     fclose(f);
 }
 
+#ifdef REAL_EMBED
+/* The firmware's own English (aos_lang_embedded.c, zlib): read with no card,
+ * and under a card that has only some of it */
+int main(int argc, char **argv)
+{
+    if (argc < 2) return 2;
+    snprintf(s_card, sizeof s_card, "%s", argv[1]);
+    aos_i18n_init();
+    expect("the embedded English, no card", aos_tr("Listo"), "Done");
+    expect("a text it does not have", aos_tr("No existe en ningún catálogo"), "No existe en ningún catálogo");
+    char en[600];
+    snprintf(en, sizeof en, "%s/en", s_card);
+    mkdir(en, 0755);
+    put(en, "_sistema.lang", "Listo\tReady (card)\n");
+    aos_i18n_set("es");
+    aos_i18n_set("en");
+    expect("the card's wins", aos_tr("Listo"), "Ready (card)");
+    expect("the firmware's for what the card lacks", aos_tr("Editar"), "Edit");
+    expect("German is not in the firmware", aos_i18n_set("de") ? "set" : "not set", "not set");
+
+    /* a board left in German with no German on its card: the firmware's
+     * English until the pack is there, and German still chosen */
+    char de_pref[16];
+    snprintf(s_lang_pref, sizeof s_lang_pref, "de");
+    aos_i18n_set("es");
+    snprintf(s_lang_pref, sizeof s_lang_pref, "de");
+    aos_i18n_init();
+    expect("German missing: English meanwhile", aos_tr("Editar"), "Edit");
+    aos_hal_pref_get_str("lang", de_pref, sizeof de_pref);
+    expect("German missing: still the choice", de_pref, "de");
+    printf(s_fail ? "%d FAILED\n" : "all good\n", s_fail);
+    return s_fail ? 1 : 0;
+}
+#else
 int main(int argc, char **argv)
 {
     if (argc < 2) return 2;
@@ -126,3 +162,4 @@ int main(int argc, char **argv)
     printf(s_fail ? "%d FAILED\n" : "all good\n", s_fail);
     return s_fail ? 1 : 0;
 }
+#endif

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **358 KB of the firmware's flash back** (it had 5% free, now 9%): the
+  English the firmware carries for a board with no card goes compressed
+  (230 KB of text, 87 KB in the flash), inflated into PSRAM with the
+  decompressor in the P4's ROM; and **German comes only from the Store**,
+  like Portuguese, French and Italian. A board left in German with no
+  German on its card shows English until the pack is there, and keeps
+  German as its choice. `tools/gen_lang.py embed en`;
+  `docs/plan/FLASH.md` has what fills the flash and what else could go.
 - **An app's texts in the board's language from behind too**: a toast or a
   notice an app made while another one was in front was looked up in the
   front app's catalogue, which does not have it, and came out in Spanish

@@ -8,8 +8,10 @@
 #pragma once
 
 typedef struct {
-    const char *file;   /* "_sistema.lang", "demo.2043.lang", ... */
-    const char *blob;   /* the whole catalogue, without the "#:" comments */
+    const char          *file;  /* "_sistema.lang", "demo.2043.lang", ... */
+    const unsigned char *blob;  /* the whole catalogue, without the "#:" comments, zlib-compressed */
+    unsigned             zlen;  /* the blob's bytes */
+    unsigned             len;   /* the catalogue's bytes, inflated */
 } aos_lang_file_t;
 
 typedef struct {

@@ -1,7 +1,13 @@
 # La flash del firmware: qué ocupa y cómo hacer lugar
 
-Medido el 2026-11-29 sobre la 0.36.0 (perfil `rev1_3`). **No se movió nada
-todavía:** esto es el análisis para decidir.
+Medido el 2026-11-29 sobre la 0.36.0 (perfil `rev1_3`).
+
+**Hecho el mismo día (la opción 1, con un cambio del usuario):** el inglés
+embebido va comprimido (87 KB en la flash) y **el alemán dejó el
+firmware**: viene sólo de la Tienda, como el portugués, el francés y el
+italiano. Una placa en alemán sin el pack en la tarjeta muestra el inglés
+hasta que esté. El firmware pasó de 7 921 872 a 7 555 664 bytes: **358 KB
+menos, 767 KB libres (9 %)**. Lo demás sigue sin moverse.
 
 ## Dónde estamos
 
