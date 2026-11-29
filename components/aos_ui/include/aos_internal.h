@@ -157,6 +157,11 @@ bool        aos_wedit_close(void);                  /* true if a sheet was open 
 bool        aos_wedit_open(void);
 const char *aos_wedit_glyph(const char *type);      /* the described glyph, or a generic one */
 
+/* A notification touched in the banner or the centre: an app's own
+ * (aos_ui_notify) opens its app on its argument and leaves the list; true
+ * when it did (aos_app_notif.c). */
+bool        aos_ui_notif_open(uint32_t uid);
+
 #ifdef __cplusplus
 }
 #endif

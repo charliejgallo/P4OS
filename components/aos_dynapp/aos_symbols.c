@@ -4,7 +4,7 @@
  * Simbolos que el firmware le presta a las apps dinamicas.
  * Librerias: lvgl__lvgl, lvgl_port_lib, aos_hal, aos_ui, aos_apps, aos_board, aos_fonts, aos_usb, aos_io, monocypher, aos_ssh, aos_154
  * Mas 188 funciones de libc/libm agregadas a mano.
- * Total: 3747 simbolos.
+ * Total: 3791 simbolos.
  */
 
 #include <stddef.h>
@@ -55,6 +55,15 @@ extern int _ctype_;
 extern int abort;
 extern int abs;
 extern int acosf;
+extern int aos_a11y_alert;
+extern int aos_a11y_contrast;
+extern int aos_a11y_get;
+extern int aos_a11y_glass;
+extern int aos_a11y_ms;
+extern int aos_a11y_reduce_motion;
+extern int aos_a11y_set;
+extern int aos_a11y_start;
+extern int aos_a11y_text;
 extern int aos_aac_close;
 extern int aos_aac_decode;
 extern int aos_aac_open;
@@ -74,6 +83,7 @@ extern int aos_app_flasher_get;
 extern int aos_app_flasher_service_tick;
 extern int aos_app_ha_get;
 extern int aos_app_leds_get;
+extern int aos_app_library_register;
 extern int aos_app_life_get;
 extern int aos_app_macropad_get;
 extern int aos_app_modules_get;
@@ -142,6 +152,7 @@ extern int aos_claude_refresh_now;
 extern int aos_claude_start;
 extern int aos_claude_status;
 extern int aos_claude_widget_register;
+extern int aos_clock_lock_widget_register;
 extern int aos_clock_service_tick;
 extern int aos_day_name;
 extern int aos_dev_fps;
@@ -798,6 +809,7 @@ extern int aos_i18n_current;
 extern int aos_i18n_init;
 extern int aos_i18n_scan;
 extern int aos_i18n_set;
+extern int aos_i18n_set_owner;
 extern int aos_icon_app_ops;
 extern int aos_icon_clear_ops;
 extern int aos_icon_create;
@@ -812,6 +824,7 @@ extern int aos_icon_pack_current;
 extern int aos_icon_pack_has;
 extern int aos_icon_pack_let_go;
 extern int aos_icon_pack_list;
+extern int aos_icon_pack_read_qoi;
 extern int aos_icon_pack_refresh;
 extern int aos_icon_pack_reload;
 extern int aos_icon_scan_files;
@@ -1045,6 +1058,13 @@ extern int aos_leds_fx_count;
 extern int aos_leds_get;
 extern int aos_leds_set;
 extern int aos_leds_status;
+extern int aos_library_create;
+extern int aos_library_drop;
+extern int aos_library_fill;
+extern int aos_library_forget;
+extern int aos_library_on;
+extern int aos_library_sheet_close;
+extern int aos_library_sheet_open;
 extern int aos_lock_covers;
 extern int aos_lock_get_cfg;
 extern int aos_lock_init;
@@ -1059,6 +1079,10 @@ extern int aos_lock_pin_set;
 extern int aos_lock_set_cfg;
 extern int aos_lock_tick;
 extern int aos_lock_wall_refresh;
+extern int aos_lock_widget_at;
+extern int aos_lock_widget_count;
+extern int aos_lock_widget_on;
+extern int aos_lock_widget_set;
 extern int aos_logring_add;
 extern int aos_lvmem_get_psram;
 extern int aos_lvmem_set_psram;
@@ -1123,9 +1147,15 @@ extern int aos_modules_save;
 extern int aos_mono_18;
 extern int aos_mono_22;
 extern int aos_month_name;
+extern int aos_mqtt_add_handler;
+extern int aos_mqtt_avail_topic;
+extern int aos_mqtt_availability;
 extern int aos_mqtt_clear;
 extern int aos_mqtt_client_id;
 extern int aos_mqtt_config;
+extern int aos_mqtt_device_boot;
+extern int aos_mqtt_device_on;
+extern int aos_mqtt_device_set;
 extern int aos_mqtt_error;
 extern int aos_mqtt_fields;
 extern int aos_mqtt_history;
@@ -1156,10 +1186,12 @@ extern int aos_net_p4_start;
 extern int aos_net_p4_up;
 extern int aos_notif_act;
 extern int aos_notif_action_failed;
+extern int aos_notif_open_of;
 extern int aos_notif_push;
 extern int aos_notif_push_removed;
 extern int aos_notif_reset_pending;
 extern int aos_notif_set_dismiss_hook;
+extern int aos_notif_set_open;
 extern int aos_np_command;
 extern int aos_np_get;
 extern int aos_page;
@@ -1304,6 +1336,7 @@ extern int aos_theme_accent;
 extern int aos_theme_accent_at;
 extern int aos_theme_accent_rgb;
 extern int aos_theme_accents;
+extern int aos_theme_dim;
 extern int aos_theme_init;
 extern int aos_theme_set_accent;
 extern int aos_tls_close;
@@ -1364,10 +1397,15 @@ extern int aos_ui_landscape;
 extern int aos_ui_lock_album;
 extern int aos_ui_lock_album_set;
 extern int aos_ui_make_room;
+extern int aos_ui_notif_open;
+extern int aos_ui_notify;
+extern int aos_ui_notify_uid;
+extern int aos_ui_notify_withdraw;
 extern int aos_ui_open;
 extern int aos_ui_open_app_with;
 extern int aos_ui_overlay;
 extern int aos_ui_register_app;
+extern int aos_ui_register_lock_widget;
 extern int aos_ui_register_widget;
 extern int aos_ui_request_call;
 extern int aos_ui_request_icons;
@@ -1382,6 +1420,8 @@ extern int aos_ui_restyle;
 extern int aos_ui_room_back;
 extern int aos_ui_safe_mode;
 extern int aos_ui_screenrec;
+extern int aos_ui_screenshot_later;
+extern int aos_ui_set_app_category;
 extern int aos_ui_set_badge;
 extern int aos_ui_set_bg_mode;
 extern int aos_ui_set_busy;
@@ -1415,6 +1455,10 @@ extern int aos_ui_wallpaper_colors;
 extern int aos_ui_widget_find;
 extern int aos_widget_sensors_register;
 extern int aos_wifi_qr_text;
+extern int aos_zbm_boot;
+extern int aos_zbm_config;
+extern int aos_zbm_info;
+extern int aos_zbm_set_config;
 extern int aos_zigbee_devices;
 extern int aos_zigbee_info;
 extern int aos_zigbee_ir_blasters;
@@ -3805,6 +3849,15 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(abort),
     ESP_ELFSYM_EXPORT(abs),
     ESP_ELFSYM_EXPORT(acosf),
+    ESP_ELFSYM_EXPORT(aos_a11y_alert),
+    ESP_ELFSYM_EXPORT(aos_a11y_contrast),
+    ESP_ELFSYM_EXPORT(aos_a11y_get),
+    ESP_ELFSYM_EXPORT(aos_a11y_glass),
+    ESP_ELFSYM_EXPORT(aos_a11y_ms),
+    ESP_ELFSYM_EXPORT(aos_a11y_reduce_motion),
+    ESP_ELFSYM_EXPORT(aos_a11y_set),
+    ESP_ELFSYM_EXPORT(aos_a11y_start),
+    ESP_ELFSYM_EXPORT(aos_a11y_text),
     ESP_ELFSYM_EXPORT(aos_aac_close),
     ESP_ELFSYM_EXPORT(aos_aac_decode),
     ESP_ELFSYM_EXPORT(aos_aac_open),
@@ -3824,6 +3877,7 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_app_flasher_service_tick),
     ESP_ELFSYM_EXPORT(aos_app_ha_get),
     ESP_ELFSYM_EXPORT(aos_app_leds_get),
+    ESP_ELFSYM_EXPORT(aos_app_library_register),
     ESP_ELFSYM_EXPORT(aos_app_life_get),
     ESP_ELFSYM_EXPORT(aos_app_macropad_get),
     ESP_ELFSYM_EXPORT(aos_app_modules_get),
@@ -3892,6 +3946,7 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_claude_start),
     ESP_ELFSYM_EXPORT(aos_claude_status),
     ESP_ELFSYM_EXPORT(aos_claude_widget_register),
+    ESP_ELFSYM_EXPORT(aos_clock_lock_widget_register),
     ESP_ELFSYM_EXPORT(aos_clock_service_tick),
     ESP_ELFSYM_EXPORT(aos_day_name),
     ESP_ELFSYM_EXPORT(aos_dev_fps),
@@ -4548,6 +4603,7 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_i18n_init),
     ESP_ELFSYM_EXPORT(aos_i18n_scan),
     ESP_ELFSYM_EXPORT(aos_i18n_set),
+    ESP_ELFSYM_EXPORT(aos_i18n_set_owner),
     ESP_ELFSYM_EXPORT(aos_icon_app_ops),
     ESP_ELFSYM_EXPORT(aos_icon_clear_ops),
     ESP_ELFSYM_EXPORT(aos_icon_create),
@@ -4562,6 +4618,7 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_icon_pack_has),
     ESP_ELFSYM_EXPORT(aos_icon_pack_let_go),
     ESP_ELFSYM_EXPORT(aos_icon_pack_list),
+    ESP_ELFSYM_EXPORT(aos_icon_pack_read_qoi),
     ESP_ELFSYM_EXPORT(aos_icon_pack_refresh),
     ESP_ELFSYM_EXPORT(aos_icon_pack_reload),
     ESP_ELFSYM_EXPORT(aos_icon_scan_files),
@@ -4795,6 +4852,13 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_leds_get),
     ESP_ELFSYM_EXPORT(aos_leds_set),
     ESP_ELFSYM_EXPORT(aos_leds_status),
+    ESP_ELFSYM_EXPORT(aos_library_create),
+    ESP_ELFSYM_EXPORT(aos_library_drop),
+    ESP_ELFSYM_EXPORT(aos_library_fill),
+    ESP_ELFSYM_EXPORT(aos_library_forget),
+    ESP_ELFSYM_EXPORT(aos_library_on),
+    ESP_ELFSYM_EXPORT(aos_library_sheet_close),
+    ESP_ELFSYM_EXPORT(aos_library_sheet_open),
     ESP_ELFSYM_EXPORT(aos_lock_covers),
     ESP_ELFSYM_EXPORT(aos_lock_get_cfg),
     ESP_ELFSYM_EXPORT(aos_lock_init),
@@ -4809,6 +4873,10 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_lock_set_cfg),
     ESP_ELFSYM_EXPORT(aos_lock_tick),
     ESP_ELFSYM_EXPORT(aos_lock_wall_refresh),
+    ESP_ELFSYM_EXPORT(aos_lock_widget_at),
+    ESP_ELFSYM_EXPORT(aos_lock_widget_count),
+    ESP_ELFSYM_EXPORT(aos_lock_widget_on),
+    ESP_ELFSYM_EXPORT(aos_lock_widget_set),
     ESP_ELFSYM_EXPORT(aos_logring_add),
     ESP_ELFSYM_EXPORT(aos_lvmem_get_psram),
     ESP_ELFSYM_EXPORT(aos_lvmem_set_psram),
@@ -4873,9 +4941,15 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_mono_18),
     ESP_ELFSYM_EXPORT(aos_mono_22),
     ESP_ELFSYM_EXPORT(aos_month_name),
+    ESP_ELFSYM_EXPORT(aos_mqtt_add_handler),
+    ESP_ELFSYM_EXPORT(aos_mqtt_avail_topic),
+    ESP_ELFSYM_EXPORT(aos_mqtt_availability),
     ESP_ELFSYM_EXPORT(aos_mqtt_clear),
     ESP_ELFSYM_EXPORT(aos_mqtt_client_id),
     ESP_ELFSYM_EXPORT(aos_mqtt_config),
+    ESP_ELFSYM_EXPORT(aos_mqtt_device_boot),
+    ESP_ELFSYM_EXPORT(aos_mqtt_device_on),
+    ESP_ELFSYM_EXPORT(aos_mqtt_device_set),
     ESP_ELFSYM_EXPORT(aos_mqtt_error),
     ESP_ELFSYM_EXPORT(aos_mqtt_fields),
     ESP_ELFSYM_EXPORT(aos_mqtt_history),
@@ -4906,10 +4980,12 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_net_p4_up),
     ESP_ELFSYM_EXPORT(aos_notif_act),
     ESP_ELFSYM_EXPORT(aos_notif_action_failed),
+    ESP_ELFSYM_EXPORT(aos_notif_open_of),
     ESP_ELFSYM_EXPORT(aos_notif_push),
     ESP_ELFSYM_EXPORT(aos_notif_push_removed),
     ESP_ELFSYM_EXPORT(aos_notif_reset_pending),
     ESP_ELFSYM_EXPORT(aos_notif_set_dismiss_hook),
+    ESP_ELFSYM_EXPORT(aos_notif_set_open),
     ESP_ELFSYM_EXPORT(aos_np_command),
     ESP_ELFSYM_EXPORT(aos_np_get),
     ESP_ELFSYM_EXPORT(aos_page),
@@ -5054,6 +5130,7 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_theme_accent_at),
     ESP_ELFSYM_EXPORT(aos_theme_accent_rgb),
     ESP_ELFSYM_EXPORT(aos_theme_accents),
+    ESP_ELFSYM_EXPORT(aos_theme_dim),
     ESP_ELFSYM_EXPORT(aos_theme_init),
     ESP_ELFSYM_EXPORT(aos_theme_set_accent),
     ESP_ELFSYM_EXPORT(aos_tls_close),
@@ -5114,10 +5191,15 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_ui_lock_album),
     ESP_ELFSYM_EXPORT(aos_ui_lock_album_set),
     ESP_ELFSYM_EXPORT(aos_ui_make_room),
+    ESP_ELFSYM_EXPORT(aos_ui_notif_open),
+    ESP_ELFSYM_EXPORT(aos_ui_notify),
+    ESP_ELFSYM_EXPORT(aos_ui_notify_uid),
+    ESP_ELFSYM_EXPORT(aos_ui_notify_withdraw),
     ESP_ELFSYM_EXPORT(aos_ui_open),
     ESP_ELFSYM_EXPORT(aos_ui_open_app_with),
     ESP_ELFSYM_EXPORT(aos_ui_overlay),
     ESP_ELFSYM_EXPORT(aos_ui_register_app),
+    ESP_ELFSYM_EXPORT(aos_ui_register_lock_widget),
     ESP_ELFSYM_EXPORT(aos_ui_register_widget),
     ESP_ELFSYM_EXPORT(aos_ui_request_call),
     ESP_ELFSYM_EXPORT(aos_ui_request_icons),
@@ -5132,6 +5214,8 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_ui_room_back),
     ESP_ELFSYM_EXPORT(aos_ui_safe_mode),
     ESP_ELFSYM_EXPORT(aos_ui_screenrec),
+    ESP_ELFSYM_EXPORT(aos_ui_screenshot_later),
+    ESP_ELFSYM_EXPORT(aos_ui_set_app_category),
     ESP_ELFSYM_EXPORT(aos_ui_set_badge),
     ESP_ELFSYM_EXPORT(aos_ui_set_bg_mode),
     ESP_ELFSYM_EXPORT(aos_ui_set_busy),
@@ -5165,6 +5249,10 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_ui_widget_find),
     ESP_ELFSYM_EXPORT(aos_widget_sensors_register),
     ESP_ELFSYM_EXPORT(aos_wifi_qr_text),
+    ESP_ELFSYM_EXPORT(aos_zbm_boot),
+    ESP_ELFSYM_EXPORT(aos_zbm_config),
+    ESP_ELFSYM_EXPORT(aos_zbm_info),
+    ESP_ELFSYM_EXPORT(aos_zbm_set_config),
     ESP_ELFSYM_EXPORT(aos_zigbee_devices),
     ESP_ELFSYM_EXPORT(aos_zigbee_info),
     ESP_ELFSYM_EXPORT(aos_zigbee_ir_blasters),

@@ -48,10 +48,13 @@ static void banner_hide(void)
 
 static void banner_timeout(lv_timer_t *t) { s_banner_timer = NULL; banner_hide(); }
 
+static uint32_t s_banner_uid;
+
 static void banner_event(lv_event_t *e)
 {
     lv_event_code_t c = lv_event_get_code(e);
-    if (c == LV_EVENT_CLICKED) { banner_hide(); aos_panel_open(AOS_PANEL_NOTIF); }
+    /* an app's own opens the app on what it says; the rest, the centre */
+    if (c == LV_EVENT_CLICKED) { banner_hide(); if (!aos_ui_notif_open(s_banner_uid)) aos_panel_open(AOS_PANEL_NOTIF); }
     else if (c == LV_EVENT_GESTURE && lv_indev_get_gesture_dir(lv_indev_active()) == LV_DIR_TOP) banner_hide();
 }
 
@@ -62,6 +65,7 @@ static void banner_show(const aos_notif_t *n)
     if (s_banner_timer) { lv_timer_delete(s_banner_timer); s_banner_timer = NULL; }
 
     s_banner = lv_obj_create(s_layer);
+    s_banner_uid = n->uid;
     lv_obj_remove_style_all(s_banner);
     lv_obj_set_width(s_banner, LV_MIN(g->w - 32, 700));
     lv_obj_set_height(s_banner, LV_SIZE_CONTENT);

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Apps have notifications of their own** (`aos_ui_notify`, `aos_ui.h`):
+  under the app's name, through the same policy as the phone's (do not
+  disturb, the categories, the sound), into the same banner, centre and
+  lock screen, and **touching one opens the app on what it is about** (a
+  chat, a mail), and takes it off the list. A key of the app's own makes a
+  new one take the old one's place, or withdraws it. Mensajes, Malla,
+  Correo and Cielo used the providers' internal door until now. The
+  simulator's scripts have `notify <app> <arg> <title>`.
 - **358 KB of the firmware's flash back** (it had 5% free, now 9%): the
   English the firmware carries for a board with no card goes compressed
   (230 KB of text, 87 KB in the flash), inflated into PSRAM with the

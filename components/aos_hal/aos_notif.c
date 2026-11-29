@@ -471,3 +471,55 @@ void aos_hal_notif_clear(void)
     }
     aos_notif_reset_pending();
 }
+
+/* -------------------------------------------------------------------------- */
+/* What touching one opens (an app's own, aos_ui_notify)                       */
+/* -------------------------------------------------------------------------- */
+
+/* By uid, beside the history and not in aos_notif_t: the apps built against
+ * that struct already have its size, and a field added at its end would be
+ * read past the end of what they hand over. Twice the history, recycled in
+ * turn: an entry outlives the notification it was for, never the other way.
+ * The uid is written last, so a reader never matches a half-written entry. */
+#define OPEN_MAX    (HIST_MAX * 2)
+
+typedef struct {
+    volatile uint32_t uid;
+    char app[40];
+    char arg[96];
+} open_t;
+
+AOS_BSS_PSRAM static open_t s_open[OPEN_MAX];
+static volatile uint32_t s_open_n;
+
+void aos_notif_set_open(uint32_t uid, const char *app_id, const char *arg)
+{
+    if (!uid || !app_id || !*app_id) {
+        return;
+    }
+    open_t *o = NULL;
+    for (int i = 0; i < OPEN_MAX && !o; i++)
+        if (s_open[i].uid == uid) o = &s_open[i];
+    if (!o) o = &s_open[s_open_n++ % OPEN_MAX];
+    o->uid = 0;
+    __sync_synchronize();
+    snprintf(o->app, sizeof o->app, "%s", app_id);
+    snprintf(o->arg, sizeof o->arg, "%s", arg ? arg : "");
+    __sync_synchronize();
+    o->uid = uid;
+}
+
+bool aos_notif_open_of(uint32_t uid, char *app, size_t app_len, char *arg, size_t arg_len)
+{
+    if (!uid) {
+        return false;
+    }
+    for (int i = 0; i < OPEN_MAX; i++) {
+        if (s_open[i].uid != uid) continue;
+        snprintf(app, app_len, "%s", s_open[i].app);
+        snprintf(arg, arg_len, "%s", s_open[i].arg);
+        __sync_synchronize();
+        return s_open[i].uid == uid;     /* not rewritten while copying */
+    }
+    return false;
+}

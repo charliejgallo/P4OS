@@ -13,6 +13,7 @@
 
 #include "lvgl.h"
 #include "aos_app.h"
+#include "aos_hal.h"
 #include <stdbool.h>
 
 #ifdef __cplusplus
@@ -211,6 +212,26 @@ void aos_ui_hwmouse_handler(aos_hwmouse_cb_t cb);
  * opens as usual. */
 bool        aos_ui_open_app_with(const char *id, const char *arg);
 const char *aos_ui_take_open_arg(const char *id);
+
+/* ---- an app's own notifications (aos_app_notif.c) ----
+ * Mensajes' message, Correo's mail, Cielo's satellite pass: a notification
+ * of the app's, under the app's name, through the same policy as the
+ * phone's (do not disturb, the categories in Settings, the sound) into the
+ * same banner, centre and lock screen. Touching it opens the app with 'arg'
+ * (NULL: just the app), which it takes with aos_ui_take_open_arg() from its
+ * show(), and takes it off the list.
+ *
+ * 'key' is the app's name for it, any text: a new one with the same key
+ * takes the old one's place ("3 new mails"), and aos_ui_notify_withdraw()
+ * takes it away (the chat was read). NULL: each one is new and stays.
+ * Returns its uid, or 0 when the policy dropped it.
+ *
+ * Callable from any task (an app's worker thread too). Since firmware 0.37:
+ * an app that calls it says so with "fw_min" in its store.json. */
+uint32_t    aos_ui_notify(const char *app_id, aos_notif_category_t category, const char *key,
+                          const char *title, const char *message, const char *arg);
+void        aos_ui_notify_withdraw(const char *app_id, const char *key);
+uint32_t    aos_ui_notify_uid(const char *app_id, const char *key);
 
 /* The size of the container an app gets, for the current orientation. */
 void aos_ui_app_area(int32_t *w, int32_t *h);

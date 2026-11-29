@@ -18,6 +18,7 @@
  */
 #include "aos_a11y.h"
 #include "aos_internal.h"
+#include "aos_notif_internal.h"
 #include "aos_text_safe.h"
 #include "aos_hal.h"
 #include "aos_theme.h"
@@ -403,6 +404,14 @@ static void notif_action(lv_event_t *e, bool positive)
     aos_notif_act((uint32_t)(uintptr_t)lv_event_get_user_data(e), positive);
 }
 static void positive_cb(lv_event_t *e) { notif_action(e, true); }
+
+/* an app's own (aos_ui_notify): the card opens the app on what it says */
+static void card_open_cb(lv_event_t *e)
+{
+    uint32_t uid = (uint32_t)(uintptr_t)lv_event_get_user_data(e);
+    aos_panel_close();
+    aos_ui_notif_open(uid);
+}
 static void negative_cb(lv_event_t *e) { notif_action(e, false); }
 
 static lv_obj_t *action_btn(lv_obj_t *parent, const char *text, uint32_t color, lv_event_cb_t cb, uint32_t uid)
@@ -480,6 +489,12 @@ static void nc_fill(void)
         lv_obj_set_style_pad_all(card, 22, 0);
         lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_style_pad_row(card, 6, 0);
+        char oa[40], og[96];
+        if (aos_notif_open_of(nt.uid, oa, sizeof oa, og, sizeof og)) {
+            lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_set_style_bg_color(card, lv_color_hex(0x343A45), LV_STATE_PRESSED);
+            lv_obj_add_event_cb(card, card_open_cb, LV_EVENT_CLICKED, (void *)(uintptr_t)nt.uid);
+        }
         lv_obj_t *x = lv_obj_create(card);
         lv_obj_remove_style_all(x);
         lv_obj_add_flag(x, LV_OBJ_FLAG_IGNORE_LAYOUT | LV_OBJ_FLAG_CLICKABLE);

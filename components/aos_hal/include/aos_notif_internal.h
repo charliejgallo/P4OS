@@ -41,6 +41,12 @@ void aos_notif_set_dismiss_hook(aos_notif_dismiss_hook_t fn);
  * kept. */
 void aos_notif_reset_pending(void);
 
+/* What touching notification 'uid' opens: the app and the argument it gets
+ * (aos_ui_open_app_with). aos_ui_notify sets it, before pushing; the banner
+ * and the notification centre ask. False when it opens nothing. */
+void aos_notif_set_open(uint32_t uid, const char *app_id, const char *arg);
+bool aos_notif_open_of(uint32_t uid, char *app, size_t app_len, char *arg, size_t arg_len);
+
 /* The phone rejected the last action. The interface picks it up with
  * aos_hal_notif_action_failed(). */
 void aos_notif_action_failed(void);
