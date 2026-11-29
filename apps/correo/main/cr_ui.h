@@ -88,6 +88,7 @@ typedef struct {
     bool      hidden;
     uint32_t  seq;              /* for tokens */
     int       badge;
+    int       notif_n[CR_ACCT_MAX];   /* new mail notified, not yet looked at */
     bool      building;
 
     /* the list */
@@ -185,6 +186,8 @@ void cr_compose_draft(const cr_msg_t *m);
 void cr_compose_build(lv_obj_t *page);
 void cr_compose_job(cr_job_t *j);
 bool cr_compose_back(void);
+bool cr_compose_active(void);
+void cr_notif_clear(int acct);
 void cr_compose_free(void);
 
 void cr_settings_build(lv_obj_t *page);

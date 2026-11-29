@@ -41,6 +41,14 @@ card, and a page in the portal to read and write from the phone.
 - **Landscape:** the list on the left and the message on the right.
 - **Options:** group by conversation, notices in the background (on by
   default), open with the board, and the cache's limit.
+- **New mail** with the app in the background (or another screen of it)
+  is a notification of the app's (`aos_ui_notify`, firmware 0.37 or
+  later): one per account, replaced as more comes ("3 new mails"), under
+  the same do-not-disturb, categories and sound as the phone's. Touching
+  it opens that mail, or the account's INBOX when there are several; it
+  goes away when that INBOX is looked at, a mail of it is opened, or the
+  mail was read elsewhere. The icon shows the unread count of the
+  INBOXes.
 
 ## How it is made
 
@@ -140,6 +148,9 @@ accounts, with RFC 2606 domains:
 The users are `ana@example.com` / `prueba-ana` and `bruno@example.net` /
 `prueba-bruno`. A message sent to either lands in its INBOX, so a session
 in IDLE sees it arrive; `--drip N` delivers one to Ana every N seconds.
+In the simulator a notification's title made from behind comes out in
+Spanish: there the apps are built in, and `_()` finds an app's own
+catalogue from behind only for a `.so` (on the board).
 The simulator trusts the throwaway authority with
 `P4_SIM_EXTRA_CA=<scratch>/certs/ca.pem`, and the account's server is
 `127.0.0.1` (mbedtls compares names as text, so the certificate carries
@@ -169,9 +180,6 @@ user's, with an account of their own.
   code; the person consents on the phone), the tokens kept like the
   passwords (`cr_token_<id>`) and refreshed before they expire, and SASL
   `XOAUTH2` in the IMAP login and SMTP `AUTH`.
-- **A notification in the system's centre**: an app can only show a toast,
-  sound and set the icon's number; the notification centre holds the
-  phone's. A call to post one is a request to the firmware.
 - An outbox: a message that cannot be sent stays on the compose screen
   with the reason, rather than queued for later.
 - QRESYNC (VANISHED), server-side threading (THREAD), push for more folders

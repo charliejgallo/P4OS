@@ -1611,6 +1611,63 @@ static int total_unseen(void)
     return t;
 }
 
+/* ---- notices ---------------------------------------------------------------------------------- */
+
+/* The account's INBOX is what the screen shows. */
+static bool looking_at(int ai)
+{
+    return !U.hidden && U.root && ui_top() == SCR_LIST && !U.l_key && !U.l_server &&
+           (U.l_acct < 0 || (U.l_acct == ai && U.l_folder == cr_folder_special(&CR.a[ai], CR_SP_INBOX)));
+}
+
+static void notif_key(char *out, size_t n, int ai)
+{
+    snprintf(out, n, "acct-%.8s", CR.a[ai].cfg.id);
+}
+
+/* One notification per account, replaced as more mail comes: a single
+ * mail opens itself when touched, several open the account's INBOX. */
+static void notify(const cr_event_t *ev)
+{
+    int ai = ev->acct;
+    U.notif_n[ai] += ev->n;
+    char who[200];
+    cr_copy(who, sizeof who, ev->text);
+    char *nl = strchr(who, '\n');
+    const char *subj = "";
+    if (nl) {
+        *nl = '\0';
+        subj = nl + 1;
+    }
+    char key[24], arg[48], title[160], msg[240];
+    notif_key(key, sizeof key, ai);
+    if (U.notif_n[ai] == 1) {
+        cr_copy(title, sizeof title, who);
+        cr_copy(msg, sizeof msg, subj[0] ? subj : _("(sin asunto)"));
+        snprintf(arg, sizeof arg, "msg:%.8s:%lu", CR.a[ai].cfg.id, (unsigned long)ev->uid);
+    } else {
+        snprintf(title, sizeof title, _("%d correos nuevos"), U.notif_n[ai]);
+        if (CR.na > 1) {
+            size_t l = strlen(title);
+            snprintf(title + l, sizeof title - l, " - %.60s", ui_acct_name(ai));
+        }
+        snprintf(msg, sizeof msg, "%.80s: %.150s", who, subj);
+        snprintf(arg, sizeof arg, "inbox:%.8s", CR.a[ai].cfg.id);
+    }
+    uint32_t uid = aos_ui_notify(CR_APP_ID, AOS_NOTIF_EMAIL, key, title, msg, arg);
+    aos_hal_log(CR_TAG, "notification %lu (%s)%s", (unsigned long)uid, arg, uid ? "" : ": the settings dropped it");
+}
+
+void cr_notif_clear(int ai)
+{
+    if (ai < 0 || ai >= CR.na || !U.notif_n[ai]) return;
+    char key[24];
+    notif_key(key, sizeof key, ai);
+    aos_ui_notify_withdraw(CR_APP_ID, key);
+    aos_hal_log(CR_TAG, "notification of %s withdrawn", key);
+    U.notif_n[ai] = 0;
+}
+
 void cr_ui_tick(void)
 {
     cr_job_t *j;
@@ -1634,23 +1691,14 @@ void cr_ui_tick(void)
     }
     cr_event_t ev;
     while (cr_event_take(&ev)) {
-        if (ev.kind == CR_EV_NEW_MAIL && ev.n > 0 && CR.notify) {
-            char t[240];
-            if (ev.n == 1) {
-                /* "who\nsubject" */
-                char *nl = strchr(ev.text, '\n');
-                if (nl) *nl = '\0';
-                snprintf(t, sizeof t, "%s: %s", ev.text, nl ? nl + 1 : "");
-            } else {
-                snprintf(t, sizeof t, _("%d correos nuevos"), ev.n);
-            }
-            bool looking = !U.hidden && ui_top() == SCR_LIST && (U.l_acct < 0 || U.l_acct == ev.acct) && !U.l_key;
-            if (!looking) {
-                aos_ui_toast(t, 4000);
-                aos_ui_sound(AOS_SND_NOTIF);
-            }
+        if (ev.kind == CR_EV_NEW_MAIL && ev.n > 0 && CR.notify && ev.acct < CR.na) {
+            if (!looking_at(ev.acct)) notify(&ev);
             aos_hal_log(CR_TAG, "new mail: %d (%s)", ev.n, ui_acct_name(ev.acct));
         }
+    }
+    /* a notice whose mail is on the screen, or was read elsewhere, goes */
+    for (int ai = 0; ai < CR.na; ai++) {
+        if (U.notif_n[ai] && (looking_at(ai) || !CR.a[ai].unseen)) cr_notif_clear(ai);
     }
     /* the icon's number: unread in the inboxes */
     int un = total_unseen();
@@ -1673,8 +1721,40 @@ void cr_ui_tick(void)
     }
 }
 
+static int acct_by_id(const char *id, size_t n)
+{
+    for (int i = 0; i < CR.na; i++) {
+        if (strlen(CR.a[i].cfg.id) == n && !strncmp(CR.a[i].cfg.id, id, n)) return i;
+    }
+    return -1;
+}
+
+/* "mailto:...", or a notification's "msg:<account>:<uid>" (that mail) and
+ * "inbox:<account>" (that account's INBOX). */
 void cr_ui_open_arg(const char *arg)
 {
     if (!arg || !arg[0]) return;
-    if (cr_istarts(arg, "mailto:")) cr_compose_new(-1, arg + 7);
+    if (cr_istarts(arg, "mailto:")) {
+        cr_compose_new(-1, arg + 7);
+        return;
+    }
+    bool msg = !strncmp(arg, "msg:", 4), inbox = !strncmp(arg, "inbox:", 6);
+    if (!msg && !inbox) return;
+    const char *id = arg + (msg ? 4 : 6);
+    size_t idn = strcspn(id, ":");
+    cr_lock();
+    int ai = acct_by_id(id, idn);
+    int fi = ai >= 0 ? cr_folder_special(&CR.a[ai], CR_SP_INBOX) : -1;
+    cr_unlock();
+    if (ai < 0 || fi < 0) return;
+    cr_notif_clear(ai);
+    if (ui_top() == SCR_MSG) cr_msg_close();
+    if (ui_top() == SCR_COMPOSE && cr_compose_active()) {
+        /* something half written is not thrown away: it stays as it is */
+        return;
+    }
+    U.depth = 1;
+    U.stack[0] = SCR_HOME;
+    cr_list_open(ai, fi);
+    if (msg) cr_msg_open(ai, fi, (uint32_t)strtoul(id + idn + (id[idn] == ':'), NULL, 10));
 }

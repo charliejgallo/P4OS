@@ -485,6 +485,7 @@ typedef struct {
     int      kind;
     int      acct;
     int      n;
+    uint32_t uid;              /* CR_EV_NEW_MAIL: the newest */
     char     text[200];
 } cr_event_t;
 bool cr_event_take(cr_event_t *e);
