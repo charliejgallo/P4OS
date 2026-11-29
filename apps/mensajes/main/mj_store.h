@@ -241,5 +241,10 @@ enum {
 void       mj_store_toast(int code, const char *arg);
 void       mj_store_media_done(const char *path);
 
+/* A peer as text, "u:123", "c:45", "h:67" (user, basic group, channel): the
+ * key of a notification, the argument that opens its chat, the portal's. */
+void mj_pkey_str(mj_pkey_t k, char *out, size_t n);
+bool mj_pkey_parse(const char *s, mj_pkey_t *k);
+
 /* the name to show for a peer ("Ana Pérez"; "?" never met) */
 const char *mj_peer_name(mj_pkey_t k);

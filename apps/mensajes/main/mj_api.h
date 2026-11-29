@@ -37,6 +37,9 @@ typedef struct {
     /* a message that arrived (the network thread, store locked): for the
      * phone-style notification and the badge */
     void (*on_incoming)(const mj_msg_t *m);
+    /* a chat has nothing unread any more (read here or on another device):
+     * its notification goes (the network thread, store locked) */
+    void (*on_read)(mj_pkey_t k);
 } mj_api_cfg_t;
 
 bool mj_api_start(const mj_api_cfg_t *cfg);

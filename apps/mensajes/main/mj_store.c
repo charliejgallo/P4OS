@@ -644,3 +644,16 @@ void mj_store_media_done(const char *path)
     scpy(mj_S.media_done[mj_S.nmedia_done++], sizeof mj_S.media_done[0], path);
     mj_S.media_ver++;
 }
+
+void mj_pkey_str(mj_pkey_t k, char *out, size_t n)
+{
+    snprintf(out, n, "%c:%lld", k.type == MJ_PEER_USER ? 'u' : k.type == MJ_PEER_CHAT ? 'c' : 'h', (long long)k.id);
+}
+
+bool mj_pkey_parse(const char *s, mj_pkey_t *k)
+{
+    if (!s || !s[0] || s[1] != ':') return false;
+    k->type = s[0] == 'u' ? MJ_PEER_USER : s[0] == 'c' ? MJ_PEER_CHAT : s[0] == 'h' ? MJ_PEER_CHANNEL : 0;
+    k->id = mj_atoll(s + 2);
+    return k->type && k->id;
+}

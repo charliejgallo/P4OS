@@ -49,10 +49,16 @@ name are the app's own, and "for Telegram" is said in the description.
   Voice messages are kept, not played: see "Not done yet".
 - **In the background:** the app stays alive when left
   (`AOS_APP_FLAG_BACKGROUND`), its connection open, and a new message
-  arrives as a notification (the phone's banner and centre,
-  `aos_notif_push`; not for muted chats, nor for the chat open in front)
-  and as the unread count on the icon. It can start with the board
-  (Settings).
+  arrives as a notification (`aos_ui_notify`, since firmware 0.37: the
+  banner, the centre and the lock screen, under the system's policy; not
+  for muted chats, nor for the chat open in front) and as the unread count
+  on the icon. One notification per chat: its key is the chat ("u:123"),
+  so a new message takes the last one's place, and it goes when the chat
+  is read, here or on another device (`aos_ui_notify_withdraw`). Touching
+  it opens that chat (the same text is its argument, taken in `show()`
+  with `aos_ui_take_open_arg`); right after a cold start the history waits
+  for the chat list, which brings the chat's access hash. It can start
+  with the board (Settings).
 - **Settings:** the account, notifications on/off, start with the board,
   the photo cache (count, size, empty it), the memory it holds, the server,
   log out.
@@ -159,7 +165,9 @@ MJ_PREFS=<scratch>/p.txt <scratch>/t/mj_cli <data>/mensajes app 12345 0011223344
   photos from DC 3 (export/import, `FILE_MIGRATE_3`), avatars, a voice
   message and a document to the card, a channel (read-only composer),
   search, a pts gap (getDifference), the session revoked elsewhere (back to
-  signing in), the notification with the app in the background, both
+  signing in), the notification with the app in the background (touching
+  it opens the chat, also with the app closed; two messages of a chat
+  leave one notification; reading the chat takes it away), both
   orientations, the portal's page in dark, light and phone width.
   `mj_cli` ends every run with 0 bytes held.
 
@@ -185,5 +193,3 @@ MJ_PREFS=<scratch>/p.txt <scratch>/t/mj_cli <data>/mensajes app 12345 0011223344
   pts gaps (`updates.getChannelDifference` is in the subset but not called).
 - **One chat at a time** is kept in memory; the chat list and the cache of
   pictures survive, the messages are asked again on opening.
-- **Notifications** use `aos_notif_push`, which the firmware exports but
-  declares for its own providers: tapping one does not open the chat.
