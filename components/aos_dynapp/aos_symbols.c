@@ -4,7 +4,7 @@
  * Simbolos que el firmware le presta a las apps dinamicas.
  * Librerias: lvgl__lvgl, lvgl_port_lib, aos_hal, aos_ui, aos_apps, aos_board, aos_fonts, aos_usb, aos_io, monocypher, aos_ssh, aos_154
  * Mas 188 funciones de libc/libm agregadas a mano.
- * Total: 3791 simbolos.
+ * Total: 3796 simbolos.
  */
 
 #include <stddef.h>
@@ -562,6 +562,7 @@ extern int aos_hal_path_recordings;
 extern int aos_hal_path_scans;
 extern int aos_hal_path_sd_root;
 extern int aos_hal_path_usb;
+extern int aos_hal_ping;
 extern int aos_hal_play_file;
 extern int aos_hal_player_info;
 extern int aos_hal_player_last;
@@ -1344,8 +1345,11 @@ extern int aos_tls_free;
 extern int aos_tls_new;
 extern int aos_tls_open;
 extern int aos_tls_open_trust;
+extern int aos_tls_peer_cert;
+extern int aos_tls_peer_not_after;
 extern int aos_tls_recv;
 extern int aos_tls_send;
+extern int aos_tls_starttls;
 extern int aos_toast_show;
 extern int aos_toast_up;
 extern int aos_touch_points;
@@ -1425,6 +1429,7 @@ extern int aos_ui_set_app_category;
 extern int aos_ui_set_badge;
 extern int aos_ui_set_bg_mode;
 extern int aos_ui_set_busy;
+extern int aos_ui_set_card_app_fn;
 extern int aos_ui_set_landscape;
 extern int aos_ui_set_launch_rect;
 extern int aos_ui_set_safe_mode;
@@ -4356,6 +4361,7 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_hal_path_scans),
     ESP_ELFSYM_EXPORT(aos_hal_path_sd_root),
     ESP_ELFSYM_EXPORT(aos_hal_path_usb),
+    ESP_ELFSYM_EXPORT(aos_hal_ping),
     ESP_ELFSYM_EXPORT(aos_hal_play_file),
     ESP_ELFSYM_EXPORT(aos_hal_player_info),
     ESP_ELFSYM_EXPORT(aos_hal_player_last),
@@ -5138,8 +5144,11 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_tls_new),
     ESP_ELFSYM_EXPORT(aos_tls_open),
     ESP_ELFSYM_EXPORT(aos_tls_open_trust),
+    ESP_ELFSYM_EXPORT(aos_tls_peer_cert),
+    ESP_ELFSYM_EXPORT(aos_tls_peer_not_after),
     ESP_ELFSYM_EXPORT(aos_tls_recv),
     ESP_ELFSYM_EXPORT(aos_tls_send),
+    ESP_ELFSYM_EXPORT(aos_tls_starttls),
     ESP_ELFSYM_EXPORT(aos_toast_show),
     ESP_ELFSYM_EXPORT(aos_toast_up),
     ESP_ELFSYM_EXPORT(aos_touch_points),
@@ -5219,6 +5228,7 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_ui_set_badge),
     ESP_ELFSYM_EXPORT(aos_ui_set_bg_mode),
     ESP_ELFSYM_EXPORT(aos_ui_set_busy),
+    ESP_ELFSYM_EXPORT(aos_ui_set_card_app_fn),
     ESP_ELFSYM_EXPORT(aos_ui_set_landscape),
     ESP_ELFSYM_EXPORT(aos_ui_set_launch_rect),
     ESP_ELFSYM_EXPORT(aos_ui_set_safe_mode),

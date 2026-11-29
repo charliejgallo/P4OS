@@ -445,6 +445,9 @@ void aos_tls_close(aos_tls_t *c)
  * that, and connected with the wrong CA. */
 /* One try: the connection, and its handshake with the stored session if
  * 'resume' (*resumed says whether there was one to resume). */
+static int tls_handshake(aos_tls_t *c, const char *host, const char *ca_pem, size_t ca_len, const char *name,
+                         const char *key, bool resume, bool *resumed, int timeout_ms, char *why, size_t why_n);
+
 static int tls_attempt(aos_tls_t *c, const char *host, int port, unsigned flags,
                        const char *ca_pem, size_t ca_len, const char *name, const char *key,
                        bool resume, bool *resumed, int timeout_ms, char *why, size_t why_n)
@@ -486,7 +489,14 @@ static int tls_attempt(aos_tls_t *c, const char *host, int port, unsigned flags,
     if (!tls) {
         return 0;
     }
+    return tls_handshake(c, host, ca_pem, ca_len, name, key, resume, resumed, timeout_ms, why, why_n);
+}
 
+/* The TLS half, on c->fd already connected: aos_tls_open's, and
+ * aos_tls_starttls's on a socket that spoke in the clear first. */
+static int tls_handshake(aos_tls_t *c, const char *host, const char *ca_pem, size_t ca_len, const char *name,
+                         const char *key, bool resume, bool *resumed, int timeout_ms, char *why, size_t why_n)
+{
     mbedtls_ssl_init(&c->ssl);
     mbedtls_ssl_config_init(&c->conf);
     mbedtls_entropy_init(&c->ent);
@@ -602,6 +612,61 @@ int aos_tls_open(aos_tls_t *c, const char *host, int port, unsigned flags,
                  int timeout_ms, char *why, size_t why_n)
 {
     return tls_open(c, host, port, flags, NULL, 0, NULL, timeout_ms, why, why_n);
+}
+
+int aos_tls_peer_cert(aos_tls_t *c, const uint8_t **der)
+{
+    if (der) *der = NULL;
+    if (!c || !c->tls) {
+        return 0;
+    }
+    const mbedtls_x509_crt *crt = mbedtls_ssl_get_peer_cert(&c->ssl);
+    if (!crt || !crt->raw.p || !crt->raw.len) {
+        return 0;               /* a resumed session keeps no certificate */
+    }
+    if (der) *der = crt->raw.p;
+    return (int)crt->raw.len;
+}
+
+int64_t aos_tls_peer_not_after(aos_tls_t *c)
+{
+    if (!c || !c->tls) {
+        return 0;
+    }
+    const mbedtls_x509_crt *crt = mbedtls_ssl_get_peer_cert(&c->ssl);
+    if (!crt) {
+        return 0;
+    }
+    const mbedtls_x509_time *t = &crt->valid_to;
+    if (t->year < 1970 || t->mon < 1 || t->mon > 12) {
+        return 0;
+    }
+    /* the certificate's time is UTC: a timegm of our own, there is none */
+    int64_t days = 0;
+    for (int y = 1970; y < t->year; y++) days += (y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)) ? 366 : 365;
+    static const int cum[12] = { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 };
+    days += cum[t->mon - 1] + t->day - 1;
+    if (t->mon > 2 && (t->year % 4 == 0 && (t->year % 100 != 0 || t->year % 400 == 0))) days++;
+    return days * 86400 + (int64_t)t->hour * 3600 + t->min * 60 + t->sec;
+}
+
+int aos_tls_starttls(aos_tls_t *c, const char *host, int timeout_ms, char *why, size_t why_n)
+{
+    if (!c || c->fd < 0 || c->tls || !host || !*host) {
+        WHY("STARTTLS needs a connection open in the clear");
+        return AOS_HTTP_ERR_TLS;
+    }
+    if (!aos_hal_time_is_valid()) {
+        WHY("no valid time yet: a certificate cannot be checked");
+        aos_tls_close(c);
+        return AOS_HTTP_ERR_SIN_HORA;
+    }
+    if (timeout_ms < 1) {
+        timeout_ms = 1;
+    }
+    /* no session resumed: the server's plain greeting came first, and a
+     * resumed session saves too little to be worth a second try here */
+    return tls_handshake(c, host, NULL, 0, host, host, false, NULL, timeout_ms, why, why_n);
 }
 
 int aos_tls_open_trust(aos_tls_t *c, const char *host, int port, unsigned flags,

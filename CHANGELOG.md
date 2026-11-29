@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **For the apps that speak a protocol of their own**: `aos_tls_starttls`
+  (TLS on a connection that spoke in the clear first: IMAP on 143, SMTP
+  on 587; the same verification, and closed on failure, never on in the
+  clear), the server's certificate after connecting (`aos_tls_peer_cert`,
+  `aos_tls_peer_not_after`, for watching certificates expire, TLS 1.3
+  too), and one ping (`aos_hal_ping`: ICMP, or a TCP connect where there
+  is none). A test on the Mac against `tools/fake_mail.py`,
+  `tests/tls_host`.
 - **Card apps no longer stay in the background for nothing.** Leaving one,
   the automatic mode (Settings, Developer) closes it unless it has
   something under way: its code and its memory are pieces of PSRAM, and

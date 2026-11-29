@@ -385,6 +385,60 @@ static bool resolve(const char *host, uint32_t *ip)
     return true;
 }
 
+/* One ping for the apps (aos_hal.h): an ICMP echo, or a TCP connect to
+ * port 80 where there is no ICMP, answered or refused. Blocks up to
+ * timeout_ms; for a worker thread, never LVGL's. Its own socket, none of
+ * the aos_hal_tcp_* slots, and none of the Red app's state. */
+int aos_hal_ping(const char *host, int timeout_ms)
+{
+    if (!host || !*host) return AOS_TCP_ERR_ARG;
+    if (timeout_ms < 1) timeout_ms = 1;
+    uint32_t ip = 0;
+    if (!resolve(host, &ip)) return AOS_TCP_ERR_DNS;
+    int64_t start = now_us(), until = start + (int64_t)timeout_ms * 1000;
+    int fd = icmp_open();
+    if (fd >= 0) {
+        uint16_t id = (uint16_t)(rand() ^ 0x5A5A), seq = 1;
+        int ms = AOS_TCP_ERR_TIMEOUT;
+        if (icmp_send(fd, ip, id, seq)) {
+            while (now_us() < until && ms < 0) {
+                if (!wait_read(fd, 50)) continue;
+                uint32_t src;
+                uint16_t rid, rseq;
+                int ttl, r;
+                while ((r = icmp_recv(fd, &src, &rid, &rseq, &ttl)) == 1) {
+                    if (src == ip && rid == id && rseq == seq) { ms = (int)((now_us() - start) / 1000); break; }
+                }
+                if (r < 0) break;
+            }
+        }
+        close(fd);
+        return ms;
+    }
+    int s = -1;
+    probe_t pr = { .ip = ip, .port = 80 };
+    int r = probe_open(&pr, &s);
+    if (r == PR_OPEN || r == PR_CLOSED) return (int)((now_us() - start) / 1000);
+    if (r != 2) return AOS_TCP_ERR_CONNECT;
+    int ms = AOS_TCP_ERR_TIMEOUT;
+    while (now_us() < until) {
+        fd_set wr;
+        FD_ZERO(&wr);
+        FD_SET(s, &wr);
+        struct timeval tv = { 0, 50000 };
+        if (select(s + 1, NULL, &wr, NULL, &tv) > 0) {
+            int err = 0;
+            socklen_t el = sizeof err;
+            getsockopt(s, SOL_SOCKET, SO_ERROR, &err, &el);
+            if (!err || err == ECONNREFUSED || err == ECONNRESET) ms = (int)((now_us() - start) / 1000);
+            else ms = AOS_TCP_ERR_CONNECT;
+            break;
+        }
+    }
+    probe_close(s);
+    return ms;
+}
+
 /* Records one answer (ms >= 0) or a loss (ms < 0), if this is still the ping
  * the screen asked for. */
 static bool ping_note(uint32_t gen, float ms, int ttl)

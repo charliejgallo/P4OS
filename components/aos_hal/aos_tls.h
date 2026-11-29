@@ -22,6 +22,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "mbedtls/ssl.h"
 #include "mbedtls/entropy.h"
@@ -70,6 +71,24 @@ int  aos_tls_open(aos_tls_t *c, const char *host, int port, unsigned flags,
 int  aos_tls_open_trust(aos_tls_t *c, const char *host, int port, unsigned flags,
                         const char *ca_pem, size_t ca_len, const char *name,
                         int timeout_ms, char *why, size_t why_n);
+
+/* STARTTLS: the TLS handshake on a connection opened in the clear
+ * (aos_tls_open without AOS_TLS_ENCRYPT) that already said STARTTLS to the
+ * server (IMAP on 143, SMTP on 587, POP3, XMPP). The same verification as
+ * aos_tls_open, against 'host'; the same return codes. On failure the
+ * connection is closed: never go on in the clear after asking for TLS.
+ * New after 0.36.0 (2026-11-29; Correo asked for it). */
+int  aos_tls_starttls(aos_tls_t *c, const char *host, int timeout_ms, char *why, size_t why_n);
+
+/* The server's certificate of a TLS connection, DER: its length and *der
+ * pointing into the connection (valid until aos_tls_close), or 0 when there
+ * is none to give (not TLS, or a resumed session, which keeps none). And
+ * when it stops being valid, as seconds since 1970 UTC (0: unknown), for
+ * whoever watches certificates expire (Estado de la casa, which read it
+ * with a ClientHello of its own that a TLS 1.3-only server refuses).
+ * New after 0.36.0 (2026-11-29). */
+int     aos_tls_peer_cert(aos_tls_t *c, const uint8_t **der);
+int64_t aos_tls_peer_not_after(aos_tls_t *c);
 
 /* Everything or nothing: true if all 'len' bytes went out. Gives up once a
  * write has waited timeout_ms (plus one grace round on TLS). */

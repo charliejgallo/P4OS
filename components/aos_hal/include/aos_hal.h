@@ -2699,6 +2699,13 @@ int  aos_hal_tcp_accept(int listener, int timeout_ms, char *peer, int peer_len);
  * length, 0 when none came; from, if given, gets "a.b.c.d:port". send sends
  * one to host:port (a name, an address, the broadcast 255.255.255.255 or a
  * multicast group); len or AOS_TCP_ERR_*. Close with aos_hal_tcp_close. */
+/* One ping (aos_nettools.c, both HALs; 2026-11-29, Estado de la casa asked
+ * for it): an ICMP echo, or where there is no ICMP the time a TCP connect
+ * to port 80 takes to be answered or refused. The round trip in ms (>= 0),
+ * or AOS_TCP_ERR_DNS, _TIMEOUT, _CONNECT. Blocks up to timeout_ms: from a
+ * worker thread, never LVGL's task. Takes none of the slots above. */
+int  aos_hal_ping(const char *host, int timeout_ms);
+
 int  aos_hal_udp_open(int port, const char *group);
 int  aos_hal_udp_recv(int handle, void *buf, int max, int timeout_ms, char *from, int from_len);
 int  aos_hal_udp_send(int handle, const char *host, int port, const void *data, int len);
