@@ -19,14 +19,15 @@
  * Here: the app's life. The session (msh_sess.c) runs in its own thread
  * for as long as the app lives, also hidden: while it is connected the app
  * tells the system it is busy (aos_ui_set_busy) so it is kept, and new
- * messages become notifications (a direct one marked important). In front,
+ * messages become notifications of the app's own (aos_ui_notify, firmware
+ * 0.37): one per conversation, replaced by the next message of it, gone
+ * when it is read, and touching it opens that conversation. In front,
  * a direct message from another conversation is a toast; the channels only
  * move the badge.
  */
 #include "msh_ui.h"
 
 #include "aos_icon_ops.h"
-#include "aos_notif_internal.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -86,9 +87,13 @@ void msh_app_disconnect(void)
 static void announce(const msh_msg_t *m)
 {
     char who[48], where[40], title[64];
+    msh_lock();
     msh_node_name(m->from, who, sizeof who);
+    msh_channel_name(m->ch, where, sizeof where);
+    int unread = msh_unread(m->peer, m->ch);
+    msh_unlock();
     if (m->peer) snprintf(title, sizeof title, "%s", who);
-    else snprintf(title, sizeof title, "%.30s %s %.24s", who, _("en"), msh_channel_name(m->ch, where, sizeof where));
+    else snprintf(title, sizeof title, "%.30s %s %.24s", who, _("en"), where);
     bool here = !UI.hidden && UI.view == MSH_V_CHAT && UI.chat_peer == m->peer && (m->peer || UI.chat_ch == m->ch);
     if (here) {
         aos_hal_beep(1800, 25);
@@ -105,16 +110,12 @@ static void announce(const msh_msg_t *m)
         aos_hal_beep(1500, 40);
         return;
     }
-    aos_notif_t n;
-    memset(&n, 0, sizeof n);
-    n.uid = 0x4D500000u | (m->id & 0xFFFFFu);
-    n.category = AOS_NOTIF_SOCIAL;
-    snprintf(n.app, sizeof n.app, "Malla");
-    msh_scpy(n.title, sizeof n.title, title);
-    msh_scpy(n.message, sizeof n.message, m->text);
-    n.when = time(NULL);
-    n.important = m->peer != 0;
-    aos_notif_push(&n);
+    /* one per conversation: the newest message, with how many are waiting */
+    char key[16], msg[MSH_TEXT_MAX + 32];
+    msh_conv_key(m->peer, m->ch, key);
+    if (unread > 1) snprintf(msg, sizeof msg, _("(%d nuevos) %s"), unread, m->text);
+    else snprintf(msg, sizeof msg, "%s", m->text);
+    aos_ui_notify(MSH_APP_ID, AOS_NOTIF_SOCIAL, key, title, msg, key);
 }
 
 static void check_new(void)
@@ -219,6 +220,13 @@ static void malla_show(aos_app_t *self, void *inst)
     (void)inst;
     UI.hidden = false;
     UI.dirty = true;
+    /* opened from one of its notifications: straight to that conversation */
+    uint32_t peer;
+    int ch;
+    if (msh_conv_parse(aos_ui_take_open_arg(MSH_APP_ID), &peer, &ch)) {
+        msh_ui_sheet_close();
+        msh_ui_open_chat(peer, ch);
+    }
 }
 
 static bool malla_back(aos_app_t *self, void *inst)

@@ -46,9 +46,14 @@ MIT, as with Doom, RF or CAS.
   from a pasted URL (inside one begin/commit edit, so the node restarts
   once).
 - **In the background:** while connected the app tells the system it is
-  busy (`aos_ui_set_busy`) so it is kept; new messages become notifications
-  (`aos_notif_push`, a DM marked important). In front, a DM from another
-  conversation is a toast; channel messages only move the badge.
+  busy (`aos_ui_set_busy`) so it is kept; new messages become the app's own
+  notifications (`aos_ui_notify`, firmware 0.37): one per conversation,
+  keyed `n:<node>` or `c:<channel>`, replaced by the next message of it
+  ("(3 nuevos) ..."), withdrawn when it is read on the board or in the
+  portal, and touching it opens that conversation (the key is also the
+  argument, taken in `show()` with `aos_ui_take_open_arg`). In front, a DM
+  from another conversation is a toast; channel messages only move the
+  badge.
 - **The portal's page** (`web/malla.js`): the conversations, the messages
   with their state, sending from the phone, the node table, and taking a
   channel URL. Live data (`aos_hal_live_*`), only while a page looks.
