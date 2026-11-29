@@ -5,6 +5,26 @@ simulador, contra servidores falsos en la Mac. Este archivo junta, en un solo
 lugar, lo que **sólo la placa puede confirmar**, para ir tachando a medida que
 se prueba.
 
+## Después de la 0.36.0 (2026-11-28)
+
+- [x] Actualizada desde Ajustes, desde GitHub (2026-11-28): diez horas
+      arriba sin fallas, Zigbee de vuelta en su red con los 7 equipos y el
+      contador de tramas por encima de lo guardado, MQTT conectado y el
+      puente publicando, la Tienda actualizó las apps sin errores.
+- [ ] Accesibilidad: texto más grande en los dos pasos (después de
+      reiniciar), más contraste, reducir movimiento (abrir una app, el
+      modo edición, los paneles), el destello con una notificación y con
+      una alarma, y el botón flotante con sus seis acciones, arrastrado a
+      otro lado y después de reiniciar.
+- [ ] Con la placa en inglés: las etiquetas de Datalog (el selector de
+      sensor, la descripción de una línea), el aviso de error GPIO de
+      Infrarrojo, los tipos de aparato de Luces, el error de Ethernet en
+      Ajustes y en Red.
+- [ ] Sin publicar todavía (firmware después de la 0.36.0): los avisos de
+      una app desde atrás en el idioma de la placa. Con la placa en inglés,
+      una corrida de Cartero que termina con otra app adelante, y un aviso
+      de Infrarrojo con otra app adelante.
+
 ## Después de la 0.35.0 (2026-11-27)
 
 - [x] La Tienda con las descargas trabadas por las capturas (arreglo

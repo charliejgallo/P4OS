@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **An app's texts in the board's language from behind too**: a toast or a
+  notice an app made while another one was in front was looked up in the
+  front app's catalogue, which does not have it, and came out in Spanish
+  (Infrarrojo's GPIO error, the end of a run in Cartero, the messages
+  Infrarrojo leaves for its portal page). `_()` now finds the catalogue of
+  the app whose code asks: `aos_dynapp` knows where each module's code is
+  (`aos_i18n_set_owner`). The firmware's own code keeps the front app's
+  catalogue, then the system's. A test on the Mac, `tests/i18n_host`.
+
 ## 0.36.0 — 2026-11-28
 
 Four new games, accessibility, and the Zigbee devices and the board itself

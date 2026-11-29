@@ -17,6 +17,7 @@
 #include "aos_hal.h"
 
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
 #include "esp_timer.h"
 #include "esp_heap_caps.h"
 #include "esp_dlfcn.h"
@@ -305,11 +306,76 @@ static bool s_oom;
 
 static void *elf_malloc(uint32_t n, bool exec);
 
+/* The last block of code the loader asked for: on the P4 a module's code
+ * and data are one segment (esp_elf.c, ELF_LOADER_BUS_ADDRESS_MIRROR off),
+ * one allocation per dlopen, and the loader keeps no size of it. */
+static void    *s_last_code;
+static uint32_t s_last_code_n;
+
 void *__wrap_esp_elf_malloc(uint32_t n, bool exec)
 {
     void *p = elf_malloc(n, exec);
     if (!p) s_oom = true;
+    if (p && exec) { s_last_code = p; s_last_code_n = n; }
     return p;
+}
+
+/* --------------------------------------------------------------------------
+ * Whose code an address is in (aos_i18n_set_owner): the modules loaded and
+ * where each one's segment is, so that an app's _() is looked up in its own
+ * catalogue while it is behind. A worker thread of an app asks too: the
+ * table has its own lock, and a module leaves it before it is unloaded.
+ * -------------------------------------------------------------------------- */
+#define CODE_RANGES 16
+static struct { void *handle; uintptr_t lo, hi; } s_code[CODE_RANGES];
+static portMUX_TYPE s_code_mux = portMUX_INITIALIZER_UNLOCKED;
+
+static void code_add(void *handle, const void *at, uint32_t n)
+{
+    taskENTER_CRITICAL(&s_code_mux);
+    int fr = -1;
+    for (int i = 0; i < CODE_RANGES; i++) {
+        if (s_code[i].handle == handle) fr = i;
+        if (fr < 0 && !s_code[i].handle) fr = i;
+    }
+    if (fr >= 0) {
+        s_code[fr].handle = handle;
+        s_code[fr].lo = (uintptr_t)at;
+        s_code[fr].hi = (uintptr_t)at + n;
+    }
+    taskEXIT_CRITICAL(&s_code_mux);
+}
+
+static void code_drop(void *handle)
+{
+    taskENTER_CRITICAL(&s_code_mux);
+    for (int i = 0; i < CODE_RANGES; i++)
+        if (s_code[i].handle == handle) s_code[i].handle = NULL;
+    taskEXIT_CRITICAL(&s_code_mux);
+}
+
+static bool code_owner(const void *pc, const char *front, char *id, size_t len)
+{
+    uintptr_t a = (uintptr_t)pc;
+    void *h = NULL;
+    taskENTER_CRITICAL(&s_code_mux);
+    for (int i = 0; i < CODE_RANGES && !h; i++)
+        if (s_code[i].handle && a >= s_code[i].lo && a < s_code[i].hi) h = s_code[i].handle;
+    taskEXIT_CRITICAL(&s_code_mux);
+    if (!h) {
+        return false;
+    }
+    /* lua.so and python.so bring several apps: the one in front, if it is
+     * one of them, else the first alive */
+    const char *first = NULL;
+    for (int i = 0; i < s_count; i++) {
+        const dynapp_t *d = &s_apps[i];
+        if (d->handle != h) continue;
+        if (front && !strcmp(d->id, front)) { first = d->id; break; }
+        if (!first) first = d->id;
+    }
+    snprintf(id, len, "%s", first ? first : "");
+    return true;
 }
 
 static void *elf_malloc(uint32_t n, bool exec)
@@ -514,6 +580,7 @@ static bool module_release(void *handle, dynapp_t *self)
             return false;
         }
     }
+    code_drop(handle);
     dlclose(handle);
     for (int i = 0; i < s_count; i++) {
         dynapp_t *a = &s_apps[i];
@@ -605,7 +672,9 @@ static bool module_open_raw(const char *filename, uint32_t index,
 #endif
 
     s_oom = false;
+    s_last_code = NULL;
     void *handle = dlopen(relative, RTLD_NOW);
+    if (handle && s_last_code) code_add(handle, s_last_code, s_last_code_n);
     if (!handle) {
         ESP_LOGE(TAG, "dlopen(%s) failed: %s%s", relative, dlerror(), s_oom ? " (out of memory)" : "");
 #if AOS_CODE_IN_PSRAM
@@ -1664,6 +1733,8 @@ static void cache_desc(const cache_rec_t *r, aos_app_desc_t *d)
 
 int aos_dynapp_scan(void)
 {
+    aos_i18n_set_owner(code_owner);     /* an app's _() in its own catalogue, in front or not */
+
     /* Before anything else: the reservation is asked for with the heap still
      * whole. The scan opens and closes each .so, and afterwards WiFi starts,
      * which takes some 35 KB of this same memory. Asking for it later would be

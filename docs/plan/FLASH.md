@@ -1,0 +1,105 @@
+# La flash del firmware: qué ocupa y cómo hacer lugar
+
+Medido el 2026-11-29 sobre la 0.36.0 (perfil `rev1_3`). **No se movió nada
+todavía:** esto es el análisis para decidir.
+
+## Dónde estamos
+
+- `p4os.bin`: 7 921 024 bytes. La partición de la app (`ota_0` y `ota_1`,
+  `partitions.csv`) tiene 0x7F0000 = 8 323 072: **quedan 385 KB, un 5 %**.
+- La tabla de particiones no se puede cambiar por OTA sin riesgo: agrandar
+  las de la app pediría grabar por USB cada placa. Queda como último
+  recurso, no como plan.
+
+## Qué ocupa (`esp_idf_size --archives` y `--files`, `build/rev1_3/p4os.map`)
+
+| Qué | KB | Nota |
+|---|---:|---|
+| Las fuentes (`aos_fonts`: Inter de 14 a 64, seminegrita 20, números 96 y 144, mono 18 y 22) | 1 330 | ya comprimidas por LVGL (`bitmap_format` 2) |
+| Todos los textos literales del firmware, juntos | 600 | el enlazador los junta en una sección sola, que la herramienta le atribuye a `system_time.c` de `esp_timer`; ~150 KB son formatos de `ESP_LOG`, ~75 KB textos de la interfaz en castellano |
+| `aos_ui` sin fuentes (íconos `aos_sym_28/44/72` ~270, idiomas embebidos 455, el resto) | 930 | |
+| `aos_apps` (las 25 apps propias y los servicios) | 840 | sin sus textos, que están en la fila de arriba |
+| LVGL | 505 | |
+| `aos_hal` | 490 | |
+| La pila Zigbee | 330 | |
+| El portal (con la página comprimida, 111 KB) | 215 | |
+| `aos_io`, Bluetooth (NimBLE), lwIP, JPEG, mbedTLS, los stubs de `esp-serial-flasher`, códecs de audio, PNG, H.264 por software, SSH, USB... | 100-180 cada uno | |
+
+### Los idiomas embebidos
+
+`aos_lang_embedded.c` trae el catálogo del sistema en inglés (222 KB) y en
+alemán (234 KB) **sin comprimir**, para que haya un segundo idioma sin
+tarjeta. Al usarlo se copia entero a PSRAM (`embedded_dup` en
+`aos_i18n.c`). Comprimidos con deflate quedan en 91 y 96 KB. La ROM del P4
+trae `tinfl_decompress`, y el firmware ya tiene zlib.
+
+### Las fuentes
+
+Cada tamaño de Inter de 14 a 36 trae 870 glifos: latín completo, griego,
+flechas, matemática, formas, símbolos varios y dingbats
+(0x2000-0x27BF). Más o menos el 40 % de cada fuente son esos símbolos y
+otro 30 % latín extendido y griego. En los tamaños grandes (28, 32 y 36:
+336 KB) casi seguro sobran, pero las apps de la tarjeta también usan estas
+fuentes y no se puede saber de antemano qué dibujan.
+
+### Las apps propias, por tamaño (código y datos, sin sus textos)
+
+| App | KB | Se puede pasar a la Tienda |
+|---|---:|---|
+| Programador (`aos_app_flasher` y `aos_flasher`, más los stubs de `esp-serial-flasher`) | ~265 | sí, pero Ajustes (la sonda SWD del USB) y el portal (`/api/flasher`) lo usan: hay que mover también su página |
+| Red (con las herramientas de red cableada) | ~105 | sí; Ethernet en sí queda en el firmware |
+| El banco del taller (Banco, Osciloscopio, Electrónica, Serie, Tiras LED) | ~100 | sí, aunque Serie es la consola de otras apps |
+| Bus y Módulos | ~70 | mejor no: configuran los sensores del sistema |
+| Macro pad | ~47 | sí |
+| Monitor | ~30 | sí |
+| Home Assistant | ~30 | sí |
+| Conversor, Claude, Vida | ~10 cada una | sí, pero ganan poco |
+| Ajustes, Archivos, Tienda, Reloj, Fotos, Música, Calendario, Calculadora | | no: son el sistema |
+
+Una app que pasa a la Tienda deja de andar sin tarjeta, se actualiza sola
+sin firmware nuevo, y necesita que el firmware exporte lo que usa (la tabla
+de símbolos de `aos_dynapp`).
+
+## La medición con `-Os`
+
+El firmware se compila con `CONFIG_COMPILER_OPTIMIZATION_PERF` (`-O2`).
+Compilado con `-Os` en un directorio aparte (`build/os_probe`, sin tocar
+`build/rev1_3`), **pesa 803 KB menos**: 7 092 048 bytes, un 15 % libre.
+
+| Componente | KB menos | % |
+|---|---:|---:|
+| `aos_apps` | 163 | 19 |
+| LVGL | 107 | 21 |
+| Zigbee | 91 | 27 |
+| `aos_hal` | 40 | 8 |
+| Bluetooth | 33 | 21 |
+| `aos_ui` | 30 | 3 |
+| `aos_io` | 28 | 16 |
+| lwIP | 23 | 18 |
+| `aos_flasher` | 19 | 21 |
+| mbedTLS, SSH, PNG, la Tienda, 802.15.4, mDNS... | 5 a 20 cada uno | |
+
+Con `-Os`, GCC avisa unos veinte `format-truncation` más (sus cuentas de
+rangos son peores), que hoy son errores: para medir se apagaron con un
+envoltorio del compilador. Para usarlo de verdad, cada uno se arregla.
+
+**El costo es velocidad.** LVGL dibuja por software en parte, y `aos_hal`
+tiene el audio y la pantalla: esos dos conviene dejarlos en `-O2` (se puede
+por componente). Las apps de la tarjeta no cambian: se compilan aparte.
+
+## Las opciones, de menos a más riesgo
+
+| # | Qué | Se gana | Qué cuesta |
+|---|---|---:|---|
+| 1 | Idiomas embebidos comprimidos | ~265 KB | casi nada: descomprimir al arrancar o al cambiar de idioma, a PSRAM, como ya se copian hoy |
+| 2 | `-Os` para todo menos LVGL, `aos_hal` y los códecs | ~650 KB | arreglar los avisos de formato; medir en la placa que la interfaz, el audio y Zigbee no se pongan lentos |
+| 3 | Los registros de los componentes del IDF hasta "advertencia" | ~50 KB | se pierden los mensajes de información del IDF en el registro; los nuestros quedan |
+| 4 | Recortar los símbolos de Inter 28, 32 y 36 | ~150 KB | saber qué glifos usan las apps de la tarjeta en esos tamaños |
+| 5 | El Programador a la Tienda | ~265 KB | moverlo con su página del portal; Ajustes tiene que dejar de depender de él |
+| 6 | Red, el banco del taller, Macro pad, Monitor, Home Assistant a la Tienda | ~300 KB entre todas | una por una, con su página y sus símbolos |
+| 7 | Las fuentes grandes desde la tarjeta | ~500 KB | sin tarjeta no hay tamaños grandes; LVGL las cargaría a PSRAM |
+
+**Recomendado:** primero la 1 y la 2. Juntas dejan cerca de 900 KB más
+(alrededor del 16 % libre) sin quitarle nada a nadie. Pasar apps a la
+Tienda es una decisión de producto aparte, y el Programador es el que más
+rinde.

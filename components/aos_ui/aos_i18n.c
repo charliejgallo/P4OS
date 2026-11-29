@@ -158,33 +158,69 @@ static const char *marked(const char *es)
     return ring[slot];
 }
 
-const char *aos_tr(const char *es)
+/* Whose code is asking. An app's _() used to be looked up in the catalogue
+ * of the app in FRONT, so a toast or a notice an app made from behind
+ * (Infrarrojo's GPIO error, the end of a run in Cartero) came out with the
+ * front app's strings, which do not have it: in Spanish. aos_dynapp tells
+ * which app's code an address is in; the firmware's own code is in none,
+ * and keeps the old way (the front app's, then the system's), which is
+ * right for the helpers that translate what an app hands them. */
+static aos_i18n_owner_fn s_owner;
+
+void aos_i18n_set_owner(aos_i18n_owner_fn fn)
+{
+    s_owner = fn;
+}
+
+static const catalog_t *app_catalog(const void *pc)
+{
+    if (!s_owner || !pc) {
+        return &s_app;
+    }
+    const char *front = NULL;
+    for (int i = 0; i < APP_CATS; i++)
+        if (s_cats[i].id[0] && s_appc == &s_cats[i].cat) front = s_cats[i].id;
+    char id[48];
+    if (!s_owner(pc, front, id, sizeof id)) {
+        return &s_app;          /* the firmware's own code */
+    }
+    for (int i = 0; i < APP_CATS; i++)
+        if (s_cats[i].id[0] && !strcmp(s_cats[i].id, id)) return &s_cats[i].cat;
+    return &s_none;             /* an app whose catalogue is not loaded: the system's only */
+}
+
+static const char *tr_in(const catalog_t *app, const char *key, uint32_t h)
+{
+    const char *hit = catalog_find(app, key, h);
+    return hit ? hit : catalog_find(&s_system, key, h);
+}
+
+/* noinline: the return address has to be the caller's */
+__attribute__((noinline)) const char *aos_tr(const char *es)
 {
     if (!es || !*es) {
         return es;
     }
-    if (!s_system.count && !s_app.count) {
+    if (!strcmp(s_code, BASE_CODE)) {
         return es;              /* nothing loaded: the common case, no hashing */
     }
 
-    uint32_t h = hash32(es);
-    const char *hit = catalog_find(&s_app, es, h);
-    if (!hit) {
-        hit = catalog_find(&s_system, es, h);
-    }
+    const char *hit = tr_in(app_catalog(__builtin_return_address(0)), es, hash32(es));
     if (hit) {
         return hit;
     }
     return mark_untranslated() ? marked(es) : es;
 }
 
-const char *aos_trc(const char *ctx, const char *es)
+__attribute__((noinline)) const char *aos_trc(const char *ctx, const char *es)
 {
-    if (!ctx || !*ctx || !es || !*es) {
-        return aos_tr(es);
-    }
-    if (!s_system.count && !s_app.count) {
+    if (!es || !*es || !strcmp(s_code, BASE_CODE)) {
         return es;
+    }
+    const catalog_t *app = app_catalog(__builtin_return_address(0));
+    if (!ctx || !*ctx) {
+        const char *hit = tr_in(app, es, hash32(es));
+        return hit ? hit : (mark_untranslated() ? marked(es) : es);
     }
 
     char key[160];
@@ -193,11 +229,7 @@ const char *aos_trc(const char *ctx, const char *es)
         return es;              /* does not fit: better Spanish than the other sense */
     }
 
-    uint32_t h = hash32(key);
-    const char *hit = catalog_find(&s_app, key, h);
-    if (!hit) {
-        hit = catalog_find(&s_system, key, h);
-    }
+    const char *hit = tr_in(app, key, hash32(key));
     if (hit) {
         return hit;
     }

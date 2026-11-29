@@ -39,6 +39,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -157,6 +158,15 @@ void aos_i18n_app_unload(void);
  * as long as its app, so pointers an app keeps into it stay good while it
  * is alive in the background. */
 void aos_i18n_app_forget(const char *app_id);
+
+/* Whose code an address is in, for aos_tr(): aos_dynapp says which app's
+ * module it falls in (its id into 'id'; with several apps in one module,
+ * 'front' if it is one of them) and returns true, or false for the
+ * firmware's own code. With it, an app's _() finds the app's own catalogue
+ * even when the app is not in front: a toast it makes from behind is in
+ * the board's language too. */
+typedef bool (*aos_i18n_owner_fn)(const void *pc, const char *front, char *id, size_t len);
+void aos_i18n_set_owner(aos_i18n_owner_fn fn);
 
 /* For the Settings screen: how many strings each live catalog holds. */
 int aos_i18n_count(void);
