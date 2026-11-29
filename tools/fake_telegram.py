@@ -239,6 +239,50 @@ def scene(kind, w, h):
     return jpeg(w, h, d)
 
 
+# ---------------------------------------------------------------- a voice message
+
+def voice_ogg():
+    """A real voice message: Ogg Opus, mono, 48 kHz, as Telegram sends them.
+    Made once with the computer's speech synthesis (macOS `say`) or, without
+    it, a few tones, encoded by ffmpeg's libopus, and kept beside the key.
+    Without ffmpeg: bytes that only look like one (the app says it cannot
+    play it). Returns (bytes, seconds)."""
+    import shutil
+    import subprocess
+    import tempfile
+    import wave
+    cache = os.path.join(os.path.dirname(ARGS.key), f'p4os_fake_telegram_voice_{ARGS.lang}.ogg')
+    if not os.path.exists(cache) and shutil.which('ffmpeg'):
+        text = {'es': 'Hola, te dejo un audio desde la placa. Llego en diez minutos, nos vemos.',
+                'en': 'Hi, here is a voice message from the board. I will be there in ten minutes, see you.'}[ARGS.lang]
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, 'v.aiff')
+            if not (shutil.which('say') and subprocess.run(['say', '-o', src, text]).returncode == 0):
+                src = os.path.join(d, 'v.wav')
+                import math
+                with wave.open(src, 'wb') as w:
+                    w.setnchannels(1)
+                    w.setsampwidth(2)
+                    w.setframerate(16000)
+                    frames = bytearray()
+                    for k, f in enumerate((440, 554, 659, 880)):
+                        for i in range(8000):
+                            v = int(8000 * math.sin(2 * math.pi * f * i / 16000) * min(1, i / 400, (8000 - i) / 400))
+                            frames += struct.pack('<h', v)
+                    w.writeframes(bytes(frames))
+            os.makedirs(os.path.dirname(cache), exist_ok=True)
+            subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-c:a', 'libopus',
+                            '-b:a', '24k', '-ac', '1', '-ar', '48000', '-application', 'voip', cache])
+    if os.path.exists(cache):
+        data = open(cache, 'rb').read()
+        # the length: the last page's granule position less OpusHead's pre-skip
+        pre = struct.unpack('<H', data[data.index(b'OpusHead') + 10:data.index(b'OpusHead') + 12])[0]
+        last = data.rindex(b'OggS')
+        gran = struct.unpack('<q', data[last + 6:last + 14])[0]
+        return data, max(1, round((gran - pre) / 48000))
+    return b'OggS' + os.urandom(9000), 7
+
+
 # ---------------------------------------------------------------- the account
 
 TEXTS = {
@@ -462,8 +506,9 @@ class Store:
         a('user', 2005, T('m22'), ago=24 * H)
         # Tomás, a voice note and a sticker
         a('user', 2006, T('m18'), out=True, ago=8 * H, count=False)
-        voice = self.document(9100002, 'audio/ogg', b'OggS' + os.urandom(9000),
-                              [{'_': 'documentAttributeAudio', 'voice': True, 'duration': 7,
+        vdata, vsecs = voice_ogg()
+        voice = self.document(9100002, 'audio/ogg', vdata,
+                              [{'_': 'documentAttributeAudio', 'voice': True, 'duration': vsecs,
                                 'waveform': bytes(range(0, 63, 2))}])
         a('user', 2006, T('m15'), ago=7 * H, media={'_': 'messageMediaDocument', 'document': voice, 'voice': True})
         stk = self.document(9100003, 'image/webp', b'RIFF' + os.urandom(3000),

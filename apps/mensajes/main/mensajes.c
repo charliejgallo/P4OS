@@ -123,6 +123,7 @@ void mj_ui_rebuild(void)
 void mj_ui_open_chat(mj_pkey_t k)
 {
     if (mj_pkey_eq(k, U.open) && U.chat_list) return;
+    mj_voice_stop();                    /* the note of the chat left */
     U.open = k;
     U.reply_to = U.editing = 0;
     mj_api_open_chat(k);
@@ -142,6 +143,7 @@ void mj_ui_open_chat(mj_pkey_t k)
 void mj_ui_close_chat(void)
 {
     if (!U.open.type) return;
+    mj_voice_stop();
     U.open.type = 0;
     U.open.id = 0;
     U.reply_to = U.editing = 0;
@@ -218,6 +220,7 @@ static void timer_cb(lv_timer_t *t)
         mj_list_net();
         mj_chat_status();
     }
+    mj_chat_voice_tick();
     if ((uint32_t)(now - s_status_ms) > 1000) {
         s_status_ms = now;
         mj_chat_status();
@@ -277,6 +280,7 @@ static void destroy(aos_app_t *self, void *inst)
         s_timer = NULL;
     }
     mj_web_stop();
+    mj_voice_stop();
     uint32_t t0 = mj_now_ms();
     mj_api_stop(8000);
     aos_hal_log("mensajes", "closed in %u ms; it held %u KB (peak %u KB) and %u KB of pictures",

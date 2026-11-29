@@ -375,6 +375,143 @@ static void add_file(lv_obj_t *b, const mv_t *v, int32_t bw, bool *wants)
     if (!have) *wants = true;
 }
 
+/* ---- voice messages: play, pause, progress ---- */
+
+typedef struct {
+    int32_t id;
+    lv_obj_t *bar, *lbl, *glyph;
+    int dur_s;
+} vw_t;
+
+#define VW_MAX 48
+static vw_t s_vw[VW_MAX];
+static int32_t s_play_after;       /* a note being downloaded to play          */
+
+static vw_t *vw_find(int32_t id)
+{
+    for (int i = 0; i < VW_MAX; i++)
+        if (s_vw[i].id == id && s_vw[i].bar) return &s_vw[i];
+    return NULL;
+}
+
+static void vw_gone(lv_event_t *e)
+{
+    vw_t *w = (vw_t *)lv_event_get_user_data(e);
+    memset(w, 0, sizeof *w);
+}
+
+static void vw_show(vw_t *w, uint32_t pos_ms, uint32_t dur_ms, bool playing)
+{
+    if (!w) return;
+    uint32_t dur = dur_ms ? dur_ms : (uint32_t)w->dur_s * 1000;
+    lv_bar_set_value(w->bar, dur ? (int32_t)((uint64_t)pos_ms * 1000 / dur) : 0, LV_ANIM_OFF);
+    char t[32];
+    if (pos_ms || playing)
+        snprintf(t, sizeof t, "%u:%02u / %u:%02u", (unsigned)(pos_ms / 60000), (unsigned)(pos_ms / 1000 % 60),
+                 (unsigned)(dur / 60000), (unsigned)(dur / 1000 % 60));
+    else snprintf(t, sizeof t, "%u:%02u", (unsigned)(dur / 60000), (unsigned)(dur / 1000 % 60));
+    lv_label_set_text(w->lbl, t);
+    lv_label_set_text(w->glyph, playing ? AOS_SYM_PAUSE : AOS_SYM_PLAY);
+}
+
+static bool voice_start(const mv_t *v)
+{
+    char p[176];
+    path_for(v, MJ_FETCH_DOC, p, sizeof p);
+    if (!mj_file_exists(p)) {
+        /* down to the card first, and then it plays */
+        s_play_after = v->m.id;
+        mj_api_fetch(MJ_FETCH_DOC, NULL, &v->md, v->m.id);
+        aos_ui_toast(_("Bajando la nota de voz…"), 1500);
+        return false;
+    }
+    s_play_after = 0;
+    return mj_voice_play(v->m.id, p);
+}
+
+static void play_cb(lv_event_t *e)
+{
+    int32_t id = (int32_t)(intptr_t)lv_event_get_user_data(e);
+    int i = find_view(id);
+    if (i < 0) return;
+    bool paused = false;
+    if (mj_voice_state(NULL, NULL, &paused, NULL) == id) {
+        mj_voice_pause(!paused);
+        mj_chat_voice_tick();
+        return;
+    }
+    if (voice_start(&s_v[i])) vw_show(vw_find(id), 0, 0, true);
+}
+
+void mj_chat_voice_tick(void)
+{
+    uint32_t pos = 0, dur = 0;
+    bool paused = false, failed = false;
+    int32_t id = mj_voice_state(&pos, &dur, &paused, NULL);
+    if (id) vw_show(vw_find(id), pos, dur, !paused);
+    int32_t done = mj_voice_ended(&failed);
+    if (done) {
+        vw_show(vw_find(done), 0, 0, false);
+        if (failed) aos_ui_toast(_("No se pudo reproducir la nota de voz"), 2500);
+    }
+}
+
+/* the card of a voice message: the button in the circle, the bar, the time */
+static void add_voice(lv_obj_t *b, const mv_t *v, int32_t bw, bool *wants)
+{
+    lv_obj_t *r = mj_box(b, bw - 32, 84);
+    lv_obj_t *c = mj_box(r, 72, 72);
+    lv_obj_set_style_radius(c, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(c, v->m.out ? lv_color_white() : AOS_C_ACCENT, 0);
+    lv_obj_set_style_bg_opa(c, v->m.out ? LV_OPA_30 : LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_opa(c, LV_OPA_60, LV_STATE_PRESSED);
+    lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_ext_click_area(c, 10);
+    lv_obj_add_event_cb(c, play_cb, LV_EVENT_CLICKED, (void *)(intptr_t)v->m.id);
+    lv_obj_align(c, LV_ALIGN_LEFT_MID, 0, 0);
+    lv_obj_t *g = mj_label(c, AOS_SYM_PLAY, &aos_sym_28, AOS_C_TEXT);
+    lv_obj_center(g);
+    int32_t tw = bw - 32 - 84 - 76;
+    lv_obj_t *tl = mj_label(r, _("Nota de voz"), aos_font_small, AOS_C_TEXT);
+    lv_obj_set_width(tl, tw);
+    lv_label_set_long_mode(tl, LV_LABEL_LONG_MODE_DOTS);
+    lv_obj_set_pos(tl, 86, 2);
+    lv_obj_t *bar = lv_bar_create(r);
+    lv_obj_set_size(bar, tw, 6);
+    lv_obj_set_pos(bar, 86, 40);
+    lv_bar_set_range(bar, 0, 1000);
+    lv_obj_set_style_bg_color(bar, v->m.out ? lv_color_white() : AOS_C_DIM, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(bar, LV_OPA_30, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(bar, v->m.out ? lv_color_white() : AOS_C_ACCENT, LV_PART_INDICATOR);
+    lv_obj_t *tm = mj_label(r, "", aos_font_caption, v->m.out ? lv_color_hex(0xD8E6FF) : AOS_C_DIM);
+    lv_obj_set_pos(tm, 86, 52);
+    char p[176];
+    path_for(v, MJ_FETCH_DOC, p, sizeof p);
+    bool have = mj_file_exists(p);
+    lv_obj_t *dl = mj_icon_btn(r, have ? AOS_SYM_CHECK : AOS_SYM_DOWNLOAD, 60, AOS_C_CARD, download_cb,
+                               (void *)(intptr_t)v->m.id);
+    lv_obj_align(dl, LV_ALIGN_RIGHT_MID, 0, 0);
+    if (!have) *wants = true;
+    for (int i = 0; i < VW_MAX; i++) {
+        if (s_vw[i].bar) continue;
+        s_vw[i].id = v->m.id;
+        s_vw[i].bar = bar;
+        s_vw[i].lbl = tm;
+        s_vw[i].glyph = g;
+        s_vw[i].dur_s = v->md.duration;
+        lv_obj_add_event_cb(r, vw_gone, LV_EVENT_DELETE, &s_vw[i]);
+        uint32_t pos = 0, dur = 0;
+        bool paused = false;
+        bool mine = mj_voice_state(&pos, &dur, &paused, NULL) == v->m.id;
+        vw_show(&s_vw[i], mine ? pos : 0, mine ? dur : 0, mine && !paused);
+        return;
+    }
+    /* no slot (48 notes on screen): the time, without the progress */
+    char t[16];
+    snprintf(t, sizeof t, "%d:%02d", v->md.duration / 60, v->md.duration % 60);
+    lv_label_set_text(tm, t);
+}
+
 /* ---- a bubble ---- */
 
 static void bubble_long(lv_event_t *e);
@@ -489,6 +626,8 @@ static lv_obj_t *make_bubble(lv_obj_t *list, const mv_t *v, int32_t w, bool *wan
             add_sticker(b, v, wants);
             break;
         case MJ_MEDIA_VOICE:
+            add_voice(b, v, bw, wants);
+            break;
         case MJ_MEDIA_AUDIO:
         case MJ_MEDIA_DOC:
         case MJ_MEDIA_VIDEO:
@@ -922,6 +1061,7 @@ static void list_scroll_cb(lv_event_t *e)
 
 void mj_chat_free_rows(void)
 {
+    s_play_after = 0;
     mj_free(U.rows);
     U.rows = NULL;
     U.nrows = U.rows_cap = 0;
@@ -1211,6 +1351,14 @@ void mj_chat_media(void)
     }
     if (any) mj_chat_refresh(false);
     if (U.sheet) pick_refresh();
+    if (s_play_after) {
+        int k = find_view(s_play_after);
+        char p[176];
+        if (k >= 0) {
+            path_for(&s_v[k], MJ_FETCH_DOC, p, sizeof p);
+            if (mj_file_exists(p)) voice_start(&s_v[k]);
+        }
+    }
 }
 
 bool mj_chat_back(void)

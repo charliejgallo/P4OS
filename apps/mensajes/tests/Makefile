@@ -18,7 +18,13 @@ CORE := $(MAIN)/mj_tl.c $(MAIN)/tl_schema.c $(MAIN)/mj_crypto.c $(MAIN)/mj_port.
         $(ROOT)/components/monocypher/monocypher.c $(ROOT)/components/monocypher/monocypher-ed25519.c
 MTP  := $(MAIN)/mj_mtp.c $(MAIN)/mj_api.c $(MAIN)/mj_store.c
 
-.PHONY: test cli vectors
+# libopus's decoder, fixed point (main/opus/VENDOR.md)
+OPUS_DIR := $(MAIN)/opus
+OPUS_SRC := $(wildcard $(OPUS_DIR)/src/*.c $(OPUS_DIR)/celt/*.c $(OPUS_DIR)/silk/*.c)
+OPUS_FLAGS := -DOPUS_BUILD -DFIXED_POINT -DDISABLE_FLOAT_API -DVAR_ARRAYS -I$(OPUS_DIR)/include \
+              -I$(OPUS_DIR)/celt -I$(OPUS_DIR)/silk -I$(OPUS_DIR)/silk/fixed -I$(OPUS_DIR)/src
+
+.PHONY: test cli vectors voice
 
 vectors: vectors.h
 vectors.h: vectors.py ../tools/mtproto_ref.py ../tools/tl_schema.py ../tools/schema/layer234.tl
@@ -36,3 +42,11 @@ $(OUT)/mj_cli: mj_cli.c $(CORE) $(MTP) $(MAIN)/*.h
 	$(CC) $(CFLAGS) -o $@ mj_cli.c $(CORE) $(MTP)
 
 cli: $(OUT)/mj_cli
+
+$(OUT)/test_voice: test_voice.c $(MAIN)/mj_ogg.c $(MAIN)/mj_port.c $(OPUS_SRC) $(MAIN)/*.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) $(OPUS_FLAGS) -Wno-unused-function -o $@ test_voice.c $(MAIN)/mj_ogg.c $(MAIN)/mj_port.c $(OPUS_SRC)
+
+# make voice VOICE=v.ogg REF=v.s16 (ffmpeg -i v.ogg -f s16le -ac 1 -ar 24000 v.s16)
+voice: $(OUT)/test_voice
+	$(OUT)/test_voice $(VOICE) 24000 $(REF)

@@ -151,6 +151,14 @@ void     mj_img_stop(void);
 void     mj_img_forget(const char *path);
 size_t   mj_img_bytes(void);
 
+/* ---- mj_voice.c: a voice message, played ---- */
+bool    mj_voice_play(int32_t msg_id, const char *path);
+void    mj_voice_pause(bool pause);
+void    mj_voice_stop(void);              /* waits for the thread            */
+int32_t mj_voice_state(uint32_t *pos_ms, uint32_t *dur_ms, bool *paused, bool *failed);
+int32_t mj_voice_ended(bool *failed);
+void    mj_chat_voice_tick(void);         /* the bubbles' progress, from the timer */
+
 /* ---- mj_web.c ---- */
 void mj_web_tick(void);
 void mj_web_stop(void);
