@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-A make-believe API for P4OS's Cartero (apps/cartero), on 127.0.0.1 only, so
+A make-believe API for P4OS's Cartero (apps/cartero), on 127.0.0.1 (or --host), so
 the app and its portal page are built and tried without touching anybody's
 real server.
 
@@ -436,13 +436,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=8470)
     ap.add_argument("--seed", metavar="CARD_DIR")
+    # for trying it from the board itself: the Mac's address on the LAN
+    # (the default stays 127.0.0.1, which nobody else reaches)
+    ap.add_argument("--host", default="127.0.0.1")
     a = ap.parse_args()
     seed_users()
     if a.seed:
         seed(a.seed, a.port)
         return
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), H)
-    print(f"fake_api on http://127.0.0.1:{a.port}", flush=True)
+    srv = ThreadingHTTPServer((a.host, a.port), H)
+    print(f"fake_api on http://{a.host}:{a.port}", flush=True)
     srv.serve_forever()
 
 
