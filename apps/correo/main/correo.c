@@ -4,9 +4,11 @@
  * The network thread starts with the app and stays while it lives. With
  * "notices with the app in the background" on (the default) the app keeps
  * AOS_APP_FLAG_BACKGROUND, so the system does not close it on leaving and
- * the INBOXes stay in IDLE: a new message shows as a notice, a sound and
- * the number on the icon. With it off, leaving closes the connections
- * (cr_sync_bg) and the app is only kept like any other.
+ * the INBOXes stay in IDLE: a new message is a notification of the app's
+ * (aos_ui_notify, one per account, replaced as more mail comes) that opens
+ * the mail, or the account's INBOX, when touched; and the number on the
+ * icon. With it off, leaving closes the connections (cr_sync_bg) and,
+ * since 0.37, the system closes the app.
  *
  * destroy() waits for the thread (cr_sync_stop): the loader unloads the
  * .so right after, and the thread's waits are sliced short for that.
@@ -40,11 +42,14 @@ static struct {
     bool        hidden;
 } S;
 
+/* BACKGROUND only while there is something to do behind: notices on and
+ * an account to wait on. Since 0.37 a card app without it is closed on
+ * leaving, which with nothing to wait for is what should happen. */
 static void set_flags(void)
 {
     if (!S.self) return;
     uint32_t f = S.self->desc.flags & ~(uint32_t)(AOS_APP_FLAG_BACKGROUND | AOS_APP_FLAG_KEEP);
-    f |= CR.notify ? AOS_APP_FLAG_BACKGROUND : AOS_APP_FLAG_KEEP;
+    f |= CR.notify && CR.na ? AOS_APP_FLAG_BACKGROUND : AOS_APP_FLAG_KEEP;
     S.self->desc.flags = f;
 }
 
@@ -110,6 +115,7 @@ static void hide(aos_app_t *self, void *inst)
     (void)self;
     (void)inst;
     S.hidden = true;
+    set_flags();                  /* hide() runs before the system decides to keep the app */
     cr_ui_shown(false);
     cr_sync_bg(true);
 }

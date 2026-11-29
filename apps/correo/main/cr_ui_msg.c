@@ -93,6 +93,10 @@ void cr_msg_open(int acct, int folder, uint32_t uid)
 {
     bool replace = ui_top() == SCR_MSG;
     cr_msg_close();
+    cr_lock();
+    bool inbox = acct >= 0 && acct < CR.na && folder == cr_folder_special(&CR.a[acct], CR_SP_INBOX);
+    cr_unlock();
+    if (inbox) cr_notif_clear(acct);
     U.m_acct = acct;
     U.m_folder = folder;
     U.m_uid = uid;

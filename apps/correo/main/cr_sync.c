@@ -296,7 +296,7 @@ static void set_state(int ai, int st, int kind, const char *why)
         }
     }
     cr_unlock();
-    cr_event_t e = {CR_EV_STATE, ai, st, ""};
+    cr_event_t e = {.kind = CR_EV_STATE, .acct = ai, .n = st};
     cr_event_put(&e);
 }
 
@@ -1053,6 +1053,7 @@ static int merge(int ai, int fi, hdrs_t *H, bool notify_ok, cr_event_t *ev)
             if (ev) {
                 ev->kind = CR_EV_NEW_MAIL;
                 ev->acct = ai;
+                ev->uid = h->uid;
                 snprintf(ev->text, sizeof ev->text, "%s\n%s", h->from, h->subject);
             }
         }
@@ -1418,6 +1419,13 @@ static void job_open(int ai, cr_job_t *j)
     m->uid = j->uid;
     m->full_size = size;
     m->flags = flags;
+    if (!m->date) {
+        /* no Date: header: when the server got it */
+        cr_lock();
+        cr_hdr_t *hd = cr_folder_hdr(&CR.a[ai].f[j->folder], j->uid);
+        if (hd) m->date = hd->date;
+        cr_unlock();
+    }
     j->out = m;
     j->ok = 1;
     /* read now: on the server too (the open does not wait for it) */
@@ -1725,7 +1733,7 @@ static void job_send(int ai, cr_job_t *j, bool draft)
             return;
         }
         j->ok = 1;
-        cr_event_t ev = {CR_EV_SENT, ai, 0, ""};
+        cr_event_t ev = {.kind = CR_EV_SENT, .acct = ai};
         cr_event_put(&ev);
     }
     memset(pass, 0, sizeof pass);

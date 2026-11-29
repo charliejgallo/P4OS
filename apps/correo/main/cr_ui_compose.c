@@ -51,6 +51,11 @@ static uint32_t content_hash(void)
     return h ^ (uint32_t)C.natt;
 }
 
+bool cr_compose_active(void)
+{
+    return C.active && (C.sending || content_hash() != C.start_hash);
+}
+
 void cr_compose_free(void)
 {
     cr_free(C.body);
