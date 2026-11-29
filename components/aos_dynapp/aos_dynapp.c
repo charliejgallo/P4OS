@@ -1734,6 +1734,7 @@ static void cache_desc(const cache_rec_t *r, aos_app_desc_t *d)
 int aos_dynapp_scan(void)
 {
     aos_i18n_set_owner(code_owner);     /* an app's _() in its own catalogue, in front or not */
+    aos_ui_set_card_app_fn(aos_dynapp_is_dynamic);  /* a card app with nothing to do closes on leaving */
 
     /* Before anything else: the reservation is asked for with the heap still
      * whole. The scan opens and closes each .so, and afterwards WiFi starts,

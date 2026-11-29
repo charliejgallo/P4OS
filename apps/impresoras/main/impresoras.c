@@ -16,9 +16,11 @@
  * every two seconds. The page also reads the status live (aos_hal_live_*)
  * and sends commands through it.
  *
- * The app lives in the background (BACKGROUND): it keeps asking, slowly,
- * so that a print that ends, fails or pauses says so wherever the user is,
- * with a sound, a notice and a number on the icon.
+ * The app stays in the background (BACKGROUND) while a machine prints: it
+ * keeps asking, slowly, so that a print that ends, fails or pauses says so
+ * wherever the user is, with a sound, a notice and a number on the icon.
+ * With nothing printing, leaving closes it (2026-11-29: a card app kept
+ * for nothing only takes PSRAM).
  */
 #include "aos_app.h"
 #include "aos_fonts.h"
@@ -381,6 +383,17 @@ bool p3d_cfg_commit(void)
 
 /* ---- notices ------------------------------------------------------------------------------- */
 
+static bool s_printing;         /* a machine printing or paused, at the last look */
+
+/* in the background only while something prints: hide() asks before the
+ * system decides, and a print that ends behind lets go */
+static void bg_update(void)
+{
+    if (!A.self) return;
+    if (s_printing) A.self->desc.flags |= AOS_APP_FLAG_BACKGROUND;
+    else A.self->desc.flags &= ~AOS_APP_FLAG_BACKGROUND;
+}
+
 static void notices(void)
 {
     bool printing = false;
@@ -417,6 +430,8 @@ static void notices(void)
             aos_ui_set_badge(P3D_APP_ID, L.badge);
         }
     }
+    s_printing = printing;
+    if (A.hidden) bg_update();
     bool want = printing && A.hidden;
     if (want != L.icon_on) {
         aos_ui_status_icon_set(P3D_APP_ID, want ? AOS_SYM_TIMER_SAND : NULL, 0);
@@ -580,6 +595,7 @@ static void hide(aos_app_t *self, void *inst)
     A.hidden = true;
     if (A.screen == P3D_SCR_DETAIL) p3d_detail_close();
     set_polls();
+    bg_update();
 }
 
 static void show(aos_app_t *self, void *inst)

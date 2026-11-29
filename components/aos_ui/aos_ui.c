@@ -33,8 +33,11 @@
  * left running: BACKGROUND, aos_ui_set_busy(), header pins claimed while it
  * was in front (aos_io_held_for_app), the worker going, the speaker or the
  * microphone open, a recording going. Then, by the "bg_mode" preference (Settings,
- * Developer): AUTO (the default) closes it if it holds 1 MB or more and is
- * not busy; CLOSE closes it unless it is busy; KEEP keeps it, as before.
+ * Developer): AUTO (the default) closes a card app unless it is busy, and
+ * one of the firmware's if it holds 1 MB or more and is not busy (since
+ * 2026-11-29: a card app kept for nothing only fragments the PSRAM, and an
+ * app with something to do in the background sets BACKGROUND while it has
+ * it); CLOSE closes any unless it is busy; KEEP keeps it, as before.
  * In AUTO and CLOSE, below 8 MB of free PSRAM the hidden apps that are not
  * busy are closed too, the least recently used first. Nothing in the apps
  * changes: a game holds megabytes and nothing else, and goes; the PWM app
@@ -524,6 +527,10 @@ static uint32_t psram_free_kb(void)
     return p / 1024;
 }
 
+static bool (*s_is_card_app)(const char *id);
+
+void aos_ui_set_card_app_fn(bool (*fn)(const char *id)) { s_is_card_app = fn; }
+
 int aos_ui_bg_mode(void)
 {
     int32_t v = AOS_UI_BG_AUTO;
@@ -588,7 +595,14 @@ static bool keep_on_leaving(aos_app_t *app)
     const char *why = busy_why(app, true);
     s_left_busy[s] = why;
     int mode = aos_ui_bg_mode();
-    bool keep = mode == AOS_UI_BG_KEEP || why || (mode == AOS_UI_BG_AUTO && s_held_kb[s] < BG_CLOSE_KB);
+    /* AUTO keeps a small one of the firmware's (Ajustes, Archivos: built
+     * again in a moment, but keeping them keeps where you were), never a
+     * card app with nothing to do: its code and its heap are pieces of
+     * PSRAM, and every one kept for nothing fragments it for the next
+     * (2026-11-29). An app with something to do says so: BACKGROUND while
+     * it has it, aos_ui_set_busy(), pins, audio. */
+    bool small = s_held_kb[s] < BG_CLOSE_KB && !(s_is_card_app && s_is_card_app(app->desc.id));
+    bool keep = mode == AOS_UI_BG_KEEP || why || (mode == AOS_UI_BG_AUTO && small);
     aos_hal_log("ui", "%s %s on leaving: it holds %u KB of PSRAM%s%s", keep ? "keeping" : "closing", app->desc.id,
                 (unsigned)s_held_kb[s], why ? ", running: " : "", why ? why : "");
     return keep;

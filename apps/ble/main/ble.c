@@ -840,9 +840,14 @@ static void ble_destroy(aos_app_t *self, void *inst)
 
 static void ble_hide(aos_app_t *self, void *inst)
 {
-    (void)self;
     (void)inst;
     BL.hidden = true;
+    /* in the background only while it logs to CSV or publishes to MQTT:
+     * hidden, that is all its scanning is for. With neither, leaving
+     * closes it (2026-11-29: a card app kept for nothing only takes
+     * PSRAM). hide() runs before the system decides. */
+    if (BL.log_csv || BL.mqtt) self->desc.flags |= AOS_APP_FLAG_BACKGROUND;
+    else self->desc.flags &= ~AOS_APP_FLAG_BACKGROUND;
     bl_overlay_close();
     if (BL.page == BL_PAGE_GATT) {
         bl_gatt_close();

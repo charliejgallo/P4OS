@@ -773,9 +773,16 @@ static bool back(aos_app_t *self, void *inst)
 
 static void hide(aos_app_t *self, void *inst)
 {
-    (void)self;
     (void)inst;
     PLA.hidden = true;
+    /* in the background only while it reads a port: the alarms, the CSV
+     * and the portal's page go on then. Not reading, leaving closes it
+     * (2026-11-29: a card app kept for nothing only takes PSRAM); hide()
+     * runs before the system decides. */
+    aos_serial_stat_t st;
+    bool reading = aos_serial_stat(PLS.ch, &st) && st.running;
+    if (reading) self->desc.flags |= AOS_APP_FLAG_BACKGROUND;
+    else self->desc.flags &= ~AOS_APP_FLAG_BACKGROUND;
 }
 
 static void show(aos_app_t *self, void *inst)

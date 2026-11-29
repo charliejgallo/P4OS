@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Card apps no longer stay in the background for nothing.** Leaving one,
+  the automatic mode (Settings, Developer) closes it unless it has
+  something under way: its code and its memory are pieces of PSRAM, and
+  every app kept for nothing fragments it for the next one. The system's
+  own small apps (Settings, Files) are still kept, and so are the apps with
+  work to do: Datalog logging, Grabador watching, Mensajes and Correo
+  waiting for messages, Estado watching the house. Five apps now ask for
+  the background only while they need it: **Bolsa** with an alert armed,
+  **Cartero** with a run or a request under way, **Impresoras 3D** while a
+  machine prints, **Bluetooth LE** while it logs to CSV or publishes to
+  MQTT, the **Serial Plotter** while it reads a port.
 - **Apps have notifications of their own** (`aos_ui_notify`, `aos_ui.h`):
   under the app's name, through the same policy as the phone's (do not
   disturb, the categories, the sound), into the same banner, centre and

@@ -3352,7 +3352,7 @@ static void build_bg(lv_obj_t *p)
     pick_row(g, _("Automático (de fábrica)"), bm == AOS_UI_BG_AUTO, bg_mode_cb, (void *)AOS_UI_BG_AUTO);
     pick_row(g, _("Cerrar al salir"), bm == AOS_UI_BG_CLOSE, bg_mode_cb, (void *)AOS_UI_BG_CLOSE);
     pick_row(g, _("Mantener abiertas"), bm == AOS_UI_BG_KEEP, bg_mode_cb, (void *)AOS_UI_BG_KEEP);
-    note(p, _("Al salir de una app, Automático la cierra si ocupa 1 MB de PSRAM o más y no tiene nada andando; Cerrar al salir la cierra si no tiene nada andando; Mantener abiertas la deja, como antes. Andando es usar pines del header, sonar, el micrófono, grabar o trabajar en segundo plano. Con menos de 8 MB de PSRAM libre se cierran también las escondidas que no tienen nada andando."));
+    note(p, _("Al salir de una app, Automático cierra las de la tarjeta que no tienen nada andando, y de las del sistema las que ocupan 1 MB de PSRAM o más; Cerrar al salir cierra cualquiera que no tenga nada andando; Mantener abiertas las deja, como antes. Andando es usar pines del header, sonar, el micrófono, grabar o trabajar en segundo plano (registrar, una corrida, una alerta). Con menos de 8 MB de PSRAM libre se cierran también las escondidas que no tienen nada andando."));
 
     g = group(p, _("ABIERTAS AHORA"));
     aos_app_t *alive[8];

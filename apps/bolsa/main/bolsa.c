@@ -5,9 +5,11 @@
  * one is refreshed, the price alerts, the navigation between the lists and
  * one symbol, and the small widgets both screens use.
  *
- * It lives in the background (AOS_APP_FLAG_BACKGROUND) so the alerts keep
- * working while another app is in front: hidden, it only asks for the
- * symbols that have an alert, and no faster than every ten minutes.
+ * It stays in the background (AOS_APP_FLAG_BACKGROUND) only while it has an
+ * alert armed, so that it keeps working with another app in front: hidden,
+ * it only asks for the symbols that have one, and no faster than every ten
+ * minutes. With none, leaving closes it (2026-11-29: a card app kept for
+ * nothing only takes PSRAM).
  *
  * Nothing it shows is advice: the footer says so, says the data are
  * delayed and names the source, on every screen.
@@ -679,12 +681,23 @@ static void show(aos_app_t *self, void *inst)
     else bs_detail_refresh(NULL, BS_D_QUOTE);
 }
 
+/* an alert not fired yet: something to watch from behind */
+static bool alert_armed(void)
+{
+    const bs_cfg_t *c = bs_cfg();
+    for (int i = 0; i < c->nalerts; i++)
+        if (!c->alert[i].fired) return true;
+    return false;
+}
+
 static void hide(aos_app_t *self, void *inst)
 {
-    (void)self;
     (void)inst;
     s_hidden = true;
     s_last_alert = 0;
+    /* hide() runs before the system decides whether to keep it */
+    if (alert_armed()) self->desc.flags |= AOS_APP_FLAG_BACKGROUND;
+    else self->desc.flags &= ~AOS_APP_FLAG_BACKGROUND;
 }
 
 static bool bolsa_init(aos_app_t *app)

@@ -337,6 +337,11 @@ void aos_ui_register_lock_widget(const char *id, const char *name, const char *g
 typedef const char *(*aos_app_category_fn)(const char *id);
 void aos_ui_set_app_category(aos_app_category_fn fn);
 
+/* aos_dynapp: whether an app is one of the card's (a .so). Leaving it, the
+ * automatic background mode closes it unless it has something to do;
+ * without it, every app is treated as one of the firmware's. */
+void aos_ui_set_card_app_fn(bool (*fn)(const char *id));
+
 /* What the home screen's edit mode needs to offer a registered type: its
  * name and a line about it (Spanish literals, translated where they are
  * shown: N_() them), its glyph (aos_sym_44), and, if the widget can be told
