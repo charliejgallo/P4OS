@@ -1,6 +1,7 @@
 # Notas de la release 0.36.0
 
-Las notas de la release `v0.36.0` (borrador). El texto entre las rayas, en
+Las notas de la release `v0.36.0`, publicada el 2026-11-28 (tag en
+`25a5c31a`). El texto entre las rayas, en
 inglés como las demás, es el que va a GitHub. Publicar lo decide el
 usuario.
 
@@ -62,4 +63,5 @@ Settings → Accessibility: **larger text** in two steps, **more contrast**, **r
    tamaño, y 197 también por SHA-256: sin un error. Las dos imágenes del
    firmware dicen `v0.36.0` y coinciden. El catálogo: 89 apps (4 en
    "Nuevas") y 11 partes del sistema.
-5. Estas notas en el borrador; publicar con el OK del usuario.
+5. Estas notas en el borrador, y publicada con el OK del usuario el
+   2026-11-28; `releases/latest` sirve el catálogo de `v0.36.0`.

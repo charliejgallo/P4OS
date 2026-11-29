@@ -1453,6 +1453,12 @@ proyecto).
   (`tests/store_fw_host` tiene el caso). Sin packs nuevos; los 194 archivos
   del catálogo y las 306 capturas, sin un error
   (`docs/internal/RELEASE-0.35.1.md`).
+- **La 0.36.0 salió el 2026-11-28** (tag `v0.36.0` en `25a5c31a`), con
+  Parejas, Lumbre, Billar y Corsario, la accesibilidad y Home Assistant
+  por MQTT. Los packs nuevos (`lumbre_p4.pak` y los dos de íconos con 116
+  apps) fueron a `v0.35.1`; `c6.bin` quedó en `v0.33.0`. Las 519
+  referencias del catálogo, sin un error
+  (`docs/internal/RELEASE-0.36.0.md`).
 
 ## Preguntas abiertas
 
