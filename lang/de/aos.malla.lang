@@ -5,10 +5,13 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/malla/main/malla.c:91
+#: apps/malla/main/malla.c:96
 en	in
 
-#: apps/malla/main/malla.c:171
+#: apps/malla/main/malla.c:116
+(%d nuevos) %s	(%d neue) %s
+
+#: apps/malla/main/malla.c:172
 No hay memoria para la malla	Nicht genug Speicher für das Mesh
 
 #: apps/malla/main/msh_emoji.c:153
@@ -91,58 +94,58 @@ El nodo no contesta	Der Knoten antwortet nicht
 #: apps/malla/main/msh_link_stream.c:251
 El nodo cerró la conexión	Der Knoten hat die Verbindung geschlossen
 
-#: apps/malla/main/msh_model.c:161
+#: apps/malla/main/msh_model.c:162
 Todos	Alle
 
-#: apps/malla/main/msh_model.c:199
+#: apps/malla/main/msh_model.c:200
 Sin región	Keine Region
 
-#: apps/malla/main/msh_model.c:215
+#: apps/malla/main/msh_model.c:216
 bien	ok
 
-#: apps/malla/main/msh_model.c:216
+#: apps/malla/main/msh_model.c:217
 no hay ruta	keine Route
 
-#: apps/malla/main/msh_model.c:217
+#: apps/malla/main/msh_model.c:218
 lo rechazaron	abgelehnt
 
-#: apps/malla/main/msh_model.c:218
+#: apps/malla/main/msh_model.c:219
 no hubo respuesta	keine Antwort
 
-#: apps/malla/main/msh_model.c:219
+#: apps/malla/main/msh_model.c:220
 sin radio	kein Funk
 
-#: apps/malla/main/msh_model.c:220
+#: apps/malla/main/msh_model.c:221
 nadie lo confirmó	niemand hat es bestätigt
 
-#: apps/malla/main/msh_model.c:221
+#: apps/malla/main/msh_model.c:222
 canal desconocido	unbekannter Kanal
 
-#: apps/malla/main/msh_model.c:222
+#: apps/malla/main/msh_model.c:223
 demasiado largo	zu lang
 
-#: apps/malla/main/msh_model.c:223
+#: apps/malla/main/msh_model.c:224
 sin respuesta	ohne Antwort
 
-#: apps/malla/main/msh_model.c:224
+#: apps/malla/main/msh_model.c:225
 límite de uso del canal	Kanal-Nutzungsgrenze
 
-#: apps/malla/main/msh_model.c:227
+#: apps/malla/main/msh_model.c:228
 falta su clave pública	sein öffentlicher Schlüssel fehlt
 
-#: apps/malla/main/msh_model.c:228
+#: apps/malla/main/msh_model.c:229
 demasiados seguidos	zu viele hintereinander
 
-#: apps/malla/main/msh_model.c:229
+#: apps/malla/main/msh_model.c:230
 no autorizado	nicht berechtigt
 
-#: apps/malla/main/msh_model.c:230
+#: apps/malla/main/msh_model.c:231
 error	Fehler
 
-#: apps/malla/main/msh_model.c:239
+#: apps/malla/main/msh_model.c:240
 Primario	Primär
 
-#: apps/malla/main/msh_model.c:240
+#: apps/malla/main/msh_model.c:241
 #: apps/malla/main/msh_ui_cfg.c:551
 Canal %d	Kanal %d
 

@@ -225,7 +225,12 @@ const char *msh_role_name(int role);
 const char *msh_routing_error(int err);         /* a key for _() */
 int         msh_unread(uint32_t peer, int ch);  /* in one conversation */
 int         msh_unread_all(void);
-void        msh_mark_read(uint32_t peer, int ch);
+void        msh_mark_read(uint32_t peer, int ch);  /* and withdraws its notification */
+/* The conversation as text, "n:1b7d02c3" (a node) or "c:0" (a channel): the
+ * key of its notification and the argument that opens it; parse gives false
+ * for anything else. */
+void        msh_conv_key(uint32_t peer, int ch, char out[16]);
+bool        msh_conv_parse(const char *s, uint32_t *peer, int *ch);
 
 /* msh_store.c: the card. A file per node we talked to (its number), with
  * the nodes, the messages and the telemetry; the chosen link in a pref. */

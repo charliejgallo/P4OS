@@ -23,6 +23,7 @@
 
 #include "aos_hal.h"
 #include "aos_i18n.h"
+#include "aos_ui.h"
 
 #include "pb_decode.h"
 
@@ -314,7 +315,38 @@ void msh_mark_read(uint32_t peer, int ch)
     if (any) {
         MSH.seq_msgs++;
         MSH.dirty = true;
+        /* read here, on the board or in the portal: its notification goes */
+        char key[16];
+        msh_conv_key(peer, ch, key);
+        aos_ui_notify_withdraw(MSH_APP_ID, key);
     }
+}
+
+void msh_conv_key(uint32_t peer, int ch, char out[16])
+{
+    if (peer) snprintf(out, 16, "n:%08lx", (unsigned long)peer);
+    else snprintf(out, 16, "c:%d", ch);
+}
+
+bool msh_conv_parse(const char *s, uint32_t *peer, int *ch)
+{
+    if (!s) return false;
+    char *end;
+    if (s[0] == 'n' && s[1] == ':') {
+        unsigned long v = strtoul(s + 2, &end, 16);
+        if (end == s + 2 || *end || !v) return false;
+        *peer = (uint32_t)v;
+        *ch = 0;
+        return true;
+    }
+    if (s[0] == 'c' && s[1] == ':') {
+        long v = strtol(s + 2, &end, 10);
+        if (end == s + 2 || *end || v < 0 || v >= MSH_CHANNELS) return false;
+        *peer = 0;
+        *ch = (int)v;
+        return true;
+    }
+    return false;
 }
 
 /* ---- applying what comes ---- */
