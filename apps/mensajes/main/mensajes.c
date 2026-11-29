@@ -17,7 +17,6 @@
 #include <time.h>
 
 #include "aos_icon_ops.h"
-#include "aos_notif_internal.h"
 #include "mj_ui.h"
 
 /* Two speech bubbles, one over the other, with a paper plane's fold */
@@ -48,22 +47,26 @@ static void on_incoming(const mj_msg_t *m)
     if (U.visible && mj_pkey_eq(m->chat, U.open)) return;
     mj_dialog_t *d = mj_store_dialog(m->chat);
     if (d && d->muted) return;
-    aos_notif_t n;
-    memset(&n, 0, sizeof n);
-    n.uid = 0x4D000000u ^ ((uint32_t)m->id * 2654435761u) ^ (uint32_t)m->chat.id;
-    n.category = AOS_NOTIF_SOCIAL;
-    snprintf(n.app, sizeof n.app, "Mensajes");
+    /* one notification per chat: its key and the argument that opens it are
+     * the chat ("u:123"); a new message takes the last one's place */
+    char key[32], title[96], line[256];
+    mj_pkey_str(m->chat, key, sizeof key);
     const char *chat = mj_peer_name(m->chat);
     if (m->chat.type != MJ_PEER_USER && m->from.type == MJ_PEER_USER) {
         mj_peer_t *p = mj_store_peer(m->from);
-        snprintf(n.title, sizeof n.title, "%s \xC2\xB7 %s", p ? (p->first[0] ? p->first : p->name) : "?", chat);
+        snprintf(title, sizeof title, "%s \xC2\xB7 %s", p ? (p->first[0] ? p->first : p->name) : "?", chat);
     } else {
-        snprintf(n.title, sizeof n.title, "%s", chat);
+        snprintf(title, sizeof title, "%s", chat);
     }
-    mj_msg_line(m, n.message, sizeof n.message);
-    n.when = time(NULL);
-    n.repeticiones = 1;
-    aos_notif_push(&n);
+    mj_msg_line(m, line, sizeof line);
+    aos_ui_notify(MJ_APP_ID, AOS_NOTIF_SOCIAL, key, title, line, key);
+}
+
+static void on_read(mj_pkey_t k)
+{
+    char key[32];
+    mj_pkey_str(k, key, sizeof key);
+    aos_ui_notify_withdraw(MJ_APP_ID, key);
 }
 
 /* ---- the screen ---- */
@@ -256,6 +259,7 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     snprintf(cfg.version, sizeof cfg.version, "1.0");
     cfg.cache_max = 48u * 1024 * 1024;
     cfg.on_incoming = on_incoming;
+    cfg.on_read = on_read;
     mj_img_start();
     if (!mj_api_start(&cfg)) aos_hal_log("mensajes", "the network thread did not start");
     mj_ui_rebuild();
@@ -335,6 +339,13 @@ static void show(aos_app_t *self, void *inst)
     (void)self;
     (void)inst;
     U.visible = true;
+    /* opened from one of our notifications: its chat */
+    mj_pkey_t k;
+    const char *arg = aos_ui_take_open_arg(MJ_APP_ID);
+    if (arg && mj_pkey_parse(arg, &k)) {
+        aos_hal_log("mensajes", "opened from a notification");
+        mj_ui_open_chat(k);
+    }
     if (U.open.type) mj_api_mark_read();
 }
 

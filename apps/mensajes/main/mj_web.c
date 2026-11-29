@@ -58,19 +58,6 @@ static void jint(mj_buf_t *b, long long v)
     jraw(b, t);
 }
 
-static void key_str(mj_pkey_t k, char *out, size_t n)
-{
-    snprintf(out, n, "%c:%lld", k.type == MJ_PEER_USER ? 'u' : k.type == MJ_PEER_CHAT ? 'c' : 'h', (long long)k.id);
-}
-
-static bool key_parse(const char *s, mj_pkey_t *k)
-{
-    if (!s[0] || s[1] != ':') return false;
-    k->type = s[0] == 'u' ? MJ_PEER_USER : s[0] == 'c' ? MJ_PEER_CHAT : s[0] == 'h' ? MJ_PEER_CHANNEL : 0;
-    k->id = mj_atoll(s + 2);
-    return k->type && k->id;
-}
-
 /* a card path as the portal names it: "/data/mensajes/cache/a1.jpg" */
 static void card_path(const char *abs, char *out, size_t n)
 {
@@ -103,7 +90,7 @@ static void put_state(void)
     jstr(&b, mj_S.self.id ? mj_peer_name(mj_S.self) : "");
     jraw(&b, ",\"open\":");
     char k[32];
-    key_str(U.open, k, sizeof k);
+    mj_pkey_str(U.open, k, sizeof k);
     jstr(&b, U.open.type ? k : "");
     jraw(&b, "}");
     mj_store_unlock();
@@ -119,7 +106,7 @@ static void put_chats(void)
         mj_dialog_t *d = &mj_S.dialogs[i];
         mj_peer_t *p = mj_store_peer(d->key);
         char k[32], line[160], photo[200] = "";
-        key_str(d->key, k, sizeof k);
+        mj_pkey_str(d->key, k, sizeof k);
         snprintf(line, sizeof line, "%s%s%s", d->who, d->who[0] ? ": " : "", d->preview);
         if (p && p->photo_id) {
             char abs[176];
@@ -156,7 +143,7 @@ static void put_chat(void)
     mj_buf_t b = {0};
     mj_store_lock();
     char k[32], st[96];
-    key_str(mj_S.chat, k, sizeof k);
+    mj_pkey_str(mj_S.chat, k, sizeof k);
     mj_dialog_t *d = mj_store_dialog(mj_S.chat);
     int32_t read_out = d ? d->read_out_max : 0;
     jraw(&b, "{\"k\":");
@@ -220,11 +207,11 @@ static void take(void)
     while ((n = aos_hal_live_take(MJ_APP_ID, msg, sizeof msg - 1)) > 0) {
         msg[n] = 0;
         mj_pkey_t k;
-        if (!strncmp(msg, "open ", 5) && key_parse(msg + 5, &k)) {
+        if (!strncmp(msg, "open ", 5) && mj_pkey_parse(msg + 5, &k)) {
             mj_ui_open_chat(k);
         } else if (!strncmp(msg, "send ", 5)) {
             char *sp = strchr(msg + 5, ' ');
-            if (sp && key_parse(msg + 5, &k) && sp[1]) {
+            if (sp && mj_pkey_parse(msg + 5, &k) && sp[1]) {
                 *sp = 0;
                 mj_api_send_text(k, sp + 1, 0);
                 if (mj_pkey_eq(k, U.open)) U.want_bottom = true;

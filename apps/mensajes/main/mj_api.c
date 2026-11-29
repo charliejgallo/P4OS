@@ -113,6 +113,7 @@ static struct {
     upload_t *up;
     int64_t pending_seq;
     uint32_t typing_ms, state_check_ms;
+    bool open_wait;             /* the open chat waits for the chat list      */
     char srv_host[64];
     int srv_port;
     uint8_t srv_rsa[256];
@@ -407,6 +408,7 @@ static int check_pts(int32_t pts, int32_t count)
 /* ----------------------------------------------------------- messages */
 
 static void store_messages(const tl_vec_t *v, bool to_chat, bool tops, uint32_t gen);
+static void load_history(bool older);
 
 /* A message that arrived now (an update or the difference): the list, the
  * open chat, the notification. */
@@ -494,6 +496,7 @@ static void got_read_in(mj_pkey_t k, int32_t max_id, int still)
         d->unread = still;
         mj_store_unread_count();
         mj_S.dialogs_ver++;
+        if (!still && A.cfg.on_read) A.cfg.on_read(k);
     }
     mj_store_unlock();
 }
@@ -857,6 +860,13 @@ static void dialogs_cb(void *ctx, const mj_rpc_t *r)
     mj_S.dialogs_ver++;
     mj_store_unlock();
     mj_log("api: %u chats (%d in all)", (unsigned)tl_vn(dl), mj_S.ndialogs);
+    if (A.open_wait && A.chat.type) {
+        A.open_wait = false;
+        mj_store_lock();
+        mj_S.chat_loading = false;
+        mj_store_unlock();
+        load_history(false);
+    }
 }
 
 static void load_dialogs(bool reload)
@@ -913,6 +923,7 @@ static void mark_read(void)
     d->read_in_max = max;
     mj_store_unread_count();
     mj_S.dialogs_ver++;
+    if (A.cfg.on_read) A.cfg.on_read(A.chat);
     mj_store_unlock();
 }
 
@@ -2027,8 +2038,13 @@ static void open_chat(mj_pkey_t k)
     mj_chat_clear();
     mj_S.chat = k;
     mj_S.chat_ver++;
+    bool known = mj_store_peer(k) != NULL || (k.type == MJ_PEER_USER && k.id == mj_S.self.id);
+    mj_S.chat_loading = !known;
     mj_store_unlock();
-    load_history(false);
+    /* a chat opened from a notification right after the app started: its
+     * access hash comes with the chat list, so the history waits for it */
+    A.open_wait = !known;
+    if (known) load_history(false);
 }
 
 static void run_job(job_t *j)

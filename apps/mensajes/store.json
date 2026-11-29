@@ -1,5 +1,6 @@
 {
  "cat": "red",
+ "fw_min": "0.37.0",
  "about": {
   "es": "Un cliente no oficial para Telegram, con tu propia cuenta: tus chats, grupos y canales en la placa, con fotos, reacciones y avisos de mensajes nuevos, y también desde el celular por el portal.",
   "en": "An unofficial client for Telegram, with your own account: your chats, groups and channels on the board, with photos, reactions and new message notifications, and from your phone through the portal too."
