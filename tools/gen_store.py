@@ -58,7 +58,10 @@ as new the apps of that release.
 What each app says of itself is in apps/<app>/store.json:
 
     {
-      "cat": "juegos",                      one of store/source.json's
+      "cat": "juegos",                      one of store/source.json's, or a
+                                            list of two (["programar", "juegos"]):
+                                            the first is the app's own, the
+                                            Store shows it in both
       "about": {"es": "...", "en": "..."},  one or two sentences
       "desc": {"es": "...", "en": "..."},   a few paragraphs for its page, plain
                                             text, a blank line between them
@@ -303,6 +306,11 @@ def app_dirs():
     return sorted(d for d in glob.glob(os.path.join(ROOT, "apps", "*")) if os.path.isdir(os.path.join(d, "main")))
 
 
+def cat_main(m):
+    """A manifest's own category: "cat", or the first of its list."""
+    return m["cat"][0] if isinstance(m["cat"], list) else m["cat"]
+
+
 def load_manifest(app_dir, cats):
     """apps/<app>/store.json, checked; None when the app has none."""
     app = os.path.basename(app_dir)
@@ -316,8 +324,11 @@ def load_manifest(app_dir, cats):
     extra = set(m) - known
     if extra:
         raise Bad("%s: unknown %s" % (where, ", ".join(sorted(extra))))
-    if m.get("cat") not in cats:
-        raise Bad("%s: \"cat\" is one of %s" % (where, ", ".join(sorted(cats))))
+    # one category, or a list of them: the first is the app's own (the App
+    # Library's, the order of the list), the Store shows it in all of them
+    cl = m.get("cat") if isinstance(m.get("cat"), list) else [m.get("cat")]
+    if not cl or len(cl) > 2 or len(set(cl)) != len(cl) or any(c not in cats for c in cl):
+        raise Bad("%s: \"cat\" is one of %s, or a list of two" % (where, ", ".join(sorted(cats))))
     text2(m.get("about"), "about", where)
     for l in LANGS_TEXT:
         if len(m["about"][l]) > 240:
@@ -624,12 +635,14 @@ def build_app(app_dir, m, a, since, icons, abi):
     pkg = make_zip(files)
 
     entry = {
-        "id": app_id, "file": file, "name": name, "about": m["about"], "cat": m["cat"],
+        "id": app_id, "file": file, "name": name, "about": m["about"], "cat": cat_main(m),
         "ver": a.release, "abi": abi, "fw_min": fw_min,
         "pkg": {"url": "%s/%s.p4app" % (a.release, file), "size": len(pkg), "sha256": sha256(pkg),
                 "so_sha256": sha256(so), "installed": sum(len(v) for k, v in files.items() if k != "p4app.json")},
         "colors": colors,
     }
+    if isinstance(m["cat"], list) and len(m["cat"]) > 1:
+        entry["cats"] = m["cat"][1:]        # the others; a firmware before 0.37 reads "cat" alone
     icon = find_icon(so)
     if icon:
         entry["icon"] = base64.b64encode(icon).decode()

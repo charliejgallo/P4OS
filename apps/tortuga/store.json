@@ -1,5 +1,8 @@
 {
- "cat": "programar",
+ "cat": [
+  "programar",
+  "juegos"
+ ],
  "about": {
   "es": "Un juego para aprender a programar: guiá a una tortuga hasta la meta con bloques, con un Logo propio o con Lua, en nueve mundos que enseñan una idea cada uno.",
   "en": "A game to learn programming: guide a turtle to the goal with blocks, with a Logo of its own or with Lua, across nine worlds that each teach one idea."

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **An app in two categories of the Store**: `"cat": ["programar",
+  "juegos"]` in its `store.json`. The first stays its own (the App
+  Library's, and all an older firmware reads); the Store shows it under
+  both, on the board and in the portal. **Tortuga** is the first, in
+  Programming and in Games.
 - **For the apps that speak a protocol of their own**: `aos_tls_starttls`
   (TLS on a connection that spoke in the clear first: IMAP on 143, SMTP
   on 587; the same verification, and closed on failure, never on in the

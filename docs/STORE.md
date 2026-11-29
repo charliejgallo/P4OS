@@ -296,6 +296,12 @@ each app:
 paths are the card's, plus a `p4app.json` that says what it is.
 
 ```
+
+An app in two categories (Tortuga, a game that teaches programming) says
+`"cat": ["programar", "juegos"]` in its `store.json`; its line keeps
+`"cat"` as the first, which is its own (the App Library's, the order of
+the list, and all a firmware before 0.37 reads), and adds
+`"cats":["juegos"]`, the others, where the Store shows it too.
 p4app.json                {"schema":1,"file":"bastion","id":"demo.bastion","name":{…},"abi":100,"fw_min":"0.29.0","files":[{"path","size","sha256"}…]}
 apps/bastion.so
 apps/bastion/<module>.so  what the app loads itself

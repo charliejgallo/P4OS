@@ -3583,7 +3583,7 @@ function pageTienda() {
       if (filter === '+' && a.state === 'absent') return false;
       if (filter === '!' && a.state !== 'update') return false;
       if (filter === '*' && !a.new) return false;
-      if (filter && filter !== '+' && filter !== '!' && filter !== '*' && e.cat !== filter) return false;
+      if (filter && filter !== '+' && filter !== '!' && filter !== '*' && e.cat !== filter && !(e.cats || []).includes(filter)) return false;
       return !text || (L(e.name) + ' ' + L(e.about) + ' ' + L(e.desc) + ' ' + e.file).toLowerCase().includes(text);
     });
     put(box, rows.length ? rows.map(e => card(e, by.get(e.file))) : h('div', { class: 'card pad muted' }, cat.length ? tr('Nada por acá') : tr('Todavía no hay catálogo: "Buscar de nuevo" lo trae.')));

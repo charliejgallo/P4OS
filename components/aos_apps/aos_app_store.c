@@ -63,7 +63,7 @@ enum { O_ALL = 0, O_LOOSE = -1, O_HAND = -2 };
 enum { V_STORE = 0, V_SOURCES, V_ADD, V_CONFIRM };
 
 typedef struct {
-    char     file[32], id[40], cat[12], ver[28];
+    char     file[32], id[40], cat[12], cat2[12], ver[28];   /* cat2: a second category ("cats"), "" none */
     char     name[40], about[244];
     char     from[40];          /* of an app no source lists: the source it was installed from, now gone */
     uint32_t color_a, color_b;
@@ -324,6 +324,10 @@ static void load(void)
             snprintf(it->file, sizeof it->file, "%s", jstr(o, "file"));
             snprintf(it->id, sizeof it->id, "%s", jstr(o, "id"));
             snprintf(it->cat, sizeof it->cat, "%s", jstr(o, "cat"));
+            /* the other categories it is in too (Tortuga: programar and juegos) */
+            const cJSON *more = cJSON_GetObjectItem(o, "cats");
+            const cJSON *c2 = cJSON_IsArray(more) ? cJSON_GetArrayItem(more, 0) : NULL;
+            snprintf(it->cat2, sizeof it->cat2, "%s", cJSON_IsString(c2) ? c2->valuestring : "");
             snprintf(it->ver, sizeof it->ver, "%s", jstr(o, "ver"));
             snprintf(it->name, sizeof it->name, "%s", pick(cJSON_GetObjectItem(o, "name")));
             snprintf(it->about, sizeof it->about, "%s", pick(cJSON_GetObjectItem(o, "about")));
@@ -392,7 +396,8 @@ static bool shown(const item_t *it)
     if (S.filter == F_UPDATES) return it->st.state == AOS_STORE_UPDATE;
     if (S.filter == F_NEW) return it->st.fresh;
     if (S.filter == F_INSTALLED) return installed(it) || it->st.state == AOS_STORE_SET_ASIDE;
-    return S.filter - 1 < S.ncats && !strcmp(it->cat, S.cats[S.filter - 1].id);
+    return S.filter - 1 < S.ncats &&
+           (!strcmp(it->cat, S.cats[S.filter - 1].id) || (it->cat2[0] && !strcmp(it->cat2, S.cats[S.filter - 1].id)));
 }
 
 static int count_updates(void)
