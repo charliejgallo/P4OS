@@ -56,6 +56,7 @@ phone and nothing in the games changed. It says on top which player it is.
 | Blackjack | A deals / hits / next hand · B stands (and clears, refuses insurance) · L double · R split · START menu |
 | Burbujas | stick aims by speed, D-pad in fine steps (up = straight up) · A shoots · B swaps the bubble · START pause |
 | Buscaminas | D-pad moves a cursor · A digs (or chords) · B flags · START new board · L/R difficulty |
+| Cauce | D-pad slides the piece next to the gap that way · B or L undo · R restart · START levels · in the level list the D-pad walks the levels, A opens one, START plays the next · results: D-pad and A, START next level, B levels |
 | Chatarra | D-pad walks a cell at a time · A talks, opens, fights or uses what is in front · START menu · L/R zoom · in every menu and fight, D-pad + A, B back; on the scrap belt a claw (A grabs, B ends) |
 | Claude Jump | D-pad or stick walks · START pause · L/R costumes in the shop |
 | Claudito | left/right go along the action bar, A presses · with the sponge or the hand, the D-pad moves it and A held is the finger · B strokes it (or wakes it) |

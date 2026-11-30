@@ -1,0 +1,82 @@
+# amoledos-lang 1   es -> en
+# demo.cauce.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/cauce/main/cauce.c:107
+Arce	Maple
+
+#: apps/cauce/main/cauce.c:107
+Cerezo	Cherry
+
+#: apps/cauce/main/cauce.c:107
+Fresno	Ash
+
+#: apps/cauce/main/cauce.c:607
+Tu mejor: %d	Your best: %d
+
+#: apps/cauce/main/cauce.c:609
+Sin resolver	Not solved yet
+
+#: apps/cauce/main/cauce.c:623
+Nivel %d	Level %d
+
+#: apps/cauce/main/cauce.c:1241
+¡Todos resueltos!	All of them solved!
+
+#: apps/cauce/main/cauce.c:1241
+¡Adentro!	In it goes!
+
+#: apps/cauce/main/cauce.c:1243
+En %d movimiento. El mínimo es %d.	In %d move. The least is %d.
+
+#: apps/cauce/main/cauce.c:1245
+En %d movimientos. El mínimo es %d.	In %d moves. The least is %d.
+
+#: apps/cauce/main/cauce.c:1248
+¡Perfecto: con el mínimo!	Perfect: in the fewest moves!
+
+#: apps/cauce/main/cauce.c:1250
+¡Récord! Antes: %d	New best! It was %d
+
+#: apps/cauce/main/cauce.c:1252
+Tu mejor sigue siendo %d	Your best is still %d
+
+#: apps/cauce/main/cauce.c:1254
+Probá llegar con menos movimientos	Try it in fewer moves
+
+#: apps/cauce/main/cauce.c:1362
+%d de %d estrellas	%d of %d stars
+
+#: apps/cauce/main/cauce.c:1363
+Jugar el nivel %d	Play level %d
+
+#: apps/cauce/main/cauce.c:1620
+Movimientos	Moves
+
+#: apps/cauce/main/cauce.c:1620
+Mínimo	Least
+
+#: apps/cauce/main/cauce.c:1659
+Deshacer	Undo
+
+#: apps/cauce/main/cauce.c:1662
+Reiniciar	Restart
+
+#: apps/cauce/main/cauce.c:1668
+#: apps/cauce/main/cauce.c:1675
+Deslizá las piezas hasta unir la entrada roja con la salida azul.	Slide the pieces until the red entry joins the blue exit.
+
+#: apps/cauce/main/cauce.c:1730
+Niveles	Levels
+
+#: apps/cauce/main/cauce.c:1733
+Otra vez	Again
+
+#: apps/cauce/main/cauce.c:1736
+Siguiente	Next
+
+#: apps/cauce/main/cauce.c:1776
+Deslizá las piezas, uní la entrada con la salida y la bolita rueda.	Slide the pieces, join the entry to the exit, and the ball rolls.
