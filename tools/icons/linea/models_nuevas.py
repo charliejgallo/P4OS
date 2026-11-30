@@ -247,3 +247,46 @@ ART["demo.memotest"] = parejas_b
 ART["demo.lumbre"] = lumbre_a
 ART["demo.billar"] = billar_a
 ART["demo.piratas"] = corsario_a
+
+
+def ruedas_a(m):
+    """Two wheels that cross, their beads."""
+    lines = C(46, 50, 28) + C(76, 72, 28) + C(46, 50, 7) + C(76, 72, 7)
+    fills = ""
+    n = 8 if not m.mini else 5
+    for k, (cx, cy) in enumerate(((46, 50), (76, 72))):
+        for i in range(n):
+            a = 2 * math.pi * i / n + k * 0.3
+            fills += C(cx + 28 * math.cos(a), cy + 28 * math.sin(a), 4.5 if not m.mini else 6)
+    return lines, fills
+
+
+def gecko_a(m):
+    """A gecko, running."""
+    body = P("M58,18 C68,20 70,34 64,46 C60,58 62,70 58,80 C54,92 66,102 80,100")
+    legs = P("M62,38 L80,28 M60,40 L42,30 M60,66 L78,74 M58,66 L40,76")
+    lines = body + legs
+    return lines, C(58, 20, 8) + ("" if m.mini else C(55, 18, 2.2, 'fill="#16181E"'))
+
+
+def cauce_a(m):
+    """A block with its carved groove and the steel ball."""
+    lines = R(16, 16, 88, 88, 12) + P("M16,48 H40 C60,48 70,54 70,74 V104")
+    return lines, C(46, 48, 8) + ("" if m.mini else C(70, 92, 5))
+
+
+def puentes_a(m):
+    """A truss bridge over a gorge."""
+    lines = L(10, 70, 110, 70) + P("M10,70 V102 M110,70 V102")
+    xs = [16, 36, 56, 76, 96]
+    tr = ""
+    for i in range(len(xs) - 1):
+        a, b = xs[i], xs[i + 1]
+        tr += f"M{a},70 L{(a + b) / 2},46 L{b},70 "
+    lines += P(tr + "M26,46 H86")
+    return lines, R(40, 56, 22, 12, 3) + ("" if m.mini else C(46, 70, 3) + C(58, 70, 3))
+
+
+ART.update({"demo.ruedas": ruedas_a, "demo.gecko": gecko_a, "demo.cauce": cauce_a, "demo.puentes": puentes_a})
+PAIRS.update({"demo.ruedas": ("#FFD9A8", "#C8742E"), "demo.gecko": ("#FFE36A", "#4CC83A"),
+              "demo.cauce": ("#FFE0B0", "#C98B4E"), "demo.puentes": ("#FFC870", "#3F8FE0")})
