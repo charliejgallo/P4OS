@@ -7,7 +7,7 @@ robots, envelopes.
 
 import math
 
-from lib import (ball, capsule, circle, cyl, glass, glossy, glow, group, matte, metal, plastic, rbox,
+from lib import (ball, blob, capsule, circle, cyl, glass, glossy, glow, group, matte, metal, plastic, rbox,
                  rounded_poly, rrect, slab, star, text, tile, tube, waves)
 
 R90 = math.radians(90)
@@ -653,3 +653,86 @@ MODELS["demo.memotest"] = {"a": parejas_a, "b": parejas_b, "c": parejas_c}
 MODELS["demo.lumbre"] = {"a": lumbre_a, "b": lumbre_b, "c": lumbre_c}
 MODELS["demo.billar"] = {"a": billar_a, "b": billar_b, "c": billar_c}
 MODELS["demo.piratas"] = {"a": corsario_a, "b": corsario_b, "c": corsario_c}
+
+
+# -- Ruedas, Gecko, Cauce, Puentes -----------------------------------------
+
+def ruedas_a(mini):
+    """Two metal wheels that cross, coloured beads round them, on wood."""
+    tile("#B8763E", "#3A2010")
+    steel = metal("#C9CED6", 0.25)
+    cols = ("#2D5BD8", "#E33030", "#34C759", "#FFD60A", "#FAF6EC")
+    parts = []
+    for k, (cx, cy) in enumerate(((-0.13, 0.08), (0.15, -0.1))):
+        parts += [slab([circle(cx, cy, 0.24), circle(cx, cy, 0.17)], 0.06, 0.02, steel, z=0.02 + k * 0.02),
+                  cyl((cx, cy, 0.06 + k * 0.02), 0.07, 0.05, steel, bevel=0.015),
+                  ball((cx, cy, 0.1 + k * 0.02), 0.035, glossy(cols[k + 1]))]
+        n = 8 if not mini else 5
+        for i in range(n):
+            a = 2 * math.pi * i / n + k * 0.3
+            parts.append(ball((cx + 0.205 * math.cos(a), cy + 0.205 * math.sin(a), 0.09 + k * 0.02),
+                              0.045 if not mini else 0.06, glossy(cols[(i + k) % 5])))
+    group(parts, loc=(0, 0, 0.04), rot=(-16, 10, 0), scale=1.0)
+
+
+def gecko_a(mini):
+    """A yellow spotted gecko, running."""
+    tile("#5AB83E", "#123A20")
+    yel = glossy("#F2C230")
+    body = [(-0.02, 0.22, 0.1, 0.12), (0.0, 0.08, 0.1, 0.12), (0.02, -0.06, 0.1, 0.11)]
+    parts = [blob(body, yel, scale=(1, 1, 0.6)),
+             ball((-0.04, 0.33, 0.1), 0.1, yel, scale=(1, 1.1, 0.6)),
+             tube([(0.02, -0.14, 0.08), (0.08, -0.3, 0.06), (-0.04, -0.4, 0.05), (-0.16, -0.36, 0.04)], 0.035, yel)]
+    for (x0, y0, x1, y1) in ((-0.08, 0.2, -0.24, 0.28), (0.06, 0.18, 0.22, 0.1), (-0.06, -0.04, -0.22, -0.12),
+                             (0.08, -0.06, 0.22, 0.02)):
+        parts.append(capsule((x0, y0, 0.08), (x1, y1, 0.06), 0.03, yel))
+        parts.append(ball((x1, y1, 0.06), 0.035, yel))
+    for e in (-1, 1):
+        parts.append(ball((-0.04 + e * 0.05, 0.38, 0.14), 0.025, plastic("#1C1C1E")))
+    if not mini:
+        for x, y in ((0.0, 0.14), (-0.03, 0.02), (0.03, -0.06), (0.04, 0.24), (0.05, -0.2)):
+            parts.append(ball((x, y, 0.14), 0.025, plastic("#5A3A10"), scale=(1, 1, 0.3)))
+    group(parts, loc=(0, 0, 0.02), rot=(-14, 8, -20), scale=1.05)
+
+
+def cauce_a(mini):
+    """A wooden block with a groove carved in it, the steel ball rolling."""
+    tile("#D8A060", "#5A3418")
+    wood = plastic("#C98B4E", 0.55)
+    parts = [rbox((0, 0, 0.06), (0.74, 0.74, 0.12), 0.06, wood)]
+    groove = [(-0.37, 0.14, 0.125), (-0.12, 0.14, 0.125), (0.08, 0.08, 0.125), (0.12, -0.12, 0.125), (0.12, -0.37, 0.125)]
+    parts.append(tube(groove, 0.06 if not mini else 0.075, plastic("#6A4020", 0.6), order=3))
+    parts.append(ball((0.0, 0.13, 0.17), 0.07 if not mini else 0.09, metal("#E3E7EC", 0.1)))
+    if not mini:
+        parts.append(cyl((0.12, -0.3, 0.12), 0.07, 0.02, plastic("#16161A")))
+    group(parts, loc=(0, 0, 0.04), rot=(-16, 10, 0), scale=1.0)
+
+
+def puentes_a(mini):
+    """A truss bridge over a gorge, a little truck crossing it."""
+    tile("#F2A33A", "#2F6FB8")
+    rock = plastic("#B8643A", 0.6)
+    beam = metal("#D7DBE2", 0.3)
+    parts = [rbox((-0.36, -0.2, 0.08), (0.2, 0.5, 0.16), 0.04, rock), rbox((0.36, -0.2, 0.08), (0.2, 0.5, 0.16), 0.04, rock),
+             rbox((0, 0.0, 0.17), (0.86, 0.06, 0.04), 0.015, beam)]
+    xs = [-0.36, -0.18, 0.0, 0.18, 0.36]
+    for i in range(len(xs) - 1):
+        a, b = xs[i], xs[i + 1]
+        top = 0.2
+        parts.append(capsule((a, 0.0, 0.19), ((a + b) / 2, top, 0.19), 0.014, beam))
+        parts.append(capsule(((a + b) / 2, top, 0.19), (b, 0.0, 0.19), 0.014, beam))
+        if i < len(xs) - 2:
+            parts.append(capsule(((a + b) / 2, top, 0.19), ((b + xs[i + 2]) / 2, top, 0.19), 0.014, beam))
+    truck = [rbox((0, 0, 0), (0.18, 0.1, 0.06), 0.02, glossy("#FFFFFF")),
+             rbox((0.12, -0.01, 0), (0.07, 0.08, 0.06), 0.02, glossy("#E33030"))]
+    if not mini:
+        truck += [cyl((-0.05, -0.06, -0.01), 0.025, 0.02, plastic("#1C1C1E"), rot=(R90, 0, 0)),
+                  cyl((0.12, -0.06, -0.01), 0.025, 0.02, plastic("#1C1C1E"), rot=(R90, 0, 0))]
+    parts.append(group(truck, loc=(-0.1, 0.08, 0.23), name="truck"))
+    group(parts, loc=(0, 0.04, 0.02), rot=(-16, 10, 0), scale=1.0)
+
+
+MODELS["demo.ruedas"] = {"a": ruedas_a}
+MODELS["demo.gecko"] = {"a": gecko_a}
+MODELS["demo.cauce"] = {"a": cauce_a}
+MODELS["demo.puentes"] = {"a": puentes_a}

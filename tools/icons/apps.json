@@ -1583,6 +1583,54 @@
     "b": "un cañón",
     "c": "una isla con palmera y el barco"
    }
+  },
+  {
+   "id": "demo.ruedas",
+   "name": "Ruedas",
+   "group": "nuevas",
+   "colors": [
+    "#9A5F2E",
+    "#3A2010"
+   ],
+   "juguete": {
+    "a": "dos ruedas de metal que se cruzan, con cuentas"
+   }
+  },
+  {
+   "id": "demo.gecko",
+   "name": "Gecko",
+   "group": "nuevas",
+   "colors": [
+    "#3E9A2A",
+    "#123A20"
+   ],
+   "juguete": {
+    "a": "un gecko amarillo con manchas, corriendo"
+   }
+  },
+  {
+   "id": "demo.cauce",
+   "name": "Cauce",
+   "group": "nuevas",
+   "colors": [
+    "#C98B4E",
+    "#5A3418"
+   ],
+   "juguete": {
+    "a": "un bloque de madera con su canaleta y la bolita"
+   }
+  },
+  {
+   "id": "demo.puentes",
+   "name": "Puentes",
+   "group": "nuevas",
+   "colors": [
+    "#F2A33A",
+    "#2F6FB8"
+   ],
+   "juguete": {
+    "a": "un puente de vigas sobre el barranco, con un camión"
+   }
   }
  ]
 }
