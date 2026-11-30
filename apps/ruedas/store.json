@@ -1,0 +1,17 @@
+{
+ "cat": "juegos",
+ "about": {
+  "es": "Un rompecabezas de ruedas con cuentas de colores que se cruzan en casillas compartidas: girá las ruedas hasta dejar cada color en la suya y una perla en cada cruce. 36 niveles, con el mínimo de movimientos y estrellas.",
+  "en": "A puzzle of wheels carrying coloured beads that cross in shared slots: turn the wheels until every colour is on its own wheel and a pearl sits on every crossing. 36 levels, each with its least number of moves and stars."
+ },
+ "desc": {
+  "es": "Cada rueda lleva cuentas de colores, y donde dos ruedas se tocan o se cruzan hay una casilla que es de las dos: la cuenta que está ahí se va con la que gires. Es la única manera de pasar una cuenta de una rueda a otra. Se gana con cada color en su rueda y una perla en cada cruce.\n\nArrastrá una rueda y las cuentas la siguen, levantadas del tablero; al soltarla encaja en la casilla más cercana. Un toque la gira un lugar. Hay deshacer y volver a empezar, y abajo se ven los movimientos hechos, el mínimo posible y las estrellas que valdría resolverlo ahora: tres en el mínimo.\n\nSon 36 niveles en nueve formas, de dos ruedas que se tocan a cinco en cruz, con platos de madera torneada o de acero y tableros de roble, cerezo y nogal. El mínimo de cada nivel lo midió un programa que prueba todas las jugadas. Cada color puede llevar además su marca, para distinguirlos sin ver el color.\n\nSe juega parada o acostada, con sonidos hechos por el juego. Con un joystick USB, o con el celular como mando desde la página Mando del portal, la cruz elige la rueda, A la gira para un lado y B para el otro, L deshace y R vuelve a empezar.",
+  "en": "Every wheel carries coloured beads, and where two wheels touch or cross there is a slot that belongs to both: the bead sitting there goes with whichever you turn. It is the only way a bead gets from one wheel to another. You win with every colour on its own wheel and a pearl on every crossing.\n\nDrag a wheel and its beads follow, lifted off the board; let go and it settles on the nearest slot. A tap turns it one place. There is undo and restart, and below the board you see the moves made, the least possible and the stars solving it now would earn: three at the least.\n\nThere are 36 levels in nine layouts, from two wheels touching to five in a cross, with plates of turned wood or steel and boards of oak, cherry and walnut. Each level's least number of moves was measured by a program that tries every move. Each colour can also carry its own mark, to tell them apart without seeing the colour.\n\nIt plays upright or lying down, with sounds made by the game. With a USB gamepad, or the phone as a pad from the portal's Mando page, the D-pad picks the wheel, A turns it one way and B the other, L undoes and R restarts."
+ },
+ "shots": [
+  "app-ruedas.jpg",
+  "app-ruedas-win.jpg",
+  "app-ruedas-levels.jpg",
+  "land-ruedas.jpg"
+ ]
+}

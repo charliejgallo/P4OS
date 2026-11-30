@@ -13368,6 +13368,9 @@ Grabadora	Rekorder
 #: apps/rf  (nombre de app)
 RF	RF
 
+#: apps/ruedas  (nombre de app)
+Ruedas	Räder
+
 #: apps/simon  (nombre de app)
 Simon	Simon
 
