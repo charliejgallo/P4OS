@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Mensajes plays voice messages** (Telegram's Ogg Opus): play and pause
+  with its progress on the message, downloaded first when it is not yet;
+  stopped on leaving the chat. libopus's decoder (BSD-3, fixed point) goes
+  inside the app (+116 KB), nothing in the firmware.
+- **Mensajes, Correo, Malla and Cielo** use the apps' own notifications:
+  touching one opens the chat, the mail or the inbox, the channel, the
+  satellite of the pass; one per chat or account, replaced by the next and
+  withdrawn once read.
 - **An app in two categories of the Store**: `"cat": ["programar",
   "juegos"]` in its `store.json`. The first stays its own (the App
   Library's, and all an older firmware reads); the Store shows it under
