@@ -1,0 +1,24 @@
+{
+ "cat": "juegos",
+ "tags": ["3d"],
+ "about": {
+  "es": "Un gecko corre sin parar por una calzada de piedra sobre la selva, un templo perdido, el desierto y un glaciar. Cambiá de carril, saltá, agachate y doblá en las esquinas sin caerte.",
+  "en": "A gecko runs non-stop along a stone causeway over the jungle, a lost temple, the desert and a glacier. Change lanes, jump, duck and take the corners without falling off."
+ },
+ "desc": {
+  "es": "La calzada se arma delante tuyo mientras corrés, con tres carriles, troncos y piedras para saltar, vigas para pasar agachado, rocas que tapan un carril, huecos y monedas. Cada tanto termina en una esquina: doblá hacia donde sigue el camino o el gecko se va por el borde. La velocidad sube con la distancia y cada 750 metros cambia el mundo.\n\nSe juega con el dedo: deslizá a los costados para cambiar de carril o doblar, hacia arriba para saltar y hacia abajo para agacharte. También anda con joystick USB, con el celular como mando desde la página Mando del portal y con teclado. Se juega de pie o acostada, y la pantalla puede girar en medio de una carrera.\n\nGuarda el récord, las monedas y las cinco mejores carreras. Cuando llegás a un mundo, podés empezar ahí la próxima vez. Hay cuatro pieles para el gecko. La música y los sonidos se sintetizan mientras jugás, con un tema distinto en cada mundo.\n\nEl gecko y los mundos son renders propios de Blender, y vienen en un paquete de arte que la Tienda baja con el juego.",
+  "en": "The causeway is laid ahead of you as you run, with three lanes, logs and stones to jump, beams to duck under, rocks that block a lane, gaps and coins. Now and then it ends in a corner: turn the way the path goes or the gecko runs off the edge. The speed rises with the distance and the world changes every 750 metres.\n\nIt plays by touch: swipe sideways to change lanes or turn, up to jump and down to duck. It also works with a USB gamepad, with your phone as a pad from the portal's Pad page, and with a keyboard. It plays upright or lying down, and the screen can turn in the middle of a run.\n\nIt keeps your record, your coins and your five best runs. Once you reach a world you can start there next time. There are four skins for the gecko. The music and the sounds are synthesised as you play, with a different tune in each world.\n\nThe gecko and the worlds are its own Blender renders, and they come in an art pack the Store downloads with the game."
+ },
+ "shots": [
+  "app-gecko.jpg",
+  "app-gecko-glacier.jpg",
+  "app-gecko-temple.jpg",
+  "land-gecko.jpg"
+ ],
+ "packs": [
+  {
+   "file": "gecko_p4.pak",
+   "need": true
+  }
+ ]
+}
