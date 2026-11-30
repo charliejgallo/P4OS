@@ -7,6 +7,13 @@ se prueba.
 
 ## Después de la 0.36.0 (2026-11-28)
 
+- [x] Las notas de voz de Mensajes en la placa (firmware y apps después de
+      la 0.36.0, instalados el 2026-11-29): suenan bien, y decodificar
+      cuesta 85-87 ms de un núcleo por segundo de voz (56 KB de estado).
+- [ ] Tocar las notificaciones de Mensajes, Correo, Malla y Cielo; que
+      Bolsa sin alertas y los juegos se cierren al salir. Mensajes dijo en
+      el registro "img: cannot decode" con dos miniaturas .jpg: mirar.
+
 - [x] Actualizada desde Ajustes, desde GitHub (2026-11-28): diez horas
       arriba sin fallas, Zigbee de vuelta en su red con los 7 equipos y el
       contador de tramas por encima de lo guardado, MQTT conectado y el

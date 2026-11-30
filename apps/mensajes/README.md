@@ -137,7 +137,7 @@ compiler's on 2 million cases).
 | one second of voice decoded, on the Mac (`tests/test_voice`) | 1.6 ms at 24 kHz, 1.9 ms at 48 kHz |
 | the same, in the simulator's player (with its thread) | 3-5 ms |
 | against ffmpeg's libopus decoding of the same file | the same samples, 77 dB signal-to-noise |
-| on the board | **an estimate, not measured:** 50-100 ms of one core per second of voice |
+| on the board | **85-87 ms of one core per second of voice**, measured on 2026-11-29 (two notes of 2.5 and 4.1 s), 56 KB of decoder state |
 
 The board's figure is a guess from the Mac's, for a 360 MHz RV32 core
 without a vector unit; the player logs the real one at the end of every
