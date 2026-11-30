@@ -75,6 +75,7 @@ phone and nothing in the games changed. It says on top which player it is.
 | Neon Snakes | D-pad or stick turns · START pause |
 | Pinball 3D | L or left the left flippers, R or right the right ones · A launches (held, it charges) · up nudges · START pause · in the carousel left/right pick a table, A or START plays, up the settings |
 | Planeo | Left stick or D-pad: roll and pitch · A / B throttle up / down · L / R the pedals (rudder), both together change the camera · START pause · menus: D-pad and A, B back |
+| Puentes | Building: D-pad moves a cursor on the grid · A starts a beam on a joint and lays it where the cursor is, then goes on from its end · B lets go, or undoes · L/R change the material · START tests · Testing: L the speed, R the forces, D-pad moves the view, A, B or START back to building · menus: D-pad and A, B back, L/R change the place |
 | Simon | the four directions are the four pads, clockwise from the top left (up green) · A or START starts |
 | Solitario | D-pad walks the piles (up/down in a column choose how many cards) · A picks up and drops (on the same pile, to its best place) · B cancels · L undo · R hint · START menu; in the panels D-pad + A, B back |
 | Sudoku | D-pad walks the cells · A places the chosen number · B notes it · L/R change the number · START pause (with hint, undo, restart and menu); menus and shop D-pad + A, B back |

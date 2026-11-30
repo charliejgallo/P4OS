@@ -13353,6 +13353,9 @@ Pixel Art	Pixel Art
 #: apps/plotter  (nombre de app)
 Monitor serie	Serieller Plotter
 
+#: apps/puentes  (nombre de app)
+Puentes	Brücken
+
 #: apps/pwm  (nombre de app)
 PWM	PWM
 

@@ -1,0 +1,286 @@
+# amoledos-lang 1   es -> en
+# demo.puentes.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/puentes/main/pu_input.c:22
+Demasiado larga para ese material	Too long for that material
+
+#: apps/puentes/main/pu_input.c:23
+Esa viga ya está	That beam is already there
+
+#: apps/puentes/main/pu_input.c:24
+No se puede dentro de la roca	Not inside the rock
+
+#: apps/puentes/main/pu_input.c:25
+Fuera de la zona de obra	Outside the building area
+
+#: apps/puentes/main/pu_input.c:26
+No entran más vigas	No room for more beams
+
+#: apps/puentes/main/pu_input.c:122
+%d,%d m  $%d	%d.%d m  $%d
+
+#: apps/puentes/main/pu_input.c:411
+Empezá en un anclaje o un nudo	Start on an anchor or a joint
+
+#: apps/puentes/main/pu_levels.c:30
+El valle	The valley
+
+#: apps/puentes/main/pu_levels.c:30
+El cañón	The canyon
+
+#: apps/puentes/main/pu_levels.c:30
+El puerto	The port
+
+#: apps/puentes/main/pu_levels.c:30
+La montaña	The mountain
+
+#: apps/puentes/main/pu_levels.c:30
+La llanura	The plains
+
+#: apps/puentes/main/pu_levels.c:35
+El arroyo	The stream
+
+#: apps/puentes/main/pu_levels.c:37
+Triángulos	Triangles
+
+#: apps/puentes/main/pu_levels.c:39
+Desde abajo	From below
+
+#: apps/puentes/main/pu_levels.c:41
+La isla	The island
+
+#: apps/puentes/main/pu_levels.c:44
+Dos autos	Two cars
+
+#: apps/puentes/main/pu_levels.c:46
+El camión	The truck
+
+#: apps/puentes/main/pu_levels.c:50
+La grieta	The crack
+
+#: apps/puentes/main/pu_levels.c:52
+El escalón	The step
+
+#: apps/puentes/main/pu_levels.c:54
+Colgante	Hanging
+
+#: apps/puentes/main/pu_levels.c:56
+El pilar	The pillar
+
+#: apps/puentes/main/pu_levels.c:59
+Ida y vuelta	Both ways
+
+#: apps/puentes/main/pu_levels.c:61
+El gran cañón	The great canyon
+
+#: apps/puentes/main/pu_levels.c:65
+El muelle	The pier
+
+#: apps/puentes/main/pu_levels.c:67
+El velero	The sailboat
+
+#: apps/puentes/main/pu_levels.c:69
+El levadizo	The drawbridge
+
+#: apps/puentes/main/pu_levels.c:72
+El colectivo	The bus
+
+#: apps/puentes/main/pu_levels.c:74
+El carguero	The freighter
+
+#: apps/puentes/main/pu_levels.c:77
+La bahía	The bay
+
+#: apps/puentes/main/pu_levels.c:82
+Primera nevada	First snow
+
+#: apps/puentes/main/pu_levels.c:84
+Ventisca	Blizzard
+
+#: apps/puentes/main/pu_levels.c:86
+Cuesta helada	Icy slope
+
+#: apps/puentes/main/pu_levels.c:88
+La cumbre	The summit
+
+#: apps/puentes/main/pu_levels.c:91
+El quitanieves	The snowplough
+
+#: apps/puentes/main/pu_levels.c:94
+Tormenta	Storm
+
+#: apps/puentes/main/pu_levels.c:99
+La trocha	The narrow gauge
+
+#: apps/puentes/main/pu_levels.c:101
+El viaducto	The viaduct
+
+#: apps/puentes/main/pu_levels.c:104
+Carga pesada	Heavy load
+
+#: apps/puentes/main/pu_levels.c:107
+El río ancho	The wide river
+
+#: apps/puentes/main/pu_levels.c:110
+Ventarrón	Gale
+
+#: apps/puentes/main/pu_levels.c:112
+El último puente	The last bridge
+
+#: apps/puentes/main/pu_ui.c:13
+Calzada	Road
+
+#: apps/puentes/main/pu_ui.c:13
+Madera	Wood
+
+#: apps/puentes/main/pu_ui.c:13
+Acero	Steel
+
+#: apps/puentes/main/pu_ui.c:13
+Tirante	Cable
+
+#: apps/puentes/main/pu_ui.c:13
+Hidráulico	Hydraulic
+
+#: apps/puentes/main/pu_ui.c:231
+#: apps/puentes/main/pu_ui.c:289
+Sonido: sí	Sound: on
+
+#: apps/puentes/main/pu_ui.c:231
+#: apps/puentes/main/pu_ui.c:289
+Sonido: no	Sound: off
+
+#: apps/puentes/main/pu_ui.c:247
+#: apps/puentes/main/pu_ui.c:288
+Cómo se juega	How to play
+
+#: apps/puentes/main/pu_ui.c:250
+Arrastrá desde un anclaje o un nudo para tender una viga y soltá en un punto de la grilla, dentro del largo que permite el material.\n\nLa calzada es por donde ruedan los vehículos. Madera y acero arman los triángulos que la sostienen; el tirante, un cable, sólo tira, y el hidráulico se acorta mientras pasa un barco.\n\nCon Probar cruzan los vehículos. En la vista de fuerzas, lo estirado va de amarillo a rojo y lo comprimido de celeste a azul: lo que llega al límite se rompe.\n\nGastá poco para ganar estrellas. Dos dedos acercan y mueven la vista.	Drag from an anchor or a joint to lay a beam, and let go on a point of the grid, within the length the material allows.\n\nThe road is what the vehicles drive on. Wood and steel make the triangles that hold it up; a cable only pulls, and the hydraulic shortens while a boat goes through.\n\nWith Test the vehicles cross. In the forces view, what is stretched goes from yellow to red and what is squeezed from light blue to blue: whatever reaches its limit breaks.\n\nSpend little to earn stars. Two fingers zoom and move the view.
+
+#: apps/puentes/main/pu_ui.c:261
+Entendido	Got it
+
+#: apps/puentes/main/pu_ui.c:274
+#: apps/puentes/main/pu_ui.c:275
+Puentes	Bridges
+
+#: apps/puentes/main/pu_ui.c:278
+Armá el puente. Que pasen todos.	Build the bridge. Get everyone across.
+
+#: apps/puentes/main/pu_ui.c:283
+%d de %d estrellas	%d of %d stars
+
+#: apps/puentes/main/pu_ui.c:287
+Jugar	Play
+
+#: apps/puentes/main/pu_ui.c:325
+Pasá cuatro niveles del lugar anterior	Pass four levels of the place before
+
+#: apps/puentes/main/pu_ui.c:325
+Pasá el nivel anterior	Pass the level before
+
+#: apps/puentes/main/pu_ui.c:407
+Presupuesto %s	Budget %s
+
+#: apps/puentes/main/pu_ui.c:463
+Primero armá un puente	Build a bridge first
+
+#: apps/puentes/main/pu_ui.c:557
+$%d/m	$%d/m 
+
+#: apps/puentes/main/pu_ui.c:576
+Borrar	Delete
+
+#: apps/puentes/main/pu_ui.c:583
+Probar	Test
+
+#: apps/puentes/main/pu_ui.c:603
+Arrastrá desde un anclaje para tender una viga	Drag from an anchor to lay a beam
+
+#: apps/puentes/main/pu_ui.c:620
+Grilla fina	Fine grid
+
+#: apps/puentes/main/pu_ui.c:620
+Grilla 1 m	Grid 1 m
+
+#: apps/puentes/main/pu_ui.c:675
+Seguir	Follow
+
+#: apps/puentes/main/pu_ui.c:677
+Fuerzas	Forces
+
+#: apps/puentes/main/pu_ui.c:701
+Tracción	Tension
+
+#: apps/puentes/main/pu_ui.c:703
+Compresión	Compression
+
+#: apps/puentes/main/pu_ui.c:757
+¡El puente aguantó!	The bridge held!
+
+#: apps/puentes/main/pu_ui.c:757
+Cruzaron, pero te pasaste	They crossed, but over budget
+
+#: apps/puentes/main/pu_ui.c:757
+¡Se vino abajo!	It came down!
+
+#: apps/puentes/main/pu_ui.c:763
+Un vehículo se cayó.	A vehicle fell.
+
+#: apps/puentes/main/pu_ui.c:764
+Un vehículo no pudo seguir.	A vehicle could not go on.
+
+#: apps/puentes/main/pu_ui.c:765
+El barco chocó contra el puente.	The boat hit the bridge.
+
+#: apps/puentes/main/pu_ui.c:766
+Se acabó el tiempo.	Time is up.
+
+#: apps/puentes/main/pu_ui.c:769
+Hacelo más barato para ganar estrellas.	Make it cheaper to earn stars.
+
+#: apps/puentes/main/pu_ui.c:771
+¡Nuevo récord!	New record!
+
+#: apps/puentes/main/pu_ui.c:771
+Todos llegaron al otro lado.	Everyone reached the other side.
+
+#: apps/puentes/main/pu_ui.c:783
+Costó %s	It cost %s
+
+#: apps/puentes/main/pu_ui.c:786
+Dos estrellas: %s  ·  tres: %s	Two stars: %s  ·  three: %s
+
+#: apps/puentes/main/pu_ui.c:790
+Editar	Edit
+
+#: apps/puentes/main/pu_ui.c:791
+Otra vez	Again
+
+#: apps/puentes/main/pu_ui.c:791
+Probar otra vez	Test again
+
+#: apps/puentes/main/pu_ui.c:804
+Siguiente	Next
+
+#: apps/puentes/main/pu_ui.c:807
+Niveles	Levels
+
+#: apps/puentes/main/pu_ui.c:880
+¡Llegaron!	They made it!
+
+#: apps/puentes/main/pu_ui.c:881
+¡Cuidado!	Look out!
+
+#: apps/puentes/main/pu_ui.c:882
+Pasa un barco...	A boat is coming through...
+
+#: apps/puentes/main/pu_ui.c:883
+La carga se asienta...	The load settles...
+
+#: apps/puentes/main/pu_ui.c:884
+Cruzando...	Crossing...
