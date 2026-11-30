@@ -255,6 +255,30 @@ something queued. From a sample to the speaker there are 40 ms after the
 app's own queue (a 10 ms block of the mixer and a 30 ms buffer in the I2S
 driver), which is what makes music safe and is too much for an instrument.
 
+**A game's sound: let the system pull it** (`aos_hal_snd_open`, since
+0.37). Topping the queue up from the frame timer breaks the sound as soon
+as a frame is slow: Ruedas' fanfare over a results screen redrawn whole,
+190 ms a frame on the board, came out in pieces. Instead hand the system a
+`fill(out, n, arg)`:
+
+```c
+aos_hal_snd_open(16000, 50, my_fill, NULL);   /* 50 ms kept queued */
+...
+aos_hal_snd_close();                          /* in destroy() too */
+```
+
+A thread of the system's, above LVGL and on the other core, keeps the
+queue full and calls `fill()` for `n` samples at a time, whatever the
+frames do. `fill()` runs in that thread: guard the voices with a lock of
+your own (`aos_hal_mutex_*`), taken by your `play()` too, and do not call
+`aos_hal_snd_close()` while holding it. An app closed or unloaded with the
+stream open loses it first. Tried on the Mac (`tests/snd_host`): five
+frames of 250 ms in a row and not one gap.
+
+And do not set a style to the value it already has in every frame: each set
+invalidates the object, and a full-screen one redrawn every frame took the
+same results screen down to 5 frames a second.
+
 For an app that is played, **`aos_hal_spk_open_low(rate)`** (since 0.32):
 while that stream is open the board makes its output again with a short
 buffer, and there are 10 ms after the app's queue, which can be 4 ms.

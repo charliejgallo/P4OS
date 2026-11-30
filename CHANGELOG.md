@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Games' sound pulled by the system** (`aos_hal_snd_open`): a thread of
+  the system's keeps the speaker fed from the app's `fill()`, above LVGL and
+  on the other core, so a slow frame no longer breaks the sound (Ruedas'
+  and Cauce's fanfares came out in pieces over a results screen at 5 fps,
+  fixed in the games themselves too). A module unloaded with its sound
+  open loses it first. `tests/snd_host`; `docs/APPS-P4.md`.
 - **Mensajes draws stickers**: static WebP stickers as pictures, with
   their transparency, bigger when touched; animated ones show their
   thumbnail. libwebp's decoder inside the app (+76 KB).

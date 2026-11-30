@@ -862,6 +862,31 @@ bool aos_hal_spk_is_open(void);
 void aos_hal_spk_close(void);
 
 /* --------------------------------------------------------------------------
+ * An app's sound, pulled by the system (aos_snd.c; firmware 0.37)
+ *
+ * For a game that makes its sound itself: instead of topping the speaker's
+ * queue up from its frame timer (a slow frame then leaves it dry and the
+ * sound breaks: Ruedas' fanfare over a results screen at 5 fps), it hands
+ * the system a fill() and the system's own thread, above LVGL and on the
+ * other core, keeps queue_ms of sound queued (20..500; 40-60 is a game's)
+ * by asking it for n samples at a time, mono, 16 bits, at 'rate'.
+ *
+ * fill() runs in that thread: what it reads (the voices) the app guards
+ * with a lock of its own, which its play() takes too, and it never blocks
+ * for long. Do not call aos_hal_snd_close() while holding that lock. It
+ * opens the streaming speaker (aos_hal_spk_open) and close() closes it; an
+ * app closed or unloaded with its stream open loses it first. One stream
+ * at a time in the system: open() replaces the fill of another.
+ * -------------------------------------------------------------------------- */
+typedef void (*aos_hal_snd_fill_t)(int16_t *out, int n, void *arg);
+bool aos_hal_snd_open(uint32_t rate, int queue_ms, aos_hal_snd_fill_t fill, void *arg);
+void aos_hal_snd_close(void);
+bool aos_hal_snd_is_open(void);
+/* aos_dynapp, before a module's code goes: a stream whose fill() is in
+ * [lo, hi) is closed. */
+void aos_hal_snd_forget_code(uintptr_t lo, uintptr_t hi);
+
+/* --------------------------------------------------------------------------
  * Raw microphone
  *
  * PCM samples straight out of the microphone (the ES7210 on P4OS, one of its

@@ -348,10 +348,13 @@ static void code_add(void *handle, const void *at, uint32_t n)
 
 static void code_drop(void *handle)
 {
+    uintptr_t lo = 0, hi = 0;
     taskENTER_CRITICAL(&s_code_mux);
     for (int i = 0; i < CODE_RANGES; i++)
-        if (s_code[i].handle == handle) s_code[i].handle = NULL;
+        if (s_code[i].handle == handle) { lo = s_code[i].lo; hi = s_code[i].hi; s_code[i].handle = NULL; }
     taskEXIT_CRITICAL(&s_code_mux);
+    /* its sound thread must not call into code that is about to go */
+    if (hi) aos_hal_snd_forget_code(lo, hi);
 }
 
 static bool code_owner(const void *pc, const char *front, char *id, size_t len)

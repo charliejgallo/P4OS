@@ -8,7 +8,7 @@
 # and the rest were silently replaced by their stubs until 2026-09-28.
 idf_component_register(
     WHOLE_ARCHIVE
-    SRCS "aos_hal_p4.c" "aos_hal_stubs.c" "aos_notif.c" "aos_device_name.c"
+    SRCS "aos_hal_p4.c" "aos_hal_stubs.c" "aos_notif.c" "aos_device_name.c" "aos_snd.c"
          "aos_net_p4.c" "aos_tcp.c" "aos_http.c" "aos_ws.c" "aos_logring.c" "aos_image_p4.c"
          "aos_audio_p4.c" "aos_audio.c" "aos_radio.c" "aos_aac_esp.c"
          "aos_tls.c" "aos_fetch.c" "aos_crypto.c" "aos_nettools_p4.c"
