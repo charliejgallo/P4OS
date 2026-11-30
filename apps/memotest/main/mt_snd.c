@@ -3,8 +3,18 @@
  *
  * The same small machine as Caños: voices of filtered noise or a sine
  * that glides between two pitches, each with a quick attack and a squared
- * decay, summed in 32 bits and clipped. The queue is kept at 100 ms, topped
- * up from the game's 30 ms timer.
+ * decay, summed in 32 bits and clipped.
+ *
+ * The mixing is pulled by the system (aos_hal_snd_open, firmware 0.37): its
+ * own thread, above LVGL and on the other core, keeps 50 ms queued and asks
+ * fill() for the samples, so a slow frame of the interface (the results
+ * coming up over the whole board) does not leave the speaker dry. The game
+ * only posts: a sound to start goes through a small ring of commands that
+ * fill() reads (one writer, the LVGL thread; one reader, the sound thread;
+ * no lock), and the voices are touched by fill() alone. A mutex would do
+ * too, but the HAL has no way to free one, and one per opening would be
+ * lost. aos_hal_snd_close() waits for a fill() under way to end, so after it
+ * nothing reads the ring or the voices.
  */
 #include "mt_snd.h"
 
@@ -14,8 +24,10 @@
 #include <string.h>
 
 #define RATE        16000
-#define TARGET      1600            /* samples to keep queued: 100 ms */
+#define QUEUE_MS    50              /* what the system keeps queued */
 #define VOICES      10
+#define RING        32              /* sounds waiting for fill()   */
+#define CMD_CLEAR   0xFF            /* silence everything          */
 
 enum { V_OFF = 0, V_NOISE, V_TONE };
 
@@ -33,7 +45,8 @@ static voice_t  s_v[VOICES];
 static bool     s_open, s_on = true, s_tables;
 static uint32_t s_rng = 0x9E3779B9u;
 static int16_t  s_sin[256];
-static int16_t  s_buf[TARGET];
+static uint16_t s_ring[RING];       /* id << 8 | n */
+static uint32_t s_head, s_tail;     /* written by play(), by fill() */
 
 static uint32_t rnd(void)
 {
@@ -126,6 +139,8 @@ static int32_t voice_sample(voice_t *v)
     return (s * e) >> 15;
 }
 
+static void fill(int16_t *out, int n, void *arg);
+
 void mt_snd_open(void)
 {
     if (s_open) return;
@@ -135,22 +150,33 @@ void mt_snd_open(void)
         }
         s_tables = true;
     }
+    /* nothing runs fill() while the stream is closed */
     memset(s_v, 0, sizeof(s_v));
-    s_open = aos_hal_spk_open(RATE);
+    s_head = s_tail = 0;
+    s_open = aos_hal_snd_open(RATE, QUEUE_MS, fill, NULL);
     if (!s_open) aos_hal_log("memotest", "no speaker stream: beeps");
 }
 
 void mt_snd_close(void)
 {
-    if (s_open) aos_hal_spk_close();
+    if (s_open) aos_hal_snd_close();
     s_open = false;
-    memset(s_v, 0, sizeof(s_v));
+}
+
+/* Posts a command for fill(); dropped if the ring is full. */
+static void post(int id, int n)
+{
+    uint32_t h = __atomic_load_n(&s_head, __ATOMIC_RELAXED);
+    uint32_t t = __atomic_load_n(&s_tail, __ATOMIC_ACQUIRE);
+    if (h - t >= RING) return;
+    s_ring[h % RING] = (uint16_t)((id << 8) | (n & 0xFF));
+    __atomic_store_n(&s_head, h + 1, __ATOMIC_RELEASE);
 }
 
 void mt_snd_enable(bool on)
 {
     s_on = on;
-    if (!on) memset(s_v, 0, sizeof(s_v));
+    if (!on && s_open) post(CMD_CLEAR, 0);
 }
 
 bool mt_snd_enabled(void)
@@ -161,20 +187,28 @@ bool mt_snd_enabled(void)
 /* C major pentatonic, two octaves: any of them sound well together */
 static const int PENTA[10] = { 523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760 };
 
+static void start_sound(int id, int n);
+
 void mt_snd_play(mt_snd_t id, int n)
 {
     if (!s_on) return;
-    if (!s_open) {
-        switch (id) {
-        case MT_SND_FLIP:  aos_hal_beep(1200, 18); break;
-        case MT_SND_MATCH: aos_hal_beep(1319, 120); break;
-        case MT_SND_MISS:  aos_hal_beep(330, 120); break;
-        case MT_SND_WIN:   aos_hal_beep(1047, 300); break;
-        case MT_SND_STAR:  aos_hal_beep(PENTA[5 + (n % 5)], 60); break;
-        default: break;
-        }
+    if (s_open) {
+        post((int)id, n);
         return;
     }
+    switch (id) {
+    case MT_SND_FLIP:  aos_hal_beep(1200, 18); break;
+    case MT_SND_MATCH: aos_hal_beep(1319, 120); break;
+    case MT_SND_MISS:  aos_hal_beep(330, 120); break;
+    case MT_SND_WIN:   aos_hal_beep(1047, 300); break;
+    case MT_SND_STAR:  aos_hal_beep(PENTA[5 + (n % 5)], 60); break;
+    default: break;
+    }
+}
+
+/* In the sound thread: the voices of one sound. */
+static void start_sound(int id, int n)
+{
     switch (id) {
     case MT_SND_FLIP:
         /* a breath of air as it turns, and the snap of landing */
@@ -231,13 +265,29 @@ void mt_snd_play(mt_snd_t id, int n)
     }
 }
 
-void mt_snd_pump(void)
+static void take_commands(void)
 {
-    if (!s_open) return;
-    int need = TARGET - aos_hal_spk_queued();
-    if (need <= 0) return;
-    if (need > TARGET) need = TARGET;
-    for (int i = 0; i < need; i++) {
+    uint32_t t = __atomic_load_n(&s_tail, __ATOMIC_RELAXED);
+    uint32_t h = __atomic_load_n(&s_head, __ATOMIC_ACQUIRE);
+    while (t != h) {
+        uint16_t c = s_ring[t % RING];
+        t++;
+        int id = c >> 8;
+        if (id == CMD_CLEAR) {
+            memset(s_v, 0, sizeof(s_v));
+        } else {
+            start_sound(id, c & 0xFF);
+        }
+    }
+    __atomic_store_n(&s_tail, t, __ATOMIC_RELEASE);
+}
+
+/* The system's sound thread asks for n samples. */
+static void fill(int16_t *out, int n, void *arg)
+{
+    (void)arg;
+    take_commands();
+    for (int i = 0; i < n; i++) {
         int32_t mix = 0;
         for (int k = 0; k < VOICES; k++) {
             voice_t *v = &s_v[k];
@@ -250,7 +300,6 @@ void mt_snd_pump(void)
         }
         if (mix > 32767) mix = 32767;
         if (mix < -32767) mix = -32767;
-        s_buf[i] = (int16_t)mix;
+        out[i] = (int16_t)mix;
     }
-    aos_hal_spk_write(s_buf, need);
 }

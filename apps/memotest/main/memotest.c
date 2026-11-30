@@ -101,6 +101,8 @@ typedef struct {
     int8_t    slot;
     uint32_t  t0;
     uint16_t  dur;
+    int16_t   tx, ty;       /* the translation the image has now */
+    int16_t   tok_ty;       /* and the token's */
 } card_view_t;
 
 typedef struct {
@@ -113,7 +115,10 @@ typedef struct {
     uint8_t w, h;
 } bit_t;
 
-#define BITS 90
+/* Few, so that each one's box can be invalidated by itself: LVGL keeps 32
+ * dirty areas a frame and repaints the whole screen past that, which on the
+ * board is the results' dim and panel and every card, every frame. */
+#define BITS 24
 
 typedef struct {
     /* settings */
@@ -174,6 +179,7 @@ typedef struct {
     int        overlay;
     lv_obj_t  *ov;
     lv_obj_t  *ov_star[3];
+    int        ov_scale[3];         /* what each star was last set to */
     uint32_t   ov_t0;
     int        ov_stars_shown;
     lv_obj_t  *confetti;
@@ -416,6 +422,22 @@ static void view_show(card_view_t *v, const mt_img_t *im)
     }
 }
 
+/* A style set to the value it already has still invalidates the object (and,
+ * on the board, a frame of a whole board of them costs dearly): the
+ * translation is only set when it changes. */
+static void view_translate(card_view_t *v, int tx, int ty)
+{
+    if (!v->img) return;
+    if (tx != v->tx) {
+        lv_obj_set_style_translate_x(v->img, tx, 0);
+        v->tx = (int16_t)tx;
+    }
+    if (ty != v->ty) {
+        lv_obj_set_style_translate_y(v->img, ty, 0);
+        v->ty = (int16_t)ty;
+    }
+}
+
 /* Starts an animation of a card: a flip from what it shows to 'to', or a
  * pop (it jumps and lands) of what it shows. Without a free slot the card
  * changes at once: a game must never wait for a picture. */
@@ -445,6 +467,7 @@ static void view_animate(geom_t *g, card_view_t *v, int idx, int kind, const mt_
     v->dur = kind == A_FLIP ? FLIP_MS : POP_MS;
     lv_obj_t *o = g->slot_obj[s];
     lv_obj_set_pos(o, v->x - g->M, v->y - g->M);
+    lv_image_set_src(o, &g->slot[s].dsc);
     lv_obj_move_foreground(o);
 }
 
@@ -474,8 +497,8 @@ static bool view_step(geom_t *g, card_view_t *v, uint32_t now)
         mt_warp(dst, v->to, v->to, g->m, g->cw, g->ch, 0, bounce * 0.8f, 1.0f + 0.13f * bounce,
                 1.0f);
     }
+    /* same picture, new pixels: only the area is redrawn */
     lv_obj_t *o = g->slot_obj[v->slot];
-    lv_image_set_src(o, &dst->dsc);
     lv_obj_invalidate(o);
     if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) {
         lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
@@ -740,19 +763,16 @@ static void deal_step(uint32_t now)
             continue;
         }
         float t = (float)dt / (float)DEAL_MS;
-        if (lv_obj_has_flag(v->img, LV_OBJ_FLAG_HIDDEN) && t < 1) {
-            lv_obj_remove_flag(v->img, LV_OBJ_FLAG_HIDDEN);
-            if (i % 2 == 0) mt_snd_play(MT_SND_DEAL, 0);
+        bool hidden = lv_obj_has_flag(v->img, LV_OBJ_FLAG_HIDDEN);
+        if (t >= 1 && !hidden && !v->tx && !v->ty) {
+            continue;               /* landed: nothing to set */
         }
+        if (hidden && t < 1 && i % 2 == 0) mt_snd_play(MT_SND_DEAL, 0);
         float e = ease_out(t);
         int fx = bw / 2 - S.g.cw / 2 - v->x, fy = bh + S.g.ch - v->y;
-        lv_obj_set_style_translate_x(v->img, (int32_t)((float)fx * (1 - e)), 0);
-        lv_obj_set_style_translate_y(v->img, (int32_t)((float)fy * (1 - e)), 0);
-        if (t < 1) {
-            all = false;
-        } else {
-            lv_obj_remove_flag(v->img, LV_OBJ_FLAG_HIDDEN);
-        }
+        view_translate(v, (int)((float)fx * (1 - e)), (int)((float)fy * (1 - e)));
+        if (hidden) lv_obj_remove_flag(v->img, LV_OBJ_FLAG_HIDDEN);
+        if (t < 1) all = false;
     }
     if (all) {
         S.dealing = false;
@@ -773,9 +793,7 @@ static void shake_step(uint32_t now)
     }
     for (int k = 0; k < 2; k++) {
         int i = S.pick[k];
-        if (i >= 0 && S.v[i].img) {
-            lv_obj_set_style_translate_x(S.v[i].img, dx, 0);
-        }
+        if (i >= 0) view_translate(&S.v[i], dx, S.v[i].ty);
     }
 }
 
@@ -795,8 +813,11 @@ static void wave_step(uint32_t now)
             dy = -(int)(sinf(t * 3.14159265f) * (float)S.g.ch * 0.16f);
             any = true;
         }
-        if (S.v[i].img) lv_obj_set_style_translate_y(S.v[i].img, dy, 0);
-        if (S.v[i].token) lv_obj_set_style_translate_y(S.v[i].token, dy, 0);
+        view_translate(&S.v[i], S.v[i].tx, dy);
+        if (S.v[i].token && S.v[i].tok_ty != dy) {
+            lv_obj_set_style_translate_y(S.v[i].token, dy, 0);
+            S.v[i].tok_ty = (int16_t)dy;
+        }
     }
     if (!any) S.waving = false;
 }
@@ -837,8 +858,8 @@ static void confetti_start(void)
         b->ph = frand() * 6.28f;
         b->vph = 0.12f + frand() * 0.25f;
         b->col = CONF_COL[rnd() % 8];
-        b->w = (uint8_t)(10 + rnd() % 10);
-        b->h = (uint8_t)(12 + rnd() % 12);
+        b->w = (uint8_t)(14 + rnd() % 10);
+        b->h = (uint8_t)(16 + rnd() % 12);
     }
     S.confetti_on = true;
     S.confetti_t0 = now_ms();
@@ -852,19 +873,28 @@ static void confetti_step(uint32_t now)
 {
     if (!S.confetti_on || !S.confetti) return;
     bool any = false;
-    bool more = (int32_t)(now - S.confetti_t0) < 2600;
+    bool more = (int32_t)(now - S.confetti_t0) < 3200;
+    lv_area_t o;
+    lv_obj_get_coords(S.confetti, &o);
     for (int i = 0; i < BITS; i++) {
         bit_t *b = &S.bits[i];
+        float x0 = b->x, y0 = b->y;
         b->x += b->vx + sinf(b->ph * 0.5f) * 1.2f;
         b->y += b->vy;
         b->ph += b->vph;
+        /* where it was and where it is, in screen coordinates */
+        int hw = b->w / 2 + 3, hh = b->h / 2 + 3;
+        lv_area_t r = {
+            o.x1 + (int)(x0 < b->x ? x0 : b->x) - hw, o.y1 + (int)(y0 < b->y ? y0 : b->y) - hh,
+            o.x1 + (int)(x0 > b->x ? x0 : b->x) + hw, o.y1 + (int)(y0 > b->y ? y0 : b->y) + hh,
+        };
+        if (r.y2 >= o.y1 && r.y1 <= o.y2) lv_obj_invalidate_area(S.confetti, &r);
         if (b->y > (float)S.H + 20 && more) {
-            b->y = -20;
+            b->y = -20 - frand() * 40;
             b->x = frand() * (float)S.W;
         }
         if (b->y <= (float)S.H + 20) any = true;
     }
-    lv_obj_invalidate(S.confetti);
     if (!any) {
         S.confetti_on = false;
         lv_obj_add_flag(S.confetti, LV_OBJ_FLAG_HIDDEN);
@@ -1096,7 +1126,7 @@ static void judge(uint32_t now)
     for (int k = 0; k < 2; k++) {
         int i = S.pick[k];
         S.c[i].state = C_DOWN;
-        if (S.v[i].img) lv_obj_set_style_translate_x(S.v[i].img, 0, 0);
+        view_translate(&S.v[i], 0, S.v[i].ty);
         view_animate(&S.g, &S.v[i], i, A_FLIP, &S.back);
     }
     mt_snd_play(MT_SND_BACK, 0);
@@ -1489,6 +1519,7 @@ static void end_open(void)
             lv_obj_set_pos(im, w / 2 - 60 + (i - 1) * 150, y + (i == 1 ? -10 : 10));
             lv_image_set_pivot(im, 60, 60);
             S.ov_star[i] = im;
+            S.ov_scale[i] = 256;
         }
         y += 150;
     }
@@ -1537,7 +1568,10 @@ static void end_step(uint32_t now)
         float t = (float)dt / 380.0f;
         int sc = 256;
         if (lit && t < 1) sc = 256 + (int)(sinf(t * 3.14159f) * 120.0f * (1 - t * 0.5f));
-        lv_image_set_scale(S.ov_star[i], (uint32_t)sc);
+        if (sc != S.ov_scale[i]) {
+            lv_image_set_scale(S.ov_star[i], (uint32_t)sc);
+            S.ov_scale[i] = sc;
+        }
     }
 }
 
@@ -2043,7 +2077,6 @@ static void frame_cb(lv_timer_t *t)
 
 static void frame_body(uint32_t now)
 {
-    mt_snd_pump();
 
     /* nothing moves under the system's panels */
     if (aos_ui_overlay() & ~AOS_UI_OVER_TOAST) {

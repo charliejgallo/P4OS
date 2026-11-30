@@ -1,5 +1,6 @@
 {
  "cat": "juegos",
+ "fw_min": "0.37.0",
  "about": {
   "es": "El juego de memoria de toda la vida: das vuelta dos cartas y buscás los pares. Solo contra reloj, de a dos o contra la placa.",
   "en": "The classic memory game: turn two cards over at a time and find the pairs. Alone against the clock, two players, or against the board."
