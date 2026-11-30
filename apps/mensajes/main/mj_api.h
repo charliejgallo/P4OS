@@ -84,6 +84,9 @@ void mj_api_path(int kind, const mj_peer_t *p, const mj_media_t *md, int32_t msg
  * says when (mj_S.media_done). */
 void mj_api_fetch(int kind, const mj_peer_t *p, const mj_media_t *md, int32_t msg_id);
 bool mj_file_exists(const char *path);
+/* A sticker that is one WebP picture (not Lottie's .tgs nor a WebM video):
+ * the one kind shown big when touched. */
+bool mj_sticker_static(const mj_media_t *md);
 
 /* the counts for the settings page */
 void mj_api_cache_info(uint32_t *files, uint32_t *bytes);

@@ -1437,6 +1437,11 @@ static void do_search(const char *q)
 
 /* ----------------------------------------------------------------- files */
 
+bool mj_sticker_static(const mj_media_t *md)
+{
+    return md && md->kind == MJ_MEDIA_STICKER && !strcmp(md->mime, "image/webp");
+}
+
 bool mj_file_exists(const char *path)
 {
     struct stat st;
@@ -1466,9 +1471,18 @@ void mj_api_path(int kind, const mj_peer_t *p, const mj_media_t *md, int32_t msg
         snprintf(out, n, "%s/cache/p%lld%s.jpg", dd, (long long)md->id, md->thumb);
         break;
     case MJ_FETCH_THUMB:
-        snprintf(out, n, "%s/cache/t%lld%s.jpg", dd, (long long)md->id, md->thumb_small);
+        /* a sticker's thumbnail is WebP (static, animated or video sticker
+         * alike); a document's, JPEG. mj_img reads the bytes either way. */
+        snprintf(out, n, "%s/cache/t%lld%s.%s", dd, (long long)md->id, md->thumb_small,
+                 md->kind == MJ_MEDIA_STICKER ? "webp" : "jpg");
         break;
     default: {
+        if (mj_sticker_static(md)) {
+            /* a static sticker itself, for the big view: the cache, not the
+             * person's downloads */
+            snprintf(out, n, "%s/cache/s%lld.webp", dd, (long long)md->id);
+            break;
+        }
         char nm[96];
         if (md->name[0]) safe_name(nm, sizeof nm, md->name);
         else if (md->kind == MJ_MEDIA_VOICE) snprintf(nm, sizeof nm, "voz-%d.ogg", (int)msg_id);
@@ -1682,7 +1696,7 @@ static void fetch_add(const job_t *j)
                  j->md.file_ref_len);
         const char *ts = j->i == MJ_FETCH_THUMB ? j->md.thumb_small : "";
         tl_set_s(f->loc, TLN_thumb_size, mj_arena_strdup(a, ts, strlen(ts)));
-        if (j->i == MJ_FETCH_DOC) {
+        if (j->i == MJ_FETCH_DOC && !mj_sticker_static(&j->md)) {
             f->size = j->md.size;
             f->big = true;
             mkdir(A.cfg.dl_dir, 0755);

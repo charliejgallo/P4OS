@@ -1,19 +1,24 @@
 /*
  * P4OS - Mensajes: pictures from the card, decoded off LVGL's thread.
  *
- * Avatars, the photos of the bubbles, stickers' thumbnails and the photo
- * viewer all come from JPEG files in the cache (mj_api.c downloads them).
- * aos_hal_image_decode() reads one, decodes it (the P4's JPEG engine on the
- * board) and scales it, which takes tens of milliseconds: that goes in a
- * thread of its own, and the screen gets the picture on a later timer once
- * mj_img_ver() moved.
+ * Avatars, the photos of the bubbles, stickers and the photo viewer all
+ * come from files in the cache (mj_api.c downloads them). A JPEG goes to
+ * aos_hal_image_decode() (the P4's JPEG engine on the board), which also
+ * scales it; a WebP (the stickers and their thumbnails, whatever their
+ * name says: the first bytes decide) to libwebp (mj_webp.c), which scales
+ * it while decoding and keeps its alpha. Tens of milliseconds either way:
+ * that goes in a thread of its own, and the screen gets the picture on a
+ * later timer once mj_img_ver() moved.
  *
- * Each picture is an RGB565 image in PSRAM with its lv_image_dsc_t. An
+ * Each picture is an RGB565 image (a JPEG) or an ARGB8888 one (a WebP, so
+ * a sticker's transparent corners show the chat behind) in PSRAM, with its
+ * lv_image_dsc_t. An
  * lv_image that shows one holds it (mj_img_attach): a picture is only freed
  * once nothing on the screen points at it, the least recently used first,
  * when the pictures pass IMG_MAX.
  */
 #include "mj_ui.h"
+#include "mj_webp.h"
 
 #define IMG_SLOTS 160
 #define IMG_MAX   (6 * 1024 * 1024)
@@ -24,6 +29,7 @@ typedef struct {
     bool fill;
     uint8_t state;              /* 0 free, 1 queued, 2 decoding, 3 ready, 4 failed */
     uint16_t *px;
+    bool webp;                  /* px is mj_webp_decode's (mj_free), ARGB8888 */
     lv_image_dsc_t dsc;
     int refs;
     uint32_t used;
@@ -49,8 +55,12 @@ size_t mj_img_bytes(void)
 
 static void free_px(img_t *m)
 {
-    if (m->px) aos_hal_image_free(m->px);
+    if (m->px) {
+        if (m->webp) mj_free(m->px);
+        else aos_hal_image_free(m->px);
+    }
     m->px = NULL;
+    m->webp = false;
     s_bytes -= m->bytes;
     m->bytes = 0;
 }
@@ -94,21 +104,33 @@ static void worker(void *arg)
             continue;
         }
         int ow = 0, oh = 0;
-        uint16_t *px = aos_hal_image_decode(path, 0, 0, w, h, fill, &ow, &oh, NULL, NULL);
+        uint8_t head[12];
+        size_t hn = 0;
+        FILE *f = fopen(path, "rb");
+        if (f) {
+            hn = fread(head, 1, sizeof head, f);
+            fclose(f);
+        }
+        bool webp = mj_webp_is(head, hn);
+        /* a WebP is only fitted, never filled and cropped: stickers */
+        uint16_t *px = webp ? (uint16_t *)mj_webp_decode(path, w, h, &ow, &oh)
+                            : aos_hal_image_decode(path, 0, 0, w, h, fill, &ow, &oh, NULL, NULL);
+        int bpp = webp ? 4 : 2;
         mj_mutex_lock(s_lock);
         if (m->state == 2 && !strcmp(m->path, path)) {
             if (px && ow > 0 && oh > 0) {
                 m->px = px;
+                m->webp = webp;
                 px = NULL;
                 memset(&m->dsc, 0, sizeof m->dsc);
                 m->dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
-                m->dsc.header.cf = LV_COLOR_FORMAT_RGB565;
+                m->dsc.header.cf = webp ? LV_COLOR_FORMAT_ARGB8888 : LV_COLOR_FORMAT_RGB565;
                 m->dsc.header.w = (uint32_t)ow;
                 m->dsc.header.h = (uint32_t)oh;
-                m->dsc.header.stride = (uint32_t)ow * 2;
+                m->dsc.header.stride = (uint32_t)(ow * bpp);
                 m->dsc.data = (const uint8_t *)m->px;
-                m->dsc.data_size = (uint32_t)ow * oh * 2;
-                m->bytes = (size_t)ow * oh * 2;
+                m->dsc.data_size = (uint32_t)(ow * oh * bpp);
+                m->bytes = (size_t)ow * oh * bpp;
                 s_bytes += m->bytes;
                 m->state = 3;
             } else {
@@ -118,7 +140,10 @@ static void worker(void *arg)
             s_ver++;
         }
         mj_mutex_unlock(s_lock);
-        if (px) aos_hal_image_free(px);
+        if (px) {
+            if (webp) mj_free(px);
+            else aos_hal_image_free(px);
+        }
     }
     s_running = false;
 }

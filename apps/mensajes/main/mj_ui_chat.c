@@ -136,6 +136,23 @@ static void path_for(const mv_t *v, int kind, char *out, size_t n)
     mj_api_path(kind, NULL, &v->md, v->m.id, out, n);
 }
 
+/* The file a sticker is drawn from: the sticker itself when it is one WebP
+ * picture (a few tens of KB, sharper than its 128 px thumbnail, and the one
+ * the big view shows), its thumbnail when it is animated (Lottie or WebM).
+ * false: neither, its emoji is drawn. */
+static bool sticker_src(const mv_t *v, char *p, size_t n, int *kind)
+{
+    if (mj_sticker_static(&v->md)) {
+        *kind = MJ_FETCH_DOC;
+    } else if (v->md.thumb_small[0]) {
+        *kind = MJ_FETCH_THUMB;
+    } else {
+        return false;
+    }
+    path_for(v, *kind, p, n);
+    return true;
+}
+
 static bool media_ready(const mv_t *v)
 {
     if (!v->m.media) return true;
@@ -145,10 +162,11 @@ static bool media_ready(const mv_t *v)
         if (v->m.pending) return true;
         path_for(v, MJ_FETCH_PHOTO, p, sizeof p);
         return mj_file_exists(p);
-    case MJ_MEDIA_STICKER:
-        if (!v->md.thumb_small[0]) return true;
-        path_for(v, MJ_FETCH_THUMB, p, sizeof p);
+    case MJ_MEDIA_STICKER: {
+        int kind;
+        if (!sticker_src(v, p, sizeof p, &kind)) return true;
         return mj_file_exists(p);
+    }
     case MJ_MEDIA_VOICE:
     case MJ_MEDIA_AUDIO:
     case MJ_MEDIA_DOC:
@@ -294,22 +312,39 @@ static void add_photo(lv_obj_t *b, const mv_t *v, int32_t bw, bool *wants)
     }
 }
 
+static void sticker_cb(lv_event_t *e)
+{
+    int32_t id = (int32_t)(intptr_t)lv_event_get_user_data(e);
+    int i = find_view(id);
+    if (i < 0 || !mj_sticker_static(&s_v[i].md)) return;
+    char p[176];
+    path_for(&s_v[i], MJ_FETCH_DOC, p, sizeof p);
+    if (mj_file_exists(p)) viewer_open(p, s_v[i].md.emoji);
+}
+
 static void add_sticker(lv_obj_t *b, const mv_t *v, bool *wants)
 {
     char p[176];
+    int kind = 0;
     const lv_image_dsc_t *d = NULL;
-    if (v->md.thumb_small[0]) {
-        path_for(v, MJ_FETCH_THUMB, p, sizeof p);
+    if (sticker_src(v, p, sizeof p, &kind)) {
         if (mj_file_exists(p)) d = mj_img_get(p, 200, 200, false);
-        else mj_api_fetch(MJ_FETCH_THUMB, NULL, &v->md, v->m.id);
+        else mj_api_fetch(kind, NULL, &v->md, v->m.id);
         if (!d) *wants = true;
     }
     if (d) {
+        /* WebP with its alpha: the chat shows through the corners */
         lv_obj_t *img = lv_image_create(b);
         mj_img_attach(img, d);
-        lv_obj_remove_flag(img, LV_OBJ_FLAG_CLICKABLE);
+        if (kind == MJ_FETCH_DOC) {
+            /* touched, the sticker big; a long press still opens the sheet */
+            lv_obj_add_flag(img, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_EVENT_BUBBLE);
+            lv_obj_add_event_cb(img, sticker_cb, LV_EVENT_SHORT_CLICKED, (void *)(intptr_t)v->m.id);
+        } else {
+            lv_obj_remove_flag(img, LV_OBJ_FLAG_CLICKABLE);
+        }
     } else {
-        /* a sticker without a JPEG thumbnail (most are WebP): its emoji, big */
+        /* still on its way, or one that does not decode: its emoji, big */
         lv_obj_t *l = lv_label_create(b);
         lv_obj_set_style_text_font(l, aos_font_huge, 0);
         mj_label_safe(l, v->md.emoji[0] ? v->md.emoji : "\xF0\x9F\x99\x82");
@@ -1325,10 +1360,14 @@ void mj_chat_media(void)
         const mv_t *v = &s_v[k];
         if (!media_ready(v)) continue;
         /* the file is there: a picture waits until it is decoded too */
-        if (v->md.kind == MJ_MEDIA_PHOTO || (v->md.kind == MJ_MEDIA_STICKER && v->md.thumb_small[0])) {
+        char sp[176];
+        int skind;
+        bool sticker_pic = v->md.kind == MJ_MEDIA_STICKER && sticker_src(v, sp, sizeof sp, &skind);
+        if (v->md.kind == MJ_MEDIA_PHOTO || sticker_pic) {
             char p[176];
             if (v->m.pending) snprintf(p, sizeof p, "%s", v->md.name);
-            else path_for(v, v->md.kind == MJ_MEDIA_PHOTO ? MJ_FETCH_PHOTO : MJ_FETCH_THUMB, p, sizeof p);
+            else if (sticker_pic) mj_scpy(p, sizeof p, sp);
+            else path_for(v, MJ_FETCH_PHOTO, p, sizeof p);
             int w = 200, h = 200;
             bool fill = false;
             if (v->md.kind == MJ_MEDIA_PHOTO) {

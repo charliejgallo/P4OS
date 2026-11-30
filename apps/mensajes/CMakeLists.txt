@@ -23,6 +23,14 @@ foreach(def OPUS_BUILD FIXED_POINT DISABLE_FLOAT_API VAR_ARRAYS)
     idf_build_set_property(COMPILE_DEFINITIONS "${def}" APPEND)
 endforeach()
 
+# libwebp's decoder (main/webp, VENDOR.md), the same way: its sources include
+# each other as "src/...", from main/webp. On the board's RV32 it takes no
+# SIMD by itself, so it needs no config.h (the simulator's does, sim.cmake).
+idf_build_set_property(COMPILE_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_LIST_DIR}/main/webp" APPEND)
+# libwebp's assert()s off, as in a release build: __assert_func is not in the
+# firmware's table (the app's own code has none)
+idf_build_set_property(COMPILE_DEFINITIONS "NDEBUG" APPEND)
+
 # Builds mensajes.so instead of a whole firmware.
 include(elf_loader)
 project_so(mensajes)
