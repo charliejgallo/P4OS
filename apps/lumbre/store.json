@@ -1,5 +1,6 @@
 {
  "cat": "juegos",
+ "fw_min": "0.37.0",
  "about": {
   "es": "Un roguelike por turnos en pixel art: bajá doce pisos de un pozo con lo único que tenés, tu luz, hasta la brasa que mantiene encendido el sol.",
   "en": "A turn-based roguelike in pixel art: go down twelve floors of a well with the only thing you have, your light, to the ember that keeps the sun alight."

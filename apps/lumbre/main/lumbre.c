@@ -258,7 +258,6 @@ static void step(void *user)
 {
     lmb_app_t *a = (lmb_app_t *)user;
     if (a->hidden) return;
-    lmb_snd_pump();
     uint32_t over = aos_ui_overlay() & ~(uint32_t)AOS_UI_OVER_TOAST;
     if (over) return;
     a->step_acc += 1000;

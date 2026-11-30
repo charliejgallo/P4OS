@@ -530,7 +530,6 @@ void lmb_snd_close(void);
 void lmb_snd_free(void);
 void lmb_snd_enable(bool on);
 void lmb_snd_play(int snd, int vol);
-void lmb_snd_pump(void);
 
 /* lmb_save.c */
 bool lmb_save_run(lmb_app_t *a);
