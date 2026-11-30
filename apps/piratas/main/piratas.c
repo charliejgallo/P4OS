@@ -10,8 +10,9 @@
  * it steps the ships and the mission, draws the frame small (426 x 240 at
  * the normal quality) with both cores (prr_frame splits every pass) and
  * leaves it in one of three slots. LVGL's timer, every 8 ms, reads the
- * fingers, the gamepad and the keyboard, plays the sound, and puts the
- * newest finished frame on the panel: the PPA scales it up into the panel's
+ * fingers, the gamepad and the keyboard, hands the sound its cues and
+ * values (a thread of the system's pulls the samples, pr_snd.c), and puts
+ * the newest finished frame on the panel: the PPA scales it up into the panel's
  * free buffer, which is then flipped to, while the worker already draws the
  * next. The menus are LVGL panels over a still frame scaled into a canvas;
  * where there is no panel to flip (the simulator) the voyage goes through
@@ -1139,7 +1140,6 @@ static void frame_cb(lv_timer_t *t)
     float dt = last ? (float)(now - last) / 1000.0f : 0.008f;
     last = now;
     if (dt > 0.1f) dt = 0.1f;
-    prx_tick();
     uint32_t over = aos_ui_overlay() & ~(uint32_t)AOS_UI_OVER_TOAST;
     const uint32_t PAUSING = AOS_UI_OVER_PANEL | AOS_UI_OVER_SWITCHER | AOS_UI_OVER_GESTURE | AOS_UI_OVER_LOCK |
                              AOS_UI_OVER_NOT_FRONT;
