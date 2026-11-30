@@ -4,11 +4,12 @@
  *
  *     make -C apps/mensajes/tests OUT=<scratch>/t voice VOICE=<file.ogg> REF=<file.s16>
  *
- * REF is the same file decoded by ffmpeg to 16-bit mono at RATE
- * (ffmpeg -i v.ogg -f s16le -ac 1 -ar 24000 v.s16): the vendored decoder is
- * libopus in fixed point and ffmpeg's is libopus in float, so they are not
+ * REF is the same file decoded by ffmpeg's libopus to 16-bit mono at 48 kHz
+ * (ffmpeg -c:a libopus -i v.ogg -f s16le -ac 1 -ar 48000 v.s16; without
+ * -c:a libopus ffmpeg uses a decoder of its own, ~15 dB away): the vendored
+ * decoder is libopus in fixed point and ffmpeg's in float, so they are not
  * equal sample for sample; the test asks for the same length and a
- * signal-to-noise ratio well above what an ear hears.
+ * signal-to-noise ratio well above what an ear hears (77 dB measured).
  */
 #include <math.h>
 #include <stdio.h>

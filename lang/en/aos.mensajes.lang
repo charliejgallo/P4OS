@@ -12,6 +12,7 @@ Ya está en la tarjeta: %s	Already on the card: %s
 Bajando a la tarjeta…	Downloading to the card…
 
 #: apps/mensajes/main/mj_ui_chat.c:338
+#: apps/mensajes/main/mj_ui_chat.c:475
 #: apps/mensajes/main/mj_ui_util.c:313
 Nota de voz	Voice message
 
@@ -30,58 +31,64 @@ Video	Video clip
 #: apps/mensajes/main/mj_ui_chat.c:359
 en la tarjeta	on the card
 
-#: apps/mensajes/main/mj_ui_chat.c:458
+#: apps/mensajes/main/mj_ui_chat.c:425
+Bajando la nota de voz…	Downloading the voice message…
+
+#: apps/mensajes/main/mj_ui_chat.c:455
+No se pudo reproducir la nota de voz	The voice message could not be played
+
+#: apps/mensajes/main/mj_ui_chat.c:595
 Reenviado de %s	Forwarded from %s
 
-#: apps/mensajes/main/mj_ui_chat.c:540
+#: apps/mensajes/main/mj_ui_chat.c:679
 editado	edited
 
-#: apps/mensajes/main/mj_ui_chat.c:605
+#: apps/mensajes/main/mj_ui_chat.c:744
 Copiado	Copied
 
-#: apps/mensajes/main/mj_ui_chat.c:642
-#: apps/mensajes/main/mj_ui_chat.c:1028
+#: apps/mensajes/main/mj_ui_chat.c:781
+#: apps/mensajes/main/mj_ui_chat.c:1169
 Mensaje	Message
 
-#: apps/mensajes/main/mj_ui_chat.c:661
+#: apps/mensajes/main/mj_ui_chat.c:800
 Responder	Reply
 
-#: apps/mensajes/main/mj_ui_chat.c:662
+#: apps/mensajes/main/mj_ui_chat.c:801
 Reenviar	Forward
 
-#: apps/mensajes/main/mj_ui_chat.c:663
+#: apps/mensajes/main/mj_ui_chat.c:802
 Copiar	Copy
 
-#: apps/mensajes/main/mj_ui_chat.c:664
+#: apps/mensajes/main/mj_ui_chat.c:803
 Editar	Edit
 
-#: apps/mensajes/main/mj_ui_chat.c:666
+#: apps/mensajes/main/mj_ui_chat.c:805
 Borrar para todos	Delete for everyone
 
-#: apps/mensajes/main/mj_ui_chat.c:666
+#: apps/mensajes/main/mj_ui_chat.c:805
 Borrar	Delete
 
-#: apps/mensajes/main/mj_ui_chat.c:680
+#: apps/mensajes/main/mj_ui_chat.c:819
 Editando el mensaje	Editing the message
 
-#: apps/mensajes/main/mj_ui_chat.c:681
+#: apps/mensajes/main/mj_ui_chat.c:820
 Respondiendo a %s: %s	Replying to %s: %s
 
-#: apps/mensajes/main/mj_ui_chat.c:863
+#: apps/mensajes/main/mj_ui_chat.c:1002
 Mandar una foto	Send a photo
 
-#: apps/mensajes/main/mj_ui_chat.c:866
+#: apps/mensajes/main/mj_ui_chat.c:1005
 No hay fotos JPEG en %s. Copialas ahí desde el portal (Archivos) o la computadora.	There are no JPEG photos in %s. Copy them there from the portal (Files) or a computer.
 
-#: apps/mensajes/main/mj_ui_chat.c:949
+#: apps/mensajes/main/mj_ui_chat.c:1089
 Elegí un chat de la lista	Pick a chat from the list
 
-#: apps/mensajes/main/mj_ui_chat.c:971
+#: apps/mensajes/main/mj_ui_chat.c:1111
 #: apps/mensajes/main/mj_ui_list.c:73
-#: apps/mensajes/main/mj_web.c:133
+#: apps/mensajes/main/mj_web.c:120
 Mensajes guardados	Saved Messages
 
-#: apps/mensajes/main/mj_ui_chat.c:1043
+#: apps/mensajes/main/mj_ui_chat.c:1184
 Sólo los administradores escriben en este canal	Only the admins post in this channel
 
 #: apps/mensajes/main/mj_ui_list.c:100
@@ -101,7 +108,7 @@ No se encontró nada	Nothing found
 Chats y contactos	Chats and contacts
 
 #: apps/mensajes/main/mj_ui_list.c:242
-#: apps/mensajes/main/mj_ui_login.c:199
+#: apps/mensajes/main/mj_ui_login.c:200
 Mensajes	Messages
 
 #: apps/mensajes/main/mj_ui_list.c:301
@@ -125,72 +132,72 @@ Esperando la red…	Waiting for the network…
 #: apps/mensajes/main/mj_ui_list.c:355
 Chats	Chats 
 
-#: apps/mensajes/main/mj_ui_list.c:364
+#: apps/mensajes/main/mj_ui_list.c:365
 Buscar	Search
 
-#: apps/mensajes/main/mj_ui_list.c:407
+#: apps/mensajes/main/mj_ui_list.c:408
 Se vació la caché	The cache was emptied
 
-#: apps/mensajes/main/mj_ui_list.c:421
+#: apps/mensajes/main/mj_ui_list.c:422
 ¿Cerrar la sesión?	Log out?
 
-#: apps/mensajes/main/mj_ui_list.c:422
+#: apps/mensajes/main/mj_ui_list.c:423
 La placa se desconecta de tu cuenta. Para volver hay que entrar de nuevo con el código.	The board disconnects from your account. To come back you sign in again with the code.
 
-#: apps/mensajes/main/mj_ui_list.c:426
-#: apps/mensajes/main/mj_ui_list.c:494
+#: apps/mensajes/main/mj_ui_list.c:427
+#: apps/mensajes/main/mj_ui_list.c:496
 Cerrar la sesión	Log out
 
-#: apps/mensajes/main/mj_ui_list.c:459
+#: apps/mensajes/main/mj_ui_list.c:460
 Ajustes	Settings
 
-#: apps/mensajes/main/mj_ui_list.c:471
+#: apps/mensajes/main/mj_ui_list.c:472
 Cuenta	Account
 
-#: apps/mensajes/main/mj_ui_list.c:472
+#: apps/mensajes/main/mj_ui_list.c:473
 Teléfono	Phone
 
-#: apps/mensajes/main/mj_ui_list.c:473
+#: apps/mensajes/main/mj_ui_list.c:474
 Usuario	Username
 
-#: apps/mensajes/main/mj_ui_list.c:474
+#: apps/mensajes/main/mj_ui_list.c:475
 Avisos de mensajes nuevos	New message notifications
 
-#: apps/mensajes/main/mj_ui_list.c:475
+#: apps/mensajes/main/mj_ui_list.c:476
 Arrancar con la placa	Start with the board
 
-#: apps/mensajes/main/mj_ui_list.c:480
+#: apps/mensajes/main/mj_ui_list.c:481
 %u archivos, %s	%u files, %s
 
-#: apps/mensajes/main/mj_ui_list.c:481
+#: apps/mensajes/main/mj_ui_list.c:482
 Caché de fotos	Photo cache
 
-#: apps/mensajes/main/mj_ui_list.c:482
+#: apps/mensajes/main/mj_ui_list.c:483
 Vaciar la caché	Empty the cache
 
-#: apps/mensajes/main/mj_ui_list.c:484
+#: apps/mensajes/main/mj_ui_list.c:485
 %u KB (pico %u) y %u KB de fotos	%u KB (peak %u) and %u KB of photos
 
-#: apps/mensajes/main/mj_ui_list.c:485
+#: apps/mensajes/main/mj_ui_list.c:487
 Memoria	Memory
 
-#: apps/mensajes/main/mj_ui_list.c:488
+#: apps/mensajes/main/mj_ui_list.c:490
 de prueba, DC %d	test server, DC %d
 
-#: apps/mensajes/main/mj_ui_list.c:488
+#: apps/mensajes/main/mj_ui_list.c:490
 Telegram, DC %d	Telegram, DC %d 
 
-#: apps/mensajes/main/mj_ui_list.c:489
+#: apps/mensajes/main/mj_ui_list.c:491
 Servidor	Server
 
-#: apps/mensajes/main/mj_ui_list.c:490
+#: apps/mensajes/main/mj_ui_list.c:492
 Un cliente no oficial para Telegram, escrito para esta placa.	An unofficial client for Telegram, written for this board.
 
-#: apps/mensajes/main/mj_ui_list.c:519
+#: apps/mensajes/main/mj_ui_list.c:521
 Reenviar a…	Forward to…
 
 #: apps/mensajes/main/mj_ui_login.c:34
-#: apps/mensajes/main/mj_ui_login.c:126
+#: apps/mensajes/main/mj_ui_login.c:127
 Ese número no es válido: va con el código de país.	That number is not valid: it goes with the country code.
 
 #: apps/mensajes/main/mj_ui_login.c:36
@@ -223,82 +230,82 @@ La contraseña usa un método que la placa no conoce.	The password uses a method
 #: apps/mensajes/main/mj_ui_login.c:47
 Telegram no contestó. ¿Hay red?	Telegram did not answer. Is there a network?
 
-#: apps/mensajes/main/mj_ui_login.c:115
+#: apps/mensajes/main/mj_ui_login.c:116
 El api_id es un número y el api_hash tiene 32 letras y números (0-9, a-f).	The api_id is a number and the api_hash has 32 letters and digits (0-9, a-f).
 
-#: apps/mensajes/main/mj_ui_login.c:200
+#: apps/mensajes/main/mj_ui_login.c:201
 Hablando con Telegram…	Talking to Telegram…
 
-#: apps/mensajes/main/mj_ui_login.c:203
+#: apps/mensajes/main/mj_ui_login.c:204
 Mensajes para Telegram	Messages for Telegram
 
-#: apps/mensajes/main/mj_ui_login.c:204
+#: apps/mensajes/main/mj_ui_login.c:205
 Para entrar con tu cuenta, la placa necesita un api_id y un api_hash tuyos. Se sacan gratis en my.telegram.org, en «API development tools». También se cargan desde la página Mensajes del portal.	To sign in with your account, the board needs an api_id and an api_hash of your own. You get them free at my.telegram.org, under "API development tools". They can also be entered on the Messages page of the portal.
 
-#: apps/mensajes/main/mj_ui_login.c:207
+#: apps/mensajes/main/mj_ui_login.c:208
 api_id	api_id 
 
-#: apps/mensajes/main/mj_ui_login.c:208
+#: apps/mensajes/main/mj_ui_login.c:209
 api_hash	api_hash 
 
-#: apps/mensajes/main/mj_ui_login.c:209
+#: apps/mensajes/main/mj_ui_login.c:210
 Guardar	Save
 
-#: apps/mensajes/main/mj_ui_login.c:212
+#: apps/mensajes/main/mj_ui_login.c:213
 Tu número	Your number
 
-#: apps/mensajes/main/mj_ui_login.c:213
+#: apps/mensajes/main/mj_ui_login.c:214
 Con el código de país: +54 9 11 y el resto, por ejemplo. Te va a llegar un código.	With the country code: +44 7 and the rest, for example. A code will be sent to you.
 
-#: apps/mensajes/main/mj_ui_login.c:215
+#: apps/mensajes/main/mj_ui_login.c:216
 Seguir	Next
 
-#: apps/mensajes/main/mj_ui_login.c:216
+#: apps/mensajes/main/mj_ui_login.c:217
 Cambiar el api_id	Change the api_id
 
-#: apps/mensajes/main/mj_ui_login.c:219
+#: apps/mensajes/main/mj_ui_login.c:220
 El código	The code
 
-#: apps/mensajes/main/mj_ui_login.c:221
+#: apps/mensajes/main/mj_ui_login.c:222
 Telegram te lo mandó a la app, en tu otro dispositivo.	Telegram sent it to the app on your other device.
 
-#: apps/mensajes/main/mj_ui_login.c:222
+#: apps/mensajes/main/mj_ui_login.c:223
 Te llega por SMS.	It comes by SMS.
 
-#: apps/mensajes/main/mj_ui_login.c:223
+#: apps/mensajes/main/mj_ui_login.c:224
 Te lo dicen en una llamada.	It comes in a phone call.
 
-#: apps/mensajes/main/mj_ui_login.c:224
+#: apps/mensajes/main/mj_ui_login.c:225
 Te llega a tu correo.	It comes to your e-mail.
 
-#: apps/mensajes/main/mj_ui_login.c:225
+#: apps/mensajes/main/mj_ui_login.c:226
 Telegram te mandó un código.	Telegram sent you a code.
-
-#: apps/mensajes/main/mj_ui_login.c:229
-#: apps/mensajes/main/mj_ui_login.c:243
-Entrar	Sign in
 
 #: apps/mensajes/main/mj_ui_login.c:230
 #: apps/mensajes/main/mj_ui_login.c:244
-#: apps/mensajes/main/mj_ui_login.c:249
+Entrar	Sign in
+
+#: apps/mensajes/main/mj_ui_login.c:231
+#: apps/mensajes/main/mj_ui_login.c:245
+#: apps/mensajes/main/mj_ui_login.c:250
 Otro número	Another number
 
-#: apps/mensajes/main/mj_ui_login.c:234
+#: apps/mensajes/main/mj_ui_login.c:235
 Contraseña en dos pasos	Two-step password
 
-#: apps/mensajes/main/mj_ui_login.c:236
+#: apps/mensajes/main/mj_ui_login.c:237
 Tu cuenta tiene una contraseña además del código. Pista: %s	Your account has a password besides the code. Hint: %s
 
-#: apps/mensajes/main/mj_ui_login.c:240
+#: apps/mensajes/main/mj_ui_login.c:241
 Tu cuenta tiene una contraseña además del código.	Your account has a password besides the code.
 
-#: apps/mensajes/main/mj_ui_login.c:242
+#: apps/mensajes/main/mj_ui_login.c:243
 Contraseña	Password
 
-#: apps/mensajes/main/mj_ui_login.c:247
+#: apps/mensajes/main/mj_ui_login.c:248
 Ese número no tiene cuenta	That number has no account
 
-#: apps/mensajes/main/mj_ui_login.c:248
+#: apps/mensajes/main/mj_ui_login.c:249
 Creala desde la app oficial de Telegram y volvé: la placa entra a cuentas que ya existen.	Create it in Telegram's official app and come back: the board signs in to accounts that already exist.
 
 #: apps/mensajes/main/mj_ui_util.c:229
@@ -475,5 +482,5 @@ La sesión se cerró	The session was closed
 #: apps/mensajes/main/mj_ui_util.c:418
 No se pudo reaccionar	The reaction could not be sent
 
-#: apps/mensajes/main/mj_web.c:237
+#: apps/mensajes/main/mj_web.c:224
 Se guardaron el api_id y el api_hash	The api_id and the api_hash were saved

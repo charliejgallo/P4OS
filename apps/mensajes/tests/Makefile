@@ -47,6 +47,6 @@ $(OUT)/test_voice: test_voice.c $(MAIN)/mj_ogg.c $(MAIN)/mj_port.c $(OPUS_SRC) $
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) $(OPUS_FLAGS) -Wno-unused-function -o $@ test_voice.c $(MAIN)/mj_ogg.c $(MAIN)/mj_port.c $(OPUS_SRC)
 
-# make voice VOICE=v.ogg REF=v.s16 (ffmpeg -i v.ogg -f s16le -ac 1 -ar 24000 v.s16)
+# make voice VOICE=v.ogg REF=v.s16 (ffmpeg -c:a libopus -i v.ogg -f s16le -ac 1 -ar 48000 v.s16)
 voice: $(OUT)/test_voice
-	$(OUT)/test_voice $(VOICE) 24000 $(REF)
+	$(OUT)/test_voice $(VOICE) 48000 $(REF)
