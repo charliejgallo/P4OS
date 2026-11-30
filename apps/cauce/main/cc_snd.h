@@ -1,6 +1,6 @@
 /*
  * CAUCE - the sound, all of it made here: filtered noise and tones mixed
- * into the streaming speaker from the game's frame timer. Besides the
+ * into the streaming speaker by a thread of its own. Besides the
  * one-shot sounds there are two that last: wood rubbing on wood while a
  * piece moves, and the ball rolling, each following a speed the game sets
  * every frame. Without the stream (another app holds the speaker) it falls
@@ -32,6 +32,3 @@ void cc_snd_play(cc_snd_t id, int n);
  * at full speed. They glide to the new value. */
 void cc_snd_scrape(float speed);
 void cc_snd_roll(float speed);
-
-/* Keeps the stream fed: call every frame. */
-void cc_snd_pump(void);

@@ -136,8 +136,10 @@ results.
 
 ## The sound
 
-`cc_snd.c` mixes everything into the speaker stream at 16 kHz from the
-16 ms frame timer: a lasting rub of wood on wood whose level follows the
+`cc_snd.c` mixes everything into the speaker stream at 16 kHz on a thread
+of its own, which tops the queue up to 80 ms every 10 ms, so a slow frame
+of the interface cannot leave the speaker dry (the game posts sounds to it
+through a small lock-free ring): a lasting rub of wood on wood whose level follows the
 finger's speed (or the slide's), a hollow knock when a piece lands, the
 ball's rumble and hiss growing with its speed with a slow beat at the rate
 it turns, a tick at every seam between pieces, the clunk on the brass and
@@ -169,5 +171,7 @@ preference `cauce_best`; the stars come from it.
   110 px for a 6x6 level, expect a few tenths of a second at most.
 - The game's work per frame while the ball rolls (the log prints it every
   five seconds while something moves), and that the sound does not break.
+- The results: `[cauce] results: N frames in N ms, worst frame N ms`, once
+  the panel, the stars and the sparks have settled.
 - Whether a drag feels attached to the finger, and that a quick flick on a
   piece next to the gap moves it.
