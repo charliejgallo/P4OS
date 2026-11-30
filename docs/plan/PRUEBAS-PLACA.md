@@ -11,8 +11,10 @@ se prueba.
       la 0.36.0, instalados el 2026-11-29): suenan bien, y decodificar
       cuesta 85-87 ms de un núcleo por segundo de voz (56 KB de estado).
 - [ ] Tocar las notificaciones de Mensajes, Correo, Malla y Cielo; que
-      Bolsa sin alertas y los juegos se cierren al salir. Mensajes dijo en
-      el registro "img: cannot decode" con dos miniaturas .jpg: mirar.
+      Bolsa sin alertas y los juegos se cierren al salir.
+- [x] Los stickers de Mensajes (2026-11-30): las dos miniaturas que no se
+      decodificaban eran stickers WebP; con libwebp en la app se ven bien
+      en la placa, transparentes sobre el chat.
 
 - [x] Actualizada desde Ajustes, desde GitHub (2026-11-28): diez horas
       arriba sin fallas, Zigbee de vuelta en su red con los 7 equipos y el
