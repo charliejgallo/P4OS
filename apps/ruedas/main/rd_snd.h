@@ -1,8 +1,8 @@
 /*
  * RUEDAS - the sound: a handful of voices (filtered noise and tones) mixed
- * into the streaming speaker from the game's frame timer. Every sound is
- * made here; there are no sample files. Without the stream (another app
- * holds the speaker) it falls back to the system's beeps.
+ * into the streaming speaker on a thread of its own. Every sound is made
+ * here; there are no sample files. Without the stream (another app holds
+ * the speaker) it falls back to the system's beeps.
  */
 #pragma once
 
@@ -27,5 +27,6 @@ void rd_snd_close(void);
 void rd_snd_enable(bool on);
 bool rd_snd_enabled(void);
 void rd_snd_play(rd_snd_t id, int n);
-/* Keeps the stream fed: call every frame. */
+/* Feeds the stream from the frame timer, only if the mixer's thread could
+ * not start: call every frame anyway. */
 void rd_snd_pump(void);

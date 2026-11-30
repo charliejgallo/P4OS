@@ -62,7 +62,7 @@
 #define STAR_B       128            /* the win panel's                       */
 #define THUMB        112
 #define BTN          72
-#define CONFETTI     44
+#define CONFETTI     28
 #define FRAME_MS     16
 #define TAP_PX       14             /* less than this and it was a tap       */
 
@@ -173,6 +173,12 @@ typedef struct {
     int         celeb_spun;         /* wheels whose lap has begun   */
     uint32_t    win_t0;
     int         win_stars, win_shown;
+    /* what the results' entrance last set, so it is set only on a change:
+     * every style set invalidates the object, and the dim covers the
+     * whole screen */
+    int         win_dim_opa, win_panel_y, win_star_scale[3];
+    bool        win_settled;
+    int16_t     cf_w[CONFETTI];
     int         cover_dir;          /* +1 falling, -1 lifting, 0    */
     int         cover_opa;
     uint32_t    cover_t0;
@@ -211,6 +217,10 @@ typedef struct {
 
     /* --- measuring --- */
     uint32_t perf_t0, perf_frames, perf_us, perf_max_us;
+    /* the win, from the laps to the last star settling: frames and the
+     * longest gap between two, for the log */
+    bool     wm_on;
+    uint32_t wm_t0, wm_last, wm_frames, wm_worst, wm_work_max;
     uint32_t rng;
 } rd_app_t;
 
@@ -303,9 +313,6 @@ static lv_obj_t *text_btn(lv_obj_t *parent, const char *text, uint32_t c0, uint3
     lv_obj_set_style_bg_color(b, lv_color_hex(c0), 0);
     lv_obj_set_style_bg_grad_color(b, lv_color_hex(c1), 0);
     lv_obj_set_style_bg_grad_dir(b, LV_GRAD_DIR_VER, 0);
-    lv_obj_set_style_shadow_width(b, 16, 0);
-    lv_obj_set_style_shadow_offset_y(b, 5, 0);
-    lv_obj_set_style_shadow_opa(b, LV_OPA_40, 0);
     lv_obj_set_style_transform_scale(b, 240, LV_STATE_PRESSED);
     lv_obj_set_style_bg_opa(b, LV_OPA_80, LV_STATE_PRESSED);
     lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE);
@@ -1025,6 +1032,9 @@ static void celebrate(void)
     if (better) save_progress();
     A->state      = ST_CELEB;
     A->celeb_t0   = now_ms();
+    A->wm_on      = true;
+    A->wm_t0      = A->wm_last = A->celeb_t0;
+    A->wm_frames  = A->wm_worst = A->wm_work_max = 0;
     A->celeb_spun = 0;
     if (A->cursor) lv_obj_add_flag(A->cursor, LV_OBJ_FLAG_HIDDEN);
 }
@@ -1091,6 +1101,7 @@ static void confetti_start(void)
         A->cf_vy[i] = 0.25f + frand() * 0.25f;
         A->cf_ph[i] = frand() * 6.28f;
         lv_obj_set_style_bg_color(o, lv_color_hex(CC[i % 7]), 0);
+        A->cf_w[i] = -1;
         lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
         lv_obj_move_foreground(o);
     }
@@ -1110,13 +1121,17 @@ static void confetti_step(uint32_t dt)
     if (!A->confetti_on) return;
     bool any = false;
     for (int i = 0; i < CONFETTI; i++) {
+        if (A->cf_y[i] >= (float)A->H + 20) continue;     /* fallen: left alone */
         A->cf_ph[i] += 0.006f * (float)dt;
         A->cf_x[i]  += (A->cf_vx[i] + 0.05f * sinf(A->cf_ph[i] * 0.7f)) * (float)dt;
         A->cf_y[i]  += A->cf_vy[i] * (float)dt;
-        if (A->cf_y[i] < (float)A->H + 20) any = true;
+        any = true;
         /* a piece of paper turning: its width follows a cosine */
         int w = (int)(3.0f + 9.0f * fabsf(cosf(A->cf_ph[i])));
-        lv_obj_set_size(A->confetti[i], w, 16);
+        if (w != A->cf_w[i]) {
+            A->cf_w[i] = (int16_t)w;
+            lv_obj_set_size(A->confetti[i], w, 16);
+        }
         lv_obj_set_pos(A->confetti[i], (int32_t)A->cf_x[i] - w / 2, (int32_t)A->cf_y[i]);
     }
     if (!any) confetti_stop();
@@ -1148,6 +1163,10 @@ static void show_win(void)
     if (last) lv_obj_add_flag(A->btn_next, LV_OBJ_FLAG_HIDDEN);
     else      lv_obj_remove_flag(A->btn_next, LV_OBJ_FLAG_HIDDEN);
 
+    A->win_dim_opa = 0;
+    A->win_panel_y = A->H;
+    A->win_settled = false;
+    for (int k = 0; k < 3; k++) A->win_star_scale[k] = -1;
     lv_obj_set_style_bg_opa(A->win_dim, 0, 0);
     lv_obj_remove_flag(A->win_dim, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(A->win_panel, LV_OBJ_FLAG_HIDDEN);
@@ -1169,32 +1188,74 @@ static void show_win(void)
     aos_pad_reset(&A->pad, now_ms());
 }
 
+static void win_measured(uint32_t now)
+{
+    if (!A->wm_on) return;
+    A->wm_on = false;
+    aos_hal_log("ruedas", "win: %u frames in %u ms, worst gap between frames %u ms, "
+                "game work %u us at most",
+                (unsigned)A->wm_frames, (unsigned)(now - A->wm_t0), (unsigned)A->wm_worst,
+                (unsigned)A->wm_work_max);
+}
+
+/* The results come in: the dim fades in three steps (each one repaints the
+ * whole screen), the panel slides up, the stars pop one by one. Each
+ * property is set only when its value changes, and nothing once all of it
+ * has settled: the confetti alone moves on, a few small areas a frame. */
 static void win_step(uint32_t now)
 {
+    if (A->win_settled) return;
     int32_t el = (int32_t)(now - A->win_t0);
-    float t = (float)el / 420.0f;
-    if (t > 1) t = 1;
-    lv_obj_set_style_bg_opa(A->win_dim, (lv_opa_t)(150.0f * t), 0);
-    float y = (1.0f - ease_out_back(t)) * 260.0f;
-    lv_obj_set_style_translate_y(A->win_panel, (int32_t)y, 0);
-    for (int k = 0; k < 3; k++) {
-        int32_t at = 420 + 260 * k;
-        if (k >= A->win_stars) break;
-        if (el >= at) {
-            if (A->win_shown <= k) {
-                A->win_shown = k + 1;
-                lv_obj_remove_flag(A->win_star[k], LV_OBJ_FLAG_HIDDEN);
-                rd_snd_play(RD_SND_STAR, k);
-            }
-            float u = (float)(el - at) / 300.0f;
-            if (u > 1) u = 1;
-            lv_image_set_scale(A->win_star[k], (uint32_t)(256.0f * ease_out_back(u)));
+    bool moving = false;
+
+    int opa = el * 150 / 180;
+    if (opa >= 150) opa = 150;
+    else moving = true;
+    opa = opa / 50 * 50;
+    if (opa != A->win_dim_opa) {
+        A->win_dim_opa = opa;
+        lv_obj_set_style_bg_opa(A->win_dim, (lv_opa_t)opa, 0);
+    }
+
+    float t = (float)el / 380.0f;
+    if (t >= 1.0f) t = 1.0f;
+    else moving = true;
+    int y = (int)((1.0f - ease_out_back(t)) * 260.0f);
+    if (y != A->win_panel_y) {
+        A->win_panel_y = y;
+        lv_obj_set_style_translate_y(A->win_panel, y, 0);
+    }
+
+    for (int k = 0; k < A->win_stars && k < 3; k++) {
+        int32_t at = 400 + 260 * k;
+        if (el < at) {
+            moving = true;
+            continue;
         }
+        if (A->win_shown <= k) {
+            A->win_shown = k + 1;
+            lv_obj_remove_flag(A->win_star[k], LV_OBJ_FLAG_HIDDEN);
+            rd_snd_play(RD_SND_STAR, k);
+        }
+        float u = (float)(el - at) / 300.0f;
+        if (u >= 1.0f) u = 1.0f;
+        else moving = true;
+        int sc = (int)(256.0f * ease_out_back(u));
+        if (sc < 8) sc = 8;
+        if (sc != A->win_star_scale[k]) {
+            A->win_star_scale[k] = sc;
+            lv_image_set_scale(A->win_star[k], (uint32_t)sc);
+        }
+    }
+    if (!moving) {
+        A->win_settled = true;
+        win_measured(now);
     }
 }
 
 static void hide_win(void)
 {
+    A->wm_on = false;
     lv_obj_add_flag(A->win_dim, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(A->win_panel, LV_OBJ_FLAG_HIDDEN);
     confetti_stop();
@@ -1561,6 +1622,12 @@ static void frame_cb(lv_timer_t *t)
     uint32_t t0 = (uint32_t)aos_hal_uptime_us();
     frame_body(now, dt);
     uint32_t us = (uint32_t)aos_hal_uptime_us() - t0;
+    if (A->wm_on) {
+        A->wm_frames++;
+        if (now - A->wm_last > A->wm_worst) A->wm_worst = now - A->wm_last;
+        if (us > A->wm_work_max) A->wm_work_max = us;
+        A->wm_last = now;
+    }
     A->perf_frames++;
     A->perf_us += us;
     if (us > A->perf_max_us) A->perf_max_us = us;
@@ -1921,9 +1988,6 @@ static void build_win(void)
     lv_obj_set_style_bg_grad_dir(A->win_panel, LV_GRAD_DIR_VER, 0);
     lv_obj_set_style_border_color(A->win_panel, lv_color_hex(0xC89A5E), 0);
     lv_obj_set_style_border_width(A->win_panel, 4, 0);
-    lv_obj_set_style_shadow_width(A->win_panel, 60, 0);
-    lv_obj_set_style_shadow_opa(A->win_panel, LV_OPA_70, 0);
-    lv_obj_set_style_shadow_offset_y(A->win_panel, 16, 0);
     lv_obj_add_flag(A->win_panel, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_HIDDEN | LV_OBJ_FLAG_OVERFLOW_VISIBLE);
 
     A->win_title = label(A->win_panel, aos_font_large, C_GOLD);

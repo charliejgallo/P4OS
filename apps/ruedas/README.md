@@ -100,7 +100,15 @@ slide up with the stars popping in one by one over falling confetti.
 
 **The sound** is synthesised (`rd_snd.c`, the voices of Parejas and Caños):
 a knock for every slot a bead passes, a clack when a wheel settles, a glassy
-ring when a pearl lands on a crossing, a marimba run for the win.
+ring when a pearl lands on a crossing, a marimba run for the win. It is
+mixed on a thread of its own that keeps 60 ms in the stream, not on the
+frame timer: on the board a slow frame of the results used to leave the
+speaker without samples and cut the fanfare. The game hands it sounds
+through a small queue, so the voices need no lock.
+
+The results set each property only when its value changes and nothing once
+they have settled: a style set invalidates the whole object, and the dim
+covers the screen. The panel has no shadow, for the same reason.
 
 ## Simulator switches
 
@@ -122,5 +130,8 @@ byte a level in `ruedas_b0..9`; a level opens when the one before it has any.
 
 - How long a level takes to paint (the log line above), with and without the
   wood; on the Mac it is 50-60 ms for both on one core.
-- Frames per second while dragging Cruz (five wheels, 36 beads) and during the
-  laps of honour, and the game work the log gives every five seconds.
+- Frames per second while dragging Cruz (five wheels, 36 beads), and the game
+  work the log gives every five seconds.
+- The win, from the laps to the last star: `[ruedas] win: N frames in X ms,
+  worst gap between frames Y ms` (in the simulator about 60 fps, 20-26 ms at
+  worst).
