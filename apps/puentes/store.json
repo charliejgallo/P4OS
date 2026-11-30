@@ -1,5 +1,6 @@
 {
  "cat": "juegos",
+ "fw_min": "0.37.0",
  "about": {
   "es": "Armá puentes con calzada, madera, acero, tirantes e hidráulicos sobre ríos, cañones y el mar, y mirá si aguantan: autos, camiones, colectivos, trenes y barcos los ponen a prueba. Treinta niveles en cinco lugares.",
   "en": "Build bridges of road, wood, steel, cables and hydraulics over rivers, canyons and the sea, and see whether they hold: cars, trucks, buses, trains and boats put them to the test. Thirty levels in five places."

@@ -118,6 +118,11 @@ stronger.
   bridge's plane and on towards you), splinters, sparks, splashes, snow
   and wind. The worker draws into the canvas buffer not on screen, on both
   cores on the board; LVGL redraws only the box.
+- **The sound** (`main/pu_snd.c`) is pulled by the system
+  (`aos_hal_snd_open`, firmware 0.37): its thread keeps 50 ms queued and
+  calls the app's fill() whatever the frames do, so a slow frame (the
+  camera moving) does not break it. The voices are behind a lock of the
+  app's, taken by fill() and by whoever plays a sound.
 
 ## Measured
 
