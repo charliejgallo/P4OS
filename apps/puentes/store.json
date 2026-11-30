@@ -1,0 +1,17 @@
+{
+ "cat": "juegos",
+ "about": {
+  "es": "Armá puentes con calzada, madera, acero, tirantes e hidráulicos sobre ríos, cañones y el mar, y mirá si aguantan: autos, camiones, colectivos, trenes y barcos los ponen a prueba. Treinta niveles en cinco lugares.",
+  "en": "Build bridges of road, wood, steel, cables and hydraulics over rivers, canyons and the sea, and see whether they hold: cars, trucks, buses, trains and boats put them to the test. Thirty levels in five places."
+ },
+ "desc": {
+  "es": "Con el dedo se tienden vigas entre los anclajes y los nudos de una grilla con imán, cada material con su costo, su peso, su largo y su resistencia, dentro de un presupuesto. La calzada es por donde ruedan los vehículos; madera y acero arman los triángulos que la sostienen, el tirante sólo tira y el hidráulico levanta el puente cuando pasa un barco.\n\nCon Probar cruzan los vehículos y la física decide: las vigas se estiran, se comprimen, se doblan y se rompen, y en la vista de fuerzas se tiñen de amarillo a rojo o de celeste a azul. Hay cámara lenta y rápida, la vista sigue el cruce y se acerca con dos dedos. Gastando menos se ganan hasta tres estrellas.\n\nTreinta niveles en el valle, el cañón, el puerto, la montaña y la llanura: un camión pesado, dos autos, uno de cada lado, un colectivo, trenes con carga, veleros y cargueros que pasan por debajo, puentes levadizos, nieve que pesa y resbala, y viento. Se deshace, se borra, la grilla se afina a medio metro y el último puente de cada nivel queda guardado.\n\nSe juega de pie o acostado, con los sonidos de la madera, el acero, los motores y el agua hechos por la app, y también con joystick USB o con el celular como mando.",
+  "en": "With a finger you lay beams between the anchors and the joints of a snapping grid, each material with its cost, weight, length and strength, within a budget. The road is what the vehicles drive on; wood and steel make the triangles that hold it up, a cable only pulls and a hydraulic lifts the bridge when a boat comes through.\n\nWith Test the vehicles cross and the physics decides: beams stretch, squeeze, bend and break, and in the forces view they turn from yellow to red or from light blue to blue. There is slow motion and fast, the view follows the crossing and zooms with two fingers. Spending less earns up to three stars.\n\nThirty levels in the valley, the canyon, the port, the mountain and the plains: a heavy truck, two cars, one from each side, a bus, loaded trains, sailboats and freighters that go under, drawbridges, snow that weighs and slips, and wind. You can undo and delete, the grid goes down to half a metre, and each level keeps your last bridge.\n\nIt plays upright or lying down, with the sounds of wood, steel, engines and water made by the app, and also with a USB gamepad or a phone as the pad."
+ },
+ "shots": [
+  "app-puentes.jpg",
+  "app-puentes-armado.jpg",
+  "app-puentes-levadizo.jpg",
+  "land-puentes.jpg"
+ ]
+}
