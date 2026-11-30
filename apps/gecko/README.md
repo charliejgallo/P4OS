@@ -119,7 +119,11 @@ python3 apps/gecko/tools/pack_assets.py        # -> apps/gecko/build/gecko_p4.pa
 
 ## The sound
 
-Synthesised as it plays (`gk_snd.c`, Corsario's way): the steps and the
+Synthesised as it plays (`gk_snd.c`) and pulled by the system's sound
+thread (`aos_hal_snd_open`, firmware 0.37), which keeps 50 ms queued
+whatever the frames do, so a slow frame no longer breaks it; the voices
+are under a lock of the app's, and the stream closes while the app is in
+the background. The steps and the
 wind of the run, the cues (a coin climbs a scale when they come in a row,
 the jump, the duck, a lane, a corner, the crash, the fall, a record, a new
 world) and a little tune of the app's own for each world, four bars made

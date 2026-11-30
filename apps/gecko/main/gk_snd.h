@@ -1,8 +1,10 @@
 /*
  * GECKO - the sound, made as it plays (Planeo's and Corsario's way): the
  * cues of the run and a little music of the app's own for each world, both
- * synthesised here (nothing recorded, nothing borrowed). 16 kHz into the
- * speaker's stream, kept ~100 ms ahead from LVGL's timer.
+ * synthesised here (nothing recorded, nothing borrowed). 16 kHz, pulled by
+ * the system's sound thread (aos_hal_snd_open, firmware 0.37), which keeps
+ * 50 ms queued whatever the frames do; the calls below take the voices'
+ * lock.
  *
  * The music is a loop of four bars made from each world's seed: a scale, a
  * melody that walks it, a bass on the beats and a drum pattern, played by
@@ -26,4 +28,3 @@ void gks_enable(bool sfx, bool music);
  * music_on: the menu plays it too, slower */
 void gks_set(bool running, float speed, int world, bool music_on);
 void gks_cue(int id);
-void gks_tick(void);
