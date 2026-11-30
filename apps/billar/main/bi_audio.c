@@ -9,8 +9,11 @@
  *   roll down the rail under the table;
  *   the cue: a short woody tock of the leather tip.
  *
- * Mono at 16 kHz on the streaming speaker, eight voices mixed from LVGL's
- * thread (Hockey's mixer). The volume of each follows the impact's speed.
+ * Mono at 16 kHz, eight voices. The system pulls the mix (aos_hal_snd_open,
+ * firmware 0.37): its own thread, above LVGL and on the other core, keeps
+ * 50 ms queued and calls fill(), so a slow frame no longer leaves the
+ * speaker dry. The voices are shared by fill() and play() (LVGL's thread),
+ * under a lock of the app's. The volume of each follows the impact's speed.
  */
 #include "bi_app.h"
 
@@ -20,8 +23,7 @@
 #include <string.h>
 
 #define RATE   16000
-#define TARGET 1600
-#define CHUNK  320
+#define QUEUE_MS 50
 #define VOICES 8
 
 typedef struct {
@@ -32,6 +34,7 @@ typedef struct {
 } voice_t;
 
 static struct {
+    void    *mx;
     bool     open, on, paused;
     int16_t *snd[SND_N];
     uint32_t len[SND_N];
@@ -122,22 +125,51 @@ static void synth(void)
     A.len[SND_POCKET] = d ? len : 0;
 }
 
+/* the system's thread asks for n samples */
+static void fill(int16_t *out, int n, void *arg)
+{
+    (void)arg;
+    aos_hal_mutex_lock(A.mx);
+    bool quiet = !A.on || A.paused;
+    for (int k = 0; k < n; k++) {
+        int32_t s = 0;
+        if (!quiet) {
+            for (int i = 0; i < VOICES; i++) {
+                voice_t *v = &A.v[i];
+                if (!v->data) continue;
+                s += ((int32_t)v->data[v->pos] * v->vol) >> 8;
+                if (++v->pos >= v->len) v->data = NULL;
+            }
+        }
+        if (s > 24000) s = 24000 + (s - 24000) / 4;
+        if (s < -24000) s = -24000 + (s + 24000) / 4;
+        if (s > 32767) s = 32767;
+        if (s < -32768) s = -32768;
+        out[k] = (int16_t)s;
+    }
+    aos_hal_mutex_unlock(A.mx);
+}
+
 bool bi_audio_open(void)
 {
     bi_audio_close();
+    if (!A.mx) A.mx = aos_hal_mutex_create();
     synth();
-    A.open = aos_hal_spk_open(RATE);
+    A.open = A.mx && aos_hal_snd_open(RATE, QUEUE_MS, fill, NULL);
     if (!A.open) aos_hal_log("billar", "no speaker");
     return A.open;
 }
 
 void bi_audio_close(void)
 {
-    if (A.open) aos_hal_spk_close();
+    /* never with the lock held: close waits for fill() to be done */
+    if (A.open) aos_hal_snd_close();
+    A.open = false;
+    if (A.mx) aos_hal_mutex_lock(A.mx);
     for (int i = 0; i < SND_N; i++) bi_free(A.snd[i]);
-    bool on = A.on;
-    memset(&A, 0, sizeof A);
-    A.on = on;
+    for (int i = 0; i < SND_N; i++) A.snd[i] = NULL;
+    memset(A.v, 0, sizeof A.v);
+    if (A.mx) aos_hal_mutex_unlock(A.mx);
 }
 
 void bi_audio_set(bool on)
@@ -148,15 +180,23 @@ void bi_audio_set(bool on)
 void bi_audio_pause(bool paused)
 {
     A.paused = paused;
+    if (paused && A.mx) {
+        /* a pause silences what was ringing; it does not resume later */
+        aos_hal_mutex_lock(A.mx);
+        memset(A.v, 0, sizeof A.v);
+        aos_hal_mutex_unlock(A.mx);
+    }
 }
 
 void bi_audio_play(int snd, int vol)
 {
     if (!A.open || !A.on || A.paused || snd < 0 || snd >= SND_N || !A.snd[snd]) return;
+    aos_hal_mutex_lock(A.mx);
     int pick = -1;
     for (int i = 0; i < VOICES; i++) {
         if (A.v[i].data && A.v[i].snd == snd && A.v[i].pos < 200) {
             if (vol > A.v[i].vol) A.v[i].vol = vol;
+            aos_hal_mutex_unlock(A.mx);
             return;
         }
     }
@@ -179,36 +219,5 @@ void bi_audio_play(int snd, int vol)
     v->pos = 0;
     v->vol = vol;
     v->snd = snd;
-}
-
-void bi_audio_pump(void)
-{
-    if (!A.open) return;
-    int16_t buf[CHUNK];
-    int guard = 0;
-    while (aos_hal_spk_queued() < TARGET && guard++ < 12) {
-        int32_t mix[CHUNK];
-        memset(mix, 0, sizeof mix);
-        bool any = false;
-        for (int i = 0; i < VOICES; i++) {
-            voice_t *v = &A.v[i];
-            if (!v->data) continue;
-            any = true;
-            int n = CHUNK;
-            if (v->pos + (uint32_t)n > v->len) n = (int)(v->len - v->pos);
-            for (int k = 0; k < n; k++) mix[k] += ((int32_t)v->data[v->pos + k] * v->vol) >> 8;
-            v->pos += (uint32_t)n;
-            if (v->pos >= v->len) v->data = NULL;
-        }
-        for (int k = 0; k < CHUNK; k++) {
-            int32_t s = mix[k];
-            if (s > 24000) s = 24000 + (s - 24000) / 4;
-            if (s < -24000) s = -24000 + (s + 24000) / 4;
-            if (s > 32767) s = 32767;
-            if (s < -32768) s = -32768;
-            buf[k] = (int16_t)s;
-        }
-        if (aos_hal_spk_write(buf, CHUNK) <= 0) break;
-        if (!any && aos_hal_spk_queued() == 0) break;
-    }
+    aos_hal_mutex_unlock(A.mx);
 }
