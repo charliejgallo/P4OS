@@ -1,12 +1,14 @@
 /*
- * P4OS - Mensajes: two of libgcc's helpers the firmware does not lend.
+ * P4OS - Mensajes: three of libgcc's helpers the firmware does not lend.
  *
  * libopus's fixed-point decoder (opus/) makes the board's GCC call
  * __ashrdi3 (a 64-bit arithmetic shift right by a variable: SILK's
  * silk_RSHIFT64) and __clzsi2 (count leading zeros: the range coder's
  * EC_ILOG; the P4's core has no Zbb instruction for it). Neither is in
  * aos_symbols.c, and tools/build_apps.sh refuses a .so that needs a symbol
- * outside the table, so they are here, written in 32-bit operations only
+ * outside the table. libwebp's decoder (webp/) adds __bswapsi2 (its
+ * __builtin_bswap32, the byte order of its bit reader). So they are here,
+ * written in 32-bit operations only
  * (a 64-bit shift here would call itself). The simulator links the
  * compiler's own.
  */
@@ -16,6 +18,12 @@
 
 long long __ashrdi3(long long a, int b);
 int __clzsi2(unsigned int a);
+uint32_t __bswapsi2(uint32_t a);
+
+uint32_t __bswapsi2(uint32_t a)
+{
+    return (a >> 24) | ((a >> 8) & 0xFF00u) | ((a << 8) & 0xFF0000u) | (a << 24);
+}
 
 long long __ashrdi3(long long a, int b)
 {

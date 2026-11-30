@@ -192,6 +192,32 @@ def avatar(kind, rgb, hair=(60, 40, 30), skin=(240, 200, 170)):
     return jpeg(160, 160, d)
 
 
+def sticker_webp(size, **kw):
+    """A sticker of our own as Telegram sends them: WebP with alpha, a cat's
+    face on a transparent background (the outline and the cheeks half
+    transparent). None without Pillow or without WebP in it."""
+    try:
+        from PIL import Image, ImageDraw
+        img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+        g = ImageDraw.Draw(img)
+        s = size
+        g.polygon([(s * .18, s * .42), (s * .22, s * .08), (s * .45, s * .28)], fill=(250, 170, 60, 255))
+        g.polygon([(s * .82, s * .42), (s * .78, s * .08), (s * .55, s * .28)], fill=(250, 170, 60, 255))
+        g.ellipse([s * .12, s * .2, s * .88, s * .92], fill=(250, 180, 70, 255), outline=(255, 255, 255, 200),
+                  width=max(3, s // 40))
+        g.ellipse([s * .32, s * .45, s * .42, s * .58], fill=(40, 30, 30, 255))
+        g.ellipse([s * .58, s * .45, s * .68, s * .58], fill=(40, 30, 30, 255))
+        g.ellipse([s * .2, s * .6, s * .34, s * .7], fill=(240, 90, 110, 140))
+        g.ellipse([s * .66, s * .6, s * .8, s * .7], fill=(240, 90, 110, 140))
+        g.polygon([(s * .46, s * .62), (s * .54, s * .62), (s * .5, s * .67)], fill=(200, 70, 80, 255))
+        g.arc([s * .38, s * .6, s * .62, s * .78], 20, 160, fill=(80, 40, 30, 255), width=max(2, s // 60))
+        b = io.BytesIO()
+        img.save(b, 'WEBP', **(kw or {'quality': 85}))
+        return b.getvalue()
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def scene(kind, w, h):
     def d(img, g):
         if kind == 'sunset':
@@ -511,11 +537,11 @@ class Store:
                               [{'_': 'documentAttributeAudio', 'voice': True, 'duration': vsecs,
                                 'waveform': bytes(range(0, 63, 2))}])
         a('user', 2006, T('m15'), ago=7 * H, media={'_': 'messageMediaDocument', 'document': voice, 'voice': True})
-        stk = self.document(9100003, 'image/webp', b'RIFF' + os.urandom(3000),
+        stk = self.document(9100003, 'image/webp', sticker_webp(512) or b'RIFF' + os.urandom(3000),
                             [{'_': 'documentAttributeSticker', 'alt': '😺',
                               'stickerset': {'_': 'inputStickerSetEmpty'}},
                              {'_': 'documentAttributeImageSize', 'w': 512, 'h': 512}],
-                            thumb=scene('cat', 128, 128))
+                            thumb=sticker_webp(128, lossless=True) or scene('cat', 128, 128))
         a('user', 2006, '', ago=7 * H - 60, media={'_': 'messageMediaDocument', 'document': stk})
         # football, a supergroup
         a('channel', 4001, T('m8'), frm=2001, ago=6 * H, count=False)

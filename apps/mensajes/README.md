@@ -45,7 +45,9 @@ name are the app's own, and "for Telegram" is said in the description.
 - **Media:** photos in the bubble and big in the viewer (decoded by the
   HAL, the P4's JPEG engine on the board); documents, voice messages and
   videos are downloaded to `<card>/Mensajes` with their progress; stickers
-  show as their thumbnail when it is a JPEG and as their emoji otherwise.
+  are drawn as the pictures they are (WebP with its transparency, see
+  "Stickers"), big when touched; animated ones (Lottie, WebM) as their
+  thumbnail.
 - **Voice messages play** on the board: the play/pause button in the
   bubble, its progress bar and time (downloaded to the card first when they
   are not there yet). They stop when the chat is left or the app closed;
@@ -153,6 +155,47 @@ ffmpeg -c:a libopus -i v.ogg -f s16le -ac 1 -ar 48000 v.s16
 make -C apps/mensajes/tests OUT=<scratch>/t voice VOICE=v.ogg REF=v.s16
 ```
 
+## Stickers
+
+Telegram's stickers are WebP with an alpha channel, and so are the
+thumbnails of the animated ones; the board's picture decoder
+(`aos_hal_image_decode`) reads JPEG, PNG and BMP. On the board the
+thumbnails failed (`img: cannot decode .../t...m.jpg`: WebP bytes under a
+`.jpg` name) and the bubble fell back to the emoji. So the app carries
+**libwebp 1.5.0's decoder** (`main/webp`, `main/webp/VENDOR.md`: VP8, VP8L,
+alpha; no encoder, no animation), and `main/mj_img.c` sends a file to it
+when its first bytes say `RIFF....WEBP`, whatever its name. libwebp scales
+while decoding (a 512 px sticker shown at 200 px never exists whole) into
+LVGL's ARGB8888, so the chat shows through a sticker's corners. Stickers'
+files are cached as `.webp` now: the sticker itself (`cache/s<id>.webp`,
+for a static one; a few tens of KB, sharper than the 128 px thumbnail, and
+the one the big view shows when it is touched) or its thumbnail
+(`cache/t<id>m.webp`, for an animated one).
+
+The board's GCC asks for one more libgcc helper the firmware does not lend,
+`__bswapsi2` (libwebp's bit reader), now in `main/mj_libgcc.c`, and
+libwebp's `assert()`s are compiled out (`NDEBUG`: `__assert_func` is not in
+the table either).
+
+| | |
+|---|---|
+| `mensajes.so` before libwebp | 339 976 bytes (332 KB) |
+| `mensajes.so` with it | 417 652 bytes (408 KB), +76 KB |
+| against Pillow's decoding (its own libwebp), `tests/test_webp` | the same bytes, for a lossy sticker with alpha (512 px), a lossless one (320 px) and an opaque one (128 px) |
+| decoding on the Mac | 6.3 ms for the 512 px lossy one, 0.5 ms for the 320 px lossless one |
+
+Tried in the simulator against the fake server, whose sticker is now a
+WebP of our own drawing (a cat's face with a transparent background and
+half-transparent cheeks), 512 px, with a lossless 128 px WebP thumbnail:
+it is drawn with its transparency over the chat, touching it shows it
+big, a long press still opens the message's sheet. Not tried: the board,
+an animated sticker's thumbnail (the same path: the bytes decide), and
+how long a sticker takes to decode on the P4.
+
+```
+make -C apps/mensajes/tests OUT=<scratch>/t webp
+```
+
 ## Memory
 
 Everything is PSRAM: the app's allocations go through `mj_malloc`
@@ -224,8 +267,9 @@ MJ_PREFS=<scratch>/p.txt <scratch>/t/mj_cli <data>/mensajes app 12345 0011223344
   delivery, SRP with the real `p` and `g`, `FILE_MIGRATE` to the media DCs,
   `gzip_packed` answers of real size, the update flow of a busy account,
   and how long the handshake and SRP take on the P4.
-- **Stickers** that are WebP (most), animated (TGS) or video (WebM) show
-  their emoji: no decoder for those either. A JPEG thumbnail is shown.
+- **Animated stickers** (Lottie's `.tgs`, WebM video) do not move: their
+  first frame, the WebP thumbnail, is shown; an animated WebP shows the
+  sticker's emoji.
 - **Not handled:** creating an account, the QR login, secret chats, calls,
   sending documents or voice, polls (shown as their question), forum
   topics, folders, the "obfuscated" transport (for networks that block

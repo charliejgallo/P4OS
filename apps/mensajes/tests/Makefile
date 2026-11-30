@@ -24,7 +24,12 @@ OPUS_SRC := $(wildcard $(OPUS_DIR)/src/*.c $(OPUS_DIR)/celt/*.c $(OPUS_DIR)/silk
 OPUS_FLAGS := -DOPUS_BUILD -DFIXED_POINT -DDISABLE_FLOAT_API -DVAR_ARRAYS -I$(OPUS_DIR)/include \
               -I$(OPUS_DIR)/celt -I$(OPUS_DIR)/silk -I$(OPUS_DIR)/silk/fixed -I$(OPUS_DIR)/src
 
-.PHONY: test cli vectors voice
+# libwebp's decoder (main/webp/VENDOR.md)
+WEBP_DIR := $(MAIN)/webp
+WEBP_SRC := $(wildcard $(WEBP_DIR)/src/dec/*.c $(WEBP_DIR)/src/dsp/*.c $(WEBP_DIR)/src/utils/*.c)
+WEBP_FLAGS := -DHAVE_CONFIG_H -I$(WEBP_DIR)
+
+.PHONY: test cli vectors voice webp
 
 vectors: vectors.h
 vectors.h: vectors.py ../tools/mtproto_ref.py ../tools/tl_schema.py ../tools/schema/layer234.tl
@@ -50,3 +55,11 @@ $(OUT)/test_voice: test_voice.c $(MAIN)/mj_ogg.c $(MAIN)/mj_port.c $(OPUS_SRC) $
 # make voice VOICE=v.ogg REF=v.s16 (ffmpeg -c:a libopus -i v.ogg -f s16le -ac 1 -ar 48000 v.s16)
 voice: $(OUT)/test_voice
 	$(OUT)/test_voice $(VOICE) 48000 $(REF)
+
+$(OUT)/test_webp: test_webp.c $(MAIN)/mj_webp.c $(MAIN)/mj_port.c $(WEBP_SRC) $(MAIN)/*.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) $(WEBP_FLAGS) -Wno-unused-function -o $@ test_webp.c $(MAIN)/mj_webp.c $(MAIN)/mj_port.c $(WEBP_SRC)
+
+# make webp: the test files (Pillow) and the decoder against them
+webp: $(OUT)/test_webp
+	$(OUT)/test_webp $$(python3 webp_refs.py $(OUT)/webp)
