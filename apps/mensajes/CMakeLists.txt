@@ -12,6 +12,17 @@ foreach(dir "${AOS_ROOT}/components/monocypher/include")
     idf_build_set_property(INCLUDE_DIRECTORIES "${dir}" APPEND)
 endforeach()
 
+# libopus's decoder (main/opus, VENDOR.md) goes into the .so with the rest:
+# project_so() compiles every .c under main/, so the decoder's defines and
+# include folders are the whole .so's. None of them means anything to the
+# app's own files.
+foreach(dir "include" "celt" "silk" "silk/fixed" "src")
+    idf_build_set_property(COMPILE_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_LIST_DIR}/main/opus/${dir}" APPEND)
+endforeach()
+foreach(def OPUS_BUILD FIXED_POINT DISABLE_FLOAT_API VAR_ARRAYS)
+    idf_build_set_property(COMPILE_DEFINITIONS "${def}" APPEND)
+endforeach()
+
 # Builds mensajes.so instead of a whole firmware.
 include(elf_loader)
 project_so(mensajes)

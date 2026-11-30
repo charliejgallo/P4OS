@@ -46,7 +46,11 @@ name are the app's own, and "for Telegram" is said in the description.
   HAL, the P4's JPEG engine on the board); documents, voice messages and
   videos are downloaded to `<card>/Mensajes` with their progress; stickers
   show as their thumbnail when it is a JPEG and as their emoji otherwise.
-  Voice messages are kept, not played: see "Not done yet".
+- **Voice messages play** on the board: the play/pause button in the
+  bubble, its progress bar and time (downloaded to the card first when they
+  are not there yet). They stop when the chat is left or the app closed;
+  while one plays with the app behind, the open speaker keeps the app
+  alive.
 - **In the background:** the app stays alive when left
   (`AOS_APP_FLAG_BACKGROUND`), its connection open, and a new message
   arrives as a notification (`aos_ui_notify`, since firmware 0.37: the
@@ -108,6 +112,46 @@ without a passphrase leaves them out (docs/BACKUP.md). Files:
 oldest go first), `<data>/mensajes/state.txt` (pts, qts, date, seq),
 `<card>/Mensajes/` (what the person downloads), and
 `<data>/mensajes/servidor.txt` only for a test server.
+
+## Voice messages
+
+Telegram's voice messages are Ogg Opus. The firmware lends the apps no Opus
+decoder (esp_audio_codec's objects are not position-independent and cannot
+go into a .so), so the app carries **libopus 1.5.2's decoder, fixed point,
+nothing else** (`main/opus`, `main/opus/VENDOR.md`). `main/mj_ogg.c` reads
+the Ogg pages (OpusHead's pre-skip and gain, packets across pages, the end
+trimmed by the last granule position) and `main/mj_voice.c` plays: a thread
+of its own (32 KB of stack in PSRAM) decodes 20 ms at a time at 24 kHz
+(enough for a voice, half the work of 48) into the streaming speaker
+(`aos_hal_spk_*`), never more than 300 ms ahead of what was heard, so a
+minute of voice is never held decoded. The decoder and its buffers are
+56 KB while a note plays. The board's GCC calls two libgcc helpers for the
+decoder that the firmware does not lend, `__ashrdi3` and `__clzsi2`:
+`main/mj_libgcc.c` has them, in 32-bit operations (checked against the
+compiler's on 2 million cases).
+
+| | |
+|---|---|
+| `mensajes.so` before the decoder | 221 188 bytes (216 KB) |
+| `mensajes.so` with it | 339 976 bytes (332 KB), +116 KB |
+| one second of voice decoded, on the Mac (`tests/test_voice`) | 1.6 ms at 24 kHz, 1.9 ms at 48 kHz |
+| the same, in the simulator's player (with its thread) | 3-5 ms |
+| against ffmpeg's libopus decoding of the same file | the same samples, 77 dB signal-to-noise |
+| on the board | **an estimate, not measured:** 50-100 ms of one core per second of voice |
+
+The board's figure is a guess from the Mac's, for a 360 MHz RV32 core
+without a vector unit; the player logs the real one at the end of every
+note (`voice: N ms decoded in M ms of the CPU`). Tried in the simulator
+against the fake server, whose voice message is now real Ogg Opus (made
+with the computer's speech synthesis and ffmpeg): it downloads and plays
+whole, pause holds the bar, it plays on to the end, and leaving the chat
+stops it. Not tried: the board's speaker, and closing the app while a
+note plays (the same stop as leaving the chat, from `destroy()`).
+
+```
+ffmpeg -c:a libopus -i v.ogg -f s16le -ac 1 -ar 48000 v.s16
+make -C apps/mensajes/tests OUT=<scratch>/t voice VOICE=v.ogg REF=v.s16
+```
 
 ## Memory
 
@@ -180,9 +224,6 @@ MJ_PREFS=<scratch>/p.txt <scratch>/t/mj_cli <data>/mensajes app 12345 0011223344
   delivery, SRP with the real `p` and `g`, `FILE_MIGRATE` to the media DCs,
   `gzip_packed` answers of real size, the update flow of a busy account,
   and how long the handshake and SRP take on the P4.
-- **Voice messages are not played:** the firmware lends no Opus decoder
-  (nor an OGG demuxer) to the apps, and the player does MP3/AAC. They are
-  downloaded to the card. A request to the firmware.
 - **Stickers** that are WebP (most), animated (TGS) or video (WebM) show
   their emoji: no decoder for those either. A JPEG thumbnail is shown.
 - **Not handled:** creating an account, the QR login, secret chats, calls,
