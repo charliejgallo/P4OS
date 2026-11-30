@@ -204,6 +204,10 @@ typedef struct {
     uint32_t win_t0;
     int      win_stars;
     int      win_popped;
+    bool     win_slid;              /* the panel is up */
+    uint8_t  win_settled;           /* a bit for each star that has settled */
+    bool     win_measured;          /* the results' frames logged */
+    uint32_t win_frames, win_worst, win_last;
     spark_t  sparks[MAX_SPARKS];
 
     /* --- objects: play --- */
@@ -1222,7 +1226,8 @@ static void sparks_step(uint32_t now)
         float t = (float)age;
         float x = sp->x + sp->vx * t, y = sp->y + sp->vy * t + 0.0004f * t * t;
         lv_obj_set_pos(sp->o, (int32_t)x - 5, (int32_t)y - 5);
-        lv_obj_set_style_opa(sp->o, (lv_opa_t)(255 * (1.0f - (float)age / (float)sp->life)), 0);
+        /* bg_opa, not opa: a part opacity would draw it on a layer of its own */
+        lv_obj_set_style_bg_opa(sp->o, (lv_opa_t)(255 * (1.0f - (float)age / (float)sp->life)), 0);
     }
 }
 
@@ -1238,6 +1243,12 @@ static void show_win(void)
     S.win_t0 = now_ms();
     S.win_stars = st;
     S.win_popped = 0;
+    S.win_slid = false;
+    S.win_settled = 0;
+    S.win_measured = false;
+    S.win_frames = 0;
+    S.win_worst = 0;
+    S.win_last = S.win_t0;
     lv_label_set_text(S.win_title, last ? _("¡Todos resueltos!") : _("¡Adentro!"));
     if (moves == 1) {
         lv_label_set_text_fmt(S.win_info, _("En %d movimiento. El mínimo es %d."), moves, lv->min);
@@ -1262,8 +1273,9 @@ static void show_win(void)
     else lv_obj_add_flag(S.btn_next, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(S.win_dim, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(S.win_panel, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_style_opa(S.win_dim, 0, 0);
-    lv_obj_set_style_opa(S.win_panel, 0, 0);
+    /* The board darkens at once (its dim is drawn once, not faded over the
+     * whole screen frame after frame) and the panel comes up from below. */
+    lv_obj_set_y(S.win_panel, S.win_panel_y + 90);
     lv_obj_t *items[] = { S.btn_list, S.btn_again, S.btn_next };
     aos_pad_menu_set(&S.pm, items, 3, has_next ? 2 : 1);
     cc_snd_play(CC_SND_WIN, 0);
@@ -1271,20 +1283,27 @@ static void show_win(void)
     aos_pad_reset(&S.pad, now_ms());
 }
 
-/* The results come in: the board darkens, the panel rises, the stars pop
- * one after another with a spray of sparks for each one earned. */
+/* The results come in: the panel rises, the stars pop one after another
+ * with a spray of sparks for each one earned. Each property is touched only
+ * while it changes, and never set again once it has settled: every set
+ * makes LVGL draw that object again. */
 static void win_step(uint32_t now)
 {
     uint32_t age = now - S.win_t0;
-    float t = (float)age / 260.0f;
-    if (t > 1) t = 1;
-    float e = 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t);
-    lv_obj_set_style_opa(S.win_dim, (lv_opa_t)(150 * e), 0);
-    lv_obj_set_style_opa(S.win_panel, (lv_opa_t)(255 * e), 0);
-    lv_obj_set_y(S.win_panel, S.win_panel_y + (int32_t)((1.0f - e) * 80));
+    if (!S.win_slid) {
+        float t = (float)age / 240.0f;
+        if (t >= 1) {
+            lv_obj_set_y(S.win_panel, S.win_panel_y);
+            S.win_slid = true;
+        } else {
+            float e = 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t);
+            lv_obj_set_y(S.win_panel, S.win_panel_y + (int32_t)((1.0f - e) * 90));
+        }
+    }
 
     for (int k = 0; k < 3; k++) {
-        const uint32_t at = 320 + (uint32_t)k * 260;
+        if (S.win_settled & (1u << k)) continue;
+        const uint32_t at = 300 + (uint32_t)k * 260;
         if (age < at) continue;
         if (S.win_popped <= k) {
             S.win_popped = k + 1;
@@ -1292,19 +1311,46 @@ static void win_step(uint32_t now)
             lv_image_set_src(S.win_star[k], &S.star_dsc[2][lit ? 1 : 0]);
             if (lit) {
                 cc_snd_play(CC_SND_STAR, k);
-                lv_area_t a;
-                lv_obj_update_layout(S.win_panel);
+                lv_area_t a, r;
                 lv_obj_get_coords(S.win_star[k], &a);
-                lv_area_t r;
                 lv_obj_get_coords(S.root, &r);
                 spark_burst((a.x1 + a.x2) / 2 - r.x1, (a.y1 + a.y2) / 2 - r.y1);
             }
         }
         /* Over-shoot and settle. */
         float u = (float)(age - at) / 300.0f;
-        if (u > 1) u = 1;
+        if (u >= 1) {
+            lv_image_set_scale(S.win_star[k], LV_SCALE_NONE);
+            S.win_settled |= (uint8_t)(1u << k);
+            continue;
+        }
         float sc = u < 0.6f ? 1.25f * (u / 0.6f) : 1.25f - 0.25f * ((u - 0.6f) / 0.4f);
         lv_image_set_scale(S.win_star[k], (uint32_t)(256 * sc));
+    }
+}
+
+/* Whether the results are still moving (the panel, a star or a spark). */
+static bool win_moving(void)
+{
+    if (!S.win_slid || S.win_settled != 7) return true;
+    for (int i = 0; i < MAX_SPARKS; i++) if (S.sparks[i].life) return true;
+    return false;
+}
+
+/* Counts the results' frames and the longest gap between two, and logs
+ * them once it has all settled: on the board that is how the animation is
+ * measured. */
+static void win_measure(uint32_t now)
+{
+    if (S.win_measured) return;
+    uint32_t gap = now - S.win_last;
+    S.win_last = now;
+    S.win_frames++;
+    if (gap > S.win_worst) S.win_worst = gap;
+    if (!win_moving()) {
+        S.win_measured = true;
+        aos_hal_log("cauce", "results: %u frames in %u ms, worst frame %u ms",
+                    (unsigned)S.win_frames, (unsigned)(now - S.win_t0), (unsigned)S.win_worst);
     }
 }
 
@@ -1682,7 +1728,7 @@ static void build_play(void)
     /* The results, over everything. */
     S.win_dim = plain(S.play);
     lv_obj_set_size(S.win_dim, W, H);
-    lv_obj_set_style_bg_opa(S.win_dim, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_opa(S.win_dim, 150, 0);
     lv_obj_set_style_bg_color(S.win_dim, lv_color_hex(0x000000), 0);
     lv_obj_add_flag(S.win_dim, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(S.win_dim, LV_OBJ_FLAG_HIDDEN);
@@ -1907,6 +1953,7 @@ static void restore_view(void)
         show_win();
         S.win_t0 = now_ms() - 2000;
         S.win_popped = 0;
+        S.win_measured = true;      /* a turned screen is no measure */
     } else {
         ball_home();
         lv_obj_move_to_index(S.ball, -1);
@@ -2064,7 +2111,6 @@ static void sim_switches(void)
 
 static void frame_body(uint32_t now)
 {
-    cc_snd_pump();
     if (aos_ui_overlay() & ~AOS_UI_OVER_TOAST) {
         cc_snd_scrape(0);
         cc_snd_roll(0);
@@ -2116,6 +2162,7 @@ static void frame_body(uint32_t now)
     }
     if (S.state == ST_WIN) win_step(now);
     sparks_step(now);
+    if (S.state == ST_WIN) win_measure(now);
 }
 
 static void frame_cb(lv_timer_t *t)

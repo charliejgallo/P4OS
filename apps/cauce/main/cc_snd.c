@@ -8,8 +8,15 @@
  * lasting ones are noise through filters whose cut-off and level follow a
  * speed: the rub of wood on wood is a band of noise with a grainy flutter;
  * the ball is a low rumble, a hiss that grows with the square of its speed,
- * and a slow beat at the rate it turns. All summed in 32 bits and clipped,
- * the queue kept at 80 ms from the game's 16 ms timer.
+ * and a slow beat at the rate it turns. All summed in 32 bits and clipped.
+ *
+ * The mixing runs on a thread of its own, which tops the speaker's queue up
+ * to 80 ms every 10 ms: a slow frame of the interface (the results coming
+ * in over the whole screen) must not leave the speaker dry. The game's side
+ * only posts: a one-shot sound goes through a small ring of commands that
+ * the thread reads (one writer, one reader, no lock: the HAL has no way to
+ * free a mutex, and one per opening would be lost), and the lasting voices'
+ * targets are single floats the thread reads as they are.
  */
 #include "cc_snd.h"
 
@@ -45,9 +52,15 @@ typedef struct {
     int      flutter_n;
 } hum_t;
 
+#define RING        32              /* one-shot sounds waiting for the thread */
+#define CMD_CLEAR   0xFF            /* silence everything (sound turned off)  */
+
 static voice_t  s_v[VOICES];
 static hum_t    s_scrape, s_roll;
 static bool     s_open, s_on = true, s_tables;
+static uint16_t s_ring[RING];       /* id << 8 | n */
+static uint32_t s_head, s_tail;     /* written by the game, by the thread */
+static volatile bool s_running, s_done;
 static uint32_t s_rng = 0x9E3779B9u;
 static int16_t  s_sin[256];
 static int16_t  s_buf[TARGET];
@@ -210,6 +223,71 @@ static int32_t roll_sample(hum_t *h)
     return (((s * amp) >> 15) * beat) >> 10;
 }
 
+static void start_sound(int id, int n);
+
+/* Posts a command for the thread; dropped if the ring is full. */
+static void post(int id, int n)
+{
+    uint32_t h = __atomic_load_n(&s_head, __ATOMIC_RELAXED);
+    uint32_t t = __atomic_load_n(&s_tail, __ATOMIC_ACQUIRE);
+    if (h - t >= RING) return;
+    s_ring[h % RING] = (uint16_t)((id << 8) | (n & 0xFF));
+    __atomic_store_n(&s_head, h + 1, __ATOMIC_RELEASE);
+}
+
+static void take_commands(void)
+{
+    uint32_t t = __atomic_load_n(&s_tail, __ATOMIC_RELAXED);
+    uint32_t h = __atomic_load_n(&s_head, __ATOMIC_ACQUIRE);
+    while (t != h) {
+        uint16_t c = s_ring[t % RING];
+        t++;
+        int id = c >> 8;
+        if (id == CMD_CLEAR) {
+            memset(s_v, 0, sizeof(s_v));
+        } else {
+            start_sound(id, c & 0xFF);
+        }
+    }
+    __atomic_store_n(&s_tail, t, __ATOMIC_RELEASE);
+}
+
+static void fill(void)
+{
+    int need = TARGET - aos_hal_spk_queued();
+    if (need <= 0) return;
+    if (need > TARGET) need = TARGET;
+    for (int i = 0; i < need; i++) {
+        int32_t mix = 0;
+        for (int k = 0; k < VOICES; k++) {
+            voice_t *v = &s_v[k];
+            if (v->kind == V_OFF) continue;
+            if (v->t < 0) {
+                v->t++;
+                continue;
+            }
+            mix += voice_sample(v);
+        }
+        mix += scrape_sample(&s_scrape);
+        mix += roll_sample(&s_roll);
+        if (mix > 32767) mix = 32767;
+        if (mix < -32767) mix = -32767;
+        s_buf[i] = (int16_t)mix;
+    }
+    aos_hal_spk_write(s_buf, need);
+}
+
+static void audio_main(void *arg)
+{
+    (void)arg;
+    while (s_running) {
+        take_commands();
+        fill();
+        aos_hal_sleep_ms(10);
+    }
+    s_done = true;
+}
+
 void cc_snd_open(void)
 {
     if (s_open) return;
@@ -225,13 +303,31 @@ void cc_snd_open(void)
     s_scrape.seed = 0x1234567u;
     s_roll.seed = 0x7654321u;
     s_scrape.flutter = 800;
-    s_open = aos_hal_spk_open(RATE);
-    if (!s_open) aos_hal_log("cauce", "no speaker stream: beeps");
+    s_head = s_tail = 0;
+    if (!aos_hal_spk_open(RATE)) {
+        aos_hal_log("cauce", "no speaker stream: beeps");
+        return;
+    }
+    s_running = true;
+    s_done = false;
+    if (!aos_hal_thread_start("cc_snd", audio_main, NULL, 4096, 5)) {
+        aos_hal_log("cauce", "no sound thread: beeps");
+        s_running = false;
+        aos_hal_spk_close();
+        return;
+    }
+    s_open = true;
 }
 
 void cc_snd_close(void)
 {
-    if (s_open) aos_hal_spk_close();
+    if (s_open) {
+        /* The thread has to be gone before the .so can be: wait for it. */
+        s_running = false;
+        for (int i = 0; i < 200 && !s_done; i++) aos_hal_sleep_ms(5);
+        if (!s_done) aos_hal_log("cauce", "the sound thread did not stop");
+        aos_hal_spk_close();
+    }
     s_open = false;
     memset(s_v, 0, sizeof(s_v));
     s_scrape.target = s_scrape.level = 0;
@@ -242,8 +338,8 @@ void cc_snd_enable(bool on)
 {
     s_on = on;
     if (!on) {
-        memset(s_v, 0, sizeof(s_v));
         s_scrape.target = s_roll.target = 0;
+        if (s_open) post(CMD_CLEAR, 0);
     }
 }
 
@@ -279,6 +375,12 @@ void cc_snd_play(cc_snd_t id, int n)
         }
         return;
     }
+    post(id, n);
+}
+
+/* On the thread: the voices a sound is made of. */
+static void start_sound(int id, int n)
+{
     switch (id) {
     case CC_SND_KNOCK: {
         /* A hollow wooden tock, each a little different. */
@@ -342,30 +444,4 @@ void cc_snd_play(cc_snd_t id, int n)
     default:
         break;
     }
-}
-
-void cc_snd_pump(void)
-{
-    if (!s_open) return;
-    int need = TARGET - aos_hal_spk_queued();
-    if (need <= 0) return;
-    if (need > TARGET) need = TARGET;
-    for (int i = 0; i < need; i++) {
-        int32_t mix = 0;
-        for (int k = 0; k < VOICES; k++) {
-            voice_t *v = &s_v[k];
-            if (v->kind == V_OFF) continue;
-            if (v->t < 0) {
-                v->t++;
-                continue;
-            }
-            mix += voice_sample(v);
-        }
-        mix += scrape_sample(&s_scrape);
-        mix += roll_sample(&s_roll);
-        if (mix > 32767) mix = 32767;
-        if (mix < -32767) mix = -32767;
-        s_buf[i] = (int16_t)mix;
-    }
-    aos_hal_spk_write(s_buf, need);
 }
