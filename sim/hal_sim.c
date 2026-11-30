@@ -325,6 +325,11 @@ void aos_hal_brightness_set(int percent)
     printf("[hal] brightness %d%%\n", s_brightness);
 }
 
+void aos_hal_brightness_hold(int percent)
+{
+    printf("[hal] brightness held at %d%% (0: back to %d%%)\n", percent, s_brightness);
+}
+
 aos_touch_gesture_t aos_hal_touch_gesture(void)
 {
     return AOS_TOUCH_GESTURE_NONE;  /* on the desktop LVGL detects them */

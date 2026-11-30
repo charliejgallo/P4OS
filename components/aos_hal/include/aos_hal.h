@@ -267,6 +267,9 @@ void aos_hal_rtc_alarm_clear(void);
 
 int  aos_hal_brightness_get(void);          /* 0..100 */
 void aos_hal_brightness_set(int percent);   /* command 0x51 of the AMOLED panel */
+/* P4OS: a brightness for a while (standby), neither saved nor what
+ * aos_hal_brightness_get() says; 0 gives the chosen one back. */
+void aos_hal_brightness_hold(int percent);
 
 /* --------------------------------------------------------------------------
  * Gestures from the touch controller itself

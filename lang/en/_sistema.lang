@@ -13475,3 +13475,13 @@ Pasar a Teclado	Switch to Keyboard
 
 #: components/aos_apps/_pending/aos_app_pato.c
 Se enviara al teclado y mouse de la computadora.	Sent to the computer's keyboard and mouse.
+
+#: components/aos_apps/aos_app_settings.c
+MODO REPOSO	STANDBY
+Modo reposo	Standby
+El reloj solo	The clock alone
+El reloj y los widgets	The clock and the widgets
+El reloj sobre la foto	The clock over the photo
+De noche, rojo y tenue	At night, red and dim
+Probar ahora	Try it now
+Sin tocarla, en lugar de apagarse la pantalla queda como un reloj grande para verlo de lejos, acostada o parada: con los widgets de la pantalla bloqueada o sobre su foto. Llega cuando la pantalla se apagaría (con Nunca, a los dos minutos) y no sobre un juego o un video. De 22 a 7 se pone roja y tenue. Un toque la saca; con código, queda la pantalla bloqueada.	Left alone, instead of switching off, the screen becomes a big clock to see from across the room, lying down or standing: with the lock screen's widgets or over its photo. It comes when the screen would go off (with Never, after two minutes), and not over a game or a video. From 22 to 7 it turns red and dim. A touch ends it; with a code, the lock screen is there.

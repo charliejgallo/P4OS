@@ -13447,3 +13447,13 @@ USB: teclado listo	USB: tastiera pronta
 USB: pasalo a \"Teclado y red\"	USB: passalo a \"Tastiera e rete\"
 Pasar a Teclado	Passa a Tastiera
 Se enviara al teclado y mouse de la computadora.	Inviato a tastiera e mouse del computer.
+
+#: components/aos_apps/aos_app_settings.c
+MODO REPOSO	STANDBY
+Modo reposo	Standby
+El reloj solo	Solo l'orologio
+El reloj y los widgets	L'orologio e i widget
+El reloj sobre la foto	L'orologio sulla foto
+De noche, rojo y tenue	Di notte, rosso e tenue
+Probar ahora	Prova ora
+Sin tocarla, en lugar de apagarse la pantalla queda como un reloj grande para verlo de lejos, acostada o parada: con los widgets de la pantalla bloqueada o sobre su foto. Llega cuando la pantalla se apagaría (con Nunca, a los dos minutos) y no sobre un juego o un video. De 22 a 7 se pone roja y tenue. Un toque la saca; con código, queda la pantalla bloqueada.	Senza toccarla, invece di spegnersi lo schermo diventa un grande orologio da vedere da lontano, sdraiata o in piedi: con i widget della schermata di blocco o sulla sua foto. Arriva quando lo schermo si spegnerebbe (con Mai, dopo due minuti), e non sopra un gioco o un video. Dalle 22 alle 7 diventa rosso e tenue. Un tocco lo chiude; con un codice resta la schermata di blocco.

@@ -606,6 +606,14 @@ void aos_ui_register_lock_widget(const char *id, const char *name, const char *g
 
 int aos_lock_widget_count(void) { return s_nlw; }
 
+bool aos_lock_widget_fill(int i, char *text, size_t n, const char **glyph, uint32_t *rgb)
+{
+    if (i < 0 || i >= s_nlw || !s_lw[i].fill) return false;
+    if (glyph) *glyph = s_lw[i].glyph;
+    if (rgb) *rgb = 0;
+    return s_lw[i].fill(text, n, glyph, rgb) && text[0];
+}
+
 bool aos_lock_widget_at(int i, const char **id, const char **name, const char **glyph)
 {
     if (i < 0 || i >= s_nlw) return false;

@@ -37,6 +37,7 @@
 #include "aos_sys_glyphs.h"
 #include "aos_icon_pack.h"
 #include "aos_lock.h"
+#include "aos_internal.h"
 #include "aos_a11y.h"
 #include "aos_access.h"
 #include "aos_eth.h"
@@ -1184,6 +1185,54 @@ static void off_cb(lv_event_t *e)
     show(PG_DISPLAY);
 }
 
+/* Standby (aos_standby.c) */
+static void sb_on_cb(lv_event_t *e)
+{
+    aos_standby_cfg_t c;
+    aos_standby_get_cfg(&c);
+    c.on = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+    aos_standby_set_cfg(&c);
+}
+static void sb_style_cb(lv_event_t *e)
+{
+    aos_standby_cfg_t c;
+    aos_standby_get_cfg(&c);
+    c.style = (uint8_t)(uintptr_t)lv_event_get_user_data(e);
+    aos_standby_set_cfg(&c);
+    show(PG_DISPLAY);
+}
+static void sb_night_cb(lv_event_t *e)
+{
+    aos_standby_cfg_t c;
+    aos_standby_get_cfg(&c);
+    c.night = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+    aos_standby_set_cfg(&c);
+}
+static void sb_bright_cb(lv_event_t *e)
+{
+    aos_standby_cfg_t c;
+    aos_standby_get_cfg(&c);
+    c.bright = (uint8_t)lv_slider_get_value(lv_event_get_target(e));
+    aos_standby_set_cfg(&c);
+}
+static void sb_try_cb(lv_event_t *e) { (void)e; aos_standby_enter(); }
+
+static void build_standby(lv_obj_t *p)
+{
+    aos_standby_cfg_t c;
+    aos_standby_get_cfg(&c);
+    lv_obj_t *g = group(p, _("MODO REPOSO"));
+    row_switch(g, AOS_SYM_CLOCK_OUTLINE, 0xFF9F0A, _("Modo reposo"), c.on, sb_on_cb);
+    static const char *const ST[] = { N_("El reloj solo"), N_("El reloj y los widgets"), N_("El reloj sobre la foto") };
+    for (int i = 0; i < 3; i++)
+        row(g, AOS_SYM_CLOCK_OUTLINE, 0x5E5CE6, _(ST[i]), c.style == i ? AOS_SYM_CHECK : NULL, false, sb_style_cb,
+            (void *)(uintptr_t)i);
+    row_switch(g, AOS_SYM_MOON_WANING_CRESCENT, 0xB3261E, _("De noche, rojo y tenue"), c.night, sb_night_cb);
+    row_slider(g, AOS_SYM_BRIGHTNESS_6, c.bright, sb_bright_cb);
+    row(g, AOS_SYM_CLOCK_OUTLINE, 0x34C759, _("Probar ahora"), NULL, false, sb_try_cb, NULL);
+    note(p, _("Sin tocarla, en lugar de apagarse la pantalla queda como un reloj grande para verlo de lejos, acostada o parada: con los widgets de la pantalla bloqueada o sobre su foto. Llega cuando la pantalla se apagaría (con Nunca, a los dos minutos) y no sobre un juego o un video. De 22 a 7 se pone roja y tenue. Un toque la saca; con código, queda la pantalla bloqueada."));
+}
+
 static void build_display(lv_obj_t *p)
 {
     lv_obj_t *g = group(p, _("ORIENTACIÓN"));
@@ -1202,6 +1251,7 @@ static void build_display(lv_obj_t *p)
         row(g, AOS_SYM_TIMER_OUTLINE, 0x8E8E93, _(OFF_LBL[i]), off == OFF_S[i] ? AOS_SYM_CHECK : NULL, false, off_cb,
             (void *)(uintptr_t)OFF_S[i]);
     note(p, _("Sin tocarla, la pantalla se atenúa diez segundos antes y después se apaga; un toque la despierta. Los juegos, el video y las apps que lo piden la mantienen encendida mientras están al frente."));
+    build_standby(p);
 }
 
 static void sys_snd_cb(lv_event_t *e)

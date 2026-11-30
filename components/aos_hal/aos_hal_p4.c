@@ -998,13 +998,23 @@ static esp_err_t panel_init(void)
 
 int aos_hal_brightness_get(void) { return s_brightness; }
 
+static int s_bright_hold;           /* aos_hal_brightness_hold: 0 none */
+
 void aos_hal_brightness_set(int percent)
 {
     if (percent < 1) percent = 1;          /* 0 is "off": aos_hal_display_on() */
     if (percent > 100) percent = 100;
     s_brightness = percent;
-    bsp_display_brightness_set(percent);
+    if (!s_bright_hold) bsp_display_brightness_set(percent);
     aos_hal_pref_set_i32("bright", percent);
+}
+
+void aos_hal_brightness_hold(int percent)
+{
+    if (percent < 0) percent = 0;
+    if (percent > 100) percent = 100;
+    s_bright_hold = percent;
+    bsp_display_brightness_set(percent ? percent : s_brightness);
 }
 
 /* The screen's auto-off. Pref "scr_off", in seconds: 0 (the default) never
@@ -1034,7 +1044,7 @@ void aos_hal_activity(void)
     if (!s_display_on) aos_hal_display_on(true);
     else if (s_dimmed) {
         s_dimmed = false;
-        bsp_display_brightness_set(s_brightness);
+        bsp_display_brightness_set(s_bright_hold ? s_bright_hold : s_brightness);
     }
 }
 

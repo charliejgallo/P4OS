@@ -4,7 +4,7 @@
  * Simbolos que el firmware le presta a las apps dinamicas.
  * Librerias: lvgl__lvgl, lvgl_port_lib, aos_hal, aos_ui, aos_apps, aos_board, aos_fonts, aos_usb, aos_io, monocypher, aos_ssh, aos_154
  * Mas 188 funciones de libc/libm agregadas a mano.
- * Total: 3800 simbolos.
+ * Total: 3809 simbolos.
  */
 
 #include <stddef.h>
@@ -282,6 +282,7 @@ extern int aos_hal_board_name;
 extern int aos_hal_boot_reason;
 extern int aos_hal_boot_stage;
 extern int aos_hal_brightness_get;
+extern int aos_hal_brightness_hold;
 extern int aos_hal_brightness_set;
 extern int aos_hal_bt_bonded;
 extern int aos_hal_bt_enable;
@@ -1086,6 +1087,7 @@ extern int aos_lock_tick;
 extern int aos_lock_wall_refresh;
 extern int aos_lock_widget_at;
 extern int aos_lock_widget_count;
+extern int aos_lock_widget_fill;
 extern int aos_lock_widget_on;
 extern int aos_lock_widget_set;
 extern int aos_logring_add;
@@ -1308,6 +1310,13 @@ extern int aos_sshkey_ui_cancel;
 extern int aos_sshkey_ui_layout;
 extern int aos_sshkey_ui_tick;
 extern int aos_sshkey_ui_visible;
+extern int aos_standby_active;
+extern int aos_standby_enter;
+extern int aos_standby_exit;
+extern int aos_standby_get_cfg;
+extern int aos_standby_layout;
+extern int aos_standby_set_cfg;
+extern int aos_standby_tick;
 extern int aos_stats_flush;
 extern int aos_stats_tick;
 extern int aos_statusbar_app_gone;
@@ -4085,6 +4094,7 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_hal_boot_reason),
     ESP_ELFSYM_EXPORT(aos_hal_boot_stage),
     ESP_ELFSYM_EXPORT(aos_hal_brightness_get),
+    ESP_ELFSYM_EXPORT(aos_hal_brightness_hold),
     ESP_ELFSYM_EXPORT(aos_hal_brightness_set),
     ESP_ELFSYM_EXPORT(aos_hal_bt_bonded),
     ESP_ELFSYM_EXPORT(aos_hal_bt_enable),
@@ -4889,6 +4899,7 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_lock_wall_refresh),
     ESP_ELFSYM_EXPORT(aos_lock_widget_at),
     ESP_ELFSYM_EXPORT(aos_lock_widget_count),
+    ESP_ELFSYM_EXPORT(aos_lock_widget_fill),
     ESP_ELFSYM_EXPORT(aos_lock_widget_on),
     ESP_ELFSYM_EXPORT(aos_lock_widget_set),
     ESP_ELFSYM_EXPORT(aos_logring_add),
@@ -5111,6 +5122,13 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_sshkey_ui_layout),
     ESP_ELFSYM_EXPORT(aos_sshkey_ui_tick),
     ESP_ELFSYM_EXPORT(aos_sshkey_ui_visible),
+    ESP_ELFSYM_EXPORT(aos_standby_active),
+    ESP_ELFSYM_EXPORT(aos_standby_enter),
+    ESP_ELFSYM_EXPORT(aos_standby_exit),
+    ESP_ELFSYM_EXPORT(aos_standby_get_cfg),
+    ESP_ELFSYM_EXPORT(aos_standby_layout),
+    ESP_ELFSYM_EXPORT(aos_standby_set_cfg),
+    ESP_ELFSYM_EXPORT(aos_standby_tick),
     ESP_ELFSYM_EXPORT(aos_stats_flush),
     ESP_ELFSYM_EXPORT(aos_stats_tick),
     ESP_ELFSYM_EXPORT(aos_statusbar_app_gone),

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Standby** (Settings, Display): left alone, instead of switching off,
+  the screen becomes a big clock to see from across the room, lying down
+  (the clock on the left, the widgets on the right) or standing (the clock
+  above, the widgets under it): the clock alone, with the lock screen's
+  widgets, or over its photo. From 22 to 7 it turns red and dim. It comes
+  when the screen would go off, never over a game or a video; a touch ends
+  it, and with a code the lock screen is under it. "Try it now" in
+  Settings, and `standby` in the simulator's scripts. Its brightness is
+  held for the while (`aos_hal_brightness_hold`), never saved over yours.
 - **Games' sound pulled by the system** (`aos_hal_snd_open`): a thread of
   the system's keeps the speaker fed from the app's `fill()`, above LVGL and
   on the other core, so a slow frame no longer breaks the sound (Ruedas'

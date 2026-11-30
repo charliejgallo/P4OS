@@ -30,7 +30,7 @@
  * Commands, separated by ';':  wait <ms> | tap <x> <y> [ms] |
  * drag <x1> <y1> <x2> <y2> [ms] [rest_ms] | pinch <cx> <cy> <from> <to> [ms] |
  * key <k> | type <text> | enter | open <app id> | rotate | shot <file.png> |
- * notify <app id> <arg or -> <title> |
+ * notify <app id> <arg or -> <title> | standby |
  * pad <buttons> <x> <y> [ms] [hat] | fingers <ms> <x1> <y1> [<x2> <y2> ...] | quit
  * (fingers: up to five fingers resting still for ms, published once, as the
  *  chip does with fingers that do not move; it returns at once, so a later
@@ -45,6 +45,7 @@
 #include "lvgl.h"
 #include <SDL2/SDL.h>
 #include "aos_ui.h"
+#include "aos_internal.h"
 #include "aos_apps.h"
 #include "aos_hal.h"
 #include "aos_i18n.h"
@@ -373,6 +374,7 @@ static void script_step(void)
         if (sscanf(c + 7, "%63s %95s %n", id, arg, &off) >= 2 && off > 0)
             aos_ui_notify(id, AOS_NOTIF_OTHER, NULL, c + 7 + off, "", strcmp(arg, "-") ? arg : NULL);
     }
+    else if (!strcmp(c, "standby")) aos_standby_enter();     /* standby now, as Settings' "Try it" */
     else if (!strcmp(c, "boot")) aos_ui_boot_show();
     else if (!strcmp(c, "bootdone")) aos_ui_boot_done();
     else if (!strcmp(c, "pad off")) { s_pad_scripted = false; aos_hal_sim_pad(false, 0, 0, 0, -1); }

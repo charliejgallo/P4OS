@@ -13447,3 +13447,13 @@ USB: teclado listo	USB : clavier prêt
 USB: pasalo a \"Teclado y red\"	USB : passe-le en \"Clavier et réseau\"
 Pasar a Teclado	Passer en Clavier
 Se enviara al teclado y mouse de la computadora.	Envoyé au clavier et à la souris de l'ordinateur.
+
+#: components/aos_apps/aos_app_settings.c
+MODO REPOSO	MODE VEILLE
+Modo reposo	Mode veille
+El reloj solo	L'horloge seule
+El reloj y los widgets	L'horloge et les widgets
+El reloj sobre la foto	L'horloge sur la photo
+De noche, rojo y tenue	La nuit, rouge et faible
+Probar ahora	Essayer maintenant
+Sin tocarla, en lugar de apagarse la pantalla queda como un reloj grande para verlo de lejos, acostada o parada: con los widgets de la pantalla bloqueada o sobre su foto. Llega cuando la pantalla se apagaría (con Nunca, a los dos minutos) y no sobre un juego o un video. De 22 a 7 se pone roja y tenue. Un toque la saca; con código, queda la pantalla bloqueada.	Sans qu'on la touche, au lieu de s'éteindre, l'écran devient une grande horloge visible de loin, couchée ou debout : avec les widgets de l'écran verrouillé ou sur sa photo. Elle arrive quand l'écran s'éteindrait (avec Jamais, après deux minutes), et pas sur un jeu ni une vidéo. De 22 h à 7 h elle devient rouge et faible. Un toucher la quitte ; avec un code, l'écran verrouillé reste.

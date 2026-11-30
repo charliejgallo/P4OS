@@ -388,6 +388,7 @@ static void relayout_all(void)
     lv_obj_set_pos(s_indicator, (s_geo.w - lv_obj_get_width(s_indicator)) / 2, s_geo.h - s_geo.bottom_h / 2 - 3);
     if (s_cur) refit_app(s_cur);
     aos_lock_layout();
+    aos_standby_layout();
     aos_pair_ui_layout();
     aos_sshkey_ui_layout();
     aos_backup_ui_layout();
@@ -1567,6 +1568,7 @@ void aos_ui_restyle(void)
     aos_statusbar_layout();
     aos_panels_layout();
     aos_lock_layout();
+    aos_standby_layout();
 }
 
 static void requests_tick(void)
@@ -1619,7 +1621,9 @@ void aos_ui_tick(void)
     /* the screen's auto-off; an app in front with KEEP_AWAKE holds it on
      * for as long as it is in front (the flag used to count only when the
      * app opened) */
-    aos_hal_screen_idle_tick(s_cur && s_cur->running && (s_cur->desc.flags & AOS_APP_FLAG_KEEP_AWAKE));
+    bool awake = s_cur && s_cur->running && (s_cur->desc.flags & AOS_APP_FLAG_KEEP_AWAKE);
+    aos_standby_tick(awake);        /* standby, instead of the screen going off */
+    aos_hal_screen_idle_tick(awake);
     if (n % 5 == 0) {
         aos_statusbar_tick();
         aos_home_tick();

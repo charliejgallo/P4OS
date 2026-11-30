@@ -49,6 +49,8 @@ int  aos_lock_widget_count(void);
 bool aos_lock_widget_at(int i, const char **id, const char **name, const char **glyph);
 bool aos_lock_widget_on(const char *id);
 bool aos_lock_widget_set(const char *id, bool on);   /* false: already AOS_LOCK_WIDGETS_ON on */
+/* What widget i says now (standby mode shows them all): false when nothing */
+bool aos_lock_widget_fill(int i, char *text, size_t n, const char **glyph, uint32_t *rgb);
 
 int  aos_lock_pin_len(void);    /* 0: no code; 4 or 6 */
 bool aos_lock_pin_check(const char *pin);
