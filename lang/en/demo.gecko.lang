@@ -1,0 +1,115 @@
+# amoledos-lang 1   es -> en
+# demo.gecko.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/gecko/main/gecko.c:172
+#: apps/gecko/main/gecko.c:625
+La selva	The jungle
+
+#: apps/gecko/main/gecko.c:172
+#: apps/gecko/main/gecko.c:626
+El templo	The temple
+
+#: apps/gecko/main/gecko.c:172
+#: apps/gecko/main/gecko.c:627
+El desierto	The desert
+
+#: apps/gecko/main/gecko.c:172
+#: apps/gecko/main/gecko.c:628
+El glaciar	The glacier
+
+#: apps/gecko/main/gecko.c:623
+¡NUEVO RÉCORD!	NEW RECORD!
+
+#: apps/gecko/main/gecko.c:624
+¡GIRÁ!	TURN!
+
+#: apps/gecko/main/gecko.c:759
+#: apps/gecko/main/gecko.c:912
+Récord: %d m	Record: %d m
+
+#: apps/gecko/main/gecko.c:761
+Monedas: %d	Coins: %d
+
+#: apps/gecko/main/gecko.c:764
+Salida: %s	Start in: %s
+
+#: apps/gecko/main/gecko.c:772
+Piel: leopardo	Skin: leopard
+
+#: apps/gecko/main/gecko.c:772
+Piel: verde	Skin: green
+
+#: apps/gecko/main/gecko.c:772
+Piel: naranja	Skin: orange
+
+#: apps/gecko/main/gecko.c:772
+Piel: azul	Skin: blue
+
+#: apps/gecko/main/gecko.c:774
+#: apps/gecko/main/gecko.c:775
+Sonido: sí	Sound: on
+
+#: apps/gecko/main/gecko.c:774
+#: apps/gecko/main/gecko.c:775
+Sonido: no	Sound: off
+
+#: apps/gecko/main/gecko.c:776
+Música: sí	Music: on
+
+#: apps/gecko/main/gecko.c:776
+Música: no	Music: off
+
+#: apps/gecko/main/gecko.c:788
+%d.  %d m  ·  %d monedas  ·  %s	%d.  %d m  ·  %d coins  ·  %s
+
+#: apps/gecko/main/gecko.c:793
+Todavía no hay carreras.	No runs yet.
+
+#: apps/gecko/main/gecko.c:827
+Falta el paquete de arte %s en la carpeta apps de la tarjeta. Instalalo desde la Tienda.	The art pack %s is missing from the card's apps folder. Install it from the Store.
+
+#: apps/gecko/main/gecko.c:906
+¡Te caíste!	You fell!
+
+#: apps/gecko/main/gecko.c:906
+¡Chocaste!	You crashed!
+
+#: apps/gecko/main/gecko.c:908
+%d m\n%d monedas	%d m\n%d coins
+
+#: apps/gecko/main/gecko.c:910
+¡Nuevo récord!	New record!
+
+#: apps/gecko/main/gecko.c:1151
+Correr	Run
+
+#: apps/gecko/main/gecko.c:1154
+#: apps/gecko/main/gecko.c:1170
+Récords	Records
+
+#: apps/gecko/main/gecko.c:1155
+#: apps/gecko/main/gecko.c:1160
+Ajustes	Settings
+
+#: apps/gecko/main/gecko.c:1165
+#: apps/gecko/main/gecko.c:1172
+Volver	Back
+
+#: apps/gecko/main/gecko.c:1177
+Pausa	Paused
+
+#: apps/gecko/main/gecko.c:1178
+Seguir	Resume
+
+#: apps/gecko/main/gecko.c:1180
+Salir	Quit
+
+#: apps/gecko/main/gecko.c:1189
+Otra vez	Again
+
+#: apps/gecko/main/gecko.c:1190
+Menú	Menu
