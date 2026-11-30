@@ -1,0 +1,17 @@
+{
+ "cat": "juegos",
+ "about": {
+  "es": "Un rompecabezas de piezas de madera que se deslizan en una caja: armá el cauce de la entrada a la salida y la bolita de acero rueda hasta el agujero.",
+  "en": "A puzzle of wooden pieces sliding in a box: lay the channel from the entry to the exit and the steel ball rolls all the way into the hole."
+ },
+ "desc": {
+  "es": "Cada pieza lleva tallado un tramo de canaleta: recta, curva, cruce o nada. Hay un solo hueco para moverlas, y las piezas no giran: el juego es llevar cada una a su lugar. La entrada roja, la salida azul, los bloques de piedra y las piezas de acero están atornillados. Cuando la canaleta queda unida, la bolita sale de su pozo, rueda por las curvas y cae por el agujero.\n\nTrae 48 niveles en tres maderas: arce de 4×4, cerezo de 5×5 y fresno de 6×6. Cada uno tiene su mínimo de movimientos, buscado con una computadora; con el mínimo son tres estrellas. La lista de niveles muestra cada tablero en miniatura con sus estrellas y tu mejor marca.\n\nLas piezas se arrastran con el dedo o se tocan, y tocar una más lejos en la misma fila mueve la línea entera. Hay deshacer y volver a empezar. Todo el dibujo y todos los sonidos los hace el juego: la madera que roza, la bolita que rueda y cae. Se juega parada o acostada, y con un joystick USB o con el celular como mando desde la página Mando del portal: la cruz desliza la pieza que está al lado del hueco.",
+  "en": "Every piece has a stretch of channel carved into it: straight, curved, a crossing or nothing at all. There is a single gap to move them in, and the pieces never turn: the game is getting each one to its place. The red entry, the blue exit, the stone blocks and the steel pieces are screwed down. Once the channel runs unbroken, the ball leaves its well, rolls round the bends and drops into the hole.\n\nIt comes with 48 levels in three woods: 4×4 maple, 5×5 cherry and 6×6 ash. Each has its least number of moves, found by a computer search; in the least you get three stars. The level list shows every board in miniature with its stars and your best.\n\nPieces are dragged with a finger or tapped, and tapping one further along the same row moves the whole line. There is undo and start over. Every picture and every sound is made by the game: wood rubbing on wood, the ball rolling and dropping. It plays upright or lying down, and with a USB gamepad or the phone as a pad from the portal's Mando page: the D-pad slides the piece next to the gap."
+ },
+ "shots": [
+  "app-cauce.jpg",
+  "app-cauce-levels.jpg",
+  "app-cauce-end.jpg",
+  "land-cauce.jpg"
+ ]
+}
