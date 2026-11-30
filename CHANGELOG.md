@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Mensajes draws stickers**: static WebP stickers as pictures, with
+  their transparency, bigger when touched; animated ones show their
+  thumbnail. libwebp's decoder inside the app (+76 KB).
 - **Mensajes plays voice messages** (Telegram's Ogg Opus): play and pause
   with its progress on the message, downloaded first when it is not yet;
   stopped on leaving the chat. libopus's decoder (BSD-3, fixed point) goes
