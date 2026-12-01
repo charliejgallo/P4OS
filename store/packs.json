@@ -79,6 +79,11 @@
   "size": 16203453,
   "sha256": "9ccba6d53640e8ecaa04a1085aa66e962bcef2a3b31e36659b64ec5334449d09"
  },
+ "gecko_p4.pak": {
+  "tag": "v0.36.0",
+  "size": 3698317,
+  "sha256": "a41123a0b9c34bf4285a284e4293ed8a4c689c6ab24a268abd7f4d370cb41724"
+ },
  "golf_p4.pak": {
   "tag": "v0.28.0",
   "size": 3204802,
@@ -105,14 +110,14 @@
   "sha256": "1da5fb3b4f682c4bab066033afe6770ad6573d4f88f9a35603004bc5e22a669c"
  },
  "juguete.pak": {
-  "tag": "v0.35.1",
-  "size": 4805988,
-  "sha256": "d804bd72e78f60389c41f9210b3c8c5228389f5e0d1fa3a6868231b6b1a88f45"
+  "tag": "v0.36.0",
+  "size": 5027385,
+  "sha256": "12286b5884a5ec3b9973f8054e7249ed94e7466f8499614d56e1de58d322aea9"
  },
  "linea.pak": {
-  "tag": "v0.35.1",
-  "size": 3608605,
-  "sha256": "0ab71ef26db8f1d6f5ac733b0ebfedf2877e5acdc3c7e03269bfc6cdb7ab3b01"
+  "tag": "v0.36.0",
+  "size": 3760982,
+  "sha256": "d22b324676ab4205eb3dcf0fba0ce0c03a5e6e7b495b74dbe9353a15d772e26a"
  },
  "lumbre_p4.pak": {
   "tag": "v0.35.1",
