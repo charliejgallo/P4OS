@@ -1,5 +1,6 @@
 {
  "cat": "juegos",
+ "fw_min": "0.37.0",
  "tags": ["3d"],
  "about": {
   "es": "Un gecko corre sin parar por una calzada de piedra sobre la selva, un templo perdido, el desierto y un glaciar. Cambiá de carril, saltá, agachate y doblá en las esquinas sin caerte.",

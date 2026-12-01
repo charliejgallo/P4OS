@@ -13,8 +13,7 @@
 #include <string.h>
 
 #define RATE    16000
-#define TARGET  1600            /* ~100 ms queued                           */
-#define BLOCK   256
+#define QUEUE_MS 50             /* what the system keeps queued             */
 #define VOICES  20
 #define STEPS   64              /* four bars of sixteenths                  */
 #define TAU     6.2831853f
@@ -38,6 +37,7 @@ typedef struct {
 } song_t;
 
 static bool     s_open, s_sfx = true, s_music = true;
+static void    *s_lock;         /* the voices and the state fill() reads    */
 static voice_t  s_v[VOICES];
 static uint32_t s_rng = 0x2545F491u;
 static bool     s_run, s_music_on;
@@ -47,8 +47,7 @@ static song_t   s_song;
 static int      s_step, s_step_t;
 static float    s_wind, s_wind_lp, s_wind_lp2, s_foot_t;
 static int      s_coin_chain;
-static uint32_t s_coin_ms, s_t0_ms;
-static uint32_t s_made;         /* samples made since s_t0_ms (the sim's clock) */
+static uint32_t s_coin_ms;
 
 static inline float noise(void)
 {
@@ -166,37 +165,90 @@ static voice_t *voice(int kind, float f0, float f1, float amp, int ms, int delay
     return v;
 }
 
+static inline void lock(void)
+{
+    if (s_lock) aos_hal_mutex_lock(s_lock);
+}
+
+static inline void unlock(void)
+{
+    if (s_lock) aos_hal_mutex_unlock(s_lock);
+}
+
 void gks_enable(bool sfx, bool music)
 {
+    lock();
     s_sfx = sfx;
     s_music = music;
+    unlock();
+}
+
+static void render(int16_t *out, int n);
+
+/* the system's sound thread asks for n samples (firmware 0.37): it keeps
+ * QUEUE_MS queued whatever the frames do, so a slow frame no longer leaves
+ * the speaker dry */
+#ifdef AOS_SIM_BUILTIN
+#include <stdio.h>
+#include <stdlib.h>
+/* development: GK_SNDTAP=<file> keeps what the system pulled, raw 16 kHz
+ * mono 16-bit, to look at without listening */
+static FILE *s_tap;
+#endif
+
+static void fill(int16_t *out, int n, void *arg)
+{
+    (void)arg;
+    lock();
+    render(out, n);
+    unlock();
+#ifdef AOS_SIM_BUILTIN
+    if (!s_tap && getenv("GK_SNDTAP")) s_tap = fopen(getenv("GK_SNDTAP"), "wb");
+    if (s_tap) fwrite(out, 2, (size_t)n, s_tap);
+#endif
 }
 
 void gks_open(void)
 {
     if (s_open) return;
-    s_open = aos_hal_spk_open(RATE);
-    s_t0_ms = aos_hal_uptime_ms();
-    s_made = 0;
+    if (!s_lock) s_lock = aos_hal_mutex_create();
+    lock();
+    memset(s_v, 0, sizeof s_v);
+    unlock();
+    s_open = aos_hal_snd_open(RATE, QUEUE_MS, fill, NULL);
+    if (!s_open) aos_hal_log("gecko", "no sound stream");
 }
 
 void gks_close(void)
 {
     if (!s_open) return;
-    aos_hal_spk_close();
+    aos_hal_snd_close();            /* never with the lock taken */
     s_open = false;
+    lock();
     memset(s_v, 0, sizeof s_v);
+    unlock();
 }
 
 void gks_set(bool running, float speed, int world, bool music_on)
 {
+    lock();
     s_run = running;
     s_speed = speed;
     s_music_on = music_on;
     if (world >= 0 && world < TH_N) s_world = world;
+    unlock();
 }
 
+static void cue(int id);
+
 void gks_cue(int id)
+{
+    lock();
+    cue(id);
+    unlock();
+}
+
+static void cue(int id)
 {
     if (!s_sfx) return;
     uint32_t now = aos_hal_uptime_ms();
@@ -402,28 +454,5 @@ static void render(int16_t *out, int n)
         if (x > 1) x = 1;
         if (x < -1) x = -1;
         out[i] = (int16_t)(x * 26000.0f);
-    }
-}
-
-void gks_tick(void)
-{
-    if (!s_open) return;
-    static int16_t buf[BLOCK];
-    /* never further ahead than the clock plus the target: where the
-     * stream does not say how much it holds (the simulator) this keeps
-     * the music in time */
-    uint32_t el = aos_hal_uptime_ms() - s_t0_ms;
-    uint32_t due = el * (RATE / 1000) + TARGET;
-    for (int guard = 0; guard < 16; guard++) {
-        int q = aos_hal_spk_queued();
-        if (q >= TARGET || s_made >= due) break;
-        render(buf, BLOCK);
-        if (aos_hal_spk_write(buf, BLOCK) <= 0) break;
-        s_made += BLOCK;
-    }
-    if (el > 600000u) {
-        /* keep the counters small */
-        s_t0_ms += 300000u;
-        s_made = s_made > 300000u * (RATE / 1000) ? s_made - 300000u * (RATE / 1000) : 0;
     }
 }

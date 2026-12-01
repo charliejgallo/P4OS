@@ -16,7 +16,7 @@
  * both), by both cores: the worker (core 0) steps the game and prepares the
  * frame once, then aos_hal_worker_split() has each core draw every other
  * band of 32 rows. LVGL's timer, every 8 ms, reads the fingers, the gamepad
- * and the keyboard, keeps the sound fed and puts the newest finished frame
+ * and the keyboard, tells the sound what goes on and puts the newest finished frame
  * on the panel: the PPA scales it twice into the panel's free buffer,
  * which is then flipped to (Planeo's way), while the worker already draws
  * the next. The panels are LVGL over the last frame shown in a canvas;
@@ -1197,7 +1197,8 @@ static void build_panels(app_t *a)
 
 static void boot_tick(app_t *a)
 {
-    lv_bar_set_value(a->boot_bar, a->boot_pct, LV_ANIM_OFF);
+    /* (a style or value set again every tick invalidates it every tick) */
+    if (lv_bar_get_value(a->boot_bar) != a->boot_pct) lv_bar_set_value(a->boot_bar, a->boot_pct, LV_ANIM_OFF);
     if (a->job_done && a->job == JOB_NONE) {
         a->job_done = false;
         if (!a->pak_ok) {
@@ -1249,7 +1250,6 @@ static void frame(lv_timer_t *t)
     bool run = a->state == ST_RUN && !a->paused;
     gks_set(run, a->game.speed, a->state == ST_RUN || a->state == ST_RESULT ? a->game.theme % TH_N : a->start_world,
             a->state != ST_BOOT && a->state != ST_NOPAK);
-    gks_tick();
     switch (a->state) {
     case ST_BOOT:
         boot_tick(a);
@@ -1344,6 +1344,17 @@ static void app_hide(aos_app_t *self, void *inst)
 {
     (void)self;
     if (inst) pause_show((app_t *)inst);
+    /* the system's thread would go on pulling the music in the background */
+    gks_close();
+}
+
+static void app_show(aos_app_t *self, void *inst)
+{
+    (void)self;
+    app_t *a = (app_t *)inst;
+    if (!a || a->closing) return;
+    gks_enable(a->sfx, a->music);
+    gks_open();
 }
 
 static void layout(app_t *a)
@@ -1559,6 +1570,7 @@ static bool gecko_init(aos_app_t *app)
     app->create  = gecko_create;
     app->destroy = gecko_destroy;
     app->hide    = app_hide;
+    app->show    = app_show;
     app->back    = app_back;
     app->button  = app_button;
     app->resize  = app_resize;
