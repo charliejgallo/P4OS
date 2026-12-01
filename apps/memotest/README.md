@@ -92,9 +92,15 @@ and its shadow spreads and drops under it. A moving card borrows one of six
 an `lv_image` of its picture. A pair that is found jumps (the same warp, no
 turn), and two cards that are not a pair shake before they go down.
 
-Everything runs from one 30 ms timer: the deal, the flips, the shake, the
-wave, the confetti (drawn by hand on one object over the board), the
-board's moves, the gamepad and the sound. The game writes a line to the log
+Everything but the sound runs from one 30 ms timer: the deal, the flips,
+the shake, the wave, the confetti, the board's moves and the gamepad.
+Nothing is set again to the value it already has (on the board a style set
+to the same value still invalidates its object): the cards' translations
+and the stars' scale are kept and only set when they change, and a moving
+card's image is set once, then only invalidated as its pixels change. The
+confetti is 24 pieces drawn by hand on one object over the board, and each
+frame invalidates only each piece's box, where it was and where it is:
+LVGL keeps 32 dirty areas a frame and repaints the whole screen past that. The game writes a line to the log
 every five seconds with how many frames there were and how long its own
 work took (`[memotest] 164 frames in 5023 ms, game work 186 us average`,
 in the simulator).
@@ -111,9 +117,14 @@ game goes back to the menu, and the menu's own when a game starts.
 
 ## Sound
 
-`mt_snd.c`: ten voices of filtered noise and gliding sines mixed into the
-streaming speaker at 16 kHz, kept 100 ms ahead from the frame timer (the
-same small machine as Caños). A flip is a breath of air and the snap of
+`mt_snd.c`: ten voices of filtered noise and gliding sines at 16 kHz (the
+same small machine as Caños), pulled by the system: `aos_hal_snd_open`
+(firmware 0.37, hence `"fw_min": "0.37.0"` in `store.json`) runs `fill()`
+on a thread of its own, above LVGL and on the other core, and keeps 50 ms
+queued, so a slow frame of the interface does not cut the sound. The game
+only posts the sounds to start, through a small lock-free ring of commands
+that `fill()` reads; the voices are touched by `fill()` alone (the HAL
+cannot free a mutex, so one per opening would leak). A flip is a breath of air and the snap of
 landing, a pair two rising notes of a pentatonic scale (higher with every
 pair in a row), a miss two falling ones, and the win a little fanfare. The
 stream is closed when the app goes to the background; without it (another

@@ -1,6 +1,6 @@
 /*
  * PAREJAS - the sound: a handful of voices (filtered noise and tones)
- * mixed into the streaming speaker from the game's frame timer. Every sound
+ * mixed in the system's sound thread (aos_hal_snd_open). Every sound
  * is made here; there are no sample files. Without the stream (another app
  * holds the speaker) it falls back to the system's beeps.
  */
@@ -26,5 +26,3 @@ void mt_snd_close(void);
 void mt_snd_enable(bool on);
 bool mt_snd_enabled(void);
 void mt_snd_play(mt_snd_t id, int n);
-/* Keeps the stream fed: call every frame. */
-void mt_snd_pump(void);
