@@ -1631,6 +1631,18 @@
    "juguete": {
     "a": "un puente de vigas sobre el barranco, con un camión"
    }
+  },
+  {
+   "id": "demo.golfito",
+   "name": "Golfito",
+   "group": "nuevas",
+   "colors": [
+    "#3FC8F0",
+    "#1060B0"
+   ],
+   "juguete": {
+    "a": "un green de minigolf con su molino, la pelota y el hoyo"
+   }
   }
  ]
 }
