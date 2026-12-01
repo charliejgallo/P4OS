@@ -1,6 +1,6 @@
 # Notas de la release 0.37.0
 
-Las notas de la release `v0.37.0` (borrador). El texto entre las rayas, en
+Las notas de la release `v0.37.0` (tag en `3324d8df`). El texto entre las rayas, en
 inglés como las demás, es el que va a GitHub. Publicar lo decide el
 usuario.
 
@@ -45,6 +45,12 @@ P4OS 0.37.0 for the [Waveshare ESP32-P4-WIFI6-Touch-LCD-5](https://www.waveshare
    (`c6.bin` se dejó en `v0.33.0`) y en `CARRIED_PACKS`.
 2. `main` y su CI; revisar su catálogo.
 3. Tag `v0.37.0` y su CI (borrador).
-4. Revisar el borrador: cada archivo que nombra el catálogo en su release,
-   por tamaño y SHA-256, y las capturas.
+4. Hecho el 2026-11-30: el CI del tag pasó (borrador con 116 archivos).
+   Las 545 referencias del catálogo, cada una en su release (44 en
+   `v0.37.0`, 33 en `v0.36.0`, 1 en `v0.35.1`, 36 en `v0.35.0`, 4 en
+   `v0.34.2`, 1 en `v0.34.1`, 99 en `v0.33.0`, 4 en `v0.32.1`, 16 en
+   `v0.32.0`, 65 en `v0.31.0`, 214 en `v0.30.0`, 13 en `v0.29.0`, 15 en
+   `v0.28.0`), con su tamaño, y 203 también por SHA-256: sin un error. Las
+   dos imágenes del firmware dicen `v0.37.0` y coinciden. El catálogo: 94
+   apps (5 en "Nuevas") y 11 partes del sistema.
 5. Estas notas en el borrador; publicar con el OK del usuario.
