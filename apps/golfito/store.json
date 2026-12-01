@@ -1,0 +1,17 @@
+{
+ "cat": "juegos",
+ "about": {
+  "es": "Minigolf muy colorido en seis mundos: una playa, un reino de golosinas, un templo en la selva, una estación espacial, una feria de noche y un arrecife. 36 hoyos con molinos, péndulos, imanes y portales, de uno a cuatro jugadores.",
+  "en": "Very colourful mini golf in six worlds: a beach, a candy kingdom, a jungle temple, a space station, a fair at night and a reef. 36 holes with windmills, pendulums, magnets and portals, for one to four players."
+ },
+ "desc": {
+  "es": "Se apunta como con una gomera: apoyás el dedo en cualquier lugar, lo arrastrás hacia atrás y la flecha muestra hacia dónde y con cuánta fuerza sale la pelota, con una guía corta. Al soltar, la pelota rueda de verdad: frena distinto en el césped, la arena y el hielo, cae por las rampas y los desniveles, rebota en las paredes y en lo que se mueve, y entra al hoyo si llega despacio.\n\nSon seis campos de seis hoyos, cada uno con sus colores, sus paredes, su fondo con vida y su sonido: Bahía Coco con palmeras y gaviotas, Reino Caramelo con un río de chocolate, Templo Jade con antorchas y péndulos de piedra, Órbita Nueve con portales, imanes y el vacío, la Feria de Medianoche con luces, la vuelta al mundo y fuegos artificiales, y Arrecife Hondo con peces, corales y un ancla. El par de cada hoyo lo confirmó un programa que busca el mínimo de golpes.\n\nJuegan de uno a cuatro por turnos en la misma placa, con tarjeta de puntos, estrellas por campo y récords. Se juega parada o acostada, con sonidos hechos por el juego. Con un joystick USB, o con el celular como mando desde la página Mando del portal, la cruz apunta, arriba y abajo cambian la fuerza, A tira, B mira el hoyo y START pausa.",
+  "en": "You aim like a slingshot: put your finger anywhere, drag it back, and the arrow shows where the ball will go and how hard, with a short guide. Let go and the ball really rolls: it slows differently on grass, sand and ice, runs down ramps and slopes, bounces off the walls and off whatever moves, and drops in the cup if it arrives slowly enough.\n\nThere are six courses of six holes, each with its own colours, walls, lively scenery and sounds: Coconut Bay with palms and gulls, Candy Kingdom with a chocolate river, Jade Temple with torches and stone pendulums, Orbit Nine with portals, magnets and the void, the Midnight Fair with lights, a big wheel and fireworks, and Deep Reef with fish, corals and an anchor. Every hole's par was checked by a program that searches for the fewest strokes.\n\nOne to four players take turns on the same board, with a scorecard, stars for each course and records. It plays upright or lying down, with sounds made by the game. With a USB gamepad, or the phone as a pad from the portal's Mando page, the D-pad aims, up and down change the power, A shoots, B looks at the hole and START pauses."
+ },
+ "shots": [
+  "app-golfito.jpg",
+  "app-golfito-candy.jpg",
+  "land-golfito.jpg",
+  "app-golfito-courses.jpg"
+ ]
+}
