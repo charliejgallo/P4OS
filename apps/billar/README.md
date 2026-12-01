@@ -159,8 +159,10 @@ burgundy, grey and teal cloth.
 - **The sound** (`main/bi_audio.c`): made when the app opens: two balls (a
   bright click of three partials over a burst of noise, a softer kiss), a
   cushion (a dull knock), a pocket (the drop, rattles against the liner,
-  the roll away), the cue's tip; eight voices at 16 kHz on the streaming
-  speaker, each as loud as its impact.
+  the roll away), the cue's tip; eight voices at 16 kHz, each as loud as
+  its impact. The system pulls the mix (`aos_hal_snd_open`, firmware 0.37):
+  its thread keeps 50 ms queued whatever the frames do, and the voices are
+  under a lock of the app's.
 - **Saved:** the settings in the data folder (`billar_ajustes.txt`). A game
   in progress is not kept when the app closes.
 

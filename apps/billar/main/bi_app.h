@@ -209,4 +209,3 @@ void bi_audio_close(void);
 void bi_audio_set(bool on);
 void bi_audio_pause(bool paused);
 void bi_audio_play(int snd, int vol);
-void bi_audio_pump(void);

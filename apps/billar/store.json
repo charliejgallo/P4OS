@@ -1,5 +1,6 @@
 {
  "cat": "juegos",
+ "fw_min": "0.37.0",
  "about": {
   "es": "Billar en 3D: bola 8, bola 9 y carambola a tres bandas, contra la placa o de a dos, con efecto, tiros armados para practicar y una cámara que gira alrededor de la mesa.",
   "en": "Billiards in 3D: 8-ball, 9-ball and three-cushion carom, against the board or two players, with spin, set-up shots to practise and a camera that turns round the table."
