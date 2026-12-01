@@ -213,7 +213,7 @@ is A).
 | `main/lmb_render.c` | the picture |
 | `main/lmb_ui.c` | the HUD, the log, the bag, the panels, the title |
 | `main/lmb_input.c` | fingers, gamepad, keyboard, aiming, paths |
-| `main/lmb_snd.c` | 21 sounds synthesised at 16 kHz, Vitral's mixer |
+| `main/lmb_snd.c` | 21 sounds synthesised at 16 kHz, mixed in eight voices and pulled by the system (`aos_hal_snd_open`, firmware 0.37) |
 | `main/lmb_save.c` | the run on the card, the camp in preferences |
 | `main/lmb_pack.c` | the pack into PSRAM |
 | `tools/*.py` | the art and the pack |

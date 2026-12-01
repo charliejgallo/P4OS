@@ -2,9 +2,12 @@
  * LUMBRE - the sounds, synthesised when the app opens (no pack)
  *
  * Short noises and tones built from a few pieces (a swept tone, filtered
- * noise, an envelope), rendered once into PSRAM at 16 kHz and mixed on the
- * streaming speaker in eight voices, pumped from the frame (Vitral's
- * mixer).
+ * noise, an envelope), rendered once into PSRAM at 16 kHz and mixed in
+ * eight voices. The system pulls them (aos_hal_snd_open, firmware 0.37): a
+ * thread of its own, on the other core, calls fill() and keeps 50 ms
+ * queued, so a slow frame no longer breaks the sound. The voices are
+ * shared between that thread and play(): a lock of ours guards them, and
+ * aos_hal_snd_close() is never called holding it.
  */
 #include "lmb.h"
 
@@ -14,10 +17,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define RATE    16000
-#define TARGET  1600
-#define CHUNK   256
-#define VOICES  8
+#define RATE     16000
+#define QUEUE_MS 50
+#define VOICES   8
 
 typedef struct {
     const int16_t *data;
@@ -25,6 +27,11 @@ typedef struct {
     int vol;
     int snd;
 } voice_t;
+
+static void *s_mx;              /* made once, kept: the HAL has no way to free one */
+#ifdef AOS_SIM_BUILTIN
+static uint32_t s_asked, s_loud;   /* what the system pulled: logged on closing */
+#endif
 
 static struct {
     bool open, on, built;
@@ -235,19 +242,62 @@ static void build(void)
     A.built = true;
 }
 
+/* the system's sound thread asks for n samples */
+static void fill(int16_t *out, int n, void *arg)
+{
+    (void)arg;
+    aos_hal_mutex_lock(s_mx);
+    for (int k = 0; k < n; k++) {
+        int32_t m = 0;
+        for (int i = 0; i < VOICES; i++) {
+            voice_t *v = &A.v[i];
+            if (!v->data) continue;
+            m += (v->data[v->pos] * v->vol) >> 8;
+            if (++v->pos >= v->len) v->data = NULL;
+        }
+        if (m > 24000) m = 24000 + (m - 24000) / 4;
+        if (m < -24000) m = -24000 + (m + 24000) / 4;
+        if (m > 32767) m = 32767;
+        if (m < -32768) m = -32768;
+        out[k] = (int16_t)m;
+#ifdef AOS_SIM_BUILTIN
+        if (m > 300 || m < -300) s_loud++;
+#endif
+    }
+#ifdef AOS_SIM_BUILTIN
+    s_asked += (uint32_t)n;
+#endif
+    aos_hal_mutex_unlock(s_mx);
+}
+
+static void voices_clear(void)
+{
+    aos_hal_mutex_lock(s_mx);
+    for (int i = 0; i < VOICES; i++) A.v[i].data = NULL;
+    aos_hal_mutex_unlock(s_mx);
+}
+
 void lmb_snd_open(void)
 {
     if (A.open) return;
+    if (!s_mx) s_mx = aos_hal_mutex_create();
+    if (!s_mx) return;
     build();
-    A.open = aos_hal_spk_open(RATE);
+    voices_clear();
+    A.open = aos_hal_snd_open(RATE, QUEUE_MS, fill, NULL);
     if (!A.open) aos_hal_log(LMB_TAG, "no speaker");
 }
 
 void lmb_snd_close(void)
 {
-    if (A.open) aos_hal_spk_close();
+    /* not under the lock: closing waits for the thread, which takes it */
+    if (A.open) aos_hal_snd_close();
+#ifdef AOS_SIM_BUILTIN
+    if (A.open) aos_hal_log(LMB_TAG, "sound: %u samples pulled, %u loud", (unsigned)s_asked, (unsigned)s_loud);
+    s_asked = s_loud = 0;
+#endif
     A.open = false;
-    for (int i = 0; i < VOICES; i++) A.v[i].data = NULL;
+    if (s_mx) voices_clear();
 }
 
 void lmb_snd_free(void)
@@ -264,17 +314,18 @@ void lmb_snd_free(void)
 void lmb_snd_enable(bool on)
 {
     A.on = on;
-    if (!on)
-        for (int i = 0; i < VOICES; i++) A.v[i].data = NULL;
+    if (!on && s_mx) voices_clear();
 }
 
 void lmb_snd_play(int snd, int vol)
 {
     if (!A.open || !A.on || snd < 0 || snd >= SND_N || !A.pcm[snd]) return;
+    aos_hal_mutex_lock(s_mx);
     int pick = -1;
     for (int i = 0; i < VOICES; i++)
         if (A.v[i].data && A.v[i].snd == snd && A.v[i].pos < 500) {
             if (vol > A.v[i].vol) A.v[i].vol = vol;
+            aos_hal_mutex_unlock(s_mx);
             return;
         }
     for (int i = 0; i < VOICES && pick < 0; i++)
@@ -295,33 +346,5 @@ void lmb_snd_play(int snd, int vol)
     v->pos = 0;
     v->vol = vol;
     v->snd = snd;
-}
-
-void lmb_snd_pump(void)
-{
-    if (!A.open) return;
-    int16_t buf[CHUNK];
-    int guard = 0;
-    while (aos_hal_spk_queued() < TARGET && guard++ < 16) {
-        int32_t mix[CHUNK];
-        memset(mix, 0, sizeof mix);
-        for (int i = 0; i < VOICES; i++) {
-            voice_t *v = &A.v[i];
-            if (!v->data) continue;
-            int n = CHUNK;
-            if (v->pos + (uint32_t)n > v->len) n = (int)(v->len - v->pos);
-            for (int k = 0; k < n; k++) mix[k] += (v->data[v->pos + k] * v->vol) >> 8;
-            v->pos += (uint32_t)n;
-            if (v->pos >= v->len) v->data = NULL;
-        }
-        for (int k = 0; k < CHUNK; k++) {
-            int32_t s = mix[k];
-            if (s > 24000) s = 24000 + (s - 24000) / 4;
-            if (s < -24000) s = -24000 + (s + 24000) / 4;
-            if (s > 32767) s = 32767;
-            if (s < -32768) s = -32768;
-            buf[k] = (int16_t)s;
-        }
-        if (aos_hal_spk_write(buf, CHUNK) <= 0) break;
-    }
+    aos_hal_mutex_unlock(s_mx);
 }
