@@ -438,7 +438,6 @@ static void frame_cb(lv_timer_t *t)
     if (a->closing) return;
     uint32_t now = (uint32_t)aos_hal_uptime_ms();
     if (!a->perf_t0) a->perf_t0 = now;
-    pu_snd_pump();
     if (aos_ui_overlay() & ~(uint32_t)AOS_UI_OVER_TOAST) {
         if (a->ph_run) a->speed = 0;
         return;

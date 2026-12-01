@@ -5,8 +5,12 @@
  * filter (a crack, a crunch, a splash), tones with a glide and a few
  * partials (a ring of steel, a twang, the jingles), and crackles (short
  * impulses through a resonance: wood under strain). The engine and the
- * strain are voices of their own that the game steers every frame. The
- * queue is kept near 80 ms, topped up from the frame timer.
+ * strain are voices of their own that the game steers every frame.
+ *
+ * The system pulls the samples (aos_hal_snd_open, firmware 0.37): its own
+ * thread, on the other core, keeps 50 ms queued and calls fill() whatever
+ * the frames do, so a slow frame (the camera moving) does not break the
+ * sound. fill() and everything that touches the voices take s_lock.
  */
 #if !defined(AOS_SIM) && !defined(AOS_SIM_BUILTIN) && !defined(PU_HOST)
 #pragma GCC optimize("O2")
@@ -19,7 +23,7 @@
 #include <string.h>
 
 #define RATE    16000
-#define TARGET  1280
+#define QUEUE_MS 50
 #define VOICES  14
 #define TWO_PI  6.2831853f
 
@@ -41,8 +45,8 @@ typedef struct {
 
 static voice_t s_v[VOICES];
 static bool    s_open, s_on = true;
+static void   *s_lock;
 static uint32_t s_rng = 0x9E3779B9u;
-static int16_t s_buf[TARGET];
 /* the engine and the strain */
 static int     s_eng_kind;
 static float   s_eng_load, s_eng_speed, s_eng_ph, s_eng_lvl, s_eng_lo, s_eng_chug;
@@ -168,35 +172,64 @@ static float voice_sample(voice_t *v)
     return s * e * v->amp;
 }
 
+static void lock(void)
+{
+    if (s_lock) aos_hal_mutex_lock(s_lock);
+}
+
+static void unlock(void)
+{
+    if (s_lock) aos_hal_mutex_unlock(s_lock);
+}
+
+static void fill(int16_t *out, int n, void *arg);
+
 void pu_snd_open(void)
 {
     if (s_open) return;
+    if (!s_lock) s_lock = aos_hal_mutex_create();
+    lock();
     memset(s_v, 0, sizeof s_v);
-    s_open = aos_hal_spk_open(RATE);
-    if (!s_open) aos_hal_log("puentes", "no speaker stream: beeps");
+    unlock();
+    s_open = aos_hal_snd_open(RATE, QUEUE_MS, fill, NULL);
+    if (!s_open) aos_hal_log("puentes", "no sound stream: beeps");
 }
 
 void pu_snd_close(void)
 {
-    if (s_open) aos_hal_spk_close();
+    /* not with the lock held: close() waits for a fill() in progress */
+    if (s_open) aos_hal_snd_close();
     s_open = false;
+    lock();
     memset(s_v, 0, sizeof s_v);
     s_eng_kind = 0;
     s_wood = s_steel = 0;
+    unlock();
 }
 
 void pu_snd_enable(bool on)
 {
+    lock();
     s_on = on;
     if (!on) {
         memset(s_v, 0, sizeof s_v);
         s_eng_kind = 0;
     }
+    unlock();
 }
+
+static void play(pu_snd_t id, int n);
 
 void pu_snd_play(pu_snd_t id, int n)
 {
     if (!s_on) return;
+    lock();
+    play(id, n);
+    unlock();
+}
+
+static void play(pu_snd_t id, int n)
+{
     if (!s_open) {
         switch (id) {
         case PU_SND_PLACE: aos_hal_beep(900, 20); break;
@@ -317,15 +350,19 @@ void pu_snd_play(pu_snd_t id, int n)
 
 void pu_snd_engine(int kind, float load, float speed)
 {
+    lock();
     s_eng_kind = s_on ? kind : 0;
     s_eng_load = load < 0 ? 0 : load > 1 ? 1 : load;
     s_eng_speed = speed < 0 ? 0 : speed > 1 ? 1 : speed;
+    unlock();
 }
 
 void pu_snd_strain(float wood, float steel)
 {
+    lock();
     s_wood = s_on ? wood : 0;
     s_steel = s_on ? steel : 0;
+    unlock();
 }
 
 static float engine_sample(void)
@@ -380,13 +417,12 @@ static float strain_sample(void)
     return s;
 }
 
-void pu_snd_pump(void)
+/* The system's sound thread asks for n samples */
+static void fill(int16_t *out, int n, void *arg)
 {
-    if (!s_open) return;
-    int need = TARGET - aos_hal_spk_queued();
-    if (need <= 0) return;
-    if (need > TARGET) need = TARGET;
-    for (int i = 0; i < need; i++) {
+    (void)arg;
+    lock();
+    for (int i = 0; i < n; i++) {
         float mix = engine_sample() + strain_sample();
         for (int k = 0; k < VOICES; k++) {
             voice_t *v = &s_v[k];
@@ -402,7 +438,7 @@ void pu_snd_pump(void)
         int q = (int)(mix * 30000.0f);
         if (q > 32767) q = 32767;
         if (q < -32767) q = -32767;
-        s_buf[i] = (int16_t)q;
+        out[i] = (int16_t)q;
     }
-    aos_hal_spk_write(s_buf, need);
+    unlock();
 }

@@ -24,6 +24,7 @@ typedef enum {
     PU_SND_BOAT,
 } pu_snd_t;
 
+/* The system pulls the sound (aos_hal_snd_open): nothing to call per frame */
 void pu_snd_open(void);
 void pu_snd_close(void);
 void pu_snd_enable(bool on);
@@ -33,5 +34,3 @@ void pu_snd_play(pu_snd_t id, int n);
  * bridge is suffering (0..1: wood creaks, steel groans). */
 void pu_snd_engine(int kind, float load, float speed);
 void pu_snd_strain(float wood, float steel);
-/* Keep the speaker fed: call from the frame timer */
-void pu_snd_pump(void);
