@@ -53,4 +53,5 @@ P4OS 0.37.0 for the [Waveshare ESP32-P4-WIFI6-Touch-LCD-5](https://www.waveshare
    `v0.28.0`), con su tamaño, y 203 también por SHA-256: sin un error. Las
    dos imágenes del firmware dicen `v0.37.0` y coinciden. El catálogo: 94
    apps (5 en "Nuevas") y 11 partes del sistema.
-5. Estas notas en el borrador; publicar con el OK del usuario.
+5. Estas notas en el borrador, y publicada con el OK del usuario el
+   2026-12-01; `releases/latest` sirve el catálogo de `v0.37.0`.

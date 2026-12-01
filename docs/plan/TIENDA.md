@@ -1459,6 +1459,12 @@ proyecto).
   apps) fueron a `v0.35.1`; `c6.bin` quedó en `v0.33.0`. Las 519
   referencias del catálogo, sin un error
   (`docs/internal/RELEASE-0.36.0.md`).
+- **La 0.37.0 salió el 2026-12-01** (tag `v0.37.0` en `3324d8df`), con
+  Golfito, Puentes, Ruedas, Cauce y Gecko, el modo reposo, las
+  notificaciones propias de las apps y el sonido de los juegos por el
+  sistema. Los packs nuevos (`gecko_p4.pak` y los dos de íconos con 121
+  apps) fueron a `v0.36.0`; `c6.bin` quedó en `v0.33.0`. Las 545
+  referencias del catálogo, sin un error (`docs/internal/RELEASE-0.37.0.md`).
 
 ## Preguntas abiertas
 
