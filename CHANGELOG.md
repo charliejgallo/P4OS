@@ -1,6 +1,40 @@
 # Changelog
 
-## Unreleased
+## 0.37.0 — 2026-11-30
+
+Five new games, standby, apps' own notifications, voice messages and
+stickers in Mensajes, and the games' sound no longer breaking.
+
+- **Golfito** (new, `apps/golfito`): mini golf in six worlds, each with its
+  own colours, walls, hazards and life around it: Coconut Bay, Candy
+  Kingdom, Jade Temple, Orbit Nine, Midnight Fair and Deep Reef. 36 holes
+  with windmills, turnstiles, pendulums, tunnels, bridges, magnets,
+  portals, ramps, water, sand and ice, every par checked by a shot finder;
+  pulled back like a slingshot, 1 to 4 players taking turns. A hole is
+  painted on a thread of its own while a bar fills, and a frame redraws
+  only what moves. No pack.
+- **Puentes** (new, `apps/puentes`, "Bridges"): build a bridge of beams,
+  steel, cables and road over a gap within a budget, and watch a truck,
+  cars, a train or a ship (drawbridges) find out whether it holds; beams
+  coloured by their stress, which bend and snap. 30 levels in five places,
+  snow and wind; every one checked passable for three stars. XPBD physics
+  on a thread of its own. No pack.
+- **Ruedas** (new, from AmoledOS, remade): wheels of coloured beads that
+  share a slot where they cross; 36 levels in seven layouts, each with the
+  least moves found by a solver.
+- **Cauce** (new, from AmoledOS, remade, "Runnel"): a sliding puzzle in a
+  wooden box, a groove to lay from the entry to the hole for a steel ball;
+  48 levels with their least moves.
+- **Gecko** (new, from AmoledOS, remade): an endless runner over the
+  jungle, a temple, the desert and a glacier, three lanes, logs, beams and
+  corners. Its art is a pack the Store installs with it (3.7 MB); two
+  worlds in memory at a time, about 35 fps on the board.
+- **The icon packs** (3D toy and Line) have the six new apps: 121 in all.
+- **The games' wins without stutter**: Ruedas', Cauce's and Parejas'
+  results set a style to the same value every frame, which redrew the
+  whole screen at 5 frames a second on the board; now 34-37.
+- **All five new games** in English, German, French, Italian and
+  Portuguese, with their Store cards in the five too.
 
 - **Standby** (Settings, Display): left alone, instead of switching off,
   the screen becomes a big clock to see from across the room, lying down
