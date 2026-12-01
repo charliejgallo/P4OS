@@ -5,90 +5,90 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/mensajes/main/mj_ui_chat.c:254
+#: apps/mensajes/main/mj_ui_chat.c:272
 Ya está en la tarjeta: %s	Already on the card: %s
 
-#: apps/mensajes/main/mj_ui_chat.c:259
+#: apps/mensajes/main/mj_ui_chat.c:277
 Bajando a la tarjeta…	Downloading to the card…
 
-#: apps/mensajes/main/mj_ui_chat.c:338
-#: apps/mensajes/main/mj_ui_chat.c:475
+#: apps/mensajes/main/mj_ui_chat.c:373
+#: apps/mensajes/main/mj_ui_chat.c:510
 #: apps/mensajes/main/mj_ui_util.c:313
 Nota de voz	Voice message
 
-#: apps/mensajes/main/mj_ui_chat.c:342
+#: apps/mensajes/main/mj_ui_chat.c:377
 #: apps/mensajes/main/mj_ui_util.c:314
 Audio	Audio file
 
-#: apps/mensajes/main/mj_ui_chat.c:346
+#: apps/mensajes/main/mj_ui_chat.c:381
 #: apps/mensajes/main/mj_ui_util.c:319
 Archivo	File
 
-#: apps/mensajes/main/mj_ui_chat.c:350
+#: apps/mensajes/main/mj_ui_chat.c:385
 #: apps/mensajes/main/mj_ui_util.c:315
 Video	Video clip
 
-#: apps/mensajes/main/mj_ui_chat.c:359
+#: apps/mensajes/main/mj_ui_chat.c:394
 en la tarjeta	on the card
 
-#: apps/mensajes/main/mj_ui_chat.c:425
-Bajando la nota de voz…	Downloading the voice message…
+#: apps/mensajes/main/mj_ui_chat.c:460
+Bajando la nota de voz…	Downloading voice message…
 
-#: apps/mensajes/main/mj_ui_chat.c:455
+#: apps/mensajes/main/mj_ui_chat.c:490
 No se pudo reproducir la nota de voz	The voice message could not be played
 
-#: apps/mensajes/main/mj_ui_chat.c:595
+#: apps/mensajes/main/mj_ui_chat.c:630
 Reenviado de %s	Forwarded from %s
 
-#: apps/mensajes/main/mj_ui_chat.c:679
+#: apps/mensajes/main/mj_ui_chat.c:714
 editado	edited
 
-#: apps/mensajes/main/mj_ui_chat.c:744
+#: apps/mensajes/main/mj_ui_chat.c:779
 Copiado	Copied
 
-#: apps/mensajes/main/mj_ui_chat.c:781
-#: apps/mensajes/main/mj_ui_chat.c:1169
+#: apps/mensajes/main/mj_ui_chat.c:816
+#: apps/mensajes/main/mj_ui_chat.c:1204
 Mensaje	Message
 
-#: apps/mensajes/main/mj_ui_chat.c:800
+#: apps/mensajes/main/mj_ui_chat.c:835
 Responder	Reply
 
-#: apps/mensajes/main/mj_ui_chat.c:801
+#: apps/mensajes/main/mj_ui_chat.c:836
 Reenviar	Forward
 
-#: apps/mensajes/main/mj_ui_chat.c:802
+#: apps/mensajes/main/mj_ui_chat.c:837
 Copiar	Copy
 
-#: apps/mensajes/main/mj_ui_chat.c:803
+#: apps/mensajes/main/mj_ui_chat.c:838
 Editar	Edit
 
-#: apps/mensajes/main/mj_ui_chat.c:805
+#: apps/mensajes/main/mj_ui_chat.c:840
 Borrar para todos	Delete for everyone
 
-#: apps/mensajes/main/mj_ui_chat.c:805
+#: apps/mensajes/main/mj_ui_chat.c:840
 Borrar	Delete
 
-#: apps/mensajes/main/mj_ui_chat.c:819
+#: apps/mensajes/main/mj_ui_chat.c:854
 Editando el mensaje	Editing the message
 
-#: apps/mensajes/main/mj_ui_chat.c:820
+#: apps/mensajes/main/mj_ui_chat.c:855
 Respondiendo a %s: %s	Replying to %s: %s
 
-#: apps/mensajes/main/mj_ui_chat.c:1002
+#: apps/mensajes/main/mj_ui_chat.c:1037
 Mandar una foto	Send a photo
 
-#: apps/mensajes/main/mj_ui_chat.c:1005
+#: apps/mensajes/main/mj_ui_chat.c:1040
 No hay fotos JPEG en %s. Copialas ahí desde el portal (Archivos) o la computadora.	There are no JPEG photos in %s. Copy them there from the portal (Files) or a computer.
 
-#: apps/mensajes/main/mj_ui_chat.c:1089
+#: apps/mensajes/main/mj_ui_chat.c:1124
 Elegí un chat de la lista	Pick a chat from the list
 
-#: apps/mensajes/main/mj_ui_chat.c:1111
+#: apps/mensajes/main/mj_ui_chat.c:1146
 #: apps/mensajes/main/mj_ui_list.c:73
 #: apps/mensajes/main/mj_web.c:120
 Mensajes guardados	Saved Messages
 
-#: apps/mensajes/main/mj_ui_chat.c:1184
+#: apps/mensajes/main/mj_ui_chat.c:1219
 Sólo los administradores escriben en este canal	Only the admins post in this channel
 
 #: apps/mensajes/main/mj_ui_list.c:100

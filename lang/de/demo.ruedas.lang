@@ -32,76 +32,76 @@ Triángulo	Dreieck
 #: apps/ruedas/main/rd_model.c:139
 Ronda	Reigen
 
-#: apps/ruedas/main/ruedas.c:729
+#: apps/ruedas/main/ruedas.c:736
 Nivel %d	Level %d
 
-#: apps/ruedas/main/ruedas.c:731
+#: apps/ruedas/main/ruedas.c:738
 %s · %d ruedas	%s · %d Räder
 
-#: apps/ruedas/main/ruedas.c:1131
+#: apps/ruedas/main/ruedas.c:1146
 ¡Perfecto!	Perfekt!
 
-#: apps/ruedas/main/ruedas.c:1131
+#: apps/ruedas/main/ruedas.c:1146
 ¡Muy bien!	Sehr gut!
 
-#: apps/ruedas/main/ruedas.c:1131
+#: apps/ruedas/main/ruedas.c:1146
 ¡Resuelto!	Gelöst!
 
-#: apps/ruedas/main/ruedas.c:1134
+#: apps/ruedas/main/ruedas.c:1149
 %d movimiento · mínimo %d	%d Zug · Minimum %d
 
-#: apps/ruedas/main/ruedas.c:1134
+#: apps/ruedas/main/ruedas.c:1149
 %d movimientos · mínimo %d	%d Züge · Minimum %d
 
-#: apps/ruedas/main/ruedas.c:1138
+#: apps/ruedas/main/ruedas.c:1153
 Se puede en %d. Tu récord: %d.	Es geht in %d. Dein Rekord: %d.
 
-#: apps/ruedas/main/ruedas.c:1140
+#: apps/ruedas/main/ruedas.c:1155
 Ése era el último nivel.	Das war das letzte Level.
 
-#: apps/ruedas/main/ruedas.c:1142
+#: apps/ruedas/main/ruedas.c:1157
 Tan pocos como se puede.	So wenige wie möglich.
 
-#: apps/ruedas/main/ruedas.c:1353
+#: apps/ruedas/main/ruedas.c:1414
 Primero resolvé el nivel anterior	Löse zuerst das Level davor
 
-#: apps/ruedas/main/ruedas.c:1385
+#: apps/ruedas/main/ruedas.c:1446
 Cada color con su marca	Jede Farbe mit ihrem Zeichen
 
-#: apps/ruedas/main/ruedas.c:1385
-Cuentas lisas	Glatte Kugeln
+#: apps/ruedas/main/ruedas.c:1446
+Cuentas lisas	Ohne Zeichen
 
-#: apps/ruedas/main/ruedas.c:1415
+#: apps/ruedas/main/ruedas.c:1476
 %d de %d	%d von %d
 
-#: apps/ruedas/main/ruedas.c:1708
-#: apps/ruedas/main/ruedas.c:1725
+#: apps/ruedas/main/ruedas.c:1775
+#: apps/ruedas/main/ruedas.c:1792
 MOVIMIENTOS	ZÜGE
 
-#: apps/ruedas/main/ruedas.c:1710
-#: apps/ruedas/main/ruedas.c:1727
+#: apps/ruedas/main/ruedas.c:1777
+#: apps/ruedas/main/ruedas.c:1794
 MÍNIMO	MINIMUM
 
-#: apps/ruedas/main/ruedas.c:1759
+#: apps/ruedas/main/ruedas.c:1826
 Ruedas	Räder
 
-#: apps/ruedas/main/ruedas.c:1762
+#: apps/ruedas/main/ruedas.c:1829
 Cada color en su rueda, una perla en cada cruce	Jede Farbe auf ihr Rad, eine Perle auf jede Kreuzung
 
-#: apps/ruedas/main/ruedas.c:1832
+#: apps/ruedas/main/ruedas.c:1899
 %d ruedas · %d cuentas · 1 cruce	%d Räder · %d Kugeln · 1 Kreuzung
 
-#: apps/ruedas/main/ruedas.c:1833
+#: apps/ruedas/main/ruedas.c:1900
 %d ruedas · %d cuentas · %d cruces	%d Räder · %d Kugeln · %d Kreuzungen
 
-#: apps/ruedas/main/ruedas.c:1893
+#: apps/ruedas/main/ruedas.c:1960
 Arrastrá una rueda y las cuentas la siguen; un toque la gira un lugar. Una cuenta pasa de una rueda a otra sólo por un cruce.	Zieh ein Rad und seine Kugeln folgen; ein Tippen dreht es um einen Platz. Eine Kugel wechselt nur über eine Kreuzung von einem Rad zum anderen.
 
-#: apps/ruedas/main/ruedas.c:1959
+#: apps/ruedas/main/ruedas.c:2023
 Niveles	Level
 
-#: apps/ruedas/main/ruedas.c:1961
+#: apps/ruedas/main/ruedas.c:2025
 Otra vez	Nochmal
 
-#: apps/ruedas/main/ruedas.c:1963
+#: apps/ruedas/main/ruedas.c:2027
 Siguiente	Weiter

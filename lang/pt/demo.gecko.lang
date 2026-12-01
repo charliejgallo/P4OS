@@ -1,0 +1,121 @@
+# amoledos-lang 1   es -> pt
+# demo.gecko.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/gecko/main/gecko.c:185
+#: apps/gecko/main/gecko.c:768
+La selva	A selva
+
+#: apps/gecko/main/gecko.c:185
+#: apps/gecko/main/gecko.c:769
+El templo	O templo
+
+#: apps/gecko/main/gecko.c:185
+#: apps/gecko/main/gecko.c:770
+El desierto	O deserto
+
+#: apps/gecko/main/gecko.c:185
+#: apps/gecko/main/gecko.c:771
+El glaciar	A geleira
+
+#: apps/gecko/main/gecko.c:766
+¡NUEVO RÉCORD!	NOVO RECORDE!
+
+#: apps/gecko/main/gecko.c:767
+¡GIRÁ!	VIRE!
+
+#: apps/gecko/main/gecko.c:902
+#: apps/gecko/main/gecko.c:1059
+Récord: %d m	Recorde: %d m
+
+#: apps/gecko/main/gecko.c:904
+Monedas: %d	Moedas: %d
+
+#: apps/gecko/main/gecko.c:907
+Salida: %s	Início: %s
+
+#: apps/gecko/main/gecko.c:915
+Piel: leopardo	Pele: leopardo
+
+#: apps/gecko/main/gecko.c:915
+Piel: verde	Pele: verde
+
+#: apps/gecko/main/gecko.c:915
+Piel: naranja	Pele: laranja
+
+#: apps/gecko/main/gecko.c:915
+Piel: azul	Pele: azul
+
+#: apps/gecko/main/gecko.c:919
+#: apps/gecko/main/gecko.c:920
+Sonido: sí	Som: sim
+
+#: apps/gecko/main/gecko.c:919
+#: apps/gecko/main/gecko.c:920
+Sonido: no	Som: não
+
+#: apps/gecko/main/gecko.c:921
+Música: sí	Música: sim
+
+#: apps/gecko/main/gecko.c:921
+Música: no	Música: não
+
+#: apps/gecko/main/gecko.c:933
+%d.  %d m  ·  %d monedas  ·  %s	%d.  %d m  ·  %d moedas  ·  %s
+
+#: apps/gecko/main/gecko.c:938
+Todavía no hay carreras.	Nenhuma corrida ainda.
+
+#: apps/gecko/main/gecko.c:971
+No hay memoria para el juego. Cerrá otras apps y abrilo de nuevo.	Não há memória para o jogo. Feche outros apps e abra-o de novo.
+
+#: apps/gecko/main/gecko.c:974
+Falta el paquete de arte %s en la carpeta apps de la tarjeta. Instalalo desde la Tienda.	Falta o pacote de arte %s na pasta apps do cartão. Instale-o pela Loja.
+
+#: apps/gecko/main/gecko.c:1053
+¡Te caíste!	Você caiu!
+
+#: apps/gecko/main/gecko.c:1053
+¡Chocaste!	Você bateu!
+
+#: apps/gecko/main/gecko.c:1055
+%d m\n%d monedas	%d m\n%d moedas
+
+#: apps/gecko/main/gecko.c:1057
+¡Nuevo récord!	Novo recorde!
+
+#: apps/gecko/main/gecko.c:1307
+Correr	Correr
+
+#: apps/gecko/main/gecko.c:1310
+#: apps/gecko/main/gecko.c:1325
+Récords	Recordes
+
+#: apps/gecko/main/gecko.c:1311
+#: apps/gecko/main/gecko.c:1316
+Ajustes	Ajustes
+
+#: apps/gecko/main/gecko.c:1321
+#: apps/gecko/main/gecko.c:1327
+Volver	Voltar
+
+#: apps/gecko/main/gecko.c:1332
+Pausa	Pausa
+
+#: apps/gecko/main/gecko.c:1333
+Seguir	Retomar
+
+#: apps/gecko/main/gecko.c:1335
+Salir	Sair
+
+#: apps/gecko/main/gecko.c:1344
+Otra vez	De novo
+
+#: apps/gecko/main/gecko.c:1345
+Menú	Menu
+
+#: apps/gecko/main/gecko.c:1385
+No hay memoria para el mundo. Cerrá otras apps y probá de nuevo.	Não há memória para o mundo. Feche outros apps e tente de novo.

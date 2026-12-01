@@ -1,0 +1,121 @@
+# amoledos-lang 1   es -> it
+# demo.gecko.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/gecko/main/gecko.c:185
+#: apps/gecko/main/gecko.c:768
+La selva	La giungla
+
+#: apps/gecko/main/gecko.c:185
+#: apps/gecko/main/gecko.c:769
+El templo	Il tempio
+
+#: apps/gecko/main/gecko.c:185
+#: apps/gecko/main/gecko.c:770
+El desierto	Il deserto
+
+#: apps/gecko/main/gecko.c:185
+#: apps/gecko/main/gecko.c:771
+El glaciar	Il ghiacciaio
+
+#: apps/gecko/main/gecko.c:766
+¡NUEVO RÉCORD!	NUOVO RECORD!
+
+#: apps/gecko/main/gecko.c:767
+¡GIRÁ!	GIRA!
+
+#: apps/gecko/main/gecko.c:902
+#: apps/gecko/main/gecko.c:1059
+Récord: %d m	Record: %d m
+
+#: apps/gecko/main/gecko.c:904
+Monedas: %d	Monete: %d
+
+#: apps/gecko/main/gecko.c:907
+Salida: %s	Inizio: %s
+
+#: apps/gecko/main/gecko.c:915
+Piel: leopardo	Pelle: leopardo
+
+#: apps/gecko/main/gecko.c:915
+Piel: verde	Pelle: verde
+
+#: apps/gecko/main/gecko.c:915
+Piel: naranja	Pelle: arancio
+
+#: apps/gecko/main/gecko.c:915
+Piel: azul	Pelle: blu
+
+#: apps/gecko/main/gecko.c:919
+#: apps/gecko/main/gecko.c:920
+Sonido: sí	Suono: sì
+
+#: apps/gecko/main/gecko.c:919
+#: apps/gecko/main/gecko.c:920
+Sonido: no	Suono: no
+
+#: apps/gecko/main/gecko.c:921
+Música: sí	Musica: sì
+
+#: apps/gecko/main/gecko.c:921
+Música: no	Musica: no
+
+#: apps/gecko/main/gecko.c:933
+%d.  %d m  ·  %d monedas  ·  %s	%d.  %d m  ·  %d monete  ·  %s
+
+#: apps/gecko/main/gecko.c:938
+Todavía no hay carreras.	Ancora nessuna corsa.
+
+#: apps/gecko/main/gecko.c:971
+No hay memoria para el juego. Cerrá otras apps y abrilo de nuevo.	Memoria insufficiente per il gioco. Chiudi altre app e riaprilo.
+
+#: apps/gecko/main/gecko.c:974
+Falta el paquete de arte %s en la carpeta apps de la tarjeta. Instalalo desde la Tienda.	Manca il pacchetto grafico %s nella cartella apps della microSD. Installalo dallo Store.
+
+#: apps/gecko/main/gecko.c:1053
+¡Te caíste!	Sei caduto!
+
+#: apps/gecko/main/gecko.c:1053
+¡Chocaste!	Schianto!
+
+#: apps/gecko/main/gecko.c:1055
+%d m\n%d monedas	%d m\n%d monete
+
+#: apps/gecko/main/gecko.c:1057
+¡Nuevo récord!	Nuovo record!
+
+#: apps/gecko/main/gecko.c:1307
+Correr	Corri
+
+#: apps/gecko/main/gecko.c:1310
+#: apps/gecko/main/gecko.c:1325
+Récords	Record
+
+#: apps/gecko/main/gecko.c:1311
+#: apps/gecko/main/gecko.c:1316
+Ajustes	Impostazioni
+
+#: apps/gecko/main/gecko.c:1321
+#: apps/gecko/main/gecko.c:1327
+Volver	Indietro
+
+#: apps/gecko/main/gecko.c:1332
+Pausa	Pausa
+
+#: apps/gecko/main/gecko.c:1333
+Seguir	Riprendi
+
+#: apps/gecko/main/gecko.c:1335
+Salir	Esci
+
+#: apps/gecko/main/gecko.c:1344
+Otra vez	Ancora
+
+#: apps/gecko/main/gecko.c:1345
+Menú	Menu
+
+#: apps/gecko/main/gecko.c:1385
+No hay memoria para el mundo. Cerrá otras apps y probá de nuevo.	Memoria insufficiente per il mondo. Chiudi altre app e riprova.

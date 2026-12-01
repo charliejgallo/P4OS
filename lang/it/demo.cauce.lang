@@ -1,0 +1,82 @@
+# amoledos-lang 1   es -> it
+# demo.cauce.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/cauce/main/cauce.c:107
+Arce	Acero
+
+#: apps/cauce/main/cauce.c:107
+Cerezo	Ciliegio
+
+#: apps/cauce/main/cauce.c:107
+Fresno	Frassino
+
+#: apps/cauce/main/cauce.c:611
+Tu mejor: %d	Migliore: %d
+
+#: apps/cauce/main/cauce.c:613
+Sin resolver	Non risolto
+
+#: apps/cauce/main/cauce.c:627
+Nivel %d	Livello %d
+
+#: apps/cauce/main/cauce.c:1252
+¡Todos resueltos!	Tutti risolti!
+
+#: apps/cauce/main/cauce.c:1252
+¡Adentro!	Dentro!
+
+#: apps/cauce/main/cauce.c:1254
+En %d movimiento. El mínimo es %d.	In %d mossa. Il minimo è %d.
+
+#: apps/cauce/main/cauce.c:1256
+En %d movimientos. El mínimo es %d.	In %d mosse. Il minimo è %d.
+
+#: apps/cauce/main/cauce.c:1259
+¡Perfecto: con el mínimo!	Perfetto: col minimo di mosse!
+
+#: apps/cauce/main/cauce.c:1261
+¡Récord! Antes: %d	Record! Prima: %d
+
+#: apps/cauce/main/cauce.c:1263
+Tu mejor sigue siendo %d	Il tuo migliore resta %d
+
+#: apps/cauce/main/cauce.c:1265
+Probá llegar con menos movimientos	Prova con meno mosse
+
+#: apps/cauce/main/cauce.c:1408
+%d de %d estrellas	%d di %d stelle
+
+#: apps/cauce/main/cauce.c:1409
+Jugar el nivel %d	Gioca livello %d
+
+#: apps/cauce/main/cauce.c:1666
+Movimientos	Mosse
+
+#: apps/cauce/main/cauce.c:1666
+Mínimo	Minimo
+
+#: apps/cauce/main/cauce.c:1705
+Deshacer	Annulla
+
+#: apps/cauce/main/cauce.c:1708
+Reiniciar	Ricomincia
+
+#: apps/cauce/main/cauce.c:1714
+#: apps/cauce/main/cauce.c:1721
+Deslizá las piezas hasta unir la entrada roja con la salida azul.	Sposta i pezzi fino a unire l'ingresso rosso con l'uscita blu.
+
+#: apps/cauce/main/cauce.c:1776
+Niveles	Livelli
+
+#: apps/cauce/main/cauce.c:1779
+Otra vez	Ancora
+
+#: apps/cauce/main/cauce.c:1782
+Siguiente	Avanti
+
+#: apps/cauce/main/cauce.c:1822
+Deslizá las piezas, uní la entrada con la salida y la bolita rueda.	Sposta i pezzi, unisci l'ingresso all'uscita e la pallina rotola.

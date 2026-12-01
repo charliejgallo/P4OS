@@ -70,7 +70,7 @@ Música: no	Music: off
 Todavía no hay carreras.	No runs yet.
 
 #: apps/gecko/main/gecko.c:971
-No hay memoria para el juego. Cerrá otras apps y abrilo de nuevo.	There is no memory for the game. Close other apps and open it again.
+No hay memoria para el juego. Cerrá otras apps y abrilo de nuevo.	Not enough memory for the game. Close other apps and open it again.
 
 #: apps/gecko/main/gecko.c:974
 Falta el paquete de arte %s en la carpeta apps de la tarjeta. Instalalo desde la Tienda.	The art pack %s is missing from the card's apps folder. Install it from the Store.
@@ -118,4 +118,4 @@ Otra vez	Again
 Menú	Menu
 
 #: apps/gecko/main/gecko.c:1385
-No hay memoria para el mundo. Cerrá otras apps y probá de nuevo.	There is no memory for the world. Close other apps and try again.
+No hay memoria para el mundo. Cerrá otras apps y probá de nuevo.	Not enough memory for the world. Close other apps and try again.

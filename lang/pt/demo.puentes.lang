@@ -1,0 +1,286 @@
+# amoledos-lang 1   es -> pt
+# demo.puentes.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/puentes/main/pu_input.c:22
+Demasiado larga para ese material	Longa demais para esse material
+
+#: apps/puentes/main/pu_input.c:23
+Esa viga ya está	Essa viga já existe
+
+#: apps/puentes/main/pu_input.c:24
+No se puede dentro de la roca	Não dá dentro da rocha
+
+#: apps/puentes/main/pu_input.c:25
+Fuera de la zona de obra	Fora da área da obra
+
+#: apps/puentes/main/pu_input.c:26
+No entran más vigas	Não cabem mais vigas
+
+#: apps/puentes/main/pu_input.c:122
+%d,%d m  $%d	%d,%d m  $%d
+
+#: apps/puentes/main/pu_input.c:411
+Empezá en un anclaje o un nudo	Comece numa ancoragem ou num nó
+
+#: apps/puentes/main/pu_levels.c:30
+El valle	O vale
+
+#: apps/puentes/main/pu_levels.c:30
+El cañón	O cânion
+
+#: apps/puentes/main/pu_levels.c:30
+El puerto	O porto
+
+#: apps/puentes/main/pu_levels.c:30
+La montaña	A montanha
+
+#: apps/puentes/main/pu_levels.c:30
+La llanura	A planície
+
+#: apps/puentes/main/pu_levels.c:35
+El arroyo	O riacho
+
+#: apps/puentes/main/pu_levels.c:37
+Triángulos	Triângulos
+
+#: apps/puentes/main/pu_levels.c:39
+Desde abajo	Por baixo
+
+#: apps/puentes/main/pu_levels.c:41
+La isla	A ilha
+
+#: apps/puentes/main/pu_levels.c:44
+Dos autos	Dois carros
+
+#: apps/puentes/main/pu_levels.c:46
+El camión	O caminhão
+
+#: apps/puentes/main/pu_levels.c:50
+La grieta	A fenda
+
+#: apps/puentes/main/pu_levels.c:52
+El escalón	O degrau
+
+#: apps/puentes/main/pu_levels.c:54
+Colgante	Pênsil
+
+#: apps/puentes/main/pu_levels.c:56
+El pilar	O pilar
+
+#: apps/puentes/main/pu_levels.c:59
+Ida y vuelta	Ida e volta
+
+#: apps/puentes/main/pu_levels.c:61
+El gran cañón	O grande cânion
+
+#: apps/puentes/main/pu_levels.c:65
+El muelle	O píer
+
+#: apps/puentes/main/pu_levels.c:67
+El velero	O veleiro
+
+#: apps/puentes/main/pu_levels.c:69
+El levadizo	A levadiça
+
+#: apps/puentes/main/pu_levels.c:72
+El colectivo	O ônibus
+
+#: apps/puentes/main/pu_levels.c:74
+El carguero	O cargueiro
+
+#: apps/puentes/main/pu_levels.c:77
+La bahía	A baía
+
+#: apps/puentes/main/pu_levels.c:82
+Primera nevada	Primeira neve
+
+#: apps/puentes/main/pu_levels.c:84
+Ventisca	Nevasca
+
+#: apps/puentes/main/pu_levels.c:86
+Cuesta helada	Ladeira gelada
+
+#: apps/puentes/main/pu_levels.c:88
+La cumbre	O cume
+
+#: apps/puentes/main/pu_levels.c:91
+El quitanieves	O limpa-neve
+
+#: apps/puentes/main/pu_levels.c:94
+Tormenta	Tormenta
+
+#: apps/puentes/main/pu_levels.c:99
+La trocha	Bitola estreita
+
+#: apps/puentes/main/pu_levels.c:101
+El viaducto	O viaduto
+
+#: apps/puentes/main/pu_levels.c:104
+Carga pesada	Carga pesada
+
+#: apps/puentes/main/pu_levels.c:107
+El río ancho	O rio largo
+
+#: apps/puentes/main/pu_levels.c:110
+Ventarrón	Vendaval
+
+#: apps/puentes/main/pu_levels.c:112
+El último puente	A última ponte
+
+#: apps/puentes/main/pu_ui.c:13
+Calzada	Pista
+
+#: apps/puentes/main/pu_ui.c:13
+Madera	Madeira
+
+#: apps/puentes/main/pu_ui.c:13
+Acero	Aço
+
+#: apps/puentes/main/pu_ui.c:13
+Tirante	Tirante
+
+#: apps/puentes/main/pu_ui.c:13
+Hidráulico	Hidráulico
+
+#: apps/puentes/main/pu_ui.c:231
+#: apps/puentes/main/pu_ui.c:289
+Sonido: sí	Som: sim
+
+#: apps/puentes/main/pu_ui.c:231
+#: apps/puentes/main/pu_ui.c:289
+Sonido: no	Som: não
+
+#: apps/puentes/main/pu_ui.c:247
+#: apps/puentes/main/pu_ui.c:288
+Cómo se juega	Como jogar
+
+#: apps/puentes/main/pu_ui.c:250
+Arrastrá desde un anclaje o un nudo para tender una viga y soltá en un punto de la grilla, dentro del largo que permite el material.\n\nLa calzada es por donde ruedan los vehículos. Madera y acero arman los triángulos que la sostienen; el tirante, un cable, sólo tira, y el hidráulico se acorta mientras pasa un barco.\n\nCon Probar cruzan los vehículos. En la vista de fuerzas, lo estirado va de amarillo a rojo y lo comprimido de celeste a azul: lo que llega al límite se rompe.\n\nGastá poco para ganar estrellas. Dos dedos acercan y mueven la vista.	Arraste de uma ancoragem ou de um nó para pôr uma viga e solte num ponto da grade, dentro do comprimento que o material permite.\n\nA pista é por onde passam os veículos. Madeira e aço formam os triângulos que a sustentam; o tirante, um cabo, só puxa, e o hidráulico encurta enquanto passa um barco.\n\nCom Testar, os veículos atravessam. Na vista de forças, o que está esticado vai de amarelo a vermelho e o que está comprimido de azul-claro a azul: o que chega ao limite se rompe.\n\nGaste pouco para ganhar estrelas. Dois dedos aproximam e movem a vista.
+
+#: apps/puentes/main/pu_ui.c:261
+Entendido	Entendi
+
+#: apps/puentes/main/pu_ui.c:274
+#: apps/puentes/main/pu_ui.c:275
+Puentes	Pontes
+
+#: apps/puentes/main/pu_ui.c:278
+Armá el puente. Que pasen todos.	Monte a ponte. Que todos passem.
+
+#: apps/puentes/main/pu_ui.c:283
+%d de %d estrellas	%d de %d estrelas
+
+#: apps/puentes/main/pu_ui.c:287
+Jugar	Jogar
+
+#: apps/puentes/main/pu_ui.c:325
+Pasá cuatro niveles del lugar anterior	Passe quatro níveis do lugar anterior
+
+#: apps/puentes/main/pu_ui.c:325
+Pasá el nivel anterior	Passe o nível anterior
+
+#: apps/puentes/main/pu_ui.c:407
+Presupuesto %s	Orçamento %s
+
+#: apps/puentes/main/pu_ui.c:463
+Primero armá un puente	Monte uma ponte antes
+
+#: apps/puentes/main/pu_ui.c:557
+$%d/m	$%d/m
+
+#: apps/puentes/main/pu_ui.c:577
+Borrar	Apagar
+
+#: apps/puentes/main/pu_ui.c:584
+Probar	Testar
+
+#: apps/puentes/main/pu_ui.c:604
+Arrastrá desde un anclaje para tender una viga	Arraste de uma ancoragem para pôr uma viga
+
+#: apps/puentes/main/pu_ui.c:621
+Grilla fina	Grade fina
+
+#: apps/puentes/main/pu_ui.c:621
+Grilla 1 m	Grade 1 m
+
+#: apps/puentes/main/pu_ui.c:676
+Seguir	Acompanhar
+
+#: apps/puentes/main/pu_ui.c:678
+Fuerzas	Forças
+
+#: apps/puentes/main/pu_ui.c:702
+Tracción	Tração
+
+#: apps/puentes/main/pu_ui.c:704
+Compresión	Compressão
+
+#: apps/puentes/main/pu_ui.c:758
+¡El puente aguantó!	A ponte aguentou!
+
+#: apps/puentes/main/pu_ui.c:758
+Cruzaron, pero te pasaste	Cruzaram, mas caro demais
+
+#: apps/puentes/main/pu_ui.c:758
+¡Se vino abajo!	Desabou!
+
+#: apps/puentes/main/pu_ui.c:764
+Un vehículo se cayó.	Um veículo caiu.
+
+#: apps/puentes/main/pu_ui.c:765
+Un vehículo no pudo seguir.	Um veículo não pôde seguir.
+
+#: apps/puentes/main/pu_ui.c:766
+El barco chocó contra el puente.	O barco bateu na ponte.
+
+#: apps/puentes/main/pu_ui.c:767
+Se acabó el tiempo.	Acabou o tempo.
+
+#: apps/puentes/main/pu_ui.c:770
+Hacelo más barato para ganar estrellas.	Faça mais barato para ganhar estrelas.
+
+#: apps/puentes/main/pu_ui.c:772
+¡Nuevo récord!	Novo recorde!
+
+#: apps/puentes/main/pu_ui.c:772
+Todos llegaron al otro lado.	Todos chegaram ao outro lado.
+
+#: apps/puentes/main/pu_ui.c:784
+Costó %s	Custou %s
+
+#: apps/puentes/main/pu_ui.c:787
+Dos estrellas: %s  ·  tres: %s	Duas estrelas: %s  ·  três: %s
+
+#: apps/puentes/main/pu_ui.c:791
+Editar	Editar
+
+#: apps/puentes/main/pu_ui.c:792
+Otra vez	De novo
+
+#: apps/puentes/main/pu_ui.c:792
+Probar otra vez	Testar de novo
+
+#: apps/puentes/main/pu_ui.c:805
+Siguiente	Próximo
+
+#: apps/puentes/main/pu_ui.c:808
+Niveles	Níveis
+
+#: apps/puentes/main/pu_ui.c:881
+¡Llegaron!	Chegaram!
+
+#: apps/puentes/main/pu_ui.c:882
+¡Cuidado!	Cuidado!
+
+#: apps/puentes/main/pu_ui.c:883
+Pasa un barco...	Passa um barco...
+
+#: apps/puentes/main/pu_ui.c:884
+La carga se asienta...	A carga se assenta...
+
+#: apps/puentes/main/pu_ui.c:885
+Cruzando...	Cruzando...

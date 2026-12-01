@@ -21,7 +21,7 @@ Fuera de la zona de obra	Außerhalb der Baufläche
 No entran más vigas	Kein Platz für weitere Träger
 
 #: apps/puentes/main/pu_input.c:122
-%d,%d m  $%d	%d,%d m  $%d 
+%d,%d m  $%d	%d,%d m  $%d
 
 #: apps/puentes/main/pu_input.c:411
 Empezá en un anclaje o un nudo	Beginne an einem Anker oder Knoten
@@ -190,97 +190,97 @@ Presupuesto %s	Budget %s
 Primero armá un puente	Bau zuerst eine Brücke
 
 #: apps/puentes/main/pu_ui.c:557
-$%d/m	%d $/m
+$%d/m	$%d/m
 
-#: apps/puentes/main/pu_ui.c:576
+#: apps/puentes/main/pu_ui.c:577
 Borrar	Löschen
 
-#: apps/puentes/main/pu_ui.c:583
+#: apps/puentes/main/pu_ui.c:584
 Probar	Testen
 
-#: apps/puentes/main/pu_ui.c:603
+#: apps/puentes/main/pu_ui.c:604
 Arrastrá desde un anclaje para tender una viga	Ziehe von einem Anker, um einen Träger zu legen
 
-#: apps/puentes/main/pu_ui.c:620
+#: apps/puentes/main/pu_ui.c:621
 Grilla fina	Feines Raster
 
-#: apps/puentes/main/pu_ui.c:620
+#: apps/puentes/main/pu_ui.c:621
 Grilla 1 m	Raster 1 m
 
-#: apps/puentes/main/pu_ui.c:675
+#: apps/puentes/main/pu_ui.c:676
 Seguir	Folgen
 
-#: apps/puentes/main/pu_ui.c:677
+#: apps/puentes/main/pu_ui.c:678
 Fuerzas	Kräfte
 
-#: apps/puentes/main/pu_ui.c:701
+#: apps/puentes/main/pu_ui.c:702
 Tracción	Zug
 
-#: apps/puentes/main/pu_ui.c:703
+#: apps/puentes/main/pu_ui.c:704
 Compresión	Druck
 
-#: apps/puentes/main/pu_ui.c:757
+#: apps/puentes/main/pu_ui.c:758
 ¡El puente aguantó!	Die Brücke hat gehalten!
 
-#: apps/puentes/main/pu_ui.c:757
+#: apps/puentes/main/pu_ui.c:758
 Cruzaron, pero te pasaste	Geschafft, aber zu teuer
 
-#: apps/puentes/main/pu_ui.c:757
+#: apps/puentes/main/pu_ui.c:758
 ¡Se vino abajo!	Eingestürzt!
 
-#: apps/puentes/main/pu_ui.c:763
+#: apps/puentes/main/pu_ui.c:764
 Un vehículo se cayó.	Ein Fahrzeug ist abgestürzt.
 
-#: apps/puentes/main/pu_ui.c:764
+#: apps/puentes/main/pu_ui.c:765
 Un vehículo no pudo seguir.	Ein Fahrzeug kam nicht weiter.
 
-#: apps/puentes/main/pu_ui.c:765
+#: apps/puentes/main/pu_ui.c:766
 El barco chocó contra el puente.	Das Schiff ist gegen die Brücke gefahren.
 
-#: apps/puentes/main/pu_ui.c:766
+#: apps/puentes/main/pu_ui.c:767
 Se acabó el tiempo.	Die Zeit ist um.
 
-#: apps/puentes/main/pu_ui.c:769
+#: apps/puentes/main/pu_ui.c:770
 Hacelo más barato para ganar estrellas.	Bau billiger, um Sterne zu verdienen.
 
-#: apps/puentes/main/pu_ui.c:771
+#: apps/puentes/main/pu_ui.c:772
 ¡Nuevo récord!	Neuer Rekord!
 
-#: apps/puentes/main/pu_ui.c:771
+#: apps/puentes/main/pu_ui.c:772
 Todos llegaron al otro lado.	Alle sind drüben angekommen.
 
-#: apps/puentes/main/pu_ui.c:783
+#: apps/puentes/main/pu_ui.c:784
 Costó %s	Kosten: %s
 
-#: apps/puentes/main/pu_ui.c:786
+#: apps/puentes/main/pu_ui.c:787
 Dos estrellas: %s  ·  tres: %s	Zwei Sterne: %s  ·  drei: %s
 
-#: apps/puentes/main/pu_ui.c:790
+#: apps/puentes/main/pu_ui.c:791
 Editar	Bearbeiten
 
-#: apps/puentes/main/pu_ui.c:791
+#: apps/puentes/main/pu_ui.c:792
 Otra vez	Nochmal
 
-#: apps/puentes/main/pu_ui.c:791
+#: apps/puentes/main/pu_ui.c:792
 Probar otra vez	Erneut testen
 
-#: apps/puentes/main/pu_ui.c:804
+#: apps/puentes/main/pu_ui.c:805
 Siguiente	Weiter
 
-#: apps/puentes/main/pu_ui.c:807
+#: apps/puentes/main/pu_ui.c:808
 Niveles	Level
 
-#: apps/puentes/main/pu_ui.c:880
+#: apps/puentes/main/pu_ui.c:881
 ¡Llegaron!	Angekommen!
 
-#: apps/puentes/main/pu_ui.c:881
+#: apps/puentes/main/pu_ui.c:882
 ¡Cuidado!	Achtung!
 
-#: apps/puentes/main/pu_ui.c:882
+#: apps/puentes/main/pu_ui.c:883
 Pasa un barco...	Ein Schiff fährt durch...
 
-#: apps/puentes/main/pu_ui.c:883
+#: apps/puentes/main/pu_ui.c:884
 La carga se asienta...	Die Last setzt sich...
 
-#: apps/puentes/main/pu_ui.c:884
+#: apps/puentes/main/pu_ui.c:885
 Cruzando...	Überquerung...

@@ -5,77 +5,77 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/golfito/main/golfito.c:438
+#: apps/golfito/main/golfito.c:443
 ¡Hoyo en uno!	Hole in one!
 
-#: apps/golfito/main/golfito.c:440
+#: apps/golfito/main/golfito.c:445
 ¡Albatros!	Albatross!
 
-#: apps/golfito/main/golfito.c:441
+#: apps/golfito/main/golfito.c:446
 ¡Águila!	Eagle!
 
-#: apps/golfito/main/golfito.c:442
+#: apps/golfito/main/golfito.c:447
 ¡Birdie!	Birdie!
 
-#: apps/golfito/main/golfito.c:443
+#: apps/golfito/main/golfito.c:448
 #: apps/golfito/main/gt_ui.c:696
 Par	Par
 
-#: apps/golfito/main/golfito.c:444
+#: apps/golfito/main/golfito.c:449
 Bogey	Bogey
 
-#: apps/golfito/main/golfito.c:445
+#: apps/golfito/main/golfito.c:450
 Doble bogey	Double bogey
 
-#: apps/golfito/main/golfito.c:446
+#: apps/golfito/main/golfito.c:451
 ¡Increíble!	Incredible!
 
-#: apps/golfito/main/golfito.c:446
+#: apps/golfito/main/golfito.c:451
 Hoyo terminado	Hole finished
 
-#: apps/golfito/main/golfito.c:474
+#: apps/golfito/main/golfito.c:479
 Hoyo %d · Par %d	Hole %d · Par %d
 
-#: apps/golfito/main/golfito.c:517
+#: apps/golfito/main/golfito.c:522
 Turno de %s	%s's turn
 
-#: apps/golfito/main/golfito.c:534
+#: apps/golfito/main/golfito.c:539
 Máximo de golpes	Stroke limit
 
-#: apps/golfito/main/golfito.c:539
+#: apps/golfito/main/golfito.c:544
 %s: 1 golpe	%s: 1 stroke
 
-#: apps/golfito/main/golfito.c:539
+#: apps/golfito/main/golfito.c:544
 %s: %d golpes	%s: %d strokes
 
-#: apps/golfito/main/golfito.c:540
+#: apps/golfito/main/golfito.c:545
 1 golpe	1 stroke
 
-#: apps/golfito/main/golfito.c:540
+#: apps/golfito/main/golfito.c:545
 %d golpes	%d strokes
 
-#: apps/golfito/main/golfito.c:584
+#: apps/golfito/main/golfito.c:589
 ¡Al chocolate!	Into the chocolate!
 
-#: apps/golfito/main/golfito.c:585
+#: apps/golfito/main/golfito.c:590
 ¡Al vacío!	Into the void!
 
-#: apps/golfito/main/golfito.c:586
+#: apps/golfito/main/golfito.c:591
 ¡A la fosa!	Into the trench!
 
-#: apps/golfito/main/golfito.c:587
+#: apps/golfito/main/golfito.c:592
 ¡Al agua!	In the water!
 
-#: apps/golfito/main/golfito.c:622
-Un golpe más	One stroke more
+#: apps/golfito/main/golfito.c:627
+Un golpe más	Penalty stroke
 
-#: apps/golfito/main/golfito.c:930
+#: apps/golfito/main/golfito.c:935
 Vos	You
 
-#: apps/golfito/main/golfito.c:931
+#: apps/golfito/main/golfito.c:936
 Jugador %d	Player %d
 
-#: apps/golfito/main/golfito.c:1266
+#: apps/golfito/main/golfito.c:1271
 Preparando el hoyo...	Setting up the hole...
 
 #: apps/golfito/main/gt_holes.c:33
@@ -151,10 +151,10 @@ Aceleradores	Boosters
 El anillo	The Ring
 
 #: apps/golfito/main/gt_holes.c:396
-Patitos	Little Ducks
+Patitos	Ducks
 
 #: apps/golfito/main/gt_holes.c:409
-La vuelta al mundo	Round the World
+La vuelta al mundo	Ferris Wheel
 
 #: apps/golfito/main/gt_holes.c:422
 Flipper	Pinball
@@ -163,7 +163,7 @@ Flipper	Pinball
 Montaña rusa	Roller Coaster
 
 #: apps/golfito/main/gt_holes.c:451
-Calesita	Merry-go-round
+Calesita	Carousel
 
 #: apps/golfito/main/gt_holes.c:465
 Gran final	Grand Finale
@@ -240,10 +240,10 @@ Sonido: sí	Sound: on
 Sonido: no	Sound: off
 
 #: apps/golfito/main/gt_ui.c:333
-Guía: sí	Guide: on
+Guía: sí	Aim line: on
 
 #: apps/golfito/main/gt_ui.c:333
-Guía: no	Guide: off
+Guía: no	Aim line: off
 
 #: apps/golfito/main/gt_ui.c:334
 #: apps/golfito/main/gt_ui.c:479
@@ -283,13 +283,13 @@ Tirar	Shooting
 Soltá para tirar. Cuanto más lejos arrastrás, más fuerte sale. Si te arrepentís, volvé el dedo cerca de donde empezaste y soltá.	Let go to shoot. The further you drag, the harder it goes. Changed your mind? Bring the finger back near where you started and let go.
 
 #: apps/golfito/main/gt_ui.c:486
-Ver el hoyo	Looking at the hole
+Ver el hoyo	View the hole
 
 #: apps/golfito/main/gt_ui.c:486
-El ojo de arriba a la derecha lleva la vista al hoyo y la vuelve a la pelota. La pausa, a la izquierda, tiene la tarjeta.	The eye at the top right takes the view to the hole and back to the ball. The pause, on the left, has the scorecard.
+El ojo de arriba a la derecha lleva la vista al hoyo y la vuelve a la pelota. La pausa, a la izquierda, tiene la tarjeta.	The eye at the top right moves the view to the hole and back to the ball. Pause, on the left, has the scorecard.
 
 #: apps/golfito/main/gt_ui.c:487
-Cuidado	Watch out
+Cuidado	Hazards
 
 #: apps/golfito/main/gt_ui.c:487
 El agua, el chocolate, el vacío y la fosa suman un golpe y la pelota vuelve a donde estaba. La arena frena, el hielo resbala, las flechas empujan, los imanes tiran y los portales te llevan lejos.	Water, chocolate, the void and the trench add a stroke and the ball goes back where it was. Sand slows it, ice is slippery, arrows push, magnets pull and portals take you far.
@@ -298,13 +298,13 @@ El agua, el chocolate, el vacío y la fosa suman un golpe y la pelota vuelve a d
 Par y estrellas	Par and stars
 
 #: apps/golfito/main/gt_ui.c:488
-El par es lo que hace un buen jugador. Terminar un campo da una estrella, hacerlo en su par o menos dos, y tres golpes bajo par tres.	Par is what a good player scores. Finishing a course earns one star, doing it in par or better two, and three strokes under par three.
+El par es lo que hace un buen jugador. Terminar un campo da una estrella, hacerlo en su par o menos dos, y tres golpes bajo par tres.	Par is what a good player scores. Finish a course for one star, at par or better for two, and three under par for three.
 
 #: apps/golfito/main/gt_ui.c:489
-Con joystick	With a gamepad
+Con joystick	Gamepad
 
 #: apps/golfito/main/gt_ui.c:489
-La cruz o la palanca apuntan, arriba y abajo cambian la fuerza, L y R ajustan fino, A tira, B mira el hoyo y START pausa. El celular sirve de mando desde la página Mando del portal.	The D-pad or the stick aims, up and down change the power, L and R fine-tune, A shoots, B looks at the hole and START pauses. The phone works as a pad from the portal's Mando page.
+La cruz o la palanca apuntan, arriba y abajo cambian la fuerza, L y R ajustan fino, A tira, B mira el hoyo y START pausa. El celular sirve de mando desde la página Mando del portal.	The D-pad or the stick aims, up and down change the power, L and R fine-tune, A shoots, B looks at the hole and START pauses. The phone works as a gamepad from the portal's Pad page.
 
 #: apps/golfito/main/gt_ui.c:696
 Hoyo	Hole
@@ -347,12 +347,12 @@ Jugar otra vez	Play again
 #: apps/golfito/main/gt_ui.c:809
 Otro campo	Another course
 
-#: apps/golfito/main/gt_ui.c:970
+#: apps/golfito/main/gt_ui.c:995
 Hoyo %d de %d · Par %d	Hole %d of %d · Par %d
 
-#: apps/golfito/main/gt_ui.c:973
-#: apps/golfito/main/gt_ui.c:974
+#: apps/golfito/main/gt_ui.c:998
+#: apps/golfito/main/gt_ui.c:999
 %s · golpes: %d	%s · strokes: %d
 
-#: apps/golfito/main/gt_ui.c:1003
+#: apps/golfito/main/gt_ui.c:1028
 Arrastrá hacia atrás y soltá para tirar	Drag back and let go to shoot

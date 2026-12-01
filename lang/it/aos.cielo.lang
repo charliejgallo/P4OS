@@ -27,43 +27,43 @@ vie	ven
 sáb	sab
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 N	N
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 NE	NE
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 E	E
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 SE	SE
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 S	S
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 SO	SO
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 O	O
 
 #: apps/cielo/main/cielo.c:102
-#: apps/cielo/main/cielo.c:952
-#: apps/cielo/main/cl_sat.c:392
+#: apps/cielo/main/cielo.c:977
+#: apps/cielo/main/cl_sat.c:451
 NO	NO
 
 #: apps/cielo/main/cielo.c:108
@@ -133,6 +133,10 @@ Satélite de la Tierra	Satellite della Terra
 
 #: apps/cielo/main/cielo.c:218
 Planeta	Pianeta
+
+#: apps/cielo/main/cielo.c:222
+#: apps/cielo/main/cielo.c:223
+UA	UA
 
 #: apps/cielo/main/cielo.c:227
 Diámetro	Diametro
@@ -210,7 +214,7 @@ Sin pasadas sobre 10° en 3 días	Nessun passaggio sopra 10° in 3 giorni
 pausa	pausa
 
 #: apps/cielo/main/cielo.c:394
-#: apps/cielo/main/cielo.c:954
+#: apps/cielo/main/cielo.c:979
 #: apps/cielo/main/cl_ui.c:555
 Ahora	Ora
 
@@ -223,12 +227,15 @@ Falta el pack del cielo (cielo_p4.pak)	Manca il pack del cielo (cielo_p4.pak)
 #: apps/cielo/main/cielo.c:398
 La placa todavía no tiene hora	La scheda non ha ancora l'ora
 
-#: apps/cielo/main/cielo.c:946
-#: apps/cielo/main/cielo.c:986
+#: apps/cielo/main/cielo.c:971
+#: apps/cielo/main/cielo.c:1012
 Sin memoria	Memoria piena
 
-#: apps/cielo/main/cielo.c:955
-%s: pasada visible a las %s, sale por el %s, sube a %d°	%s: passaggio visibile alle %s, sorge da %s, sale a %d°
+#: apps/cielo/main/cielo.c:980
+Pasada visible a las %s: sale por el %s y sube a %d°	Passaggio visibile alle %s: sorge da %s e sale a %d°
+
+#: apps/cielo/main/cielo.c:1131
+Ese satélite ya no se sigue	Quel satellite non è più seguito
 
 #: apps/cielo/main/cl_names.c:18
 Sol	Sole
@@ -668,16 +675,16 @@ Resto de supernova	Resto di supernova
 #: apps/cielo/main/cl_names.c:135
 Objeto de Messier	Oggetto di Messier
 
-#: apps/cielo/main/cl_sat.c:143
+#: apps/cielo/main/cl_sat.c:146
 Sin red	Nessuna rete
 
-#: apps/cielo/main/cl_sat.c:178
+#: apps/cielo/main/cl_sat.c:181
 Órbitas actualizadas	Orbite aggiornate
 
-#: apps/cielo/main/cl_sat.c:180
+#: apps/cielo/main/cl_sat.c:183
 La respuesta no trae órbitas	La risposta non contiene orbite
 
-#: apps/cielo/main/cl_sat.c:184
+#: apps/cielo/main/cl_sat.c:187
 No se pudieron bajar las órbitas	Impossibile scaricare le orbite
 
 #: apps/cielo/main/cl_ui.c:296
@@ -890,6 +897,3 @@ Satélites a seguir	Satelliti da seguire
 
 #: apps/cielo/main/cl_ui.c:660
 Cuando estén las órbitas aparece acá la lista para elegir.	Quando ci saranno le orbite, qui apparirà la lista.
-
-#: apps/cielo/main/cielo.c
-UA	UA

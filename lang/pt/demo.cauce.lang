@@ -1,0 +1,82 @@
+# amoledos-lang 1   es -> pt
+# demo.cauce.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/cauce/main/cauce.c:107
+Arce	Bordo
+
+#: apps/cauce/main/cauce.c:107
+Cerezo	Cereja
+
+#: apps/cauce/main/cauce.c:107
+Fresno	Freixo
+
+#: apps/cauce/main/cauce.c:611
+Tu mejor: %d	Seu melhor: %d
+
+#: apps/cauce/main/cauce.c:613
+Sin resolver	Não resolvido
+
+#: apps/cauce/main/cauce.c:627
+Nivel %d	Nível %d
+
+#: apps/cauce/main/cauce.c:1252
+¡Todos resueltos!	Todos resolvidos!
+
+#: apps/cauce/main/cauce.c:1252
+¡Adentro!	Entrou!
+
+#: apps/cauce/main/cauce.c:1254
+En %d movimiento. El mínimo es %d.	Em %d movimento. O mínimo é %d.
+
+#: apps/cauce/main/cauce.c:1256
+En %d movimientos. El mínimo es %d.	Em %d movimentos. O mínimo é %d.
+
+#: apps/cauce/main/cauce.c:1259
+¡Perfecto: con el mínimo!	Perfeito: com o mínimo!
+
+#: apps/cauce/main/cauce.c:1261
+¡Récord! Antes: %d	Recorde! Antes: %d
+
+#: apps/cauce/main/cauce.c:1263
+Tu mejor sigue siendo %d	Seu melhor ainda é %d
+
+#: apps/cauce/main/cauce.c:1265
+Probá llegar con menos movimientos	Tente com menos movimentos
+
+#: apps/cauce/main/cauce.c:1408
+%d de %d estrellas	%d de %d estrelas
+
+#: apps/cauce/main/cauce.c:1409
+Jugar el nivel %d	Jogar o nível %d
+
+#: apps/cauce/main/cauce.c:1666
+Movimientos	Movimentos
+
+#: apps/cauce/main/cauce.c:1666
+Mínimo	Mínimo
+
+#: apps/cauce/main/cauce.c:1705
+Deshacer	Desfazer
+
+#: apps/cauce/main/cauce.c:1708
+Reiniciar	Recomeçar
+
+#: apps/cauce/main/cauce.c:1714
+#: apps/cauce/main/cauce.c:1721
+Deslizá las piezas hasta unir la entrada roja con la salida azul.	Deslize as peças até unir a entrada vermelha à saída azul.
+
+#: apps/cauce/main/cauce.c:1776
+Niveles	Níveis
+
+#: apps/cauce/main/cauce.c:1779
+Otra vez	De novo
+
+#: apps/cauce/main/cauce.c:1782
+Siguiente	Próximo
+
+#: apps/cauce/main/cauce.c:1822
+Deslizá las piezas, uní la entrada con la salida y la bolita rueda.	Deslize as peças, una a entrada à saída e a bolinha rola.

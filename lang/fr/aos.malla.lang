@@ -5,10 +5,13 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/malla/main/malla.c:91
+#: apps/malla/main/malla.c:96
 en	sur
 
-#: apps/malla/main/malla.c:171
+#: apps/malla/main/malla.c:116
+(%d nuevos) %s	(%d nouveaux) %s
+
+#: apps/malla/main/malla.c:172
 No hay memoria para la malla	Pas de mémoire pour le maillage
 
 #: apps/malla/main/msh_emoji.c:153
@@ -91,58 +94,58 @@ El nodo no contesta	Le noeud ne répond pas
 #: apps/malla/main/msh_link_stream.c:251
 El nodo cerró la conexión	Le noeud a fermé la connexion
 
-#: apps/malla/main/msh_model.c:161
+#: apps/malla/main/msh_model.c:162
 Todos	Tous
 
-#: apps/malla/main/msh_model.c:199
+#: apps/malla/main/msh_model.c:200
 Sin región	Sans région
 
-#: apps/malla/main/msh_model.c:215
+#: apps/malla/main/msh_model.c:216
 bien	ok
 
-#: apps/malla/main/msh_model.c:216
+#: apps/malla/main/msh_model.c:217
 no hay ruta	sans route
 
-#: apps/malla/main/msh_model.c:217
+#: apps/malla/main/msh_model.c:218
 lo rechazaron	refusé
 
-#: apps/malla/main/msh_model.c:218
+#: apps/malla/main/msh_model.c:219
 no hubo respuesta	pas de réponse
 
-#: apps/malla/main/msh_model.c:219
+#: apps/malla/main/msh_model.c:220
 sin radio	sans radio
 
-#: apps/malla/main/msh_model.c:220
+#: apps/malla/main/msh_model.c:221
 nadie lo confirmó	personne ne l'a confirmé
 
-#: apps/malla/main/msh_model.c:221
+#: apps/malla/main/msh_model.c:222
 canal desconocido	canal inconnu
 
-#: apps/malla/main/msh_model.c:222
+#: apps/malla/main/msh_model.c:223
 demasiado largo	trop long
 
-#: apps/malla/main/msh_model.c:223
+#: apps/malla/main/msh_model.c:224
 sin respuesta	sans réponse
 
-#: apps/malla/main/msh_model.c:224
+#: apps/malla/main/msh_model.c:225
 límite de uso del canal	limite d'usage du canal
 
-#: apps/malla/main/msh_model.c:227
+#: apps/malla/main/msh_model.c:228
 falta su clave pública	sa clé publique manque
 
-#: apps/malla/main/msh_model.c:228
+#: apps/malla/main/msh_model.c:229
 demasiados seguidos	trop d'envois d'affilée
 
-#: apps/malla/main/msh_model.c:229
+#: apps/malla/main/msh_model.c:230
 no autorizado	non autorisé
 
-#: apps/malla/main/msh_model.c:230
+#: apps/malla/main/msh_model.c:231
 error	erreur
 
-#: apps/malla/main/msh_model.c:239
+#: apps/malla/main/msh_model.c:240
 Primario	Primaire
 
-#: apps/malla/main/msh_model.c:240
+#: apps/malla/main/msh_model.c:241
 #: apps/malla/main/msh_ui_cfg.c:551
 Canal %d	Canal %d
 
