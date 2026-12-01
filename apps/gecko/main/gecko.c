@@ -19,7 +19,10 @@
  * and the keyboard, tells the sound what goes on and puts the newest finished frame
  * on the panel: the PPA scales it twice into the panel's free buffer,
  * which is then flipped to (Planeo's way), while the worker already draws
- * the next. The panels are LVGL over the last frame shown in a canvas;
+ * the next. Only the gecko's world and the next one are in memory: a
+ * thread of the app's reads the next from the card while the run goes on
+ * (the four at once took 11.8 MB of the board's PSRAM and it ran out).
+ * The panels are LVGL over the last frame shown in a canvas;
  * where there is no panel to flip (the simulator) the run goes through the
  * canvas too.
  *
@@ -52,7 +55,7 @@
 #include <string.h>
 
 #define TICK_MS         8
-#define NF              3
+#define NF              2               /* the PPA copies a frame at once: two do */
 #define WORKER_STACK    (12 * 1024)
 #define FRAME_MIN_US    15000           /* at most ~66 frames a second       */
 #define PERF_MS         5000
@@ -73,6 +76,8 @@
 enum { F_FREE = 0, F_BUSY, F_READY, F_SHOWN };
 enum { ST_BOOT = 0, ST_MENU, ST_SETTINGS, ST_RECORDS, ST_RUN, ST_RESULT, ST_NOPAK };
 enum { JOB_NONE = 0, JOB_BOOT, JOB_NEW, JOB_SCENE };
+enum { LD_IDLE = 0, LD_BUSY, LD_DONE, LD_FAIL };
+enum { ERR_NONE = 0, ERR_PAK, ERR_MEM };
 
 typedef struct {
     int32_t dist, coins, world;
@@ -107,8 +112,16 @@ typedef struct app {
     uint32_t    w_last_us;
     uint32_t    seed;
     float       start_dist;
-    volatile bool pak_ok, pak_missing;
+    volatile bool pak_ok;
+    volatile int  boot_err;             /* ERR_*: why the game cannot start      */
+    volatile bool mem_fail;             /* a path or a world found no memory     */
     volatile int  boot_pct;
+
+    /* the next world, read by a thread of the app's (loader_fn) */
+    gk_theme_t  pend;
+    volatile int  ld_theme, ld_state;
+    volatile bool ld_thread;
+    uint32_t    ld_retry_ms;
 
     gk_theme_t  th[TH_N];
     gk_art_t    art;
@@ -293,15 +306,16 @@ static void render_into(app_t *a, uint16_t *fb, bool hud)
     }
 }
 
-static void new_run(app_t *a)
+static bool new_run(app_t *a)
 {
     a->seed = a->seed * 1664525u + 1013904223u;
     a->start_dist = (float)a->start_world * WORLD_M;
-    if (!gk_world_init(a->world, a->seed | 1u, a->start_dist)) return;
+    if (!gk_world_init(a->world, a->seed | 1u, a->start_dist)) return false;
     gk_game_init(&a->game, a->world, a->seed, (float)a->best + a->start_dist);
     memset(&a->hs, 0, sizeof a->hs);
     a->hs.banner = -1;
     a->game.bot = a->autoplay;
+    return true;
 }
 
 static void apply_view(app_t *a)
@@ -317,6 +331,119 @@ static void apply_view(app_t *a)
     }
 }
 
+/* --------------------------------------------------------------------------
+ * The worlds in memory: the gecko's and the next
+ * -------------------------------------------------------------------------- */
+
+static void log_psram(const char *what, int t)
+{
+    uint32_t hi = 0, hp = 0;
+    aos_hal_heap_info(&hi, &hp);
+    aos_hal_log("gecko", "world %s %s | psram %u B free, internal %u", WORLD_LOG[t % TH_N], what, (unsigned)hp,
+                (unsigned)hi);
+}
+
+static bool world_wanted(int cur, int t)
+{
+    return t == cur || t == (cur + 1) % TH_N;
+}
+
+/* some run still laid in that world (one behind the gecko, a branch) */
+static bool world_in_use(const app_t *a, int t)
+{
+    for (int i = 0; i < GK_RUNS; i++) {
+        const gk_run_t *r = &a->world->run[i];
+        if (r->used && r->theme == t) return true;
+    }
+    return false;
+}
+
+static void loader_fn(void *arg)
+{
+    app_t *a = (app_t *)arg;
+    bool ok = gk_tex_load(&a->pend, a->ld_theme);
+    __atomic_store_n(&a->ld_state, ok ? LD_DONE : LD_FAIL, __ATOMIC_RELEASE);
+    __atomic_store_n(&a->ld_thread, false, __ATOMIC_RELEASE);
+}
+
+/* From the worker, between frames (the bands read the worlds only there):
+ * takes what the loader made, lets go of the worlds that are not wanted
+ * and no longer under the gecko's feet, and starts reading the next. With
+ * sync (the jobs, nothing running) whatever is missing is read here and
+ * now. false: the gecko's own world is not in memory. */
+static bool worlds_tick(app_t *a, int cur, bool sync)
+{
+    cur = ((cur % TH_N) + TH_N) % TH_N;
+    if (sync) {
+        for (int guard = 0; guard < 3000 && __atomic_load_n(&a->ld_thread, __ATOMIC_ACQUIRE); guard++)
+            aos_hal_worker_sleep(5);
+        if (__atomic_load_n(&a->ld_thread, __ATOMIC_ACQUIRE)) return a->th[cur].ok;
+    }
+    int st = __atomic_load_n(&a->ld_state, __ATOMIC_ACQUIRE);
+    if (st == LD_DONE) {
+        int t = a->ld_theme;
+        if (!a->th[t].ok && world_wanted(cur, t)) {
+            a->th[t] = a->pend;
+            log_psram("read", t);
+        } else {
+            gk_tex_free(&a->pend);
+        }
+        memset(&a->pend, 0, sizeof a->pend);
+        __atomic_store_n(&a->ld_state, LD_IDLE, __ATOMIC_RELEASE);
+    } else if (st == LD_FAIL) {
+        log_psram("NOT read (no memory?), again in 3 s", a->ld_theme);
+        a->ld_retry_ms = aos_hal_uptime_ms() + 3000;
+        __atomic_store_n(&a->ld_state, LD_IDLE, __ATOMIC_RELEASE);
+    }
+    int stale = 0;              /* worlds kept only because runs are still in them */
+    for (int t = 0; t < TH_N; t++) {
+        if (!a->th[t].ok || world_wanted(cur, t)) continue;
+        if (world_in_use(a, t)) {
+            stale++;
+            continue;
+        }
+        gk_tex_free(&a->th[t]);
+        log_psram("let go", t);
+    }
+    const int want[2] = { cur, (cur + 1) % TH_N };
+    if (sync) {
+        for (int k = 0; k < 2; k++) {
+            int t = want[k];
+            if (a->th[t].ok) continue;
+            if (gk_tex_load(&a->th[t], t)) log_psram("read", t);
+            else log_psram("NOT read (no memory?)", t);
+        }
+        return a->th[cur].ok;
+    }
+    /* never three worlds at once: the next is read once the last is let go */
+    if (!stale && __atomic_load_n(&a->ld_state, __ATOMIC_ACQUIRE) == LD_IDLE && !__atomic_load_n(&a->ld_thread, __ATOMIC_ACQUIRE) &&
+        (int32_t)(aos_hal_uptime_ms() - a->ld_retry_ms) >= 0) {
+        for (int k = 0; k < 2; k++) {
+            int t = want[k];
+            if (a->th[t].ok) continue;
+            a->ld_theme = t;
+            memset(&a->pend, 0, sizeof a->pend);
+            __atomic_store_n(&a->ld_state, LD_BUSY, __ATOMIC_RELEASE);
+            __atomic_store_n(&a->ld_thread, true, __ATOMIC_RELEASE);
+            /* below the worker (3): it reads the card while the cores wait */
+            if (!aos_hal_thread_start("gecko_ld", loader_fn, a, 8192, 2)) {
+                __atomic_store_n(&a->ld_thread, false, __ATOMIC_RELEASE);
+                __atomic_store_n(&a->ld_state, LD_IDLE, __ATOMIC_RELEASE);
+                a->ld_retry_ms = aos_hal_uptime_ms() + 3000;
+            }
+            break;
+        }
+    }
+    return a->th[cur].ok;
+}
+
+/* the loader has to be back before the app's code goes (destroy) */
+static void loader_wait(app_t *a)
+{
+    for (int guard = 0; guard < 1000 && __atomic_load_n(&a->ld_thread, __ATOMIC_ACQUIRE); guard++) aos_hal_sleep_ms(10);
+    if (__atomic_load_n(&a->ld_state, __ATOMIC_ACQUIRE) == LD_DONE) gk_tex_free(&a->pend);
+}
+
 static void boot_job(app_t *a)
 {
     uint32_t t0 = aos_hal_uptime_ms();
@@ -324,31 +451,29 @@ static void boot_job(app_t *a)
     snprintf(path, sizeof path, "%s/%s", aos_hal_path_apps(), PAK_NAME);
     a->boot_pct = 5;
     if (!gk_pak_open(path)) {
-        aos_hal_log("gecko", "pack %s MISSING", path);
-        a->pak_missing = true;
+        FILE *f = fopen(path, "rb");
+        if (f) fclose(f);
+        aos_hal_log("gecko", "pack %s %s", path, f ? "there, but no memory for its table" : "MISSING");
+        a->boot_err = f ? ERR_MEM : ERR_PAK;
         return;
     }
     if (gk_art_load(&a->art)) {
         gk_art_skin(&a->art, a->skin);
         gk_render_gecko(a->ren, gk_art_draw_gecko, &a->art);
+    } else {
+        aos_hal_log("gecko", "the gecko: not in the pack, or no memory");
+        a->boot_err = ERR_MEM;
+        return;
     }
-    a->boot_pct = 25;
-    int ok = 0;
-    for (int t = 0; t < TH_N; t++) {
-        if (gk_tex_load(&a->th[t], t)) ok++;
-        else aos_hal_log("gecko", "world %s: not in the pack, or no memory", WORLD_LOG[t]);
-        a->boot_pct = 25 + (t + 1) * 65 / TH_N;
-    }
+    a->boot_pct = 40;
     if (gk_coins_load(&a->coin_art)) gk_render_coins(a->ren, &a->coin_art);
     gk_render_themes(a->ren, a->th);
+    a->boot_pct = 50;
     uint32_t hi = 0, hp = 0;
     aos_hal_heap_info(&hi, &hp);
-    aos_hal_log("gecko", "pack read in %u ms: the gecko %s, %d of %d worlds | internal %u, psram %u B free",
-                (unsigned)(aos_hal_uptime_ms() - t0), a->art.ok ? "ok" : "MISSING", ok, TH_N, (unsigned)hi,
-                (unsigned)hp);
-    a->pak_ok = a->art.ok && ok == TH_N;
-    if (!a->pak_ok) a->pak_missing = true;
-    a->boot_pct = 100;
+    aos_hal_log("gecko", "the gecko and the coins read in %u ms | internal %u, psram %u B free",
+                (unsigned)(aos_hal_uptime_ms() - t0), (unsigned)hi, (unsigned)hp);
+    a->pak_ok = true;
 }
 
 static void run_job(app_t *a, int j)
@@ -357,7 +482,17 @@ static void run_job(app_t *a, int j)
         boot_job(a);
         if (!a->pak_ok) return;
     }
-    if (j != JOB_SCENE) new_run(a);
+    a->mem_fail = false;
+    if (j != JOB_SCENE && !new_run(a)) {
+        aos_hal_log("gecko", "no memory for the path");
+        a->mem_fail = true;
+        return;
+    }
+    if (!a->game.w || !worlds_tick(a, a->game.theme, true)) {
+        a->mem_fail = true;
+        return;
+    }
+    a->boot_pct = 100;
     gk_game_step(&a->game, 0.0f);
     /* a still frame for the menu, in slot 0 */
     for (int guard = 0; guard < 200 && __atomic_load_n(&a->fst[0], __ATOMIC_ACQUIRE) == F_SHOWN && a->ppa == 0; guard++)
@@ -395,6 +530,7 @@ static void run_frame(app_t *a)
     }
     if (g->bot) gk_game_bot(g);
     gk_game_step(g, dt);
+    worlds_tick(a, g->theme, false);
     uint32_t ev = g->events;
     g->events = 0;
     gk_hud_events(&a->hs, g, ev, dt);
@@ -526,10 +662,17 @@ static void present(app_t *a)
             aos_hal_log("gecko", "frames through %s", shown ? "the PPA, flipped" : "the canvas");
         }
     }
-    if (!shown) canvas_show(a, best);
-    else if (!lv_obj_has_flag(a->canvas, LV_OBJ_FLAG_HIDDEN)) lv_obj_add_flag(a->canvas, LV_OBJ_FLAG_HIDDEN);
-    if (a->shown >= 0 && a->shown != best) __atomic_store_n(&a->fst[a->shown], F_FREE, __ATOMIC_RELEASE);
-    __atomic_store_n(&a->fst[best], F_SHOWN, __ATOMIC_RELEASE);
+    if (shown) {
+        /* the PPA copied it: the slot is free for the next at once */
+        if (!lv_obj_has_flag(a->canvas, LV_OBJ_FLAG_HIDDEN)) lv_obj_add_flag(a->canvas, LV_OBJ_FLAG_HIDDEN);
+        if (a->shown >= 0 && a->shown != best && __atomic_load_n(&a->fst[a->shown], __ATOMIC_ACQUIRE) == F_SHOWN)
+            __atomic_store_n(&a->fst[a->shown], F_FREE, __ATOMIC_RELEASE);
+        __atomic_store_n(&a->fst[best], F_FREE, __ATOMIC_RELEASE);
+    } else {
+        canvas_show(a, best);
+        if (a->shown >= 0 && a->shown != best) __atomic_store_n(&a->fst[a->shown], F_FREE, __ATOMIC_RELEASE);
+        __atomic_store_n(&a->fst[best], F_SHOWN, __ATOMIC_RELEASE);
+    }
     a->shown = best;
     a->perf_present_us += now_us() - t0;
     a->perf_presents++;
@@ -824,7 +967,9 @@ static void set_state(app_t *a, int st)
     case ST_NOPAK:
         show_panel(a, a->p_boot);
         lv_obj_add_flag(a->boot_bar, LV_OBJ_FLAG_HIDDEN);
-        {
+        if (a->boot_err == ERR_MEM) {
+            lv_label_set_text(a->boot_msg, _("No hay memoria para el juego. Cerrá otras apps y abrilo de nuevo."));
+        } else {
             char b[200];
             snprintf(b, sizeof b, _("Falta el paquete de arte %s en la carpeta apps de la tarjeta. Instalalo desde la Tienda."),
                      PAK_NAME);
@@ -988,6 +1133,7 @@ static void take_gesture(app_t *a)
 }
 
 static bool back_panel(app_t *a);
+static void try_run(app_t *a);
 
 static void pad_tick(app_t *a)
 {
@@ -1011,7 +1157,7 @@ static void pad_tick(app_t *a)
     if (aos_pad_pressed(&a->pad, AOS_PAD_B)) back_panel(a);
     else if (aos_pad_pressed(&a->pad, AOS_PAD_START)) {
         if (a->state == ST_MENU || a->state == ST_RESULT) {
-            if (a->job == JOB_NONE && a->scene_ready) run_go(a);
+            try_run(a);
         } else if (a->state == ST_RUN && a->paused) {
             resume(a);
         }
@@ -1026,7 +1172,7 @@ static bool kbd_cb(uint32_t key, uint8_t mods)
     if (!a || a->closing) return false;
     if (a->state != ST_RUN || a->paused) {
         if (key == ' ' || key == '\r' || key == '\n') {
-            if ((a->state == ST_MENU || a->state == ST_RESULT) && a->job == JOB_NONE && a->scene_ready) run_go(a);
+            if (a->state == ST_MENU || a->state == ST_RESULT) try_run(a);
             else if (a->state == ST_RUN) resume(a);
             return true;
         }
@@ -1046,11 +1192,21 @@ static bool kbd_cb(uint32_t key, uint8_t mods)
  * Panels
  * -------------------------------------------------------------------------- */
 
+/* the run starts if its path and worlds are ready; after a failure for
+ * memory, trying again makes them again */
+static void try_run(app_t *a)
+{
+    if (a->job != JOB_NONE) return;
+    if (a->scene_ready && !a->mem_fail) {
+        run_go(a);
+        return;
+    }
+    if (a->mem_fail) job(a, JOB_NEW);
+}
+
 static void play_cb(lv_event_t *e)
 {
-    app_t *a = app_of(e);
-    if (a->job != JOB_NONE || !a->scene_ready) return;
-    run_go(a);
+    try_run(app_of(e));
 }
 static void settings_cb(lv_event_t *e) { gks_cue(GX_CLICK); set_state(app_of(e), ST_SETTINGS); }
 static void records_cb(lv_event_t *e) { gks_cue(GX_CLICK); set_state(app_of(e), ST_RECORDS); }
@@ -1104,9 +1260,7 @@ static void quit_cb(lv_event_t *e)
 }
 static void again_cb(lv_event_t *e)
 {
-    app_t *a = app_of(e);
-    if (a->job != JOB_NONE || !a->scene_ready) return;
-    run_go(a);
+    try_run(app_of(e));
 }
 
 static void del(lv_obj_t **o)
@@ -1195,6 +1349,8 @@ static void build_panels(app_t *a)
  * The timer
  * -------------------------------------------------------------------------- */
 
+static void mem_toast(app_t *a);
+
 static void boot_tick(app_t *a)
 {
     /* (a style or value set again every tick invalidates it every tick) */
@@ -1205,8 +1361,12 @@ static void boot_tick(app_t *a)
             set_state(a, ST_NOPAK);
             return;
         }
-        canvas_show(a, 0);
         set_state(a, ST_MENU);
+        if (a->mem_fail) {
+            mem_toast(a);
+            return;
+        }
+        canvas_show(a, 0);
 #ifdef AOS_SIM_BUILTIN
         /* GK_PLAY=1 straight into a run; GK_AUTO=1 the bot runs */
         const char *e = getenv("GK_PLAY");
@@ -1217,6 +1377,12 @@ static void boot_tick(app_t *a)
         }
 #endif
     }
+}
+
+static void mem_toast(app_t *a)
+{
+    (void)a;
+    aos_ui_toast(_("No hay memoria para el mundo. Cerrá otras apps y probá de nuevo."), 3500);
 }
 
 static void events(app_t *a, uint32_t ev)
@@ -1260,7 +1426,8 @@ static void frame(lv_timer_t *t)
     case ST_RECORDS:
         if (a->job_done && a->job == JOB_NONE) {
             a->job_done = false;
-            if (a->state != ST_RESULT) canvas_show(a, 0);
+            if (a->mem_fail) mem_toast(a);
+            else if (a->state != ST_RESULT) canvas_show(a, 0);
         }
         break;
     case ST_RUN:
@@ -1448,8 +1615,11 @@ static void *gecko_create(aos_app_t *self, lv_obj_t *root)
     a->cv = (uint16_t *)gk_malloc((size_t)sw * sh * 2);
     for (int i = 0; i < 2; i++) a->mask[i] = (uint8_t *)gk_malloc((size_t)GK_WMAX * GK_BAND);
     a->world = (gk_world_t *)gk_calloc(1, sizeof(gk_world_t));
+    /* the cell map once, here: asked for later it found the board's PSRAM
+     * spent, and a run went on with no map */
+    if (a->world) a->world->map = (uint8_t *)gk_malloc(GK_MAP * GK_MAP);
     a->ren = gk_render_new();
-    if (!ok || !a->cv || !a->mask[0] || !a->mask[1] || !a->world || !a->ren) {
+    if (!ok || !a->cv || !a->mask[0] || !a->mask[1] || !a->world || !a->world->map || !a->ren) {
         aos_hal_log("gecko", "out of memory");
         free_all(a);
         free(a);
@@ -1525,6 +1695,7 @@ static void gecko_destroy(aos_app_t *self, void *inst)
     a->running = false;
     if (a->timer) lv_timer_delete(a->timer);
     aos_hal_worker_stop();
+    loader_wait(a);
     aos_ui_hwkbd_handler(NULL);
     gk_set_clock(NULL);
     s_app = NULL;

@@ -57,6 +57,11 @@ struct gk_render {
     const gk_game_t *g;
     const uint8_t *map;
 
+    /* P4OS: only the gecko's world and the next are in memory; a world
+     * that is not (or failed to load) is drawn as the gecko's this frame */
+    uint8_t    tmap[TH_N];
+    bool       none;            /* no world loaded: the frame is black      */
+
     /* the camera this frame */
     float      cx, cz, sn, cs, h;
     int        theme;           /* the ground's and the sky's             */
@@ -293,7 +298,7 @@ static void add_item(gk_render_t *r, const gk_run_t *run, const gk_item_t *it, f
     float xc, zc;
     to_cam(r, it->x, it->z, &xc, &zc);
     if (zc < NEAR_Z || zc > FAR_Z) return;
-    const gk_theme_t *th = &r->th[run->theme];
+    const gk_theme_t *th = &r->th[r->tmap[run->theme & 3]];
     if (it->type == IT_SCENERY) {
         /* in the fog's last 30 % they are hardly there: not drawn */
         if (zc < 1.0f || fabsf(xc) > zc * 1.4f + 12.0f || zc > th->gfog0 + (th->gfog1 - th->gfog0) * 0.7f) return;
@@ -400,7 +405,16 @@ void gk_render_prepare(gk_render_t *r, const gk_game_t *g)
     r->sn = sinf(g->cam_yaw);
     r->cs = cosf(g->cam_yaw);
     r->h = GK_CAM_H;
-    r->theme = g->theme;
+    r->theme = -1;
+    if (g->theme >= 0 && g->theme < TH_N && r->th[g->theme].ok) r->theme = g->theme;
+    for (int t = 0; t < TH_N && r->theme < 0; t++)
+        if (r->th[t].ok) r->theme = t;
+    r->none = r->theme < 0 || !r->map;
+    r->nwall = 0;
+    r->nspr = 0;
+    r->nbox = 0;
+    if (r->none) return;
+    for (int t = 0; t < TH_N; t++) r->tmap[t] = (uint8_t)(r->th[t].ok ? t : r->theme);
     const gk_theme_t *th = &r->th[r->theme];
     r->fog_c = gk_hex(th->sky_hor);
     r->hill_far = gk_hex(th->hill_far);
@@ -439,7 +453,7 @@ void gk_render_prepare(gk_render_t *r, const gk_game_t *g)
     for (int m = 0; m < GK_MIPS; m++) {
         for (int v = 0; v < 32; v++) {
             int t = v >> 3, c = v & 7;
-            r->tptr[m][v] = (t < TH_N && c > 0 && c < CL_N) ? r->th[t].tex[c][m] : r->th[0].tex[CL_PAVE][m];
+            r->tptr[m][v] = (t < TH_N && c > 0 && c < CL_N) ? r->th[r->tmap[t]].tex[c][m] : r->th[r->theme].tex[CL_PAVE][m];
         }
     }
     /* walls and things, of every run in the map */
@@ -529,7 +543,7 @@ static void draw_walls(gk_render_t *r, gk_img_t *im, uint8_t *mask, int y0, int 
     const float fh = GK_F * r->h, fb = GK_F * (r->h + GK_DEPTH);
     for (int i = 0; i < r->nwall; i++) {
         const wall_t *w = &r->wall[i];
-        const gk_theme_t *th = &r->th[w->theme];
+        const gk_theme_t *th = &r->th[r->tmap[w->theme & 3]];
         int xa = (int)ceilf(w->sxa - 0.5f), xb = (int)floorf(w->sxb - 0.5f) + 1;
         if (xa < 0) xa = 0;
         if (xb > GK_W) xb = GK_W;
@@ -639,7 +653,10 @@ static void draw_floor(gk_render_t *r, gk_img_t *im, uint8_t *mask, int y0, int 
         int sh = 16 + mip, msk = (GK_TEX >> mip) - 1, lg = GK_TEX_LG - mip;
         const uint16_t *prow[TH_N];
         for (int t = 0; t < TH_N; t++)
-            prow[t] = r->th[t].pal + ((size_t)fog_of(zp, r->th[t].fog0, r->th[t].fog1) << 8);
+        {
+            const gk_theme_t *tt = &r->th[r->tmap[t]];
+            prow[t] = tt->pal + ((size_t)fog_of(zp, tt->fog0, tt->fog1) << 8);
+        }
         /* the ground's */
         int gf = fog_of(zg, tg->gfog0, tg->gfog1);
         bool gfogged = gf >= GK_FOG - 1 || zg > tg->gfog1;
@@ -732,6 +749,10 @@ void gk_render_band(gk_render_t *r, gk_img_t *im, uint8_t *mask, int y0, int y1,
     uint32_t *cyc = r->cyc[part & 1];
     uint32_t k0 = gk_cycles();
     memset(mask, 0, (size_t)(y1 - y0) * GK_W);
+    if (r->none) {
+        for (int y = y0; y < y1; y++) memset(im->px + (size_t)y * GK_W, 0, (size_t)GK_W * 2);
+        return;
+    }
     if (gk_dbg_parts & 1) draw_sky(r, im, y0, y1);
     uint32_t k1 = gk_cycles();
     if (gk_dbg_parts & 2) draw_walls(r, im, mask, y0, y1, part);
@@ -749,7 +770,7 @@ void gk_render_band(gk_render_t *r, gk_img_t *im, uint8_t *mask, int y0, int y1,
         uint32_t ks = gk_cycles();
         switch (s->kind) {
         case SP_SCEN: {
-            const gk_theme_t *th = &r->th[s->theme];
+            const gk_theme_t *th = &r->th[r->tmap[s->theme & 3]];
             const gk_mip_t *mp = &th->scenery[s->var % GK_SCENERY];
             if (!mp->n) break;
             float top = s->sy - th->scen_h[s->var % GK_SCENERY] * s->scale;
@@ -772,7 +793,7 @@ void gk_render_band(gk_render_t *r, gk_img_t *im, uint8_t *mask, int y0, int y1,
             }
             break;
         case SP_OBST: {
-            const gk_mip_t *m = &r->th[s->theme].ob[s->var];
+            const gk_mip_t *m = &r->th[r->tmap[s->theme & 3]].ob[s->var & 3];
             gk_mip_draw(im, m, s->sx, s->sy, s->scale / m->ppm, GK_H, false, r->fog_c, s->fog, 256);
             break;
         }

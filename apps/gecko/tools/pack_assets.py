@@ -4,8 +4,12 @@ GECKO - the game's pack for P4OS: build/gecko_p4.pak (and gecko_p4.pak.1,
 .2... when it passes 7 MB: the portal and the Store take 8 MB a file; the
 game reads the parts as one file). The watch's packer with the P4's sizes:
 the gecko rendered at twice the watch's (game_renders.py --scale 2), the
-causeway's textures kept at their rendered 256 (the watch halved them), the
-ground's at 512, six mip levels, and the fourth world, the glacier.
+causeway's textures kept at their rendered 256 (the watch halved them), six
+mip levels, and the fourth world, the glacier. What the board keeps in
+PSRAM is the measure (the first pack took 11.8 MB and the board ran out):
+the ground far below stays at the watch's 256, the horizon goes to
+2048 x 96, the obstacles and the coins to 96 px a metre (rendered at 128)
+and the scenery to 12 (rendered at 18).
 
     GKPK, u16 version, u16 entries, then 48 bytes an entry:
       name[24], u8 type, u8 flags, u16 w, u16 h, i16 ax, i16 ay, u16 extra,
@@ -43,7 +47,9 @@ T_GECKO, T_SKINS, T_TEX, T_PAL, T_SPRITE = 1, 2, 3, 4, 5
 WORLD = os.path.join(ROOT, 'assets', 'world')
 THEMES = ['jungle', 'temple', 'desert', 'glacier']
 MIPS = 6
-TEX, GROUND = 256, 512
+TEX, GROUND = 256, 256
+PANO = (2048, 96)
+OB_SCALE, SCEN_SCALE = 0.75, 2.0 / 3.0
 
 # the game camera's projection of the gecko's feet (the world's origin), at
 # the renders' scale 2: x = 2 * 184, y = 2 * (132 + 300 * 2.5 / 4)
@@ -131,7 +137,7 @@ def tex_entries(theme):
 
 
 def pano_entry(theme):
-    im = Image.open(os.path.join(WORLD, theme, 'pano.png')).convert('RGBA')
+    im = Image.open(os.path.join(WORLD, theme, 'pano.png')).convert('RGBA').resize(PANO, Image.LANCZOS)
     a = np.array(im)
     rgb = Image.fromarray(a[..., :3])
     q = rgb.quantize(255, method=Image.MEDIANCUT, dither=Image.NONE)
@@ -143,8 +149,20 @@ def pano_entry(theme):
     add('%s_pano' % theme, T_TEX, im.width, im.height, 0, 0, idx.astype(np.uint8).tobytes())
 
 
-def sprite_entry(key, path, meta):
-    im = np.array(Image.open(path).convert('RGBA')).astype(np.int32)
+def sprite_entry(key, path, meta, scale=1.0):
+    img = Image.open(path).convert('RGBA')
+    if scale != 1.0:
+        # premultiplied, so the edges do not darken
+        a = np.array(img).astype(np.float32) / 255.0
+        a[..., :3] *= a[..., 3:4]
+        sw, sh = max(4, int(round(img.width * scale))), max(4, int(round(img.height * scale)))
+        ch = [Image.fromarray(a[..., k]).resize((sw, sh), Image.LANCZOS) for k in range(4)]
+        b = np.clip(np.stack([np.array(c) for c in ch], axis=-1), 0.0, 1.0)
+        b[..., :3] = np.where(b[..., 3:4] > 1e-4, b[..., :3] / np.maximum(b[..., 3:4], 1e-4), 0.0)
+        img = Image.fromarray((np.clip(b, 0, 1) * 255.0 + 0.5).astype(np.uint8))
+        meta = dict(meta, ax=meta['ax'] * sw / Image.open(path).width, ay=meta['ay'] * sh / Image.open(path).height,
+                    ppm=meta['ppm'] * scale)
+    im = np.array(img).astype(np.int32)
     ys, xs = np.nonzero(im[..., 3] > 6)
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
     c = im[y0:y1, x0:x1]
@@ -161,9 +179,10 @@ def worlds():
         tex_entries(theme)
         pano_entry(theme)
         for n in ('ob_log', 'ob_rock', 'ob_beam', 'ob_block', 'scen0', 'scen1', 'scen2'):
-            sprite_entry('%s_%s' % (theme, n), os.path.join(WORLD, theme, n + '.png'), meta['%s/%s' % (theme, n)])
+            sprite_entry('%s_%s' % (theme, n), os.path.join(WORLD, theme, n + '.png'), meta['%s/%s' % (theme, n)],
+                         SCEN_SCALE if n.startswith('scen') else OB_SCALE)
     for i in range(8):
-        sprite_entry('coin%d' % i, os.path.join(WORLD, 'coin%d.png' % i), meta['coin%d' % i])
+        sprite_entry('coin%d' % i, os.path.join(WORLD, 'coin%d.png' % i), meta['coin%d' % i], OB_SCALE)
 
 
 def write():
