@@ -13,9 +13,9 @@
 #endif
 
 #define RATE    16000
-#define TARGET  1600
-#define BLOCK   256
+#define QUEUE_MS 50             /* what the system's thread keeps queued */
 #define VOICES  12
+#define CUES    16              /* the cues asked for, waiting for fill() */
 
 enum { K_TONE = 0, K_NOISE, K_BOOM };
 
@@ -27,7 +27,16 @@ typedef struct {
     int   t, dur, delay;
 } voice_t;
 
-static bool    s_open, s_on = true;
+/* Two threads. LVGL's (prx_cue, prx_set, prx_enable) only writes the
+ * continuous values (single words, read whole by the other) and pushes cues
+ * into a ring it alone advances the head of; the system's sound thread
+ * (fill, aos_hal_snd_open) owns the voices and everything else, advances
+ * the ring's tail and starts the cues there. No lock is shared. */
+static bool    s_open;
+static volatile bool  s_on = true;
+static volatile float s_in_speed, s_in_wind, s_in_flap, s_in_heel, s_in_sail;
+static uint8_t s_cue[CUES];
+static uint32_t s_cue_head, s_cue_tail;
 static voice_t s_v[VOICES];
 static float   s_speed, s_wind, s_flap, s_heel, s_sail;
 static float   s_sea_lp, s_sea_lp2, s_sea_a, s_sea_k, s_swell;
@@ -54,27 +63,31 @@ void prx_enable(bool on)
     s_on = on;
 }
 
+static void fill(int16_t *out, int n, void *arg);
+
 void prx_open(void)
 {
     if (s_open) return;
-    s_open = aos_hal_spk_open(RATE);
+    /* the thread does not run yet: the voices and the ring are ours */
+    memset(s_v, 0, sizeof s_v);
+    s_cue_tail = __atomic_load_n(&s_cue_head, __ATOMIC_ACQUIRE);
+    s_open = aos_hal_snd_open(RATE, QUEUE_MS, fill, NULL);
 }
 
 void prx_close(void)
 {
     if (!s_open) return;
-    aos_hal_spk_close();
+    aos_hal_snd_close();
     s_open = false;
-    memset(s_v, 0, sizeof s_v);
 }
 
 void prx_set(float speed, float wind, float flap, float heel, bool sailing)
 {
-    s_speed = speed;
-    s_wind = wind;
-    s_flap = flap;
-    s_heel = heel;
-    s_sail = sailing ? 1.0f : 0.0f;
+    s_in_speed = speed;
+    s_in_wind = wind;
+    s_in_flap = flap;
+    s_in_heel = heel;
+    s_in_sail = sailing ? 1.0f : 0.0f;
 }
 
 static void voice(int kind, float f0, float f1, float amp, int ms, int delay_ms)
@@ -98,7 +111,16 @@ static void voice(int kind, float f0, float f1, float amp, int ms, int delay_ms)
 
 void prx_cue(int id)
 {
-    if (!s_on) return;
+    if (!s_on || !s_open) return;
+    uint32_t h = __atomic_load_n(&s_cue_head, __ATOMIC_RELAXED);
+    if (h - __atomic_load_n(&s_cue_tail, __ATOMIC_ACQUIRE) >= CUES) return;   /* full: dropped */
+    s_cue[h % CUES] = (uint8_t)id;
+    __atomic_store_n(&s_cue_head, h + 1, __ATOMIC_RELEASE);
+}
+
+/* the sound thread's: a cue's voices */
+static void start_cue(int id)
+{
     switch (id) {
     case PX_FIRE:
         /* a rolling broadside: four booms */
@@ -254,15 +276,23 @@ static void render(int16_t *out, int n)
     }
 }
 
-void prx_tick(void)
+/* The system's sound thread asks for n samples */
+static void fill(int16_t *out, int n, void *arg)
 {
-    if (!s_open) return;
-    static int16_t buf[BLOCK];
-    for (int guard = 0; guard < 16; guard++) {
-        int q = aos_hal_spk_queued();
-        if (q >= TARGET) break;
-        if (!s_on) memset(buf, 0, sizeof buf);
-        else render(buf, BLOCK);
-        if (aos_hal_spk_write(buf, BLOCK) <= 0) break;
+    (void)arg;
+    s_speed = s_in_speed;
+    s_wind = s_in_wind;
+    s_flap = s_in_flap;
+    s_heel = s_in_heel;
+    s_sail = s_in_sail;
+    uint32_t h = __atomic_load_n(&s_cue_head, __ATOMIC_ACQUIRE);
+    while (s_cue_tail != h) {
+        start_cue(s_cue[s_cue_tail % CUES]);
+        __atomic_store_n(&s_cue_tail, s_cue_tail + 1, __ATOMIC_RELEASE);
     }
+    if (!s_on) {
+        memset(out, 0, (size_t)n * sizeof *out);
+        return;
+    }
+    render(out, n);
 }

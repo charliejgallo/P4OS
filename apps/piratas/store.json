@@ -1,5 +1,6 @@
 {
  "cat": "juegos",
+ "fw_min": "0.37.0",
  "tags": ["3d"],
  "about": {
   "es": "Un barco pirata entre islas en 3D que la placa dibuja en vivo, con olas, viento y cañones. Boyas, contrabando, regatas y ataques en cinco mundos, del Caribe a una tormenta, y navegación libre con puertos.",
