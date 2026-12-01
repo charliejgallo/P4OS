@@ -7,6 +7,15 @@ se prueba.
 
 ## Después de la 0.36.0 (2026-11-28)
 
+- [x] Gecko en la placa (2026-11-30). La primera versión cargaba los
+      cuatro mundos y dejaba 39 KB de PSRAM: panic al abrirlo. Con dos
+      mundos en memoria quedan 7,4 MB libres, y anda a 34-43 fps (dibuja
+      a 360x640 y el PPA lo agranda); el sonido, por el hilo del sistema.
+      Falta: llegar a un cambio de mundo (las corridas fueron de 43 a 126
+      m, en la selva).
+- [x] Ruedas y Cauce, la victoria (2026-11-30): de 5 cuadros por segundo
+      con el sonido cortado a 34-37 y entero.
+
 - [x] Las notas de voz de Mensajes en la placa (firmware y apps después de
       la 0.36.0, instalados el 2026-11-29): suenan bien, y decodificar
       cuesta 85-87 ms de un núcleo por segundo de voz (56 KB de estado).
