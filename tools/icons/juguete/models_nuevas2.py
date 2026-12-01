@@ -736,3 +736,32 @@ MODELS["demo.ruedas"] = {"a": ruedas_a}
 MODELS["demo.gecko"] = {"a": gecko_a}
 MODELS["demo.cauce"] = {"a": cauce_a}
 MODELS["demo.puentes"] = {"a": puentes_a}
+
+
+# -- Golfito (colourful mini golf) -----------------------------------------
+
+def golfito_a(mini):
+    """A windmill seen from the front on a mini-golf green, the white ball and
+    the hole in front of it."""
+    tile("#5AD4F5", "#1060B0")
+    rim = slab([rounded_poly([(-0.4, -0.42), (0.4, -0.42), (0.4, -0.04), (-0.4, -0.04)], 0.08)], 0.07, 0.02,
+               glossy("#FF4D7A"))
+    green = slab([rounded_poly([(-0.35, -0.38), (0.35, -0.38), (0.35, -0.08), (-0.35, -0.08)], 0.06)], 0.08, 0.02,
+                 plastic("#3CC85A", 0.45))
+    tower = slab([rounded_poly([(-0.13, -0.12), (0.13, -0.12), (0.09, 0.2), (-0.09, 0.2)], 0.02)], 0.1, 0.03,
+                 glossy("#FFFFFF"), z=0.06)
+    roof = slab([rounded_poly([(-0.13, 0.18), (0.13, 0.18), (0.0, 0.34)], 0.02)], 0.1, 0.03, glossy("#E33030"), z=0.07)
+    door = rbox((0, -0.06, 0.17), (0.08, 0.11, 0.02), 0.03, plastic("#8A5A3C"))
+    blades = []
+    for a in (25, 115):
+        bl = rbox((0, 0.18, 0.2), (0.62, 0.07, 0.025), 0.025, plastic("#F2D9A8", 0.45))
+        bl.rotation_euler.z = math.radians(a)
+        blades.append(bl)
+    hub = cyl((0, 0.18, 0.22), 0.04, 0.04, plastic("#5A3A1E"), bevel=0.01)
+    parts = [rim, green, tower, roof, door] + blades + [hub,
+             ball((-0.2, -0.27, 0.12), 0.05 if not mini else 0.065, glossy("#FFFFFF")),
+             cyl((0.22, -0.26, 0.085), 0.045, 0.01, plastic("#16161A"))]
+    group(parts, loc=(0, 0.04, 0.02), rot=(-16, 10, 0), scale=1.0)
+
+
+MODELS["demo.golfito"] = {"a": golfito_a}

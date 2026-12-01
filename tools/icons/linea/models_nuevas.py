@@ -290,3 +290,35 @@ def puentes_a(m):
 ART.update({"demo.ruedas": ruedas_a, "demo.gecko": gecko_a, "demo.cauce": cauce_a, "demo.puentes": puentes_a})
 PAIRS.update({"demo.ruedas": ("#FFD9A8", "#C8742E"), "demo.gecko": ("#FFE36A", "#4CC83A"),
               "demo.cauce": ("#FFE0B0", "#C98B4E"), "demo.puentes": ("#FFC870", "#3F8FE0")})
+
+
+def golfito_a(m):
+    """A windmill on the green (its tower in front of its sails), the ball."""
+    blades = ""
+    for a in (30, 120):
+        r = math.radians(a)
+        blades += L(60 - 30 * math.cos(r), 40 - 30 * math.sin(r), 60 + 30 * math.cos(r), 40 + 30 * math.sin(r))
+    tower = P("M48,90 L52,52 L60,44 L68,52 L72,90 Z", KO)
+    lines = blades + tower + L(12, 90, 108, 90)
+    fills = C(60, 40, 5) + C(28, 83, 6 if not m.mini else 7)
+    if not m.mini:
+        lines += P("M56,90 V78 A4,4 0 0 1 64,78 V90")
+    return lines, fills
+
+
+ART["demo.golfito"] = golfito_a
+PAIRS["demo.golfito"] = ("#9EF0FF", "#FF4D9A")
+
+
+def golfito_b(m):
+    """The app's own icon in line: an oval green, the hole, the flag on its
+    pole, the white ball."""
+    lines = '<ellipse cx="60" cy="78" rx="42" ry="22"/>' + L(66, 76, 66, 22)
+    fills = poly([(66, 22), (92, 30), (66, 40)]) + '<ellipse cx="66" cy="78" rx="8" ry="4"/>' + C(38, 80, 8)
+    return lines, fills
+
+
+VARIANTS["demo.golfito"] = {"a": golfito_a, "b": golfito_b}
+
+ART["demo.golfito"] = golfito_b          # the user's choice: like the app's own icon
+PAIRS["demo.golfito"] = ("#9EF0FF", "#2FD58C")
