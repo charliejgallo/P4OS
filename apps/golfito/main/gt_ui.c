@@ -898,6 +898,7 @@ static void spr_end(gt_app_t *a, gt_spr_t *s)
         s->span[2 * y] = (int16_t)i0;
         s->span[2 * y + 1] = (int16_t)i1;
     }
+    s->ver++;
     s->ok = true;
     aos_hal_mutex_unlock(a->spr_mx);
 }
@@ -946,7 +947,7 @@ bool gt_ui_hud_init(gt_app_t *a)
     a->spr_canvas = lv_canvas_create(a->root);
     lv_obj_add_flag(a->spr_canvas, LV_OBJ_FLAG_HIDDEN);
     int bw = a->sw - 40 > 680 ? 680 : a->sw - 40;
-    bool ok = spr_alloc(&a->spr[SPR_TOP], a->sw, 108) && spr_alloc(&a->spr[SPR_BANNER], bw, 190) &&
+    bool ok = spr_alloc(&a->spr[SPR_TOP], a->sw, GT_BAR) && spr_alloc(&a->spr[SPR_BANNER], bw, 190) &&
               spr_alloc(&a->spr[SPR_HINT], bw, 76);
     a->spr[SPR_TOP].x = 0;
     a->spr[SPR_TOP].y = 0;
@@ -982,24 +983,38 @@ static void draw_top(gt_app_t *a)
     if (!s->px) return;
     const gt_theme_t *th = &gt_themes[a->course];
     spr_begin(a, s);
-    int w = s->w;
+    int w = s->w, h = s->h;
+    /* an opaque bar: the frames only draw it when it changes */
+    lv_draw_rect_dsc_t d;
+    lv_draw_rect_dsc_init(&d);
+    d.bg_color = C(th->ui[1]);
+    d.bg_grad.dir = LV_GRAD_DIR_VER;
+    d.bg_grad.stops[0].color = C(th->ui[0]);
+    d.bg_grad.stops[0].opa = LV_OPA_COVER;
+    d.bg_grad.stops[0].frac = 0;
+    d.bg_grad.stops[1].color = C(th->ui[1]);
+    d.bg_grad.stops[1].opa = LV_OPA_COVER;
+    d.bg_grad.stops[1].frac = 255;
+    d.bg_grad.stops_count = 2;
+    d.bg_opa = LV_OPA_COVER;
+    lv_area_t ar = { 0, 0, w - 1, h - 1 };
+    lv_draw_rect(&s_layer, &d, &ar);
+    rect(0, h - 4, w, h, 0, 0x000000, 90, 0, 0, 0);
     /* the pause and the eye */
-    rect(18, 12, 98, 92, LV_RADIUS_CIRCLE, 0x000000, 120, 3, 0xFFFFFF, 150);
-    rect(46, 34, 54, 70, 2, 0xFFFFFF, 240, 0, 0, 0);
-    rect(62, 34, 70, 70, 2, 0xFFFFFF, 240, 0, 0, 0);
-    rect(w - 98, 12, w - 18, 92, LV_RADIUS_CIRCLE, 0x000000, 120, 3, 0xFFFFFF, 150);
-    text(LV_SYMBOL_EYE_OPEN, aos_font_title, 0xFFFFFF, w - 98, 30, w - 18, 80, LV_TEXT_ALIGN_CENTER);
-    /* the plate */
-    rect(110, 10, w - 110, 96, 26, 0x000000, 130, 3, th->ui[0], 200);
+    rect(14, 10, 94, 90, LV_RADIUS_CIRCLE, 0x000000, 90, 3, 0xFFFFFF, 170);
+    rect(42, 32, 50, 68, 2, 0xFFFFFF, 240, 0, 0, 0);
+    rect(58, 32, 66, 68, 2, 0xFFFFFF, 240, 0, 0, 0);
+    rect(w - 94, 10, w - 14, 90, LV_RADIUS_CIRCLE, 0x000000, 90, 3, 0xFFFFFF, 170);
+    text(LV_SYMBOL_EYE_OPEN, aos_font_title, 0xFFFFFF, w - 94, 28, w - 14, 78, LV_TEXT_ALIGN_CENTER);
     char l1[64], l2[64];
     snprintf(l1, sizeof l1, _("Hoyo %d de %d · Par %d"), a->hole_i + 1, a->nholes, a->hole.par);
     const gt_player_t *p = &a->pl[a->cur];
     int st = p->strokes[a->hole_i];
     if (a->nplayers > 1) snprintf(l2, sizeof l2, _("%s · golpes: %d"), p->name, st);
     else snprintf(l2, sizeof l2, _("%s · golpes: %d"), _(a->hole.name), st);
-    text(l1, aos_font_body, 0xFFFFFF, 130, 16, w - 130, 52, LV_TEXT_ALIGN_CENTER);
+    text(l1, aos_font_body, 0xFFFFFF, 110, 12, w - 110, 50, LV_TEXT_ALIGN_CENTER);
     if (a->nplayers > 1) rect(w / 2 - 150, 60, w / 2 - 134, 76, LV_RADIUS_CIRCLE, p->col, 255, 2, 0x000000, 160);
-    text(l2, aos_font_small, a->nplayers > 1 && p->col != 0xFFFFFF ? p->col : 0xD8E8F4, 130, 56, w - 130, 90, LV_TEXT_ALIGN_CENTER);
+    text(l2, aos_font_small, a->nplayers > 1 && p->col != 0xFFFFFF ? p->col : 0xE8F2FA, 110, 54, w - 110, 88, LV_TEXT_ALIGN_CENTER);
     spr_end(a, s);
 }
 

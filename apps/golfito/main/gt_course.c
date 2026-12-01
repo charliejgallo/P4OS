@@ -6,12 +6,26 @@
 #endif
 
 #include "gt_course.h"
+#include "gt_fast.h"
 #include "gt_mem.h"
 
 #include <math.h>
 #include <string.h>
 
 #define PI_F 3.14159265f
+
+void (*gt_yield_hook)(void);
+volatile bool gt_abort;
+volatile int gt_progress;
+float gt_sin_tab[1025];
+static bool s_fast;
+
+void gt_fast_init(void)
+{
+    if (s_fast) return;
+    for (int i = 0; i <= 1024; i++) gt_sin_tab[i] = sinf((float)i * (6.2831853f / 1024.0f));
+    s_fast = true;
+}
 
 static float clampf(float v, float a, float b)
 {
@@ -377,7 +391,7 @@ static float hop_value(const gt_hole_t *h, const gt_hop_t *o, float x, float y)
         float dx = x - o->a[0], dy = y - o->a[1];
         float d = sqrtf(dx * dx + dy * dy);
         if (d >= o->a[2]) return 0;
-        return o->a[3] * 0.5f * (1.0f + cosf(PI_F * d / o->a[2]));
+        return o->a[3] * 0.5f * (1.0f + gt_cos(PI_F * d / o->a[2]));
     }
     if (o->shape < 0 || o->shape >= h->nsh) return 0;
     const gt_shape_t *s = &h->sh[o->shape];
@@ -394,7 +408,7 @@ static float hop_value(const gt_hole_t *h, const gt_hop_t *o, float x, float y)
     case GT_H_WAVE: {
         float w = smooth01(o->a[4] > 0 ? sd / o->a[4] : 1.0f);
         float p = (x * o->a[0] + y * o->a[1]) / o->a[3];
-        return o->a[2] * sinf(p * 2.0f * PI_F) * w;
+        return o->a[2] * gt_sin(p * 2.0f * PI_F) * w;
     }
     }
     return 0;
@@ -402,6 +416,7 @@ static float hop_value(const gt_hole_t *h, const gt_hop_t *o, float x, float y)
 
 bool gt_world_build(gt_world_t *w, const gt_hole_t *h)
 {
+    gt_fast_init();
     memset(w, 0, sizeof *w);
     w->h = h;
     w->gw = (int)((h->w + 2 * GT_MARGIN) / GT_CELL) + 1;
@@ -420,6 +435,13 @@ bool gt_world_build(gt_world_t *w, const gt_hole_t *h)
     }
     const float D = GT_SDF_CLAMP;
     for (int gy = 0; gy < w->gh; gy++) {
+        if (1) {
+            gt_yield();
+            if (gt_abort) {
+                gt_world_free(w);
+                return false;
+            }
+        }
         float y = w->oy + gy * GT_CELL;
         for (int gx = 0; gx < w->gw; gx++) {
             float x = w->ox + gx * GT_CELL;
@@ -472,6 +494,7 @@ bool gt_world_build(gt_world_t *w, const gt_hole_t *h)
     w->hmin = 1e9f;
     w->hmax = -1e9f;
     for (int gy = 0; gy < w->hh; gy++) {
+        gt_yield();
         float y = w->oy + gy * GT_HCELL;
         for (int gx = 0; gx < w->hw; gx++) {
             float x = w->ox + gx * GT_HCELL;

@@ -6,6 +6,7 @@
 #endif
 
 #include "gt_bake.h"
+#include "gt_fast.h"
 #include "gt_mem.h"
 #include "gt_props.h"
 #include "gt_scene.h"
@@ -20,8 +21,7 @@
 #define LY (-0.60f)
 #define LZ (0.66f)
 
-#define SW 64                   /* stripe width */
-#define ML 44                   /* left margin a stripe reads for its shadows */
+#define ML 40                   /* the columns a part reads to its left, for the shadows */
 #define WALL_T 10.0f            /* a wall's thickness, units */
 
 enum { F_FLOOR = 1, F_WALL = 2, F_WATER = 4, F_EMIT = 8, F_BG = 16, F_GLOSS = 32 };
@@ -83,7 +83,7 @@ void gt_noise_init(void)
 float gt_noise(float x, float y)
 {
     if (!s_noise) return 0.5f;
-    int ix = (int)floorf(x), iy = (int)floorf(y);
+    int ix = (int)gt_floor(x), iy = (int)gt_floor(y);
     float tx = x - (float)ix, ty = y - (float)iy;
     int x0 = ix & 255, y0 = iy & 255, x1 = (ix + 1) & 255, y1 = (iy + 1) & 255;
     float a = s_noise[y0 * 256 + x0], b = s_noise[y0 * 256 + x1];
@@ -147,10 +147,6 @@ typedef struct {
     int nzone;
     float hmax_px;
     /* each part's stripe buffers */
-    int16_t *H[2];
-    uint32_t *A[2];
-    uint8_t *F[2];
-    int stride;
 } bk_t;
 
 static inline float clampf(float v, float a, float b)
@@ -175,7 +171,7 @@ static void ground(const bk_t *b, float cx, float cy, float sd, float *hz, uint3
     *fl = F_BG;
     switch (b->h->theme) {
     case GT_TH_BEACH: {
-        float shore = -70.0f + 16.0f * sinf(cx * 0.021f + 1.3f) + (n - 0.5f) * 40.0f;
+        float shore = -70.0f + 16.0f * gt_sin(cx * 0.021f + 1.3f) + (n - 0.5f) * 40.0f;
         if (cy < shore) {
             float d = shore - cy;
             float k = clampf(d / 160.0f, 0, 1);
@@ -188,7 +184,7 @@ static void ground(const bk_t *b, float cx, float cy, float sd, float *hz, uint3
             return;
         }
         float wet = clampf(1.0f - (cy - shore) / 40.0f, 0, 1);
-        float rip = sinf(cy * 0.33f + n * 9.0f) * 0.5f + 0.5f;
+        float rip = gt_sin(cy * 0.33f + n * 9.0f) * 0.5f + 0.5f;
         uint32_t c = gt_lerp_rgb(t->bg[0], t->bg[1], (int)(rip * 90 + n * 70));
         c = gt_lerp_rgb(c, t->bg[2], (int)(wet * 200));
         if (n2 > 0.86f) c = gt_lerp_rgb(c, 0xFFFFFF, 90);
@@ -197,17 +193,17 @@ static void ground(const bk_t *b, float cx, float cy, float sd, float *hz, uint3
         return;
     }
     case GT_TH_CANDY: {
-        float sw = sinf(cx * 0.05f + n * 7.0f) * 0.5f + 0.5f;
+        float sw = gt_sin(cx * 0.05f + n * 7.0f) * 0.5f + 0.5f;
         uint32_t c = gt_lerp_rgb(t->bg[0], t->bg[1], (int)(sw * 160));
         c = gt_lerp_rgb(c, t->bg[2], (int)(clampf(n2 - 0.6f, 0, 0.4f) * 400));
         /* sprinkles: a short stick in some 12x12 cells */
-        int gx = (int)floorf(cx / 12.0f), gy = (int)floorf(cy / 12.0f);
+        int gx = (int)gt_floor(cx / 12.0f), gy = (int)gt_floor(cy / 12.0f);
         uint32_t hs = h2(gx, gy);
         if ((hs & 7) < 3) {
             float px = gx * 12.0f + 3 + (float)((hs >> 4) & 7), py = gy * 12.0f + 3 + (float)((hs >> 8) & 7);
             float a = (float)((hs >> 12) & 255) * (PI_F / 128.0f);
             float dx = cx - px, dy = cy - py;
-            float along = dx * cosf(a) + dy * sinf(a), across = -dx * sinf(a) + dy * cosf(a);
+            float along = dx * gt_cos(a) + dy * gt_sin(a), across = -dx * gt_sin(a) + dy * gt_cos(a);
             if (fabsf(along) < 3.2f && fabsf(across) < 1.0f) {
                 c = SPRINKLE[(hs >> 20) % 5];
                 *hz += 1.0f;
@@ -221,13 +217,13 @@ static void ground(const bk_t *b, float cx, float cy, float sd, float *hz, uint3
         /* a ring of flagstones round the course */
         if (sd > -WALL_T - 34 && sd < -WALL_T - 6) {
             float u = cx / 17.0f, w = cy / 13.0f;
-            int iv = (int)floorf(w);
+            int iv = (int)gt_floor(w);
             if (iv & 1) u += 0.5f;
-            float fu = u - floorf(u), fw = w - floorf(w);
+            float fu = u - gt_floor(u), fw = w - gt_floor(w);
             float e = fu < fw ? fu : fw;
             float e2 = (1 - fu) < (1 - fw) ? (1 - fu) : (1 - fw);
             if (e2 < e) e = e2;
-            uint32_t sc = gt_lerp_rgb(t->bg[3], 0xB0A888, (int)(hashf((int)floorf(u), iv) * 150));
+            uint32_t sc = gt_lerp_rgb(t->bg[3], 0xB0A888, (int)(hashf((int)gt_floor(u), iv) * 150));
             if (n2 > 0.66f) sc = gt_lerp_rgb(sc, 0x4F8F3A, 150);
             *col = e < 0.08f ? 0x2A2A1E : sc;
             *hz = t->bg_h + (e < 0.08f ? 0.0f : 1.5f);
@@ -247,7 +243,7 @@ static void ground(const bk_t *b, float cx, float cy, float sd, float *hz, uint3
         uint32_t c = gt_lerp_rgb(t->bg[0], t->bg[1], (int)(n * 200));
         c = gt_lerp_rgb(c, t->bg[2], (int)(clampf(neb - 0.48f, 0, 0.5f) * 420));
         c = gt_lerp_rgb(c, t->bg[3], (int)(clampf(neb2 - 0.55f, 0, 0.45f) * 380));
-        int sx = (int)floorf(cx * 0.5f), sy = (int)floorf(cy * 0.5f);
+        int sx = (int)gt_floor(cx * 0.5f), sy = (int)gt_floor(cy * 0.5f);
         uint32_t hs = h2(sx, sy);
         if ((hs & 255) < 5) c = gt_lerp_rgb(c, 0xFFFFFF, 120 + (int)((hs >> 8) & 127));
         else if ((hs & 1023) < 9) c = gt_lerp_rgb(c, 0xBFD8FF, 90);
@@ -257,23 +253,23 @@ static void ground(const bk_t *b, float cx, float cy, float sd, float *hz, uint3
     }
     case GT_TH_FAIR: {
         float u = cx / 15.0f, w = cy / 11.0f;
-        int iv = (int)floorf(w);
+        int iv = (int)gt_floor(w);
         if (iv & 1) u += 0.5f;
-        int iu = (int)floorf(u);
+        int iu = (int)gt_floor(u);
         float fu = u - (float)iu, fw = w - (float)iv;
         float ex = fu < 1 - fu ? fu : 1 - fu, ey = fw < 1 - fw ? fw : 1 - fw;
         float e = ex * 15.0f < ey * 11.0f ? ex * 15.0f : ey * 11.0f;
         uint32_t c = gt_lerp_rgb(t->bg[0], t->bg[1], (int)(hashf(iu, iv) * 255));
         if (e < 1.4f) c = t->bg[2];
-        uint32_t hs = h2((int)floorf(cx / 9.0f), (int)floorf(cy / 9.0f));
+        uint32_t hs = h2((int)gt_floor(cx / 9.0f), (int)gt_floor(cy / 9.0f));
         if ((hs & 63) == 0) c = (uint32_t[]){ 0xFF5CD6, 0x5CF0FF, 0xFFE46B, 0x7CFF6B }[(hs >> 8) & 3];
         *col = c;
         *hz += e < 1.4f ? 0 : 1.2f;
         return;
     }
     case GT_TH_REEF: {
-        float rip = sinf(cx * 0.12f + cy * 0.05f + n * 8.0f) * 0.5f + 0.5f;
-        float c1 = fabsf(sinf(cx * 0.06f + n2 * 5.0f)), c2 = fabsf(sinf(cy * 0.06f + n * 5.0f + 1.0f));
+        float rip = gt_sin(cx * 0.12f + cy * 0.05f + n * 8.0f) * 0.5f + 0.5f;
+        float c1 = fabsf(gt_sin(cx * 0.06f + n2 * 5.0f)), c2 = fabsf(gt_sin(cy * 0.06f + n * 5.0f + 1.0f));
         float caus = clampf(1.0f - c1 * c2 * 4.0f, 0, 1);
         uint32_t c = gt_lerp_rgb(t->bg[2], t->bg[1], (int)(n * 200 + rip * 50));
         c = gt_lerp_rgb(c, t->bg[3], (int)(caus * caus * 90));
@@ -295,7 +291,7 @@ static uint32_t wall_col(const bk_t *b, float cx, float cy, float t, float along
     if (inner) {
         /* the top of a block or a roof: the style without the trim */
         if (th->wall_style == GT_WS_METAL) {
-            float gx = cx / 24.0f - floorf(cx / 24.0f), gy = cy / 24.0f - floorf(cy / 24.0f);
+            float gx = cx / 24.0f - gt_floor(cx / 24.0f), gy = cy / 24.0f - gt_floor(cy / 24.0f);
             uint32_t c = gt_lerp_rgb(th->wall[1], th->wall[0], (int)(gt_noise(cx * 0.3f, cy * 0.3f) * 120));
             if (gx < 0.06f || gy < 0.06f) c = th->wall[2];
             if (gx > 0.45f && gx < 0.55f && gy > 0.45f && gy < 0.55f) {
@@ -307,19 +303,19 @@ static uint32_t wall_col(const bk_t *b, float cx, float cy, float t, float along
         if (th->wall_style == GT_WS_FAIR) {
             float d = (cx - cy) / 14.0f;
             *fl |= F_GLOSS;
-            return ((int)floorf(d) & 1) ? th->wall[0] : 0xD02040;
+            return ((int)gt_floor(d) & 1) ? th->wall[0] : 0xD02040;
         }
         if (th->wall_style == GT_WS_BAMBOO) {
             float d = cx / 9.0f;
             uint32_t c = gt_lerp_rgb(th->wall[0], th->wall[1], (int)(gt_noise(cx * 0.4f, cy * 0.05f) * 160));
-            if (d - floorf(d) < 0.12f) c = th->wall[2];
+            if (d - gt_floor(d) < 0.12f) c = th->wall[2];
             return c;
         }
     }
     switch (th->wall_style) {
     case GT_WS_BAMBOO: {
         float r = along / 26.0f;
-        float f = r - floorf(r);
+        float f = r - gt_floor(r);
         uint32_t c = gt_lerp_rgb(th->wall[0], th->wall[1], (int)(gt_noise(along * 0.9f, t * 3.0f) * 120));
         if (f < 0.07f || f > 0.97f) {
             c = th->wall[2];
@@ -329,7 +325,7 @@ static uint32_t wall_col(const bk_t *b, float cx, float cy, float t, float along
     }
     case GT_WS_CANDY: {
         float d = (cx + cy) / 11.0f;
-        int k = (int)floorf(d);
+        int k = (int)gt_floor(d);
         float f = d - (float)k;
         uint32_t c = (k & 1) ? th->wall[1] : th->wall[0];
         if (f < 0.12f) c = gt_lerp_rgb(c, (k & 1) ? th->wall[0] : th->wall[1], 110);
@@ -338,7 +334,7 @@ static uint32_t wall_col(const bk_t *b, float cx, float cy, float t, float along
     }
     case GT_WS_STONE: {
         float r = along / 24.0f;
-        int k = (int)floorf(r);
+        int k = (int)gt_floor(r);
         float f = r - (float)k;
         uint32_t c = gt_lerp_rgb(th->wall[0], th->wall[1], (int)(hashf(k, 7) * 255));
         float m = gt_noise(cx * 0.2f, cy * 0.2f);
@@ -351,7 +347,7 @@ static uint32_t wall_col(const bk_t *b, float cx, float cy, float t, float along
     }
     case GT_WS_METAL: {
         float r = along / 40.0f;
-        float f = r - floorf(r);
+        float f = r - gt_floor(r);
         uint32_t c = gt_lerp_rgb(th->wall[0], th->wall[1], (int)(t * 160 + gt_noise(along * 2.0f, 3) * 40));
         if (fabsf(t - 0.5f) < 0.13f) {
             *fl |= F_EMIT;
@@ -364,7 +360,7 @@ static uint32_t wall_col(const bk_t *b, float cx, float cy, float t, float along
         uint32_t c = th->wall[0];
         if (t > 0.70f) c = 0xD02040;
         float r = along / 30.0f;
-        float f = r - floorf(r);
+        float f = r - gt_floor(r);
         if (t > 0.22f && t < 0.58f && fabsf(f - 0.5f) < 0.11f) {
             *fl |= F_EMIT;
             *dh = 1.5f;
@@ -394,7 +390,7 @@ static uint32_t hazard_col(const bk_t *b, float cx, float cy, float sd, uint8_t 
     uint32_t c;
     switch (b->h->theme) {
     case GT_TH_CANDY: {
-        float sw = sinf((cx * 0.06f + cy * 0.03f) + n * 6.0f);
+        float sw = gt_sin((cx * 0.06f + cy * 0.03f) + n * 6.0f);
         c = gt_lerp_rgb(t->haz[1], t->haz[0], (int)(k * 200));
         if (sw > 0.86f) c = gt_lerp_rgb(c, t->haz[2], 120);
         *fl |= F_GLOSS;
@@ -402,7 +398,7 @@ static uint32_t hazard_col(const bk_t *b, float cx, float cy, float sd, uint8_t 
     }
     case GT_TH_SPACE: {
         c = gt_lerp_rgb(t->haz[1], t->haz[0], (int)(k * 255));
-        uint32_t hs = h2((int)floorf(cx * 0.5f), (int)floorf(cy * 0.5f));
+        uint32_t hs = h2((int)gt_floor(cx * 0.5f), (int)gt_floor(cy * 0.5f));
         if ((hs & 127) < 3) c = 0xE8E8FF;
         if (sd < 6) c = gt_lerp_rgb(t->haz[2], c, (int)(sd / 6.0f * 255));
         *fl |= F_EMIT;
@@ -456,15 +452,15 @@ static void terrain(const bk_t *b, float vx, float vy, float *hpx, uint32_t *col
     int m = gt_world_mat(w, cx, cy) & 15;
     if (sd >= 0) {
         /* the green */
-        int stripe = (int)floorf(cy / 44.0f) & 1;
+        int stripe = (int)gt_floor(cy / 44.0f) & 1;
         float n = gt_noise(cx * 0.09f, cy * 0.09f);
         c = gt_lerp_rgb(th->turf[stripe], th->turf[stripe ^ 1], (int)(n * 70));
-        uint32_t hs = h2((int)floorf(cx), (int)floorf(cy));
+        uint32_t hs = h2((int)gt_floor(cx), (int)gt_floor(cy));
         if ((hs & 31) == 0) c = gt_lerp_rgb(c, th->turf_fleck, 120);
         else if ((hs & 31) == 1) c = tint(c, 0.86f);
         if (th->wall_style == GT_WS_METAL) {
             /* a lit grid on the station's floor */
-            float gx = cx / 40.0f - floorf(cx / 40.0f), gy = cy / 40.0f - floorf(cy / 40.0f);
+            float gx = cx / 40.0f - gt_floor(cx / 40.0f), gy = cy / 40.0f - gt_floor(cy / 40.0f);
             if (gx < 0.035f || gy < 0.035f) c = gt_lerp_rgb(c, th->wall[3], 110);
         }
         hz = hf;
@@ -502,8 +498,8 @@ static void terrain(const bk_t *b, float vx, float vy, float *hpx, uint32_t *col
             case GT_OP_BOOST: {
                 const float *d = h->boost_dir[z->aux & 3];
                 float along = cx * d[0] + cy * d[1], across = -cx * d[1] + cy * d[0];
-                float q = (along + fabsf(fmodf(across, 36.0f) - 18.0f) * 0.9f) / 26.0f;
-                float fq = q - floorf(q);
+                float q = (along + fabsf(gt_fmod(across, 36.0f) - 18.0f) * 0.9f) / 26.0f;
+                float fq = q - gt_floor(q);
                 zc = gt_lerp_rgb(th->accent[1], 0x101828, 150);
                 if (fq < 0.4f) {
                     zc = th->accent[1];
@@ -513,15 +509,15 @@ static void terrain(const bk_t *b, float vx, float vy, float *hpx, uint32_t *col
             }
             case GT_OP_BRIDGE: {
                 float pl = cy / 12.0f;
-                float fp = pl - floorf(pl);
-                zc = gt_lerp_rgb(0xC08A4E, 0x9A6A38, (int)(hashf((int)floorf(pl), 3) * 255));
+                float fp = pl - gt_floor(pl);
+                zc = gt_lerp_rgb(0xC08A4E, 0x9A6A38, (int)(hashf((int)gt_floor(pl), 3) * 255));
                 if (fp < 0.1f) zc = 0x4A3018;
                 zh = hf + 2.0f;
                 break;
             }
             case GT_OP_PAINT: {
                 float u = cx / 30.0f, v2 = cy / 30.0f;
-                int k = ((int)floorf(u) + (int)floorf(v2)) & 1;
+                int k = ((int)gt_floor(u) + (int)gt_floor(v2)) & 1;
                 zc = gt_lerp_rgb(c, th->paint[k], 150);
                 break;
             }
@@ -591,115 +587,136 @@ static void terrain(const bk_t *b, float vx, float vy, float *hpx, uint32_t *col
 
 /* ---- shading and projection ------------------------------------------------------------------------- */
 
-typedef struct {
-    bk_t *b;
-} job_t;
+/* The picture is painted row by row from the back (the top) to the front,
+ * each row whole and left to right: a nearer row paints over what a farther
+ * one left, so a wall hides what stands behind it and its front face goes
+ * down to the next row's ground. The heights of the last NR rows are kept
+ * in a ring (the shadows look up to ~48 rows back, towards the light), the
+ * colours and flags of the next few (the darkening at the walls' feet looks
+ * 4 rows ahead). Everything is read along rows: the first version walked
+ * the picture by columns, and on the board each read of a column was a
+ * miss in the PSRAM's cache (a hole took 13-17 s). */
+#define NR    64                /* rows of heights kept */
+#define NA    8                 /* rows of colours kept */
+#define AHEAD 5                 /* rows computed ahead of the one drawn */
 
-static void stripe(bk_t *b, int part, int x0)
+typedef struct {
+    int xs, xe;                 /* the columns this part draws */
+    int xa, nw;                 /* the columns it computes (with the shadows' margin) */
+    int16_t *H;                 /* NR rows of nw */
+    uint32_t *A;                /* NA rows of nw */
+    uint8_t *F;
+    int done;                   /* rows computed */
+} part_t;
+
+static void compute_row(bk_t *b, part_t *p, int y)
+{
+    int16_t *H = p->H + (size_t)(y % NR) * p->nw;
+    uint32_t *A = p->A + (size_t)(y % NA) * p->nw;
+    uint8_t *F = p->F + (size_t)(y % NA) * p->nw;
+    for (int i = 0; i < p->nw; i++) {
+        float hp;
+        uint32_t c;
+        uint8_t f;
+        terrain(b, (float)(p->xa + i) + 0.5f, (float)y + 0.5f, &hp, &c, &f);
+        H[i] = (int16_t)clampf(hp * 8.0f, -32000, 32000);
+        A[i] = c;
+        F[i] = f;
+    }
+}
+
+static inline float hat(const part_t *p, int y, int i)
+{
+    return p->H[(size_t)(y % NR) * p->nw + i] * 0.125f;
+}
+
+static void draw_row(bk_t *b, part_t *p, int y)
 {
     const gt_view_t *v = b->v;
-    const int vw = v->vw, vh = v->vh;
-    int x1 = x0 + SW;
-    if (x1 > vw) x1 = vw;
-    const int xa = x0 - ML, xb = x1 + 1, nw = xb - xa;
-    int16_t *H = b->H[part];
-    uint32_t *A = b->A[part];
-    uint8_t *F = b->F[part];
-    for (int y = 0; y < vh; y++) {
-        for (int i = 0; i < nw; i++) {
-            float hp;
-            uint32_t c;
-            uint8_t f;
-            terrain(b, (float)(xa + i) + 0.5f, (float)y + 0.5f, &hp, &c, &f);
-            size_t k = (size_t)y * b->stride + i;
-            H[k] = (int16_t)clampf(hp * 8.0f, -32000, 32000);
-            A[k] = c;
-            F[k] = f;
-        }
-    }
-    const float rise = LZ / sqrtf(LX * LX + LY * LY);
-    const float sdx = LX / sqrtf(LX * LX + LY * LY), sdy = LY / sqrtf(LX * LX + LY * LY);
+    const int vh = v->vh;
+    const float rise2 = 2.0f * LZ / sqrtf(LX * LX + LY * LY);
+    const float sdx = 2.0f * LX / sqrtf(LX * LX + LY * LY), sdy = 2.0f * LY / sqrtf(LX * LX + LY * LY);
     const float amb = 0.50f;
     gt_surf_t *img = b->img;
-    for (int x = x0; x < x1; x++) {
-        int i = x - xa;
-        int ymin = vh;
-        for (int y = vh - 1; y >= 0; y--) {
-            size_t k = (size_t)y * b->stride + i;
-            float hp = H[k] * 0.125f;
-            int ys = y - (int)floorf(hp * GT_KPROJ + 0.5f);
-            if (ys >= ymin || ys >= vh) continue;
-            uint32_t alb = A[k];
-            uint8_t f = F[k];
-            uint32_t top;
-            if (f & F_EMIT) {
-                top = alb;
-            } else {
-                int yu = y > 0 ? y - 1 : y, yd = y < vh - 1 ? y + 1 : y;
-                float hl = H[k - 1] * 0.125f, hr = H[k + 1] * 0.125f;
-                float hu = H[(size_t)yu * b->stride + i] * 0.125f, hd = H[(size_t)yd * b->stride + i] * 0.125f;
-                float nx = (hl - hr) * 0.5f, ny = (hu - hd) * 0.5f, nz = 1.0f;
-                float il = 1.0f / sqrtf(nx * nx + ny * ny + nz * nz);
-                float dif = (nx * LX + ny * LY + nz * LZ) * il;
-                if (dif < 0) dif = 0;
-                float sh = amb + (1.0f - amb) * dif / LZ;
-                /* the shadow: towards the light over the heights */
-                float lit = 1.0f;
-                float rh = hp + 0.8f;
+    const uint32_t *A = p->A + (size_t)(y % NA) * p->nw;
+    const uint8_t *F = p->F + (size_t)(y % NA) * p->nw;
+    const int16_t *Hr = p->H + (size_t)(y % NR) * p->nw;
+    const int16_t *Hu = p->H + (size_t)((y > 0 ? y - 1 : y) % NR) * p->nw;
+    const int16_t *Hd = p->H + (size_t)((y < vh - 1 ? y + 1 : y) % NR) * p->nw;
+    const int y_ao_u = y >= 4 ? y - 4 : 0, y_ao_d = y + 4 < vh ? y + 4 : vh - 1;
+    const int16_t *Hau = p->H + (size_t)(y_ao_u % NR) * p->nw;
+    const int16_t *Had = p->H + (size_t)(y_ao_d % NR) * p->nw;
+    const bool metal = b->th->wall_style == GT_WS_METAL;
+    for (int x = p->xs; x < p->xe; x++) {
+        int i = x - p->xa;
+        float hp = Hr[i] * 0.125f;
+        int ys = y - gt_ifloor(hp * GT_KPROJ + 0.5f);
+        if (ys >= vh) continue;
+        /* where the next row's ground shows: the face goes down to it */
+        int ye = vh;
+        if (y + 1 < vh) ye = y + 1 - gt_ifloor(Hd[i] * 0.125f * GT_KPROJ + 0.5f);
+        if (ye > vh) ye = vh;
+        if (ye <= 0) continue;
+        uint32_t alb = A[i];
+        uint8_t f = F[i];
+        uint32_t top;
+        if (f & F_EMIT) {
+            top = alb;
+        } else {
+            float hl = Hr[i - 1] * 0.125f, hr = Hr[i + 1] * 0.125f;
+            float hu = Hu[i] * 0.125f, hd = Hd[i] * 0.125f;
+            float nx = (hl - hr) * 0.5f, ny = (hu - hd) * 0.5f;
+            float il = 1.0f / sqrtf(nx * nx + ny * ny + 1.0f);
+            float dif = (nx * LX + ny * LY + LZ) * il;
+            if (dif < 0) dif = 0;
+            float sh = amb + (1.0f - amb) * dif / LZ;
+            /* the shadow: towards the light over the heights, two pixels a step */
+            float lit = 1.0f;
+            float rh = hp + 0.8f;
+            if (rh + 1.0f < b->hmax_px) {
                 float px = (float)i, py = (float)y;
-                for (int j = 1; j < 64; j++) {
-                    px += sdx * 1.0f;
-                    py += sdy * 1.0f;
-                    rh += rise;
+                for (int j = 0; j < 30; j++) {
+                    px += sdx;
+                    py += sdy;
+                    rh += rise2;
                     if (rh > b->hmax_px) break;
                     int ix = (int)px, iy = (int)py;
-                    if (ix < 0 || iy < 0) break;
-                    if (H[(size_t)iy * b->stride + ix] * 0.125f > rh) {
+                    if (ix < 0 || iy < 0 || iy <= y - NR + AHEAD) break;
+                    if (hat(p, iy, ix) > rh) {
                         lit = 0.62f;
                         break;
                     }
                 }
-                /* the contact darkening near walls */
-                float occ = 0;
-                static const int8_t AO[8][2] = { { 5, 0 }, { -5, 0 }, { 0, 5 }, { 0, -5 }, { 4, 4 }, { -4, 4 }, { 4, -4 }, { -4, -4 } };
-                for (int q = 0; q < 8; q++) {
-                    int ax = i + AO[q][0], ay = y + AO[q][1];
-                    if (ax < 0 || ax >= nw || ay < 0 || ay >= vh) continue;
-                    float dh = H[(size_t)ay * b->stride + ax] * 0.125f - hp - 1.0f;
-                    if (dh > 0) occ += dh;
-                }
-                float ao = 1.0f - clampf(occ * 0.012f, 0, 0.38f);
-                float k2 = sh * lit * ao;
-                top = gt_scale_rgb(alb, (int)(k2 * 256.0f));
-                if ((f & (F_WATER | F_GLOSS)) && dif * il > 0.0f) {
-                    float g = (nx * LX + ny * LY + nz * LZ) * il;
-                    if (g > 0.97f) top = gt_lerp_rgb(top, 0xFFFFFF, (int)((g - 0.97f) * 2500.0f));
-                }
             }
-            int yt = ys < 0 ? 0 : ys;
-            if (ys >= 0) {
-                int idx = gt_idx(img, x, ys);
-                img->px[idx] = gt_rgb(top);
-                int d = y - ys;
-                img->dep[idx] = (uint8_t)(d < 0 ? 0 : (d > 255 ? 255 : d));
+            /* the darkening at the foot of what stands up next to it */
+            float occ = 0, d;
+            if (i >= 4 && (d = Hr[i - 4] * 0.125f - hp - 1.0f) > 0) occ += d;
+            if (i + 4 < p->nw && (d = Hr[i + 4] * 0.125f - hp - 1.0f) > 0) occ += d;
+            if ((d = Hau[i] * 0.125f - hp - 1.0f) > 0) occ += d;
+            if ((d = Had[i] * 0.125f - hp - 1.0f) > 0) occ += d;
+            float ao = 1.0f - clampf(occ * 0.022f, 0, 0.38f);
+            top = gt_scale_rgb(alb, (int)(sh * lit * ao * 256.0f));
+            if ((f & (F_WATER | F_GLOSS)) && dif > 0.97f) top = gt_lerp_rgb(top, 0xFFFFFF, (int)((dif - 0.97f) * 2500.0f));
+        }
+        if (ys >= 0) {
+            int idx = gt_idx(img, x, ys);
+            img->px[idx] = gt_rgb(top);
+            int dd = y - ys;
+            img->dep[(size_t)ys * img->w + x] = (uint8_t)(dd < 0 ? 0 : (dd > 255 ? 255 : dd));
+        }
+        /* the front face */
+        int y0 = ys + 1 < 0 ? 0 : ys + 1;
+        int flen = ye - (ys + 1);
+        if (flen > 0) {
+            bool neon = metal && (f & F_WALL);
+            for (int yy = y0; yy < ye; yy++) {
+                int k = yy - ys;
+                int kk = neon ? (k == 2 ? 256 : 141) : 169 - 56 * k / (flen + 1);
+                int idx = gt_idx(img, x, yy);
+                img->px[idx] = gt_rgb(gt_scale_rgb(alb, kk));
+                int dd = y - yy;
+                img->dep[(size_t)yy * img->w + x] = (uint8_t)(dd < 0 ? 0 : (dd > 255 ? 255 : dd));
             }
-            /* the front face, down to what is in front */
-            int ye = ymin < vh ? ymin : vh;
-            int flen = ye - (ys + 1);
-            if (flen > 0) {
-                uint32_t side = (f & F_EMIT) && !(f & F_WALL) ? alb : alb;
-                for (int yy = (ys + 1 > yt ? ys + 1 : yt); yy < ye; yy++) {
-                    float fr = (float)(yy - ys) / (float)(flen + 1);
-                    float kk = (f & F_EMIT) && (f & F_WALL) && b->th->wall_style == GT_WS_METAL ? 0.55f : 0.66f - 0.22f * fr;
-                    if (b->th->wall_style == GT_WS_METAL && (f & F_WALL) && yy - ys == 2) kk = 1.0f;
-                    int idx = gt_idx(img, x, yy);
-                    img->px[idx] = gt_rgb(gt_scale_rgb(side, (int)(kk * 256.0f)));
-                    int d = y - yy;
-                    img->dep[idx] = (uint8_t)(d < 0 ? 0 : (d > 255 ? 255 : d));
-                }
-            }
-            ymin = ys < 0 ? 0 : ys;
-            if (ymin <= 0) break;
         }
     }
 }
@@ -707,13 +724,24 @@ static void stripe(bk_t *b, int part, int x0)
 typedef struct {
     bk_t *b;
     int parts;
+    part_t p[2];
 } split_arg_t;
 
 static void part_fn(void *arg, int part)
 {
     split_arg_t *a = (split_arg_t *)arg;
     bk_t *b = a->b;
-    for (int x0 = part * SW; x0 < b->v->vw; x0 += SW * a->parts) stripe(b, part, x0);
+    part_t *p = &a->p[part];
+    const int vh = b->v->vh;
+    p->done = 0;
+    for (int y = 0; y < vh; y++) {
+        int want = y + AHEAD < vh ? y + AHEAD : vh - 1;
+        while (p->done <= want) compute_row(b, p, p->done++);
+        draw_row(b, p, y);
+        if (part == 0) gt_progress = 1000 * y / vh;
+        gt_yield();
+        if (gt_abort) return;
+    }
 }
 
 /* ---- the lists for every frame ---------------------------------------------------------------------- */
@@ -796,43 +824,47 @@ bool gt_bake(const gt_world_t *w, const gt_view_t *v, gt_baked_t *out, gt_split_
         if (op >= GT_OP_WATER && b.nzone < GT_MAX_SHAPES) b.zone[b.nzone++] = i;
     }
     b.hmax_px = (w->hmax + b.th->wall_h + 46.0f) * v->s;
-    b.stride = SW + ML + 2;
-    size_t n = (size_t)b.stride * v->vh;
     int parts = split ? 2 : 1;
-    for (int p = 0; p < parts; p++) {
-        b.H[p] = (int16_t *)GT_MALLOC(n * sizeof(int16_t));
-        b.A[p] = (uint32_t *)GT_MALLOC(n * sizeof(uint32_t));
-        b.F[p] = (uint8_t *)GT_MALLOC(n);
-        if (!b.H[p] || !b.A[p] || !b.F[p]) {
-            for (int q = 0; q <= p; q++) {
-                GT_FREE(b.H[q]);
-                GT_FREE(b.A[q]);
-                GT_FREE(b.F[q]);
-            }
-            return false;
-        }
+    static split_arg_t sa;
+    memset(&sa, 0, sizeof sa);
+    sa.b = &b;
+    sa.parts = parts;
+    bool ok = true;
+    for (int k = 0; k < parts; k++) {
+        part_t *p = &sa.p[k];
+        p->xs = v->vw * k / parts;
+        p->xe = v->vw * (k + 1) / parts;
+        p->xa = p->xs - ML;
+        p->nw = p->xe + 1 - p->xa;
+        p->H = (int16_t *)GT_MALLOC((size_t)p->nw * NR * sizeof(int16_t));
+        p->A = (uint32_t *)GT_MALLOC((size_t)p->nw * NA * sizeof(uint32_t));
+        p->F = (uint8_t *)GT_MALLOC((size_t)p->nw * NA);
+        if (!p->H || !p->A || !p->F) ok = false;
     }
     /* what nothing covers (above the tallest things) */
-    {
+    if (ok) {
         uint16_t c = gt_rgb(b.th->bg[w->h->theme == GT_TH_BEACH ? 3 : 0]);
-        for (int y = 0; y < v->vh; y++)
-            for (int x = 0; x < v->vw; x++) {
-                int k = gt_idx(b.img, x, y);
-                b.img->px[k] = c;
-                b.img->dep[k] = 0;
-            }
+        for (int y = 0; y < v->vh; y++) {
+            for (int x = 0; x < v->vw; x++) b.img->px[gt_idx(b.img, x, y)] = c;
+            if ((y & 7) == 7) gt_yield();
+        }
+        memset(b.img->dep, 0, (size_t)v->vw * v->vh);
     }
     uint32_t t0 = gt_bake_now_ms();
-    split_arg_t sa = { &b, parts };
-    if (!(split && split(part_fn, &sa))) {
-        sa.parts = 1;
-        part_fn(&sa, 0);
+    if (ok && !(split && split(part_fn, &sa))) {
+        if (parts == 2) {
+            part_fn(&sa, 0);
+            part_fn(&sa, 1);
+        } else {
+            part_fn(&sa, 0);
+        }
     }
-    for (int p = 0; p < parts; p++) {
-        GT_FREE(b.H[p]);
-        GT_FREE(b.A[p]);
-        GT_FREE(b.F[p]);
+    for (int k = 0; k < parts; k++) {
+        GT_FREE(sa.p[k].H);
+        GT_FREE(sa.p[k].A);
+        GT_FREE(sa.p[k].F);
     }
+    if (!ok || gt_abort) return false;
     uint32_t t1 = gt_bake_now_ms();
     out->ms_terrain = t1 - t0;
     lists(&b, out);

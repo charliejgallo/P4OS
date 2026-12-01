@@ -16,10 +16,20 @@
 
 typedef struct {
     uint16_t *px;
-    uint8_t  *dep;              /* NULL: no depth */
+    uint8_t  *dep;              /* NULL: no depth; row by row as the screen is (y * w + x) */
     int w, h;                   /* in screen pixels */
     int base, sx, sy;
+    /* recording: nothing is drawn; each tile a drawing would touch gets
+     * the drawing's signature mixed into its hash here (GT_TILE pixels a
+     * side, tw tiles a row), so a tile drawn exactly as before hashes the
+     * same. upd: when drawing, only the tiles marked here are written. */
+    uint32_t *rec;
+    const uint8_t *upd;
+    int tw, th;
 } gt_surf_t;
+
+#define GT_TILE 32
+#define GT_TILE_SH 5
 
 static inline int gt_idx(const gt_surf_t *s, int x, int y)
 {
@@ -34,9 +44,12 @@ typedef struct {
     bool zwrite;                /* write the depth into dst (dst == z) */
     uint8_t ghost;              /* alpha for hidden pixels (0: skip them) */
     int cx0, cy0, cx1, cy1;     /* clip, dst pixels, exclusive end */
+    uint32_t sig;               /* the drawing being made, for the tiles' hashes */
 } gt_dc_t;
 
 void gt_dc_init(gt_dc_t *dc, gt_surf_t *dst);
+/* marks the tiles of a rectangle (exclusive end) in dst->rec */
+void gt_rec_rect(gt_surf_t *s, int x0, int y0, int x1, int y1, uint32_t sig);
 
 static inline uint16_t gt_rgb(uint32_t c)
 {
