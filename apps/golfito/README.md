@@ -40,22 +40,33 @@ app's data folder.
 - `gt_bake.c`, `gt_props.c`: each hole is painted once into a picture bigger
   than the screen: a height and a colour per pixel (the green's mown stripes
   and grain, walls in the course's style, hazards, the ground around), lit from
-  the upper left with shadows and contact darkening, then projected column by
-  column from the front (`y - z * 0.75`) so walls show their faces and hide
-  what is behind; then the props (palms, lollipops, trees, antennas, tents,
-  corals...) with their shadows. A depth byte per pixel lets the ball hide
-  behind a wall (it shows as a ghost) and under a tunnel.
+  the upper left with shadows and contact darkening, and drawn row by row from
+  the back (`y - z * 0.75`), so a nearer row covers what stands behind and
+  walls show their faces; then the props (palms, lollipops, trees, antennas,
+  tents, corals...) with their shadows. A depth byte per pixel lets the ball
+  hide behind a wall (it shows as a ghost) and under a tunnel. It works along
+  rows with rings of the rows it needs (the first version walked columns, and
+  on the board every read was a miss in the PSRAM's cache: 13-17 s a hole),
+  with no library trigonometry per pixel (`gt_fast.h`), on both cores, on a
+  thread of its own below the game's that lets go of the core every 6 ms or
+  so; a bar shows how far it is.
 - `gt_scene.c`: every frame over the picture: the life of each course (gulls
   and crabs, sugar bubbles, fireflies, torches and butterflies, twinkling stars
   and beacons, the fair's bulbs, big wheel and fireworks, fish, kelp and
   bubbles), sparkles on the water, the moving things, the flag, the balls, the
   aim and the particles.
-- `golfito.c`: the worker plays and draws: the camera's window is copied into
-  the panel's free buffer (DMA upright, a memcpy on both cores lying down: the
-  picture is kept in the panel's orientation), the scene and the HUD go over
-  it, and the buffer is flipped. A log line every 5 s says the fps and what a
-  frame costs. `gt_ui.c`: menus, panels and the HUD's sprites. `gt_snd.c`: all
-  the sounds, synthesized on a thread of their own.
+- `golfito.c`: the worker plays and draws. Each frame is first drawn without
+  drawing: every drawing mixes its parameters into a hash for each 32x32 tile
+  it would touch. Each of the panel's three buffers keeps the hashes of the
+  frame it holds; only the tiles whose hash changed are copied back from the
+  picture and drawn again, then the buffer is flipped. The whole window is
+  copied only when the camera moved, when `aos_hal_display_back_age` says the
+  buffer is not the one expected or LVGL drew into it. The bar on top is
+  opaque and drawn when it changes. A log line every 5 s says the fps, what a
+  frame costs by part, how many frames were whole and how many tiles the
+  others drew; another says how long each hole took to paint. `gt_ui.c`:
+  menus, panels and the HUD's sprites. `gt_snd.c`: all the sounds,
+  synthesized on a thread of their own.
 
 No pack: everything is drawn by the code.
 
@@ -77,42 +88,42 @@ agrees (2026-11-30); no shot left the course or failed to stop:
 
 | Hole | Name | Par | Fewest | Aces of 3240 |
 |---|---|---|---|---|
-| 1.1 | Arena tibia            | 2 | 1 | 49 |
-| 1.2 | La laguna              | 3 | 2 | 0 |
-| 1.3 | Caracola               | 4 | 3 | 0 |
-| 1.4 | Médano                | 2 | 1 | 70 |
-| 1.5 | Molino del muelle      | 3 | 1 | 3 |
-| 1.6 | Isla del tesoro        | 4 | 3 | 0 |
-| 2.1 | Gomitas                | 2 | 1 | 21 |
-| 2.2 | Río de chocolate      | 3 | 2 | 0 |
-| 2.3 | Bastón                | 4 | 3 | 0 |
-| 2.4 | Molinete de menta      | 3 | 2 | 0 |
-| 2.5 | Tobogán               | 2 | 1 | 44 |
-| 2.6 | El castillo            | 3 | 2 | 0 |
-| 3.1 | Escalinata             | 3 | 1 | 2 |
-| 3.2 | Péndulos de piedra    | 3 | 1 | 5 |
-| 3.3 | Río sagrado           | 4 | 3 | 0 |
-| 3.4 | Laberinto              | 4 | 3 | 0 |
-| 3.5 | Túnel del ídolo      | 3 | 2 | 0 |
-| 3.6 | El altar               | 3 | 2 | 0 |
-| 4.1 | Gravedad cero          | 2 | 1 | 15 |
-| 4.2 | Portal                 | 2 | 1 | 14 |
-| 4.3 | Imanes                 | 2 | 1 | 14 |
-| 4.4 | Esclusas               | 3 | 1 | 4 |
-| 4.5 | Aceleradores           | 3 | 2 | 0 |
-| 4.6 | El anillo              | 3 | 1 | 4 |
-| 5.1 | Patitos                | 3 | 1 | 5 |
-| 5.2 | La vuelta al mundo     | 3 | 1 | 4 |
-| 5.3 | Flipper                | 2 | 1 | 20 |
-| 5.4 | Montaña rusa          | 2 | 1 | 14 |
-| 5.5 | Calesita               | 3 | 2 | 0 |
-| 5.6 | Gran final             | 3 | 1 | 2 |
-| 6.1 | Corriente              | 2 | 1 | 9 |
-| 6.2 | La fosa                | 3 | 2 | 0 |
-| 6.3 | El ancla               | 2 | 1 | 12 |
-| 6.4 | Remolino               | 2 | 1 | 17 |
-| 6.5 | Cueva de coral         | 3 | 1 | 6 |
-| 6.6 | Tesoro hundido         | 3 | 2 | 0 |
+| 1.1 | Arena tibia | 2 | 1 | 49 |
+| 1.2 | La laguna | 3 | 2 | 0 |
+| 1.3 | Caracola | 4 | 3 | 0 |
+| 1.4 | Médano | 2 | 1 | 70 |
+| 1.5 | Molino del muelle | 3 | 1 | 3 |
+| 1.6 | Isla del tesoro | 4 | 3 | 0 |
+| 2.1 | Gomitas | 2 | 1 | 21 |
+| 2.2 | Río de chocolate | 3 | 2 | 0 |
+| 2.3 | Bastón | 4 | 3 | 0 |
+| 2.4 | Molinete de menta | 3 | 2 | 0 |
+| 2.5 | Tobogán | 2 | 1 | 44 |
+| 2.6 | El castillo | 3 | 2 | 0 |
+| 3.1 | Escalinata | 3 | 1 | 2 |
+| 3.2 | Péndulos de piedra | 3 | 1 | 5 |
+| 3.3 | Río sagrado | 4 | 3 | 0 |
+| 3.4 | Laberinto | 4 | 3 | 0 |
+| 3.5 | Túnel del ídolo | 3 | 2 | 0 |
+| 3.6 | El altar | 3 | 2 | 0 |
+| 4.1 | Gravedad cero | 2 | 1 | 15 |
+| 4.2 | Portal | 2 | 1 | 14 |
+| 4.3 | Imanes | 2 | 1 | 14 |
+| 4.4 | Esclusas | 3 | 1 | 4 |
+| 4.5 | Aceleradores | 3 | 2 | 0 |
+| 4.6 | El anillo | 3 | 1 | 4 |
+| 5.1 | Patitos | 3 | 1 | 5 |
+| 5.2 | La vuelta al mundo | 3 | 1 | 4 |
+| 5.3 | Flipper | 2 | 1 | 20 |
+| 5.4 | Montaña rusa | 2 | 1 | 14 |
+| 5.5 | Calesita | 3 | 2 | 0 |
+| 5.6 | Gran final | 3 | 1 | 2 |
+| 6.1 | Corriente | 2 | 1 | 9 |
+| 6.2 | La fosa | 3 | 2 | 0 |
+| 6.3 | El ancla | 2 | 1 | 12 |
+| 6.4 | Remolino | 2 | 1 | 17 |
+| 6.5 | Cueva de coral | 3 | 1 | 6 |
+| 6.6 | Tesoro hundido | 3 | 2 | 0 |
 
 ## In the simulator
 

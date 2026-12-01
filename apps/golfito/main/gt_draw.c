@@ -6,6 +6,7 @@
 #endif
 
 #include "gt_draw.h"
+#include "gt_fast.h"
 
 #include <math.h>
 #include <string.h>
@@ -88,14 +89,20 @@ static inline int ztest(const gt_dc_t *dc, int x, int y)
     if (!dc->z) return 255;
     int zx = x + dc->zox, zy = y + dc->zoy;
     if (zx < 0 || zy < 0 || zx >= dc->z->w || zy >= dc->z->h) return 255;
-    int d = zy + dc->z->dep[gt_idx(dc->z, zx, zy)];
+    int d = zy + dc->z->dep[(size_t)zy * dc->z->w + zx];
     if (d <= dc->zval) return 255;
     return dc->ghost;
+}
+
+static inline bool upd_ok(const gt_surf_t *s, int x, int y)
+{
+    return !s->upd || s->upd[(y >> GT_TILE_SH) * s->tw + (x >> GT_TILE_SH)];
 }
 
 static inline void put(gt_dc_t *dc, int x, int y, uint32_t rgb, int a)
 {
     if (x < dc->cx0 || y < dc->cy0 || x >= dc->cx1 || y >= dc->cy1) return;
+    if (!upd_ok(dc->dst, x, y)) return;
     int zt = ztest(dc, x, y);
     if (!zt) return;
     if (zt < 255) a = (a * zt) >> 8;
@@ -104,13 +111,57 @@ static inline void put(gt_dc_t *dc, int x, int y, uint32_t rgb, int a)
     s->px[i] = gt_mix(s->px[i], rgb, a);
     if (dc->zwrite && zt == 255 && a > 128 && s->dep) {
         int d = dc->zval - y;
-        s->dep[i] = (uint8_t)(d < 0 ? 0 : (d > 255 ? 255 : d));
+        s->dep[(size_t)y * s->w + x] = (uint8_t)(d < 0 ? 0 : (d > 255 ? 255 : d));
     }
 }
 
+static inline uint32_t mixu(uint32_t h, uint32_t v)
+{
+    h ^= v + 0x9E3779B9u + (h << 6) + (h >> 2);
+    return h;
+}
+
+static inline uint32_t mixf(uint32_t h, float f)
+{
+    union {
+        float f;
+        uint32_t u;
+    } c;
+    c.f = f;
+    return mixu(h, c.u);
+}
+
+static uint32_t sig_of(const gt_dc_t *dc, uint32_t id, const float *v, int n, uint32_t rgb, int a)
+{
+    uint32_t h = mixu(id * 0x85EBCA6Bu, rgb);
+    h = mixu(h, (uint32_t)a);
+    h = mixu(h, (uint32_t)dc->zval);
+    h = mixu(h, (uint32_t)dc->ghost | (dc->z ? 0x100u : 0));
+    for (int i = 0; i < n; i++) h = mixf(h, v[i]);
+    return h;
+}
+
+void gt_rec_rect(gt_surf_t *s, int x0, int y0, int x1, int y1, uint32_t sig)
+{
+    if (!s->rec) return;
+    if (x0 < 0) x0 = 0;
+    if (y0 < 0) y0 = 0;
+    if (x1 > s->w) x1 = s->w;
+    if (y1 > s->h) y1 = s->h;
+    if (x0 >= x1 || y0 >= y1) return;
+    int tx0 = x0 / GT_TILE, tx1 = (x1 - 1) / GT_TILE, ty0 = y0 / GT_TILE, ty1 = (y1 - 1) / GT_TILE;
+    for (int ty = ty0; ty <= ty1 && ty < s->th; ty++)
+        for (int tx = tx0; tx <= tx1 && tx < s->tw; tx++) {
+            uint32_t *r = &s->rec[ty * s->tw + tx];
+            *r = mixu(*r, sig) | 1u;
+        }
+}
+
+/* the drawing's box clipped; false: nothing to draw (and when recording,
+ * the box is marked and nothing is drawn either) */
 static bool clip_box(const gt_dc_t *dc, float x0, float y0, float x1, float y1, int *ix0, int *iy0, int *ix1, int *iy1)
 {
-    int a = (int)floorf(x0), b = (int)floorf(y0), c = (int)ceilf(x1) + 1, d = (int)ceilf(y1) + 1;
+    int a = (int)gt_floor(x0), b = (int)gt_floor(y0), c = (int)(-gt_floor(-(x1))) + 1, d = (int)(-gt_floor(-(y1))) + 1;
     if (a < dc->cx0) a = dc->cx0;
     if (b < dc->cy0) b = dc->cy0;
     if (c > dc->cx1) c = dc->cx1;
@@ -119,7 +170,21 @@ static bool clip_box(const gt_dc_t *dc, float x0, float y0, float x1, float y1, 
     *iy0 = b;
     *ix1 = c;
     *iy1 = d;
-    return a < c && b < d;
+    if (a >= c || b >= d) return false;
+    if (dc->dst->rec) {
+        gt_rec_rect(dc->dst, a, b, c, d, dc->sig);
+        return false;
+    }
+    if (dc->dst->upd) {
+        /* nothing to do if none of its tiles is being drawn again */
+        const gt_surf_t *s = dc->dst;
+        int tx0 = a >> GT_TILE_SH, tx1 = (c - 1) >> GT_TILE_SH, ty0 = b >> GT_TILE_SH, ty1 = (d - 1) >> GT_TILE_SH;
+        for (int ty = ty0; ty <= ty1; ty++)
+            for (int tx = tx0; tx <= tx1; tx++)
+                if (s->upd[ty * s->tw + tx]) return true;
+        return false;
+    }
+    return true;
 }
 
 void gt_circle_fill(gt_dc_t *dc, float cx, float cy, float r, uint32_t rgb, int a)
@@ -129,6 +194,7 @@ void gt_circle_fill(gt_dc_t *dc, float cx, float cy, float r, uint32_t rgb, int 
 
 void gt_ellipse_fill(gt_dc_t *dc, float cx, float cy, float rx, float ry, uint32_t rgb, int a)
 {
+    if (dc->dst->rec) dc->sig = sig_of(dc, 1, (const float[]){ cx, cy, rx, ry }, 4, rgb, a);
     int x0, y0, x1, y1;
     if (rx <= 0 || ry <= 0) return;
     if (!clip_box(dc, cx - rx - 1, cy - ry - 1, cx + rx + 1, cy + ry + 1, &x0, &y0, &x1, &y1)) return;
@@ -142,7 +208,7 @@ void gt_ellipse_fill(gt_dc_t *dc, float cx, float cy, float rx, float ry, uint32
         if (r2 <= -0.3f) continue;
         /* the row's span, then the soft edges only near its ends */
         float hx = r2 > 0 ? sqrtf(r2) * rx : 0;
-        int xa = (int)floorf(cx - hx - 1.5f), xb = (int)ceilf(cx + hx + 1.5f);
+        int xa = (int)gt_floor(cx - hx - 1.5f), xb = (int)(-gt_floor(-(cx + hx + 1.5f)));
         if (xa < x0) xa = x0;
         if (xb > x1) xb = x1;
         for (int x = xa; x < xb; x++) {
@@ -162,6 +228,7 @@ void gt_ellipse_fill(gt_dc_t *dc, float cx, float cy, float rx, float ry, uint32
 
 void gt_ellipse_shade(gt_dc_t *dc, float cx, float cy, float rx, float ry, int k, float soft)
 {
+    if (dc->dst->rec) dc->sig = sig_of(dc, 2, (const float[]){ cx, cy, rx, ry, soft }, 5, 0, k);
     int x0, y0, x1, y1;
     if (rx <= 0 || ry <= 0) return;
     if (!clip_box(dc, cx - rx, cy - ry, cx + rx, cy + ry, &x0, &y0, &x1, &y1)) return;
@@ -175,7 +242,7 @@ void gt_ellipse_shade(gt_dc_t *dc, float cx, float cy, float rx, float ry, int k
             float e = (1.0f - q) / soft;
             if (e > 1) e = 1;
             int zt = ztest(dc, x, y);
-            if (zt < 255) continue;
+            if (zt < 255 || !upd_ok(s, x, y)) continue;
             int kk = 256 - (int)((float)(256 - k) * e);
             int i = gt_idx(s, x, y);
             s->px[i] = gt_mul(s->px[i], kk);
@@ -185,6 +252,7 @@ void gt_ellipse_shade(gt_dc_t *dc, float cx, float cy, float rx, float ry, int k
 
 void gt_ring(gt_dc_t *dc, float cx, float cy, float r, float thick, uint32_t rgb, int a)
 {
+    if (dc->dst->rec) dc->sig = sig_of(dc, 3, (const float[]){ cx, cy, r, thick }, 4, rgb, a);
     int x0, y0, x1, y1;
     float ro = r + thick * 0.5f + 1;
     if (!clip_box(dc, cx - ro, cy - ro, cx + ro, cy + ro, &x0, &y0, &x1, &y1)) return;
@@ -200,14 +268,14 @@ void gt_ring(gt_dc_t *dc, float cx, float cy, float r, float thick, uint32_t rgb
         int seg[2][2];
         int ns = 0;
         if (xi < 0) {
-            seg[0][0] = (int)floorf(cx - xo);
-            seg[0][1] = (int)ceilf(cx + xo) + 1;
+            seg[0][0] = (int)gt_floor(cx - xo);
+            seg[0][1] = (int)(-gt_floor(-(cx + xo))) + 1;
             ns = 1;
         } else {
-            seg[0][0] = (int)floorf(cx - xo);
-            seg[0][1] = (int)ceilf(cx - xi) + 1;
-            seg[1][0] = (int)floorf(cx + xi);
-            seg[1][1] = (int)ceilf(cx + xo) + 1;
+            seg[0][0] = (int)gt_floor(cx - xo);
+            seg[0][1] = (int)(-gt_floor(-(cx - xi))) + 1;
+            seg[1][0] = (int)gt_floor(cx + xi);
+            seg[1][1] = (int)(-gt_floor(-(cx + xo))) + 1;
             ns = 2;
         }
         for (int k = 0; k < ns; k++) {
@@ -225,6 +293,7 @@ void gt_ring(gt_dc_t *dc, float cx, float cy, float r, float thick, uint32_t rgb
 
 void gt_line(gt_dc_t *dc, float x0, float y0, float x1, float y1, float w, uint32_t rgb, int a)
 {
+    if (dc->dst->rec) dc->sig = sig_of(dc, 4, (const float[]){ x0, y0, x1, y1, w }, 5, rgb, a);
     int bx0, by0, bx1, by1;
     float hw = w * 0.5f;
     float mnx = x0 < x1 ? x0 : x1, mxx = x0 > x1 ? x0 : x1;
@@ -242,7 +311,7 @@ void gt_line(gt_dc_t *dc, float x0, float y0, float x1, float y1, float w, uint3
         int xa = bx0, xb = bx1;
         if (steep) {
             float xc = x0 + (py - y0) * dx / dy;
-            int ca = (int)floorf(xc - half), cb = (int)ceilf(xc + half) + 1;
+            int ca = (int)gt_floor(xc - half), cb = (int)(-gt_floor(-(xc + half))) + 1;
             if (ca > xa) xa = ca;
             if (cb < xb) xb = cb;
         }
@@ -263,6 +332,7 @@ void gt_line(gt_dc_t *dc, float x0, float y0, float x1, float y1, float w, uint3
 
 void gt_glow(gt_dc_t *dc, float cx, float cy, float r, uint32_t rgb, int a)
 {
+    if (dc->dst->rec) dc->sig = sig_of(dc, 5, (const float[]){ cx, cy, r }, 3, rgb, a);
     int x0, y0, x1, y1;
     if (!clip_box(dc, cx - r, cy - r, cx + r, cy + r, &x0, &y0, &x1, &y1)) return;
     gt_surf_t *s = dc->dst;
@@ -274,7 +344,7 @@ void gt_glow(gt_dc_t *dc, float cx, float cy, float r, uint32_t rgb, int a)
             float q = 1.0f - (dx * dx + dy * dy) * ir2;
             if (q <= 0) continue;
             int zt = ztest(dc, x, y);
-            if (!zt) continue;
+            if (!zt || !upd_ok(s, x, y)) continue;
             int aa = (int)((float)a * q * q);
             if (zt < 255) aa = (aa * zt) >> 8;
             int i = gt_idx(s, x, y);
@@ -289,6 +359,11 @@ void gt_rect_fill(gt_dc_t *dc, int x0, int y0, int x1, int y1, uint32_t rgb, int
     if (y0 < dc->cy0) y0 = dc->cy0;
     if (x1 > dc->cx1) x1 = dc->cx1;
     if (y1 > dc->cy1) y1 = dc->cy1;
+    if (dc->dst->rec) {
+        dc->sig = sig_of(dc, 7, (const float[]){ (float)x0, (float)y0, (float)x1, (float)y1 }, 4, rgb, a);
+        gt_rec_rect(dc->dst, x0, y0, x1, y1, dc->sig);
+        return;
+    }
     for (int y = y0; y < y1; y++)
         for (int x = x0; x < x1; x++) put(dc, x, y, rgb, a);
 }
@@ -323,9 +398,23 @@ void gt_poly_grad(gt_dc_t *dc, const float *xy, int n, uint32_t top, uint32_t bo
         if (xy[2 * i + 1] < mny) mny = xy[2 * i + 1];
         if (xy[2 * i + 1] > mxy) mxy = xy[2 * i + 1];
     }
-    int y0 = (int)floorf(mny), y1 = (int)ceilf(mxy) + 1;
+    int y0 = (int)gt_floor(mny), y1 = (int)(-gt_floor(-(mxy))) + 1;
     if (y0 < dc->cy0) y0 = dc->cy0;
     if (y1 > dc->cy1) y1 = dc->cy1;
+    if (dc->dst->rec) {
+        float mnx = 1e9f, mxx = -1e9f;
+        for (int i = 0; i < n; i++) {
+            if (xy[2 * i] < mnx) mnx = xy[2 * i];
+            if (xy[2 * i] > mxx) mxx = xy[2 * i];
+        }
+        int xa = (int)gt_floor(mnx) - 1, xb = (int)(-gt_floor(-(mxx))) + 2;
+        if (xa < dc->cx0) xa = dc->cx0;
+        if (xb > dc->cx1) xb = dc->cx1;
+        uint32_t h = sig_of(dc, 8, (const float[]){ y_top, y_bot }, 2, top ^ (bot << 1), a);
+        for (int i = 0; i < 2 * n; i++) h = mixf(h, xy[i]);
+        gt_rec_rect(dc->dst, xa, y0, xb, y1, h);
+        return;
+    }
     float span = y_bot - y_top;
     for (int y = y0; y < y1; y++) {
         float xs[16];
@@ -335,7 +424,7 @@ void gt_poly_grad(gt_dc_t *dc, const float *xy, int n, uint32_t top, uint32_t bo
         uint32_t col = gt_lerp_rgb(top, bot, t);
         for (int k = 0; k + 1 < c; k += 2) {
             float xa = xs[k], xb = xs[k + 1];
-            int ia = (int)floorf(xa + 0.5f), ib = (int)floorf(xb + 0.5f);
+            int ia = (int)gt_floor(xa + 0.5f), ib = (int)gt_floor(xb + 0.5f);
             if (ia < dc->cx0) ia = dc->cx0;
             if (ib > dc->cx1) ib = dc->cx1;
             for (int x = ia; x < ib; x++) put(dc, x, y, col, a);
@@ -354,6 +443,7 @@ void gt_poly_fill(gt_dc_t *dc, const float *xy, int n, uint32_t rgb, int a)
 
 void gt_sphere(gt_dc_t *dc, float cx, float cy, float r, uint32_t rgb, int a)
 {
+    if (dc->dst->rec) dc->sig = sig_of(dc, 6, (const float[]){ cx, cy, r }, 3, rgb, a);
     int x0, y0, x1, y1;
     if (!clip_box(dc, cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1, &x0, &y0, &x1, &y1)) return;
     float ir = 1.0f / r;
@@ -387,6 +477,11 @@ void gt_sphere(gt_dc_t *dc, float cx, float cy, float r, uint32_t rgb, int a)
 void gt_blit_argb(gt_dc_t *dc, int x, int y, int w, int h, const uint32_t *argb, int opa)
 {
     gt_surf_t *s = dc->dst;
+    if (s->rec) {
+        uint32_t sg = mixu(mixu(mixu(9u, (uint32_t)(uintptr_t)argb), (uint32_t)opa), (uint32_t)(x * 65536 + y));
+        gt_rec_rect(s, x, y, x + w, y + h, sg);
+        return;
+    }
     for (int j = 0; j < h; j++) {
         int yy = y + j;
         if (yy < dc->cy0 || yy >= dc->cy1) continue;
@@ -396,7 +491,7 @@ void gt_blit_argb(gt_dc_t *dc, int x, int y, int w, int h, const uint32_t *argb,
             if (xx < dc->cx0 || xx >= dc->cx1) continue;
             uint32_t p = row[i];
             int al = (int)(p >> 24);
-            if (!al) continue;
+            if (!al || !upd_ok(s, xx, yy)) continue;
             al = (al * opa) >> 8;
             int k = gt_idx(s, xx, yy);
             s->px[k] = gt_mix(s->px[k], p & 0xFFFFFF, al);
@@ -407,6 +502,13 @@ void gt_blit_argb(gt_dc_t *dc, int x, int y, int w, int h, const uint32_t *argb,
 void gt_blit_565a(gt_dc_t *dc, int x, int y, int w, int h, const uint16_t *px, const uint8_t *al, const int16_t *span, int opa)
 {
     gt_surf_t *s = dc->dst;
+    if (s->rec) {
+        uint32_t sg = mixu(mixu(mixu(10u, (uint32_t)(uintptr_t)px), (uint32_t)opa), (uint32_t)(x * 65536 + y));
+        sg = mixu(sg, dc->sig);
+        gt_rec_rect(s, x > dc->cx0 ? x : dc->cx0, y > dc->cy0 ? y : dc->cy0, x + w < dc->cx1 ? x + w : dc->cx1,
+                    y + h < dc->cy1 ? y + h : dc->cy1, sg);
+        return;
+    }
     int k = opa >= 255 ? 256 : opa;
     for (int j = 0; j < h; j++) {
         int yy = y + j;
@@ -420,7 +522,7 @@ void gt_blit_565a(gt_dc_t *dc, int x, int y, int w, int h, const uint16_t *px, c
             int xx = x + i;
             if (xx < dc->cx0 || xx >= dc->cx1) continue;
             int a = ar[i];
-            if (!a) continue;
+            if (!a || !upd_ok(s, xx, yy)) continue;
             if (k < 256) a = (a * k) >> 8;
             s->px[idx] = a >= 250 ? row[i] : mix565(s->px[idx], row[i], a);
         }

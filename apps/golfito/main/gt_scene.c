@@ -217,6 +217,18 @@ static void fx_firework(gt_fx_t *fx, float x, float y, float z, uint32_t col)
     }
 }
 
+void gt_fx_fireworks(gt_fx_t *fx, uint32_t seed, float t, int camx, int camy, int sw, int sh)
+{
+    /* one burst every 2.5 s above the screen's upper half */
+    int slot = (int)(t / 2.5f);
+    if (slot == fx->fw_slot) return;
+    fx->fw_slot = slot;
+    static const uint32_t FC[4] = { 0xFF5CD6, 0x5CF0FF, 0xFFE46B, 0x7CFF6B };
+    float x = (float)camx + hsh((uint32_t)slot + seed) * sw;
+    float y = (float)camy + sh * (0.25f + 0.25f * hsh((uint32_t)slot * 3 + seed));
+    fx_firework(fx, x, y + 160, 160, FC[slot & 3]);
+}
+
 void gt_fx_trail(gt_fx_t *fx, float x, float y, bool moving)
 {
     if (!moving) {
@@ -366,6 +378,7 @@ enum { IT_BALL = 0, IT_TURN, IT_WIND, IT_PEND, IT_SLIDE, IT_FLAG };
 static void dc_for(gt_frame_t *f, gt_dc_t *dc, float ground)
 {
     gt_dc_init(dc, f->dst);
+    dc->cy0 = f->clip_top;
     dc->z = &f->bk->img;
     dc->zox = f->camx;
     dc->zoy = f->camy;
@@ -614,17 +627,6 @@ static void life(gt_frame_t *f, gt_dc_t *dc)
             float x = sx0 + u * 260, y = sy0 + u * 120;
             gt_line(dc, x - 60, y - 28, x, y, 2.5f, 0xFFFFFF, (int)(200 * (1 - u)));
             gt_glow(dc, x, y, 10, 0xBFE8FF, (int)(230 * (1 - u)));
-        }
-        break;
-    }
-    case GT_TH_FAIR: {
-        /* fireworks: one burst every 2.5 s above the screen's upper half */
-        float slot = floorf(t / 2.5f), u = t - slot * 2.5f;
-        if (u < 0.03f && f->fx) {
-            static const uint32_t FC[4] = { 0xFF5CD6, 0x5CF0FF, 0xFFE46B, 0x7CFF6B };
-            float x = (float)f->camx + hsh((uint32_t)slot + seed) * f->dst->w;
-            float y = (float)f->camy + f->dst->h * (0.25f + 0.25f * hsh((uint32_t)slot * 3 + seed));
-            fx_firework(f->fx, x, y + 160, 160, FC[(int)slot & 3]);
         }
         break;
     }

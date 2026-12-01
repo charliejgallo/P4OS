@@ -5,6 +5,7 @@
 #pragma GCC optimize("O2")
 #endif
 
+#include "gt_fast.h"
 #include "gt_props.h"
 
 #include <math.h>
@@ -59,7 +60,7 @@ static void cylinder(gt_dc_t *dc, float x, float yb, float r, float h, uint32_t 
 
 static void leaf(gt_dc_t *dc, float x, float y, float ang, float len, float wid, float droop, uint32_t c1, uint32_t c2)
 {
-    float ca = cosf(ang), sa = sinf(ang);
+    float ca = gt_cos(ang), sa = gt_sin(ang);
     float tx = x + ca * len, ty = y + sa * len * 0.6f + droop;
     float mx = x + ca * len * 0.5f, my = y + sa * len * 0.3f + droop * 0.3f;
     float px = -sa * wid, py = ca * wid * 0.6f;
@@ -92,7 +93,7 @@ static void palm(gt_dc_t *dc, prop_t *p)
     float a0 = rnd01(&sd) * PI_F;
     for (int i = 0; i < n; i++) {
         float a = a0 + (float)i * 2 * PI_F / n;
-        float sa = sinf(a);
+        float sa = gt_sin(a);
         leaf(dc, tx, ty, a, (48 + rnd01(&sd) * 12) * k, 11 * k, (sa > 0 ? 18 : 10) * k, 0x1E8C3A, 0x3CC75A);
     }
     gt_sphere(dc, tx - 4 * k, ty + 4 * k, 5 * k, 0x6A4220, 255);
@@ -111,9 +112,9 @@ static void umbrella(gt_dc_t *dc, prop_t *p)
     float rx = 38 * k, ry = 22 * k;
     for (int i = 0; i < 8; i++) {
         float a0 = (float)i * PI_F / 4, a1 = (float)(i + 1) * PI_F / 4;
-        float q[6] = { cx, cy - 6 * k, cx + cosf(a0) * rx, cy + sinf(a0) * ry, cx + cosf(a1) * rx, cy + sinf(a1) * ry };
+        float q[6] = { cx, cy - 6 * k, cx + gt_cos(a0) * rx, cy + gt_sin(a0) * ry, cx + gt_cos(a1) * rx, cy + gt_sin(a1) * ry };
         uint32_t c = C[ci][i & 1];
-        float sh = 0.85f + 0.25f * cosf((a0 + a1) * 0.5f + 2.2f);
+        float sh = 0.85f + 0.25f * gt_cos((a0 + a1) * 0.5f + 2.2f);
         gt_poly_fill(dc, q, 3, gt_scale_rgb(c, (int)(sh * 256)), 255);
     }
     gt_circle_fill(dc, cx, cy - 6 * k, 3 * k, 0xFFFFFF, 255);
@@ -127,8 +128,8 @@ static void starfish(gt_dc_t *dc, prop_t *p)
     for (int i = 0; i < 10; i++) {
         float r = (i & 1) ? 5 * k : 13 * k;
         float a = a0 + (float)i * PI_F / 5;
-        q[2 * i] = p->x + cosf(a) * r;
-        q[2 * i + 1] = p->y + sinf(a) * r * 0.7f;
+        q[2 * i] = p->x + gt_cos(a) * r;
+        q[2 * i + 1] = p->y + gt_sin(a) * r * 0.7f;
     }
     gt_poly_fill(dc, q, 10, (p->seed & 256) ? 0xFF7A3A : 0xFF4F8A, 255);
     gt_circle_fill(dc, p->x, p->y, 2.4f * k, 0xFFD0A0, 255);
@@ -178,7 +179,7 @@ static void lollipop(gt_dc_t *dc, prop_t *p)
             if (d > r) continue;
             float a = atan2f(dy, dx);
             float sp = a / (2 * PI_F) * 3.0f + d / (7.0f * k);
-            uint32_t c = ((int)floorf(sp) & 1) ? C[ci][0] : C[ci][1];
+            uint32_t c = ((int)gt_floor(sp) & 1) ? C[ci][0] : C[ci][1];
             float sh = 1.05f - 0.35f * ((dx + dy) / (2 * r) + 0.5f) * (d / r);
             c = gt_scale_rgb(c, (int)(sh * 256));
             gt_rect_fill(dc, x, y, x + 1, y + 1, c, d > r - 1 ? 128 : 255);
@@ -199,7 +200,7 @@ static void gumdrop(gt_dc_t *dc, prop_t *p)
     uint32_t sd = p->seed;
     for (int i = 0; i < 9; i++) {
         float a = rnd01(&sd) * 2 * PI_F, d = rnd01(&sd) * r * 0.8f;
-        gt_circle_fill(dc, p->x + cosf(a) * d, p->y - r * 0.8f + sinf(a) * d, 1.2f * k, 0xFFFFFF, 220);
+        gt_circle_fill(dc, p->x + gt_cos(a) * d, p->y - r * 0.8f + gt_sin(a) * d, 1.2f * k, 0xFFFFFF, 220);
     }
 }
 
@@ -216,8 +217,8 @@ static void cane(gt_dc_t *dc, prop_t *p)
     }
     for (int i = 1; i <= 9; i++) {
         float a = PI_F + (float)i / 9.0f * PI_F;
-        pts[2 * n] = p->x + R + cosf(a) * R;
-        pts[2 * n + 1] = p->y - H + sinf(a) * R;
+        pts[2 * n] = p->x + R + gt_cos(a) * R;
+        pts[2 * n + 1] = p->y - H + gt_sin(a) * R;
         n++;
     }
     for (int i = 0; i + 1 < n; i++) {
@@ -270,7 +271,7 @@ static void tree(gt_dc_t *dc, prop_t *p)
         for (int i = 0; i < n; i++) {
             float a = rnd01(&sd) * 2 * PI_F, d = (34 - l * 9) * k * rnd01(&sd);
             float r = (26 - l * 4) * k;
-            gt_circle_fill(dc, p->x + cosf(a) * d - l * 3 * k, p->y - H - 8 * k + sinf(a) * d * 0.6f - l * 6 * k, r, G[l], 255);
+            gt_circle_fill(dc, p->x + gt_cos(a) * d - l * 3 * k, p->y - H - 8 * k + gt_sin(a) * d * 0.6f - l * 6 * k, r, G[l], 255);
         }
     }
 }
@@ -282,12 +283,12 @@ static void fern(gt_dc_t *dc, prop_t *p)
     for (int i = 0; i < 9; i++) {
         float a = -PI_F + (float)i / 8.0f * PI_F + (rnd01(&sd) - 0.5f) * 0.3f;
         float L = (26 + rnd01(&sd) * 10) * k;
-        float tx = p->x + cosf(a) * L, ty = p->y + sinf(a) * L * 0.6f - 6 * k;
+        float tx = p->x + gt_cos(a) * L, ty = p->y + gt_sin(a) * L * 0.6f - 6 * k;
         gt_line(dc, p->x, p->y, tx, ty, 2.0f * k, 0x2E7A28, 255);
         for (int j = 1; j < 6; j++) {
             float t = (float)j / 6.0f;
             float mx = p->x + (tx - p->x) * t, my = p->y + (ty - p->y) * t;
-            float px = -sinf(a) * 7 * k * (1 - t), py = cosf(a) * 7 * k * (1 - t);
+            float px = -gt_sin(a) * 7 * k * (1 - t), py = gt_cos(a) * 7 * k * (1 - t);
             gt_line(dc, mx, my, mx + px, my + py - 2 * k, 2.2f * k, 0x48A83A, 255);
             gt_line(dc, mx, my, mx - px, my - py - 2 * k, 2.2f * k, 0x3E9A34, 255);
         }
@@ -350,7 +351,7 @@ static void flowers(gt_dc_t *dc, prop_t *p)
         uint32_t c = C[(sd >> 3) & 3];
         for (int j = 0; j < 5; j++) {
             float a = (float)j * 1.2566f;
-            gt_circle_fill(dc, x + cosf(a) * 3 * k, y - 8 * k + sinf(a) * 2.2f * k, 2.2f * k, c, 255);
+            gt_circle_fill(dc, x + gt_cos(a) * 3 * k, y - 8 * k + gt_sin(a) * 2.2f * k, 2.2f * k, c, 255);
         }
         gt_circle_fill(dc, x, y - 8 * k, 1.5f * k, 0xFFF4B0, 255);
     }
@@ -402,7 +403,7 @@ static void asteroid(gt_dc_t *dc, prop_t *p)
     uint32_t sd = p->seed;
     for (int i = 0; i < 4; i++) {
         float a = rnd01(&sd) * 2 * PI_F, d = rnd01(&sd) * r * 0.6f;
-        gt_circle_fill(dc, p->x + cosf(a) * d, cy + sinf(a) * d, (2 + rnd01(&sd) * 3) * k, 0x5E564A, 200);
+        gt_circle_fill(dc, p->x + gt_cos(a) * d, cy + gt_sin(a) * d, (2 + rnd01(&sd) * 3) * k, 0x5E564A, 200);
     }
 }
 
@@ -516,10 +517,10 @@ static void coral(gt_dc_t *dc, prop_t *p)
     for (int b = 0; b < 6; b++) {
         float a = -PI_F * 0.5f + (rnd01(&sd) - 0.5f) * 1.6f;
         float L = (22 + rnd01(&sd) * 18) * k;
-        float x1 = p->x + cosf(a) * L, y1 = p->y + sinf(a) * L;
+        float x1 = p->x + gt_cos(a) * L, y1 = p->y + gt_sin(a) * L;
         gt_line(dc, p->x, p->y, x1, y1, 6 * k, gt_scale_rgb(c, 200), 255);
         float a2 = a + (rnd01(&sd) - 0.5f) * 1.2f;
-        float x2 = x1 + cosf(a2) * L * 0.5f, y2 = y1 + sinf(a2) * L * 0.5f;
+        float x2 = x1 + gt_cos(a2) * L * 0.5f, y2 = y1 + gt_sin(a2) * L * 0.5f;
         gt_line(dc, x1, y1, x2, y2, 4.5f * k, c, 255);
         gt_circle_fill(dc, x2, y2, 3.5f * k, gt_scale_rgb(c, 320), 255);
         gt_circle_fill(dc, x1, y1, 3.5f * k, gt_scale_rgb(c, 300), 255);
@@ -550,7 +551,7 @@ static void anemone(gt_dc_t *dc, prop_t *p)
     for (int i = 0; i < 14; i++) {
         float a = -PI_F + (float)i / 13.0f * PI_F + (rnd01(&sd) - 0.5f) * 0.2f;
         float L = (16 + rnd01(&sd) * 8) * k;
-        float x1 = p->x + cosf(a) * L * 0.9f, y1 = p->y + sinf(a) * L - 4 * k;
+        float x1 = p->x + gt_cos(a) * L * 0.9f, y1 = p->y + gt_sin(a) * L - 4 * k;
         gt_line(dc, p->x, p->y - 2 * k, x1, y1, 2.2f * k, c, 255);
         gt_circle_fill(dc, x1, y1, 2.0f * k, gt_scale_rgb(c, 330), 255);
     }
@@ -662,7 +663,7 @@ static bool on_sea(const gt_world_t *w, const gt_view_t *v, float x, float y)
     gt_view_inv(v, x, y, &cx, &cy);
     (void)w;
     float n = gt_noise(cx * 0.11f, cy * 0.11f);
-    float shore = -70.0f + 16.0f * sinf(cx * 0.021f + 1.3f) + (n - 0.5f) * 40.0f;
+    float shore = -70.0f + 16.0f * gt_sin(cx * 0.021f + 1.3f) + (n - 0.5f) * 40.0f;
     return cy < shore + 22.0f;
 }
 
@@ -785,6 +786,7 @@ void gt_props_draw(const gt_world_t *w, const gt_view_t *v, const gt_theme_t *th
     for (int i = 0; i < n; i++) {
         dc.zval = (int)P[i].y + 2;
         draw_one(&dc, &P[i], out);
+        if ((i & 3) == 3) gt_yield();
     }
     (void)th;
 }

@@ -17,6 +17,7 @@
 #include "gt_scene.h"
 
 #define GT_PLAYERS   4
+#define GT_BAR       100        /* the opaque bar on top */
 #define GT_ID        "demo.golfito"
 
 enum { ST_MENU = 0, ST_LOAD, ST_PLAY };
@@ -35,7 +36,18 @@ typedef struct {
     int x, y;                   /* where on the screen */
     bool ok;
     uint32_t gen;
+    uint32_t ver;               /* drawn again this many times */
 } gt_spr_t;
+
+/* one of the panel's buffers, and the frame it holds */
+typedef struct {
+    uint16_t *buf;
+    uint32_t flip;              /* our flip count when it was flipped */
+    int camx, camy;
+    uint32_t top;               /* the bar's version in it */
+    uint32_t *mask;             /* the hash of what its frame drew in each tile over the picture (0: nothing) */
+    bool ok;
+} gt_pbuf_t;
 
 enum { SPR_TOP = 0, SPR_BANNER, SPR_HINT, SPR_N };
 
@@ -57,7 +69,17 @@ typedef struct {
 
     /* the picture on the screen when the worker cannot flip, and under panels */
     uint16_t *fb;
-    uint16_t *fb2;              /* drawn here, then copied whole: the canvas never shows half a frame */
+    uint16_t *own[3];           /* buffers of our own when the panel's cannot be had (the simulator) */
+    gt_pbuf_t pb[3];
+    uint32_t *rec;              /* the hash of what this frame draws in each tile */
+    uint8_t *upd;               /* the tiles this frame writes */
+    int tw, th;
+    uint32_t flips;
+    bool full_next;
+    bool img_panel;             /* the picture is laid out as the panel */
+    lv_obj_t *bar;              /* the progress while a hole is painted */
+    volatile bool bake_busy;
+    uint32_t perf_full, perf_tiles;
     lv_obj_t *canvas, *touch, *menu, *panel, *loading;
     lv_obj_t *spr_canvas;
     gt_spr_t spr[SPR_N];
@@ -143,7 +165,7 @@ typedef struct {
     /* what it costs */
     uint32_t perf_t0, perf_frames, perf_copy_us, perf_scene_us, perf_hud_us, perf_phys_us;
 
-    lv_timer_t *timer;
+    lv_timer_t *timer, *sim_timer;
     bool closing;
 } gt_app_t;
 
@@ -168,3 +190,4 @@ void gt_play_quit(gt_app_t *a);
 void gt_play_hold(gt_app_t *a);
 void gt_prefs_save(gt_app_t *a);
 void gt_set_banner(gt_app_t *a, const char *l1, const char *l2, uint32_t col);
+void gt_present_reset(gt_app_t *a);

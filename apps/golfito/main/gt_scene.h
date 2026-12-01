@@ -48,6 +48,7 @@ typedef struct {
     int ntrail;
     float bump_flash[GT_MAX_OBJS];
     float portal_flash;
+    int fw_slot;
 } gt_fx_t;
 
 typedef struct {
@@ -58,6 +59,7 @@ typedef struct {
     float anim;                 /* the scenery's clock */
     int camx, camy;             /* the picture's pixel at the screen's top left */
     gt_surf_t *dst;             /* the screen */
+    int clip_top;               /* nothing is drawn above this row (the bar) */
     int nball;
     gt_ballview_t ball[4];
     int active;
@@ -88,3 +90,5 @@ void gt_fx_confetti(gt_fx_t *fx, float x, float y, int n);
 void gt_fx_stars(gt_fx_t *fx, float x, float y, uint32_t col, int n);
 void gt_fx_ring(gt_fx_t *fx, float x, float y, uint32_t col);
 void gt_fx_trail(gt_fx_t *fx, float x, float y, bool moving);
+/* the fair's fireworks: spawned here, never while drawing (a frame is drawn twice) */
+void gt_fx_fireworks(gt_fx_t *fx, uint32_t seed, float t, int camx, int camy, int sw, int sh);
