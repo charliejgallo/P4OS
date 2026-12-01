@@ -14,69 +14,69 @@ Cerezo	Cherry
 #: apps/cauce/main/cauce.c:107
 Fresno	Ash
 
-#: apps/cauce/main/cauce.c:607
+#: apps/cauce/main/cauce.c:611
 Tu mejor: %d	Your best: %d
 
-#: apps/cauce/main/cauce.c:609
+#: apps/cauce/main/cauce.c:613
 Sin resolver	Not solved yet
 
-#: apps/cauce/main/cauce.c:623
+#: apps/cauce/main/cauce.c:627
 Nivel %d	Level %d
 
-#: apps/cauce/main/cauce.c:1241
-¡Todos resueltos!	All of them solved!
-
-#: apps/cauce/main/cauce.c:1241
-¡Adentro!	In it goes!
-
-#: apps/cauce/main/cauce.c:1243
-En %d movimiento. El mínimo es %d.	In %d move. The least is %d.
-
-#: apps/cauce/main/cauce.c:1245
-En %d movimientos. El mínimo es %d.	In %d moves. The least is %d.
-
-#: apps/cauce/main/cauce.c:1248
-¡Perfecto: con el mínimo!	Perfect: in the fewest moves!
-
-#: apps/cauce/main/cauce.c:1250
-¡Récord! Antes: %d	New best! It was %d
+#: apps/cauce/main/cauce.c:1252
+¡Todos resueltos!	All solved!
 
 #: apps/cauce/main/cauce.c:1252
-Tu mejor sigue siendo %d	Your best is still %d
+¡Adentro!	In it goes!
 
 #: apps/cauce/main/cauce.c:1254
+En %d movimiento. El mínimo es %d.	In %d move. The minimum is %d.
+
+#: apps/cauce/main/cauce.c:1256
+En %d movimientos. El mínimo es %d.	In %d moves. The minimum is %d.
+
+#: apps/cauce/main/cauce.c:1259
+¡Perfecto: con el mínimo!	Perfect: in the fewest moves!
+
+#: apps/cauce/main/cauce.c:1261
+¡Récord! Antes: %d	New best! It was %d
+
+#: apps/cauce/main/cauce.c:1263
+Tu mejor sigue siendo %d	Your best is still %d
+
+#: apps/cauce/main/cauce.c:1265
 Probá llegar con menos movimientos	Try it in fewer moves
 
-#: apps/cauce/main/cauce.c:1362
+#: apps/cauce/main/cauce.c:1408
 %d de %d estrellas	%d of %d stars
 
-#: apps/cauce/main/cauce.c:1363
+#: apps/cauce/main/cauce.c:1409
 Jugar el nivel %d	Play level %d
 
-#: apps/cauce/main/cauce.c:1620
+#: apps/cauce/main/cauce.c:1666
 Movimientos	Moves
 
-#: apps/cauce/main/cauce.c:1620
-Mínimo	Least
+#: apps/cauce/main/cauce.c:1666
+Mínimo	Minimum
 
-#: apps/cauce/main/cauce.c:1659
+#: apps/cauce/main/cauce.c:1705
 Deshacer	Undo
 
-#: apps/cauce/main/cauce.c:1662
+#: apps/cauce/main/cauce.c:1708
 Reiniciar	Restart
 
-#: apps/cauce/main/cauce.c:1668
-#: apps/cauce/main/cauce.c:1675
+#: apps/cauce/main/cauce.c:1714
+#: apps/cauce/main/cauce.c:1721
 Deslizá las piezas hasta unir la entrada roja con la salida azul.	Slide the pieces until the red entry joins the blue exit.
 
-#: apps/cauce/main/cauce.c:1730
+#: apps/cauce/main/cauce.c:1776
 Niveles	Levels
 
-#: apps/cauce/main/cauce.c:1733
+#: apps/cauce/main/cauce.c:1779
 Otra vez	Again
 
-#: apps/cauce/main/cauce.c:1736
+#: apps/cauce/main/cauce.c:1782
 Siguiente	Next
 
-#: apps/cauce/main/cauce.c:1776
+#: apps/cauce/main/cauce.c:1822
 Deslizá las piezas, uní la entrada con la salida y la bolita rueda.	Slide the pieces, join the entry to the exit, and the ball rolls.

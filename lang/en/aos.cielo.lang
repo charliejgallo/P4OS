@@ -235,7 +235,7 @@ Sin memoria	Out of memory
 Pasada visible a las %s: sale por el %s y sube a %d°	Visible pass at %s: rises in the %s and climbs to %d°
 
 #: apps/cielo/main/cielo.c:1131
-Ese satélite ya no se sigue	That satellite is no longer followed
+Ese satélite ya no se sigue	That satellite is no longer tracked
 
 #: apps/cielo/main/cl_names.c:18
 Sol	Sun
@@ -745,7 +745,7 @@ Qué se ve	What is shown
 #: apps/cielo/main/cl_ui.c:313
 #: apps/cielo/main/cl_ui.c:319
 #: apps/cielo/main/cl_ui.c:666
-Sí	Yes
+Sí	On
 
 #: apps/cielo/main/cl_ui.c:313
 #: apps/cielo/main/cl_ui.c:319

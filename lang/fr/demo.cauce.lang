@@ -1,0 +1,82 @@
+# amoledos-lang 1   es -> fr
+# demo.cauce.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/cauce/main/cauce.c:107
+Arce	Érable
+
+#: apps/cauce/main/cauce.c:107
+Cerezo	Merisier
+
+#: apps/cauce/main/cauce.c:107
+Fresno	Frêne
+
+#: apps/cauce/main/cauce.c:611
+Tu mejor: %d	Ton record : %d
+
+#: apps/cauce/main/cauce.c:613
+Sin resolver	Pas encore résolu
+
+#: apps/cauce/main/cauce.c:627
+Nivel %d	Niveau %d
+
+#: apps/cauce/main/cauce.c:1252
+¡Todos resueltos!	Tous résolus !
+
+#: apps/cauce/main/cauce.c:1252
+¡Adentro!	Dedans !
+
+#: apps/cauce/main/cauce.c:1254
+En %d movimiento. El mínimo es %d.	En %d coup. Le minimum est %d.
+
+#: apps/cauce/main/cauce.c:1256
+En %d movimientos. El mínimo es %d.	En %d coups. Le minimum est %d.
+
+#: apps/cauce/main/cauce.c:1259
+¡Perfecto: con el mínimo!	Parfait : le minimum de coups !
+
+#: apps/cauce/main/cauce.c:1261
+¡Récord! Antes: %d	Record ! Avant : %d
+
+#: apps/cauce/main/cauce.c:1263
+Tu mejor sigue siendo %d	Ton record reste %d
+
+#: apps/cauce/main/cauce.c:1265
+Probá llegar con menos movimientos	Essaie avec moins de coups
+
+#: apps/cauce/main/cauce.c:1408
+%d de %d estrellas	%d sur %d étoiles
+
+#: apps/cauce/main/cauce.c:1409
+Jugar el nivel %d	Jouer le niveau %d
+
+#: apps/cauce/main/cauce.c:1666
+Movimientos	Coups
+
+#: apps/cauce/main/cauce.c:1666
+Mínimo	Minimum
+
+#: apps/cauce/main/cauce.c:1705
+Deshacer	Annuler
+
+#: apps/cauce/main/cauce.c:1708
+Reiniciar	Recommencer
+
+#: apps/cauce/main/cauce.c:1714
+#: apps/cauce/main/cauce.c:1721
+Deslizá las piezas hasta unir la entrada roja con la salida azul.	Glisse les pièces pour relier l'entrée rouge à la sortie bleue.
+
+#: apps/cauce/main/cauce.c:1776
+Niveles	Niveaux
+
+#: apps/cauce/main/cauce.c:1779
+Otra vez	Rejouer
+
+#: apps/cauce/main/cauce.c:1782
+Siguiente	Suivant
+
+#: apps/cauce/main/cauce.c:1822
+Deslizá las piezas, uní la entrada con la salida y la bolita rueda.	Glisse les pièces, relie l'entrée à la sortie et la bille roule.

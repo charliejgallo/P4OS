@@ -1,0 +1,358 @@
+# amoledos-lang 1   es -> pt
+# demo.golfito.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/golfito/main/golfito.c:443
+¡Hoyo en uno!	Hole in one!
+
+#: apps/golfito/main/golfito.c:445
+¡Albatros!	Albatroz!
+
+#: apps/golfito/main/golfito.c:446
+¡Águila!	Águia!
+
+#: apps/golfito/main/golfito.c:447
+¡Birdie!	Birdie!
+
+#: apps/golfito/main/golfito.c:448
+#: apps/golfito/main/gt_ui.c:696
+Par	Par
+
+#: apps/golfito/main/golfito.c:449
+Bogey	Bogey
+
+#: apps/golfito/main/golfito.c:450
+Doble bogey	Duplo bogey
+
+#: apps/golfito/main/golfito.c:451
+¡Increíble!	Incrível!
+
+#: apps/golfito/main/golfito.c:451
+Hoyo terminado	Fim do buraco
+
+#: apps/golfito/main/golfito.c:479
+Hoyo %d · Par %d	Buraco %d · Par %d
+
+#: apps/golfito/main/golfito.c:522
+Turno de %s	Vez de %s
+
+#: apps/golfito/main/golfito.c:539
+Máximo de golpes	Limite de tacadas
+
+#: apps/golfito/main/golfito.c:544
+%s: 1 golpe	%s: 1 tacada
+
+#: apps/golfito/main/golfito.c:544
+%s: %d golpes	%s: %d tacadas
+
+#: apps/golfito/main/golfito.c:545
+1 golpe	1 tacada
+
+#: apps/golfito/main/golfito.c:545
+%d golpes	%d tacadas
+
+#: apps/golfito/main/golfito.c:589
+¡Al chocolate!	No chocolate!
+
+#: apps/golfito/main/golfito.c:590
+¡Al vacío!	No vazio!
+
+#: apps/golfito/main/golfito.c:591
+¡A la fosa!	No abismo!
+
+#: apps/golfito/main/golfito.c:592
+¡Al agua!	Na água!
+
+#: apps/golfito/main/golfito.c:627
+Un golpe más	+1 tacada
+
+#: apps/golfito/main/golfito.c:935
+Vos	Você
+
+#: apps/golfito/main/golfito.c:936
+Jugador %d	Jogador %d
+
+#: apps/golfito/main/golfito.c:1271
+Preparando el hoyo...	Preparando o buraco...
+
+#: apps/golfito/main/gt_holes.c:33
+Arena tibia	Areia morna
+
+#: apps/golfito/main/gt_holes.c:44
+La laguna	A lagoa
+
+#: apps/golfito/main/gt_holes.c:59
+Caracola	Concha
+
+#: apps/golfito/main/gt_holes.c:74
+Médano	A duna
+
+#: apps/golfito/main/gt_holes.c:88
+Molino del muelle	Moinho do píer
+
+#: apps/golfito/main/gt_holes.c:101
+Isla del tesoro	Ilha do tesouro
+
+#: apps/golfito/main/gt_holes.c:120
+Gomitas	Jujubas
+
+#: apps/golfito/main/gt_holes.c:135
+Río de chocolate	Rio de chocolate
+
+#: apps/golfito/main/gt_holes.c:149
+Bastón	Bengala doce
+
+#: apps/golfito/main/gt_holes.c:165
+Molinete de menta	Catraca de menta
+
+#: apps/golfito/main/gt_holes.c:178
+Tobogán	Tobogã
+
+#: apps/golfito/main/gt_holes.c:193
+El castillo	O castelo
+
+#: apps/golfito/main/gt_holes.c:216
+Escalinata	Escadaria
+
+#: apps/golfito/main/gt_holes.c:233
+Péndulos de piedra	Pêndulos de pedra
+
+#: apps/golfito/main/gt_holes.c:246
+Río sagrado	Rio sagrado
+
+#: apps/golfito/main/gt_holes.c:261
+Laberinto	Labirinto
+
+#: apps/golfito/main/gt_holes.c:277
+Túnel del ídolo	Túnel do ídolo
+
+#: apps/golfito/main/gt_holes.c:290
+El altar	O altar
+
+#: apps/golfito/main/gt_holes.c:310
+Gravedad cero	Gravidade zero
+
+#: apps/golfito/main/gt_holes.c:323
+Portal	Portal
+
+#: apps/golfito/main/gt_holes.c:337
+Imanes	Ímãs
+
+#: apps/golfito/main/gt_holes.c:349
+Esclusas	Eclusas
+
+#: apps/golfito/main/gt_holes.c:362
+Aceleradores	Aceleradores
+
+#: apps/golfito/main/gt_holes.c:378
+El anillo	O anel
+
+#: apps/golfito/main/gt_holes.c:396
+Patitos	Patinhos
+
+#: apps/golfito/main/gt_holes.c:409
+La vuelta al mundo	A roda-gigante
+
+#: apps/golfito/main/gt_holes.c:422
+Flipper	Fliperama
+
+#: apps/golfito/main/gt_holes.c:438
+Montaña rusa	Montanha-russa
+
+#: apps/golfito/main/gt_holes.c:451
+Calesita	Carrossel
+
+#: apps/golfito/main/gt_holes.c:465
+Gran final	Grande final
+
+#: apps/golfito/main/gt_holes.c:488
+Corriente	Correnteza
+
+#: apps/golfito/main/gt_holes.c:502
+La fosa	O abismo
+
+#: apps/golfito/main/gt_holes.c:514
+El ancla	A âncora
+
+#: apps/golfito/main/gt_holes.c:526
+Remolino	Redemoinho
+
+#: apps/golfito/main/gt_holes.c:539
+Cueva de coral	Caverna de coral
+
+#: apps/golfito/main/gt_holes.c:554
+Tesoro hundido	Tesouro afundado
+
+#: apps/golfito/main/gt_theme.c:12
+Bahía Coco	Baía Coco
+
+#: apps/golfito/main/gt_theme.c:13
+Playa tropical, palmeras y una laguna	Praia tropical, coqueiros e uma lagoa
+
+#: apps/golfito/main/gt_theme.c:23
+Reino Caramelo	Reino Caramelo
+
+#: apps/golfito/main/gt_theme.c:24
+Un castillo de golosinas y un río de chocolate	Um castelo de doces e um rio de chocolate
+
+#: apps/golfito/main/gt_theme.c:34
+Templo Jade	Templo Jade
+
+#: apps/golfito/main/gt_theme.c:35
+Ruinas en la selva, antorchas y un río	Ruínas na selva, tochas e um rio
+
+#: apps/golfito/main/gt_theme.c:45
+Órbita Nueve	Órbita Nove
+
+#: apps/golfito/main/gt_theme.c:46
+Una estación en el espacio, portales e imanes	Uma estação no espaço, portais e ímãs
+
+#: apps/golfito/main/gt_theme.c:56
+Feria de Medianoche	Feira da Meia-Noite
+
+#: apps/golfito/main/gt_theme.c:57
+Un parque de diversiones de noche, con luces	Um parque de diversões à noite, com luzes
+
+#: apps/golfito/main/gt_theme.c:67
+Arrecife Hondo	Recife Fundo
+
+#: apps/golfito/main/gt_theme.c:68
+En el fondo del mar, entre corales y peces	No fundo do mar, entre corais e peixes
+
+#: apps/golfito/main/gt_ui.c:284
+Minigolf en seis mundos	Minigolfe em seis mundos
+
+#: apps/golfito/main/gt_ui.c:302
+Jugar	Jogar
+
+#: apps/golfito/main/gt_ui.c:313
+Jugadores	Jogadores
+
+#: apps/golfito/main/gt_ui.c:332
+#: apps/golfito/main/gt_ui.c:769
+Sonido: sí	Som: sim
+
+#: apps/golfito/main/gt_ui.c:332
+#: apps/golfito/main/gt_ui.c:769
+Sonido: no	Som: não
+
+#: apps/golfito/main/gt_ui.c:333
+Guía: sí	Mira: sim
+
+#: apps/golfito/main/gt_ui.c:333
+Guía: no	Mira: não
+
+#: apps/golfito/main/gt_ui.c:334
+#: apps/golfito/main/gt_ui.c:479
+Cómo se juega	Como jogar
+
+#: apps/golfito/main/gt_ui.c:337
+Hoyos en uno: %d	Hole in one: %d
+
+#: apps/golfito/main/gt_ui.c:361
+%d hoyos · par %d	%d buracos · par %d
+
+#: apps/golfito/main/gt_ui.c:374
+Récord %d (par)	Recorde %d (par)
+
+#: apps/golfito/main/gt_ui.c:375
+Récord %d (%+d)	Recorde %d (%+d)
+
+#: apps/golfito/main/gt_ui.c:396
+Elegí un campo	Escolha um campo
+
+#: apps/golfito/main/gt_ui.c:398
+1 jugador	1 jogador
+
+#: apps/golfito/main/gt_ui.c:398
+%d jugadores	%d jogadores
+
+#: apps/golfito/main/gt_ui.c:484
+Apuntar	Mirar
+
+#: apps/golfito/main/gt_ui.c:484
+Apoyá el dedo en cualquier lugar y arrastralo hacia atrás, como una gomera: la flecha muestra hacia dónde va la pelota y con cuánta fuerza.	Apoie o dedo em qualquer lugar e arraste-o para trás, como um estilingue: a seta mostra para onde vai a bola e com quanta força.
+
+#: apps/golfito/main/gt_ui.c:485
+Tirar	Tacada
+
+#: apps/golfito/main/gt_ui.c:485
+Soltá para tirar. Cuanto más lejos arrastrás, más fuerte sale. Si te arrepentís, volvé el dedo cerca de donde empezaste y soltá.	Solte para dar a tacada. Quanto mais longe você arrasta, mais forte ela sai. Se mudar de ideia, volte o dedo para perto de onde começou e solte.
+
+#: apps/golfito/main/gt_ui.c:486
+Ver el hoyo	Ver o buraco
+
+#: apps/golfito/main/gt_ui.c:486
+El ojo de arriba a la derecha lleva la vista al hoyo y la vuelve a la pelota. La pausa, a la izquierda, tiene la tarjeta.	O olho no canto superior direito leva a vista ao buraco e a traz de volta à bola. A pausa, à esquerda, tem a pontuação.
+
+#: apps/golfito/main/gt_ui.c:487
+Cuidado	Cuidado
+
+#: apps/golfito/main/gt_ui.c:487
+El agua, el chocolate, el vacío y la fosa suman un golpe y la pelota vuelve a donde estaba. La arena frena, el hielo resbala, las flechas empujan, los imanes tiran y los portales te llevan lejos.	A água, o chocolate, o vazio e o abismo somam uma tacada e a bola volta para onde estava. A areia freia, o gelo escorrega, as setas empurram, os ímãs puxam e os portais levam você longe.
+
+#: apps/golfito/main/gt_ui.c:488
+Par y estrellas	Par e estrelas
+
+#: apps/golfito/main/gt_ui.c:488
+El par es lo que hace un buen jugador. Terminar un campo da una estrella, hacerlo en su par o menos dos, y tres golpes bajo par tres.	O par é o que um bom jogador faz. Terminar um campo vale uma estrela, no par ou abaixo duas, e três tacadas abaixo do par três estrelas.
+
+#: apps/golfito/main/gt_ui.c:489
+Con joystick	Com controle
+
+#: apps/golfito/main/gt_ui.c:489
+La cruz o la palanca apuntan, arriba y abajo cambian la fuerza, L y R ajustan fino, A tira, B mira el hoyo y START pausa. El celular sirve de mando desde la página Mando del portal.	O direcional ou a alavanca miram, cima e baixo mudam a força, L e R fazem o ajuste fino, A dá a tacada, B olha o buraco e START pausa. O celular serve de controle pela página Controle do portal.
+
+#: apps/golfito/main/gt_ui.c:696
+Hoyo	Bur.
+
+#: apps/golfito/main/gt_ui.c:707
+Tot	Tot
+
+#: apps/golfito/main/gt_ui.c:764
+Pausa	Pausa
+
+#: apps/golfito/main/gt_ui.c:765
+%s · hoyo %d de %d	%s · buraco %d de %d
+
+#: apps/golfito/main/gt_ui.c:767
+#: apps/golfito/main/gt_ui.c:777
+Seguir	Retomar
+
+#: apps/golfito/main/gt_ui.c:768
+#: apps/golfito/main/gt_ui.c:774
+Tarjeta	Pontuação
+
+#: apps/golfito/main/gt_ui.c:770
+Salir del campo	Sair do campo
+
+#: apps/golfito/main/gt_ui.c:796
+¡Campo terminado!	Campo concluído!
+
+#: apps/golfito/main/gt_ui.c:800
+Gana %s con %d golpes (par %d)	%s vence com %d tacadas (par %d)
+
+#: apps/golfito/main/gt_ui.c:801
+%d golpes, par %d	%d tacadas, par %d
+
+#: apps/golfito/main/gt_ui.c:806
+¡Nuevo récord!	Novo recorde!
+
+#: apps/golfito/main/gt_ui.c:808
+Jugar otra vez	Jogar de novo
+
+#: apps/golfito/main/gt_ui.c:809
+Otro campo	Outro campo
+
+#: apps/golfito/main/gt_ui.c:995
+Hoyo %d de %d · Par %d	Buraco %d de %d · Par %d
+
+#: apps/golfito/main/gt_ui.c:998
+#: apps/golfito/main/gt_ui.c:999
+%s · golpes: %d	%s · tacadas: %d
+
+#: apps/golfito/main/gt_ui.c:1028
+Arrastrá hacia atrás y soltá para tirar	Arraste para trás e solte para dar a tacada

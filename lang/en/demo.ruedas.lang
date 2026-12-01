@@ -32,76 +32,76 @@ Triángulo	Triangle
 #: apps/ruedas/main/rd_model.c:139
 Ronda	Ring
 
-#: apps/ruedas/main/ruedas.c:729
+#: apps/ruedas/main/ruedas.c:736
 Nivel %d	Level %d
 
-#: apps/ruedas/main/ruedas.c:731
+#: apps/ruedas/main/ruedas.c:738
 %s · %d ruedas	%s · %d wheels
 
-#: apps/ruedas/main/ruedas.c:1131
+#: apps/ruedas/main/ruedas.c:1146
 ¡Perfecto!	Perfect!
 
-#: apps/ruedas/main/ruedas.c:1131
+#: apps/ruedas/main/ruedas.c:1146
 ¡Muy bien!	Well done!
 
-#: apps/ruedas/main/ruedas.c:1131
+#: apps/ruedas/main/ruedas.c:1146
 ¡Resuelto!	Solved!
 
-#: apps/ruedas/main/ruedas.c:1134
-%d movimiento · mínimo %d	%d move · least %d
+#: apps/ruedas/main/ruedas.c:1149
+%d movimiento · mínimo %d	%d move · minimum %d
 
-#: apps/ruedas/main/ruedas.c:1134
-%d movimientos · mínimo %d	%d moves · least %d
+#: apps/ruedas/main/ruedas.c:1149
+%d movimientos · mínimo %d	%d moves · minimum %d
 
-#: apps/ruedas/main/ruedas.c:1138
-Se puede en %d. Tu récord: %d.	It can be done in %d. Your best: %d.
+#: apps/ruedas/main/ruedas.c:1153
+Se puede en %d. Tu récord: %d.	Possible in %d. Your best: %d.
 
-#: apps/ruedas/main/ruedas.c:1140
+#: apps/ruedas/main/ruedas.c:1155
 Ése era el último nivel.	That was the last level.
 
-#: apps/ruedas/main/ruedas.c:1142
-Tan pocos como se puede.	As few as it can be done in.
+#: apps/ruedas/main/ruedas.c:1157
+Tan pocos como se puede.	As few as possible.
 
-#: apps/ruedas/main/ruedas.c:1353
-Primero resolvé el nivel anterior	Solve the level before first
+#: apps/ruedas/main/ruedas.c:1414
+Primero resolvé el nivel anterior	Solve the previous level first
 
-#: apps/ruedas/main/ruedas.c:1385
+#: apps/ruedas/main/ruedas.c:1446
 Cada color con su marca	Each colour with its mark
 
-#: apps/ruedas/main/ruedas.c:1385
+#: apps/ruedas/main/ruedas.c:1446
 Cuentas lisas	Plain beads
 
-#: apps/ruedas/main/ruedas.c:1415
+#: apps/ruedas/main/ruedas.c:1476
 %d de %d	%d of %d
 
-#: apps/ruedas/main/ruedas.c:1708
-#: apps/ruedas/main/ruedas.c:1725
+#: apps/ruedas/main/ruedas.c:1775
+#: apps/ruedas/main/ruedas.c:1792
 MOVIMIENTOS	MOVES
 
-#: apps/ruedas/main/ruedas.c:1710
-#: apps/ruedas/main/ruedas.c:1727
-MÍNIMO	LEAST
+#: apps/ruedas/main/ruedas.c:1777
+#: apps/ruedas/main/ruedas.c:1794
+MÍNIMO	MINIMUM
 
-#: apps/ruedas/main/ruedas.c:1759
+#: apps/ruedas/main/ruedas.c:1826
 Ruedas	Wheels
 
-#: apps/ruedas/main/ruedas.c:1762
+#: apps/ruedas/main/ruedas.c:1829
 Cada color en su rueda, una perla en cada cruce	Every colour on its wheel, a pearl on every crossing
 
-#: apps/ruedas/main/ruedas.c:1832
+#: apps/ruedas/main/ruedas.c:1899
 %d ruedas · %d cuentas · 1 cruce	%d wheels · %d beads · 1 crossing
 
-#: apps/ruedas/main/ruedas.c:1833
+#: apps/ruedas/main/ruedas.c:1900
 %d ruedas · %d cuentas · %d cruces	%d wheels · %d beads · %d crossings
 
-#: apps/ruedas/main/ruedas.c:1893
+#: apps/ruedas/main/ruedas.c:1960
 Arrastrá una rueda y las cuentas la siguen; un toque la gira un lugar. Una cuenta pasa de una rueda a otra sólo por un cruce.	Drag a wheel and its beads follow; a tap turns it one place. A bead only goes from one wheel to another through a crossing.
 
-#: apps/ruedas/main/ruedas.c:1959
+#: apps/ruedas/main/ruedas.c:2023
 Niveles	Levels
 
-#: apps/ruedas/main/ruedas.c:1961
+#: apps/ruedas/main/ruedas.c:2025
 Otra vez	Again
 
-#: apps/ruedas/main/ruedas.c:1963
+#: apps/ruedas/main/ruedas.c:2027
 Siguiente	Next

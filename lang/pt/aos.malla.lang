@@ -5,10 +5,13 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/malla/main/malla.c:91
+#: apps/malla/main/malla.c:96
 en	em
 
-#: apps/malla/main/malla.c:171
+#: apps/malla/main/malla.c:116
+(%d nuevos) %s	(%d novas) %s
+
+#: apps/malla/main/malla.c:172
 No hay memoria para la malla	Sem memória para a malha
 
 #: apps/malla/main/msh_emoji.c:153
@@ -91,58 +94,58 @@ El nodo no contesta	O nó não responde
 #: apps/malla/main/msh_link_stream.c:251
 El nodo cerró la conexión	O nó fechou a conexão
 
-#: apps/malla/main/msh_model.c:161
+#: apps/malla/main/msh_model.c:162
 Todos	Todos
 
-#: apps/malla/main/msh_model.c:199
+#: apps/malla/main/msh_model.c:200
 Sin región	Sem região
 
-#: apps/malla/main/msh_model.c:215
+#: apps/malla/main/msh_model.c:216
 bien	ok
 
-#: apps/malla/main/msh_model.c:216
+#: apps/malla/main/msh_model.c:217
 no hay ruta	sem rota
 
-#: apps/malla/main/msh_model.c:217
+#: apps/malla/main/msh_model.c:218
 lo rechazaron	rejeitado
 
-#: apps/malla/main/msh_model.c:218
+#: apps/malla/main/msh_model.c:219
 no hubo respuesta	sem resposta
 
-#: apps/malla/main/msh_model.c:219
+#: apps/malla/main/msh_model.c:220
 sin radio	sem rádio
 
-#: apps/malla/main/msh_model.c:220
+#: apps/malla/main/msh_model.c:221
 nadie lo confirmó	ninguém confirmou
 
-#: apps/malla/main/msh_model.c:221
+#: apps/malla/main/msh_model.c:222
 canal desconocido	canal desconhecido
 
-#: apps/malla/main/msh_model.c:222
+#: apps/malla/main/msh_model.c:223
 demasiado largo	longo demais
 
-#: apps/malla/main/msh_model.c:223
+#: apps/malla/main/msh_model.c:224
 sin respuesta	sem resposta
 
-#: apps/malla/main/msh_model.c:224
+#: apps/malla/main/msh_model.c:225
 límite de uso del canal	limite de uso do canal
 
-#: apps/malla/main/msh_model.c:227
+#: apps/malla/main/msh_model.c:228
 falta su clave pública	falta a chave pública dele
 
-#: apps/malla/main/msh_model.c:228
+#: apps/malla/main/msh_model.c:229
 demasiados seguidos	muitos seguidos
 
-#: apps/malla/main/msh_model.c:229
+#: apps/malla/main/msh_model.c:230
 no autorizado	não autorizado
 
-#: apps/malla/main/msh_model.c:230
+#: apps/malla/main/msh_model.c:231
 error	erro
 
-#: apps/malla/main/msh_model.c:239
+#: apps/malla/main/msh_model.c:240
 Primario	Primário
 
-#: apps/malla/main/msh_model.c:240
+#: apps/malla/main/msh_model.c:241
 #: apps/malla/main/msh_ui_cfg.c:551
 Canal %d	Canal %d
 

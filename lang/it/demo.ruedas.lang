@@ -1,0 +1,107 @@
+# amoledos-lang 1   es -> it
+# demo.ruedas.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/ruedas/main/rd_model.c:131
+Par	Duo
+
+#: apps/ruedas/main/rd_model.c:132
+Cruce	Incrocio
+
+#: apps/ruedas/main/rd_model.c:133
+Ocho	Otto
+
+#: apps/ruedas/main/rd_model.c:134
+Cadena	Catena
+
+#: apps/ruedas/main/rd_model.c:135
+Flor	Fiore
+
+#: apps/ruedas/main/rd_model.c:136
+Trébol	Trifoglio
+
+#: apps/ruedas/main/rd_model.c:137
+Cruz	Croce
+
+#: apps/ruedas/main/rd_model.c:138
+Triángulo	Triangolo
+
+#: apps/ruedas/main/rd_model.c:139
+Ronda	Anello
+
+#: apps/ruedas/main/ruedas.c:736
+Nivel %d	Livello %d
+
+#: apps/ruedas/main/ruedas.c:738
+%s · %d ruedas	%s · %d ruote
+
+#: apps/ruedas/main/ruedas.c:1146
+¡Perfecto!	Perfetto!
+
+#: apps/ruedas/main/ruedas.c:1146
+¡Muy bien!	Benissimo!
+
+#: apps/ruedas/main/ruedas.c:1146
+¡Resuelto!	Risolto!
+
+#: apps/ruedas/main/ruedas.c:1149
+%d movimiento · mínimo %d	%d mossa · minimo %d
+
+#: apps/ruedas/main/ruedas.c:1149
+%d movimientos · mínimo %d	%d mosse · minimo %d
+
+#: apps/ruedas/main/ruedas.c:1153
+Se puede en %d. Tu récord: %d.	Si può in %d. Record: %d.
+
+#: apps/ruedas/main/ruedas.c:1155
+Ése era el último nivel.	Era l'ultimo livello.
+
+#: apps/ruedas/main/ruedas.c:1157
+Tan pocos como se puede.	Il minimo possibile.
+
+#: apps/ruedas/main/ruedas.c:1414
+Primero resolvé el nivel anterior	Prima risolvi quello precedente
+
+#: apps/ruedas/main/ruedas.c:1446
+Cada color con su marca	Ogni colore col suo segno
+
+#: apps/ruedas/main/ruedas.c:1446
+Cuentas lisas	Perline lisce
+
+#: apps/ruedas/main/ruedas.c:1476
+%d de %d	%d di %d
+
+#: apps/ruedas/main/ruedas.c:1775
+#: apps/ruedas/main/ruedas.c:1792
+MOVIMIENTOS	MOSSE
+
+#: apps/ruedas/main/ruedas.c:1777
+#: apps/ruedas/main/ruedas.c:1794
+MÍNIMO	MINIMO
+
+#: apps/ruedas/main/ruedas.c:1826
+Ruedas	Ruote
+
+#: apps/ruedas/main/ruedas.c:1829
+Cada color en su rueda, una perla en cada cruce	Ogni colore nella sua ruota, una perla per incrocio
+
+#: apps/ruedas/main/ruedas.c:1899
+%d ruedas · %d cuentas · 1 cruce	%d ruote · %d perline · 1 incrocio
+
+#: apps/ruedas/main/ruedas.c:1900
+%d ruedas · %d cuentas · %d cruces	%d ruote · %d perline · %d incroci
+
+#: apps/ruedas/main/ruedas.c:1960
+Arrastrá una rueda y las cuentas la siguen; un toque la gira un lugar. Una cuenta pasa de una rueda a otra sólo por un cruce.	Trascina una ruota e le perline la seguono; un tocco la gira di un posto. Una perlina passa da una ruota all'altra solo da un incrocio.
+
+#: apps/ruedas/main/ruedas.c:2023
+Niveles	Livelli
+
+#: apps/ruedas/main/ruedas.c:2025
+Otra vez	Ancora
+
+#: apps/ruedas/main/ruedas.c:2027
+Siguiente	Avanti
