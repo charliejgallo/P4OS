@@ -19,8 +19,8 @@
 
 #define GK_TEX          256         /* a causeway texture: 1.2 m a side (P4: twice the watch's) */
 #define GK_TEX_LG       8
-#define GK_GROUND       512         /* the ground's: GK_GROUND_M a side       */
-#define GK_GROUND_LG    9
+#define GK_GROUND       256         /* the ground's: GK_GROUND_M a side (far below: the watch's size) */
+#define GK_GROUND_LG    8
 #define GK_GROUND_M     9.6f
 #define GK_MIPS         6
 #define GK_FOG          24          /* fog steps in a palette                 */
@@ -59,7 +59,8 @@ typedef struct {
     bool      ok;
 } gk_coins_t;
 
-/* a world from the open gecko.pak; false if the pack does not have it */
+/* a world from the open gecko.pak; false if the pack does not have it or
+ * there is no memory for it (then nothing of it is kept) */
 bool gk_tex_load(gk_theme_t *t, int theme);
 void gk_tex_free(gk_theme_t *t);
 bool gk_coins_load(gk_coins_t *c);

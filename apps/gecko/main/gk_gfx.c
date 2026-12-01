@@ -17,11 +17,28 @@
 #include "esp_heap_caps.h"
 #endif
 
+#ifdef AOS_SIM_BUILTIN
+/* development: GK_FAIL_KB=<n> makes the game's allocations fail once n KB
+ * were asked for in all (frees not counted), to try running out of memory */
+static size_t s_spent, s_cap = (size_t)-1;
+static bool   s_cap_read;
+#endif
+
 void *gk_malloc(size_t n)
 {
+#ifdef AOS_SIM_BUILTIN
+    if (!s_cap_read) {
+        s_cap_read = true;
+        const char *e = getenv("GK_FAIL_KB");
+        if (e && e[0]) s_cap = (size_t)atol(e) * 1024u;
+    }
+    if (s_spent + n > s_cap) return NULL;
+    s_spent += n;
+#endif
 #if !defined(AOS_SIM) && !defined(AOS_SIM_BUILTIN) && !defined(GK_HARNESS)
-    void *p = heap_caps_malloc(n ? n : 1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    return p ? p : malloc(n ? n : 1);
+    /* PSRAM only: falling back to internal RAM once PSRAM ran out took the
+     * system's own memory (P4OS) */
+    return heap_caps_malloc(n ? n : 1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
 #else
     return malloc(n ? n : 1);
 #endif

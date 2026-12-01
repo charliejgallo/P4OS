@@ -111,8 +111,18 @@ static bool load_sprite_mip(gk_mip_t *m, const char *name)
     return ok;
 }
 
+static bool tex_load(gk_theme_t *t, int th);
+
 bool gk_tex_load(gk_theme_t *t, int th)
 {
+    if (tex_load(t, th)) return true;
+    gk_tex_free(t);
+    return false;
+}
+
+static bool tex_load(gk_theme_t *t, int th)
+{
+    memset(t, 0, sizeof *t);
     char nm[32];
     snprintf(nm, sizeof nm, "%s_pal", s_theme_key[th]);
     uint8_t *pal = (uint8_t *)load_named(nm, NULL, NULL, NULL);

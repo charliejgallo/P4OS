@@ -5,111 +5,117 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/gecko/main/gecko.c:172
-#: apps/gecko/main/gecko.c:625
+#: apps/gecko/main/gecko.c:185
+#: apps/gecko/main/gecko.c:768
 La selva	Der Dschungel
 
-#: apps/gecko/main/gecko.c:172
-#: apps/gecko/main/gecko.c:626
+#: apps/gecko/main/gecko.c:185
+#: apps/gecko/main/gecko.c:769
 El templo	Der Tempel
 
-#: apps/gecko/main/gecko.c:172
-#: apps/gecko/main/gecko.c:627
+#: apps/gecko/main/gecko.c:185
+#: apps/gecko/main/gecko.c:770
 El desierto	Die Wüste
 
-#: apps/gecko/main/gecko.c:172
-#: apps/gecko/main/gecko.c:628
+#: apps/gecko/main/gecko.c:185
+#: apps/gecko/main/gecko.c:771
 El glaciar	Der Gletscher
 
-#: apps/gecko/main/gecko.c:623
+#: apps/gecko/main/gecko.c:766
 ¡NUEVO RÉCORD!	NEUER REKORD!
 
-#: apps/gecko/main/gecko.c:624
+#: apps/gecko/main/gecko.c:767
 ¡GIRÁ!	ABBIEGEN!
 
-#: apps/gecko/main/gecko.c:759
-#: apps/gecko/main/gecko.c:912
+#: apps/gecko/main/gecko.c:902
+#: apps/gecko/main/gecko.c:1059
 Récord: %d m	Rekord: %d m
 
-#: apps/gecko/main/gecko.c:761
+#: apps/gecko/main/gecko.c:904
 Monedas: %d	Münzen: %d
 
-#: apps/gecko/main/gecko.c:764
+#: apps/gecko/main/gecko.c:907
 Salida: %s	Start: %s
 
-#: apps/gecko/main/gecko.c:772
+#: apps/gecko/main/gecko.c:915
 Piel: leopardo	Haut: Leopard
 
-#: apps/gecko/main/gecko.c:772
+#: apps/gecko/main/gecko.c:915
 Piel: verde	Haut: Grün
 
-#: apps/gecko/main/gecko.c:772
+#: apps/gecko/main/gecko.c:915
 Piel: naranja	Haut: Orange
 
-#: apps/gecko/main/gecko.c:772
+#: apps/gecko/main/gecko.c:915
 Piel: azul	Haut: Blau
 
-#: apps/gecko/main/gecko.c:774
-#: apps/gecko/main/gecko.c:775
+#: apps/gecko/main/gecko.c:919
+#: apps/gecko/main/gecko.c:920
 Sonido: sí	Ton: an
 
-#: apps/gecko/main/gecko.c:774
-#: apps/gecko/main/gecko.c:775
+#: apps/gecko/main/gecko.c:919
+#: apps/gecko/main/gecko.c:920
 Sonido: no	Ton: aus
 
-#: apps/gecko/main/gecko.c:776
+#: apps/gecko/main/gecko.c:921
 Música: sí	Musik: an
 
-#: apps/gecko/main/gecko.c:776
+#: apps/gecko/main/gecko.c:921
 Música: no	Musik: aus
 
-#: apps/gecko/main/gecko.c:788
+#: apps/gecko/main/gecko.c:933
 %d.  %d m  ·  %d monedas  ·  %s	%d.  %d m  ·  %d Münzen  ·  %s
 
-#: apps/gecko/main/gecko.c:793
+#: apps/gecko/main/gecko.c:938
 Todavía no hay carreras.	Noch keine Läufe.
 
-#: apps/gecko/main/gecko.c:827
+#: apps/gecko/main/gecko.c:971
+No hay memoria para el juego. Cerrá otras apps y abrilo de nuevo.	Kein Speicher für das Spiel. Schließe andere Apps und öffne es noch einmal.
+
+#: apps/gecko/main/gecko.c:974
 Falta el paquete de arte %s en la carpeta apps de la tarjeta. Instalalo desde la Tienda.	Das Grafikpaket %s fehlt im Ordner apps der Karte. Installiere es aus dem Store.
 
-#: apps/gecko/main/gecko.c:906
+#: apps/gecko/main/gecko.c:1053
 ¡Te caíste!	Abgestürzt!
 
-#: apps/gecko/main/gecko.c:906
+#: apps/gecko/main/gecko.c:1053
 ¡Chocaste!	Zusammengestoßen!
 
-#: apps/gecko/main/gecko.c:908
+#: apps/gecko/main/gecko.c:1055
 %d m\n%d monedas	%d m\n%d Münzen
 
-#: apps/gecko/main/gecko.c:910
+#: apps/gecko/main/gecko.c:1057
 ¡Nuevo récord!	Neuer Rekord!
 
-#: apps/gecko/main/gecko.c:1151
+#: apps/gecko/main/gecko.c:1307
 Correr	Laufen
 
-#: apps/gecko/main/gecko.c:1154
-#: apps/gecko/main/gecko.c:1170
+#: apps/gecko/main/gecko.c:1310
+#: apps/gecko/main/gecko.c:1325
 Récords	Rekorde
 
-#: apps/gecko/main/gecko.c:1155
-#: apps/gecko/main/gecko.c:1160
+#: apps/gecko/main/gecko.c:1311
+#: apps/gecko/main/gecko.c:1316
 Ajustes	Einstellungen
 
-#: apps/gecko/main/gecko.c:1165
-#: apps/gecko/main/gecko.c:1172
+#: apps/gecko/main/gecko.c:1321
+#: apps/gecko/main/gecko.c:1327
 Volver	Zurück
 
-#: apps/gecko/main/gecko.c:1177
+#: apps/gecko/main/gecko.c:1332
 Pausa	Pause
 
-#: apps/gecko/main/gecko.c:1178
+#: apps/gecko/main/gecko.c:1333
 Seguir	Weiter
 
-#: apps/gecko/main/gecko.c:1180
+#: apps/gecko/main/gecko.c:1335
 Salir	Beenden
 
-#: apps/gecko/main/gecko.c:1189
+#: apps/gecko/main/gecko.c:1344
 Otra vez	Nochmal
 
-#: apps/gecko/main/gecko.c:1190
+#: apps/gecko/main/gecko.c:1345
 Menú	Menü
+
+#: apps/gecko/main/gecko.c:1385
+No hay memoria para el mundo. Cerrá otras apps y probá de nuevo.	Kein Speicher für die Welt. Schließe andere Apps und versuche es noch einmal.
