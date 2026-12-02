@@ -1114,7 +1114,12 @@ static bool install_core(cJSON *entry, app_t app, const char *local, const char 
 
     /* 3. opened, and every file out to tmp/ with its hash */
     step("checking");
+    /* where an install's time goes, in one line at the end (2026-12-01:
+     * "Update all" spent 12 to 15 s per app after a 3 s download, with
+     * nothing in the log) */
+    uint64_t t_chk = aos_hal_uptime_ms(), t_hash = 0, t_dyn = 0, t_list;
     nents = zip_list(tmp, ents, e);
+    t_list = aos_hal_uptime_ms() - t_chk;
     if (nents < 0) goto out;
     int mi = -1;
     for (int i = 0; i < nents; i++)
@@ -1148,14 +1153,18 @@ static bool install_core(cJSON *entry, app_t app, const char *local, const char 
         if (owned_by_other(path, file, owner)) { fail(e, AOS_STORE_E_RULES, "%.90s belongs to %s, installed already", path, owner); goto out; }
         snprintf(tmp, sizeof tmp, DIR_TMP "/f%d", fi);
         snprintf(rel, sizeof rel, DIR_TMP "/%s.p4app", file);
+        uint64_t t0 = aos_hal_uptime_ms();
         if (ents[zi].size != jnum(f, "size") || !hash_range(rel, ents[zi].off, ents[zi].size, false, tmp, sha) ||
             strcmp(sha, jstr(f, "sha256"))) {
             fail(e, AOS_STORE_E_PACKAGE, "%.100s is not what p4app.json says", path);
             goto out;
         }
+        t_hash += aos_hal_uptime_ms() - t0;
         if (ends(path, ".so")) {
             char ff[FULL_MAX];
+            t0 = aos_hal_uptime_ms();
             int miss = dyn_check(full(ff, tmp), missing, 1024);
+            t_dyn += aos_hal_uptime_ms() - t0;
             bool main_so = !strchr(path + 5, '/');
             has_so = has_so || main_so;
             if (miss > 0) { fail(e, AOS_STORE_E_FIRMWARE, "needs a newer P4OS: this one lacks %.100s", missing); goto out; }
@@ -1166,6 +1175,7 @@ static bool install_core(cJSON *entry, app_t app, const char *local, const char 
     }
     if (!has_so) { fail(e, AOS_STORE_E_PACKAGE, "the package has no apps/%s.so", file); goto out; }
 
+    uint64_t t_checked = aos_hal_uptime_ms();
     /* 4. the packs */
     step("packs");
     const cJSON *p, *part;
@@ -1224,9 +1234,11 @@ static bool install_core(cJSON *entry, app_t app, const char *local, const char 
 
     /* 5. from here on the card changes */
     step("installing");
+    uint64_t t_packs = aos_hal_uptime_ms() - t_checked, t_inst = aos_hal_uptime_ms(), t_unload, t_move;
     char so_name[40];
     snprintf(so_name, sizeof so_name, "%s.so", file);
     if (!adopt) dyn_unload(so_name);
+    t_unload = aos_hal_uptime_ms() - t_inst;
     fi = 0;
     cJSON_ArrayForEach(f, files) {
         const char *path = jstr(f, "path");
@@ -1258,7 +1270,9 @@ static bool install_core(cJSON *entry, app_t app, const char *local, const char 
             if (!still && strstr(rel, ".pak") && !strstr(rel, "..") && !strchr(rel + 5, '/')) del(rel);
         }
 
+    t_move = aos_hal_uptime_ms() - t_inst - t_unload;
     /* 6. the receipt, last */
+    uint64_t t_rec = aos_hal_uptime_ms();
     receipt = cJSON_CreateObject();
     cJSON_AddNumberToObject(receipt, "schema", SCHEMA);
     cJSON_AddStringToObject(receipt, "file", file);
@@ -1300,10 +1314,17 @@ static bool install_core(cJSON *entry, app_t app, const char *local, const char 
     /* a copy the loader had set aside: this install is the way back */
     snprintf(rel, sizeof rel, "apps/%s.so.off", file);
     del(rel);
+    t_rec = aos_hal_uptime_ms() - t_rec;
+    uint64_t t_load = aos_hal_uptime_ms();
     if (!adopt && !dyn_load(so_name)) {
         /* the files and the receipt are right: a restart registers it */
         aos_hal_log(TAG, "%s is installed and did not register now: at the next start", file);
     }
+    t_load = aos_hal_uptime_ms() - t_load;
+    aos_hal_log(TAG, "install %s, %d files: checked in %u ms (list %u, out and hashed %u, symbols %u), packs %u, "
+                     "unload %u, moved %u, receipt %u, load %u",
+                file, nents - 1, (unsigned)(t_checked - t_chk), (unsigned)t_list, (unsigned)t_hash, (unsigned)t_dyn,
+                (unsigned)t_packs, (unsigned)t_unload, (unsigned)t_move, (unsigned)t_rec, (unsigned)t_load);
     ok = true;
 
 out:
