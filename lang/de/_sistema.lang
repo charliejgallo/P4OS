@@ -13329,6 +13329,9 @@ Juegos de mesa	Brettspiele
 #: apps/metegol  (nombre de app)
 Metegol	Tischfußball
 
+#: apps/mqttx  (nombre de app)
+Central MQTT	MQTT-Zentrale
+
 #: apps/mila  (nombre de app)
 Mila	Mila
 
