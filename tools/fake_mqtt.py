@@ -5,8 +5,11 @@ standard library only.
 
     tools/fake_mqtt.py [--port 1883] [--user U --password P] [--rate 1.0]
                        [--no-house] [--quiet] [--bind 127.0.0.1]
+                       [--certs DIR [--tls-port 8883]]
 
-The broker: MQTT 3.1.1 (and 3.1's "MQIsdp"), CONNECT with an optional
+The broker: MQTT 3.1.1 (and 3.1's "MQIsdp") and 5 (properties read and
+skipped, none sent but the empty ones; Central MQTT's explorer speaks it),
+CONNECT with an optional
 user/password check (CONNACK 4 when wrong), clean and persistent sessions
 treated alike, SUBSCRIBE / UNSUBSCRIBE with + and #, QoS 0 and 1 both ways
 (QoS 2 from clients is accepted and delivered as 1), retained messages (an
@@ -29,13 +32,21 @@ The house, every --rate seconds (values drift like real ones):
 And it listens: zigbee2mqtt/kitchen_plug/set {"state":"OFF"|"ON"|"TOGGLE"},
 cmnd/plug1/POWER ON|OFF|TOGGLE and garage-node/switch/relay/command ON|OFF
 change the state the house reports.
+
+TLS: --certs DIR makes (once) a throwaway authority and a certificate for
+127.0.0.1 and localhost with openssl, and opens --tls-port with it; run the
+simulator with P4_SIM_EXTRA_CA=DIR/ca.pem (or give the app DIR/ca.pem as its
+own certificate).
 """
 import argparse
 import json
 import math
+import os
 import random
 import socket
+import ssl
 import struct
+import subprocess
 import sys
 import threading
 import time
@@ -92,6 +103,7 @@ class Client:
         self.pid = 0
         self.wlock = threading.Lock()
         self.alive = True
+        self.v5 = False
 
     def send(self, data):
         try:
@@ -108,6 +120,8 @@ class Client:
         body = mstr(topic.encode())
         if qos:
             body += struct.pack('>H', self.next_pid())
+        if self.v5:
+            body += b'\x00'                         # no properties
         body += payload
         self.send(bytes([0x30 | (qos << 1) | (1 if retain else 0)]) + enc_len(len(body)) + body)
 
@@ -132,6 +146,23 @@ class Client:
         else:
             raise ConnectionError('bad length')
         return h, self.recv_exact(rem) if rem else b''
+
+
+def get_varint(b, p):
+    """MQTT's variable length at b[p]: (value, next position)"""
+    mul, v = 1, 0
+    while True:
+        d = b[p]
+        p += 1
+        v += (d & 0x7F) * mul
+        mul *= 128
+        if not d & 0x80:
+            return v, p
+
+
+def skip_props(b, p):
+    n, p = get_varint(b, p)
+    return p + n
 
 
 def publish(topic, payload, qos=0, retain=False, source=None):
@@ -181,6 +212,9 @@ def handle(c):
             flags = body[p + 1]
             c.keepalive = struct.unpack('>H', body[p + 2:p + 4])[0]
             p += 4
+            c.v5 = level == 5
+            if c.v5:
+                p = skip_props(body, p)
 
             def rstr():
                 nonlocal p
@@ -191,21 +225,29 @@ def handle(c):
             c.id = rstr().decode(errors='replace') or 'anon'
             will = None
             if flags & 0x04:                        # will: kept, sent if the client goes without a DISCONNECT
+                if c.v5:
+                    p = skip_props(body, p)
                 wt = rstr().decode(errors='replace')
                 wp = rstr()
                 will = (wt, wp, (flags >> 3) & 3, bool(flags & 0x20))
             user = rstr().decode(errors='replace') if flags & 0x80 else None
             pw = rstr().decode(errors='replace') if flags & 0x40 else None
-            if proto not in ('MQTT', 'MQIsdp') or level not in (3, 4):
+            if proto not in ('MQTT', 'MQIsdp') or level not in (3, 4, 5):
                 c.send(b'\x20\x02\x00\x01')
                 break
             if ARGS.user is not None and (user != ARGS.user or pw != ARGS.password):
                 log(f'[{c.id}] refused: user {user!r}')
-                c.send(b'\x20\x02\x00\x04')
+                if c.v5:
+                    why = b'bad user name or password'
+                    props = b'\x1f' + mstr(why)
+                    c.send(b'\x20' + enc_len(3 + len(props)) + b'\x00\x86' + enc_len(len(props)) + props)
+                else:
+                    c.send(b'\x20\x02\x00\x04')
                 break
-            c.send(b'\x20\x02\x00\x00')
+            c.send(b'\x20\x03\x00\x00\x00' if c.v5 else b'\x20\x02\x00\x00')
             connected = True
             log(f'[{c.id}] connected from {c.addr[0]}:{c.addr[1]} keepalive {c.keepalive}s'
+                + (' MQTT 5' if c.v5 else '') + (' TLS' if isinstance(c.sock, ssl.SSLSocket) else '')
                 + (f' user {user}' if user else ''))
         elif not connected:
             break
@@ -219,6 +261,8 @@ def handle(c):
             if qos:
                 pid = struct.unpack('>H', body[p:p + 2])[0]
                 p += 2
+            if c.v5:
+                p = skip_props(body, p)
             payload = body[p:]
             if qos == 1:
                 c.send(b'\x40\x02' + struct.pack('>H', pid))
@@ -237,12 +281,14 @@ def handle(c):
         elif t == 8:                                # SUBSCRIBE
             pid = body[:2]
             p = 2
+            if c.v5:
+                p = skip_props(body, p)
             codes = bytearray()
             new = []
             while p < len(body):
                 n = struct.unpack('>H', body[p:p + 2])[0]
                 f = body[p + 2:p + 2 + n].decode(errors='replace')
-                q = body[p + 2 + n]
+                q = body[p + 2 + n] & 3                # v5 keeps its options in the upper bits
                 p += 3 + n
                 if not f or ('#' in f and not (f == '#' or f.endswith('/#'))):
                     codes.append(0x80)
@@ -252,7 +298,8 @@ def handle(c):
                     c.subs[f] = g
                 codes.append(g)
                 new.append((f, g))
-            c.send(bytes([0x90]) + enc_len(2 + len(codes)) + pid + bytes(codes))
+            props = b'\x00' if c.v5 else b''
+            c.send(bytes([0x90]) + enc_len(2 + len(props) + len(codes)) + pid + props + bytes(codes))
             log(f'[{c.id}] SUBSCRIBE ' + ', '.join(f'{f} q{g}' for f, g in new))
             with LOCK:
                 ret = list(RETAINED.items())
@@ -263,6 +310,8 @@ def handle(c):
         elif t == 10:                               # UNSUBSCRIBE
             pid = body[:2]
             p = 2
+            if c.v5:
+                p = skip_props(body, p)
             gone = []
             while p < len(body):
                 n = struct.unpack('>H', body[p:p + 2])[0]
@@ -271,7 +320,10 @@ def handle(c):
                 with LOCK:
                     c.subs.pop(f, None)
                 gone.append(f)
-            c.send(b'\xb0\x02' + pid)
+            if c.v5:
+                c.send(b'\xb0' + enc_len(3 + len(gone)) + pid + b'\x00' + bytes(len(gone)))
+            else:
+                c.send(b'\xb0\x02' + pid)
             log(f'[{c.id}] UNSUBSCRIBE ' + ', '.join(gone))
         elif t == 12:                               # PINGREQ
             c.send(b'\xd0\x00')
@@ -449,6 +501,49 @@ def house_loop():
             log('house:', e)
 
 
+def make_certs(d):
+    """a throwaway authority, and a certificate for 127.0.0.1 and localhost"""
+    os.makedirs(d, exist_ok=True)
+    ca, cak = os.path.join(d, 'ca.pem'), os.path.join(d, 'ca.key')
+    crt, key = os.path.join(d, 'server.pem'), os.path.join(d, 'server.key')
+    if not os.path.exists(crt):
+        def run(*a):
+            subprocess.run(a, check=True, capture_output=True)
+        run('openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '30', '-keyout', cak, '-out', ca,
+            '-subj', '/CN=P4OS fake MQTT CA', '-addext', 'basicConstraints=critical,CA:TRUE',
+            '-addext', 'keyUsage=critical,keyCertSign,cRLSign')
+        csr = os.path.join(d, 'server.csr')
+        run('openssl', 'req', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', csr, '-subj', '/CN=127.0.0.1')
+        ext = os.path.join(d, 'ext.cnf')
+        with open(ext, 'w') as f:
+            # mbedtls compares the name it was given with the dNSNames as text
+            f.write('subjectAltName=IP:127.0.0.1,DNS:127.0.0.1,DNS:localhost\nbasicConstraints=CA:FALSE\n'
+                    'extendedKeyUsage=serverAuth\n')
+        run('openssl', 'x509', '-req', '-in', csr, '-CA', ca, '-CAkey', cak, '-CAcreateserial', '-out', crt,
+            '-days', '30', '-extfile', ext)
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(crt, key)
+    return ctx
+
+
+def serve(srv, ctx=None):
+    while True:
+        s, addr = srv.accept()
+        s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        if ctx:
+            try:
+                s.settimeout(5)
+                s = ctx.wrap_socket(s, server_side=True)
+            except (ssl.SSLError, OSError) as e:
+                log(f'TLS handshake from {addr[0]}:{addr[1]} failed: {e}')
+                s.close()
+                continue
+        c = Client(s, addr)
+        with LOCK:
+            CLIENTS.add(c)
+        threading.Thread(target=handle, args=(c,), daemon=True).start()
+
+
 def main():
     global ARGS, HOUSE
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -459,6 +554,8 @@ def main():
     ap.add_argument('--rate', type=float, default=1.0, help='seconds between house updates')
     ap.add_argument('--no-house', action='store_true')
     ap.add_argument('--quiet', action='store_true', help='do not print client publishes')
+    ap.add_argument('--certs', help='folder for a throwaway CA and certificate (opens --tls-port)')
+    ap.add_argument('--tls-port', type=int, default=8883)
     ARGS = ap.parse_args()
     if ARGS.password is not None and ARGS.user is None:
         ARGS.user = ''
@@ -472,16 +569,19 @@ def main():
     srv.bind((ARGS.bind, ARGS.port))
     srv.listen(8)
     log(f'fake MQTT broker on {ARGS.bind}:{ARGS.port}' + (f' (user {ARGS.user!r})' if ARGS.user is not None else ''))
+    if ARGS.certs:
+        ctx = make_certs(ARGS.certs)
+        tsrv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        tsrv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        tsrv.bind((ARGS.bind, ARGS.tls_port))
+        tsrv.listen(8)
+        log(f'TLS on {ARGS.bind}:{ARGS.tls_port}; the simulator wants '
+            f'P4_SIM_EXTRA_CA={os.path.join(os.path.abspath(ARGS.certs), "ca.pem")}')
+        threading.Thread(target=serve, args=(tsrv, ctx), daemon=True).start()
     if not ARGS.no_house:
         threading.Thread(target=house_loop, daemon=True).start()
     try:
-        while True:
-            s, addr = srv.accept()
-            s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-            c = Client(s, addr)
-            with LOCK:
-                CLIENTS.add(c)
-            threading.Thread(target=handle, args=(c,), daemon=True).start()
+        serve(srv)
     except KeyboardInterrupt:
         pass
 

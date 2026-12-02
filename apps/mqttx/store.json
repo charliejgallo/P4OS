@@ -1,0 +1,17 @@
+{
+ "cat": "red",
+ "about": {
+  "es": "Un explorador MQTT con un broker propio en la placa: los aparatos de la casa se conectan a ella, y un puente lleva y trae sus mensajes al broker de Home Assistant u otro.",
+  "en": "An MQTT explorer with a broker of the board's own: the devices at home connect to it, and a bridge carries their messages to and from Home Assistant's broker or another one."
+ },
+ "desc": {
+  "es": "El explorador muestra los tópicos de un broker como un árbol en vivo, carpeta por carpeta, con cuántos mensajes llegaron y cuándo fue el último. Cada tópico abre su valor con el JSON en líneas, los últimos valores, un gráfico de sus números, si vino retenido y con qué QoS. Se puede buscar, filtrar por retenidos, números, JSON o texto, y publicar con QoS y retain, guardando las publicaciones que se repiten.\n\nMira el broker de la placa, el del MQTT del sistema o cualquier otro, con una conexión propia: MQTT 3.1.1 o 5, usuario y contraseña, TLS con los certificados de siempre o uno propio de la tarjeta, y su propio ID de cliente.\n\nEl broker de la placa escucha en el puerto 1883, con usuario y contraseña optativos, QoS 0 y 1, mensajes retenidos que se guardan en la tarjeta, last will y keepalive. Muestra los clientes conectados, sus suscripciones y los mensajes por segundo, y sigue andando con la app cerrada y al reiniciar la placa.\n\nEl puente funciona como el de mosquitto: reglas de tópicos con comodines, un sentido y prefijos para reescribir, republica los retenidos al conectar y reconecta solo. Desde el portal se ve el árbol, se publica y se configura todo.",
+  "en": "The explorer shows a broker's topics as a live tree, folder by folder, with how many messages came and when the last one did. Each topic opens its value with the JSON in lines, its last values, a chart of its numbers, whether it came retained and with which QoS. You can search, filter by retained, numbers, JSON or text, and publish with QoS and retain, saving the publications you repeat.\n\nIt looks at the board's broker, the system's MQTT broker or any other one, over a connection of its own: MQTT 3.1.1 or 5, user and password, TLS with the usual certificates or your own from the card, and its own client ID.\n\nThe board's broker listens on port 1883, with an optional user and password, QoS 0 and 1, retained messages kept on the card, last will and keepalive. It shows the connected clients, their subscriptions and the messages a second, and keeps working with the app closed and after the board restarts.\n\nThe bridge works like mosquitto's: topic rules with wildcards, a direction and prefixes to rewrite, it republishes the retained messages when it connects and reconnects on its own. From the portal you can see the tree, publish and set it all up."
+ },
+ "shots": [
+  "app-mqttx.png",
+  "app-mqttx-topic.png",
+  "app-mqttx-broker.png",
+  "land-mqttx.png"
+ ]
+}

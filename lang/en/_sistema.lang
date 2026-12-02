@@ -13335,6 +13335,9 @@ Juegos de mesa	Board games
 #: apps/metegol  (nombre de app)
 Metegol	Table Football
 
+#: apps/mqttx  (nombre de app)
+Central MQTT	MQTT Hub
+
 #: apps/mila  (nombre de app)
 Mila	Mila
 
