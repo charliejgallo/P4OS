@@ -13173,6 +13173,9 @@ Reloj mundial	World Clock
 #: apps/afinador  (nombre de app)
 Afinador	Tuner
 
+#: apps/analizador_usb  (nombre de app)
+Analizador USB	USB Analyzer
+
 #: apps/arkanos  (nombre de app)
 ARKANOS	ARKANOS
 

@@ -13173,6 +13173,9 @@ Reloj mundial	Weltzeit
 #: apps/afinador  (nombre de app)
 Afinador	Stimmgerät
 
+#: apps/analizador_usb  (nombre de app)
+Analizador USB	USB-Analysator
+
 #: apps/arkanos  (nombre de app)
 ARKANOS	ARKANOS
 

@@ -1,0 +1,92 @@
+# amoledos-lang 1   es -> en
+# web.analizador_usb.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/analizador_usb/web/analizador_usb.js:56
+pines %s, puerto %d del hub	pins %s, hub port %d
+
+#: apps/analizador_usb/web/analizador_usb.js:56
+pines %s, directo	pins %s, direct
+
+#: apps/analizador_usb/web/analizador_usb.js:64
+Lo usa: %s	Used by: %s
+
+#: apps/analizador_usb/web/analizador_usb.js:64
+Libre	Free
+
+#: apps/analizador_usb/web/analizador_usb.js:90
+#: apps/analizador_usb/web/analizador_usb.js:137
+Cargando…	Loading…
+
+#: apps/analizador_usb/web/analizador_usb.js:92
+El archivo no está	The file is not there
+
+#: apps/analizador_usb/web/analizador_usb.js:101
+¿Borrar el informe %s?	Delete the report %s?
+
+#: apps/analizador_usb/web/analizador_usb.js:103
+Borrado	Deleted
+
+#: apps/analizador_usb/web/analizador_usb.js:112
+Guardado el %s	Saved on %s
+
+#: apps/analizador_usb/web/analizador_usb.js:115
+Bajar JSON	Download JSON
+
+#: apps/analizador_usb/web/analizador_usb.js:116
+Bajar texto	Download text
+
+#: apps/analizador_usb/web/analizador_usb.js:117
+Borrar	Delete
+
+#: apps/analizador_usb/web/analizador_usb.js:119
+Descriptores	Descriptors
+
+#: apps/analizador_usb/web/analizador_usb.js:120
+Abrir o cerrar todo	Expand or collapse all
+
+#: apps/analizador_usb/web/analizador_usb.js:122
+Textos	Strings
+
+#: apps/analizador_usb/web/analizador_usb.js:125
+HID, interfaz %d	HID, interface %d
+
+#: apps/analizador_usb/web/analizador_usb.js:126
+Campos	Fields
+
+#: apps/analizador_usb/web/analizador_usb.js:127
+Descriptor de reporte	Report descriptor
+
+#: apps/analizador_usb/web/analizador_usb.js:128
+No se pudo leer el informe: %s	The report could not be read: %s
+
+#: apps/analizador_usb/web/analizador_usb.js:133
+#: apps/analizador_usb/web/analizador_usb.js:163
+Analizador USB	USB Analyzer
+
+#: apps/analizador_usb/web/analizador_usb.js:146
+El host USB está apagado: se prende en Ajustes, USB.	The USB host is off: it is turned on in Settings, USB.
+
+#: apps/analizador_usb/web/analizador_usb.js:147
+%d dispositivos. Los hubs no se listan: sí lo que cuelga de ellos.	%d devices. Hubs are not listed, only what hangs from them.
+
+#: apps/analizador_usb/web/analizador_usb.js:148
+No hay nada enchufado.	Nothing plugged in.
+
+#: apps/analizador_usb/web/analizador_usb.js:154
+Todavía no hay informes. En la placa, en un dispositivo, tocá el botón de guardar.	No reports yet. On the board, on a device's screen, tap the save button.
+
+#: apps/analizador_usb/web/analizador_usb.js:165
+En el host ahora	On the host now
+
+#: apps/analizador_usb/web/analizador_usb.js:166
+Abierta en la placa	Opened on the board
+
+#: apps/analizador_usb/web/analizador_usb.js:167
+Abrir en la placa	Open on the board
+
+#: apps/analizador_usb/web/analizador_usb.js:169
+Informes guardados	Saved reports

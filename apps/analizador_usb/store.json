@@ -1,0 +1,20 @@
+{
+ "cat": "taller",
+ "about": {
+  "es": "Analizador USB: lo que está enchufado al host, sus descriptores explicados campo por campo, HID en vivo, pedidos de control a mano y la velocidad bulk de un dispositivo de prueba.",
+  "en": "USB analyser: what is plugged into the host, its descriptors explained field by field, live HID, control requests by hand and the bulk speed of a test device."
+ },
+ "desc": {
+  "es": "Para quien arma o depura dispositivos USB. La lista muestra todo lo que cuelga del host de la placa, también detrás de un hub: VID:PID, fabricante, producto, número de serie, velocidad, clase, la corriente que pide contra la que da el puerto, y qué hace el sistema con cada uno.\n\nTocando uno se ve su árbol de descriptores: dispositivo, configuraciones, interfaces con sus alternativas, endpoints y los descriptores de cada clase (HID, CDC, audio, MIDI, video), cada campo con su valor y lo que significa en palabras, más sus textos en cada idioma que traiga.\n\nEn HID, el descriptor de reporte desarmado y los reportes en vivo, decodificados. En Control, pedidos a mano con la respuesta en hexa y ASCII y un historial. En Prueba, la velocidad de un endpoint bulk de un dispositivo de loopback como Gadget Zero. Lo que el sistema ya usa (teclado, pendrive, cámara) se muestra en sólo lectura.\n\nUn informe de cada dispositivo se guarda en la tarjeta en texto o JSON, y la página del portal lo muestra.",
+  "en": "For whoever builds or debugs USB devices. The list shows everything hanging from the board's host, behind a hub too: VID:PID, manufacturer, product, serial number, speed, class, the current it asks for against what the port gives, and what the system does with each one.\n\nTap one for its descriptor tree: device, configurations, interfaces with their alternates, endpoints and each class's descriptors (HID, CDC, audio, MIDI, video), every field with its value and what it means in words, plus its strings in every language it has.\n\nIn HID, the report descriptor taken apart and the reports live, decoded. In Control, requests by hand with the answer in hex and ASCII and a history. In Test, the speed of a bulk endpoint on a loopback device such as Gadget Zero. What the system already uses (keyboard, pendrive, camera) is shown read-only.\n\nA report of each device is saved to the card as text or JSON, and the portal's page shows it."
+ },
+ "shots": [
+  "app-analizador_usb.png",
+  "app-analizador_usb-arbol.png",
+  "app-analizador_usb-hid.png",
+  "app-analizador_usb-control.png"
+ ],
+ "needs": [
+  "usb-host"
+ ]
+}
