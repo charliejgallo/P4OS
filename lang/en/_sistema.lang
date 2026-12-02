@@ -13227,6 +13227,9 @@ CAS	CAS
 #: apps/cauce  (nombre de app)
 Cauce	Runnel
 
+#: apps/celulares  (nombre de app)
+Celulares	Phones
+
 #: apps/chatarra  (nombre de app)
 Chatarra	Chatarra
 
