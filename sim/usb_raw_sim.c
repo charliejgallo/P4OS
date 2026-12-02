@@ -13,6 +13,9 @@
  *
  * Built only when CMake finds libusb-1.0 (Homebrew's); without it the weak
  * stubs answer "no device".
+ *
+ * With P4_SIM_USB=fake every call goes to usb_fake_sim.c instead: made-up
+ * devices (a keyboard, a serial port, a webcam...) and none of the Mac's.
  */
 #include "aos_hal.h"
 
@@ -22,6 +25,18 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+
+/* usb_fake_sim.c */
+bool sim_usbfake_on(void);
+bool sim_usbfake_owns(const void *u);
+int  sim_usbfake_devices(aos_usb_dev_t *out, int max);
+void *sim_usbfake_open(uint8_t addr, const char *owner);
+bool sim_usbfake_gone(void *u);
+bool sim_usbfake_claim(void *u, int intf, int alt);
+int  sim_usbfake_control(void *u, uint8_t type, uint8_t req, uint16_t value, uint16_t index, void *data, uint16_t len,
+                         int timeout_ms);
+int  sim_usbfake_transfer(void *u, uint8_t ep, void *data, int len, int timeout_ms);
+void sim_usbfake_close(void *u);
 
 #define RAW_MAX 4
 #define XFERS_MAX 16
@@ -98,11 +113,13 @@ static bool up(void)
 
 bool aos_hal_usb_host_on(void)
 {
+    if (sim_usbfake_on()) return true;
     return up();
 }
 
 int aos_hal_usb_devices(aos_usb_dev_t *out, int max)
 {
+    if (sim_usbfake_on()) return sim_usbfake_devices(out, max);
     if (!up()) return 0;
     libusb_device **list;
     ssize_t cnt = libusb_get_device_list(S.ctx, &list);
@@ -143,6 +160,7 @@ int aos_hal_usb_devices(aos_usb_dev_t *out, int max)
 
 aos_usb_raw_t *aos_hal_usb_raw_open(uint8_t addr, const char *owner)
 {
+    if (sim_usbfake_on()) return sim_usbfake_open(addr, owner);
     if (!up() || !addr) return NULL;
     struct aos_usb_raw *u = NULL;
     pthread_mutex_lock(&S.mx);
@@ -179,6 +197,7 @@ aos_usb_raw_t *aos_hal_usb_raw_open(uint8_t addr, const char *owner)
 
 bool aos_hal_usb_raw_gone(aos_usb_raw_t *u)
 {
+    if (sim_usbfake_owns(u)) return sim_usbfake_gone(u);
     return !u || !u->used || u->gone;
 }
 
@@ -195,6 +214,7 @@ static int result(int r)
 
 bool aos_hal_usb_raw_claim(aos_usb_raw_t *u, int intf, int alt)
 {
+    if (sim_usbfake_owns(u)) return sim_usbfake_claim(u, intf, alt);
     if (aos_hal_usb_raw_gone(u)) return false;
     int r = libusb_claim_interface(u->h, intf);
     if (r == 0 && alt) r = libusb_set_interface_alt_setting(u->h, intf, alt);
@@ -210,6 +230,7 @@ bool aos_hal_usb_raw_claim(aos_usb_raw_t *u, int intf, int alt)
 int aos_hal_usb_raw_control(aos_usb_raw_t *u, uint8_t type, uint8_t req, uint16_t value, uint16_t index, void *data,
                             uint16_t len, int timeout_ms)
 {
+    if (sim_usbfake_owns(u)) return sim_usbfake_control(u, type, req, value, index, data, len, timeout_ms);
     if (aos_hal_usb_raw_gone(u)) return AOS_USB_RAW_GONE;
     int r = libusb_control_transfer(u->h, type, req, value, index, data, len, timeout_ms > 0 ? timeout_ms : 1000);
     if (r == LIBUSB_ERROR_NO_DEVICE) u->gone = true;
@@ -218,6 +239,7 @@ int aos_hal_usb_raw_control(aos_usb_raw_t *u, uint8_t type, uint8_t req, uint16_
 
 int aos_hal_usb_raw_transfer(aos_usb_raw_t *u, uint8_t ep, void *data, int len, int timeout_ms)
 {
+    if (sim_usbfake_owns(u)) return sim_usbfake_transfer(u, ep, data, len, timeout_ms);
     if (aos_hal_usb_raw_gone(u)) return AOS_USB_RAW_GONE;
     int got = 0;
     /* libusb tells bulk from interrupt by the endpoint itself only through
@@ -266,6 +288,7 @@ static void LIBUSB_CALL stream_cb(struct libusb_transfer *t)
 
 bool aos_hal_usb_raw_stream_start(aos_usb_raw_t *u, uint8_t ep, int xfer_bytes, int xfers, int ring_bytes)
 {
+    if (sim_usbfake_owns(u)) return false;
     if (aos_hal_usb_raw_gone(u) || !(ep & 0x80) || u->st_n) return false;
     if (xfer_bytes <= 0) xfer_bytes = 16 * 1024;
     if (xfers <= 0) xfers = 4;
@@ -311,6 +334,7 @@ bool aos_hal_usb_raw_stream_start(aos_usb_raw_t *u, uint8_t ep, int xfer_bytes, 
 
 int aos_hal_usb_raw_stream_read(aos_usb_raw_t *u, void *buf, int len, int timeout_ms)
 {
+    if (sim_usbfake_owns(u)) return AOS_USB_RAW_ERROR;
     if (!u || !u->used || !u->ring) return AOS_USB_RAW_ERROR;
     struct timespec until;
     clock_gettime(CLOCK_REALTIME, &until);
@@ -340,6 +364,7 @@ int aos_hal_usb_raw_stream_read(aos_usb_raw_t *u, void *buf, int len, int timeou
 
 void aos_hal_usb_raw_stream_stats(aos_usb_raw_t *u, uint64_t *bytes, uint32_t *dropped, uint32_t *errors)
 {
+    if (sim_usbfake_owns(u)) u = NULL;
     if (bytes) *bytes = u ? u->bytes : 0;
     if (dropped) *dropped = u ? u->dropped : 0;
     if (errors) *errors = u ? u->errors : 0;
@@ -347,6 +372,7 @@ void aos_hal_usb_raw_stream_stats(aos_usb_raw_t *u, uint64_t *bytes, uint32_t *d
 
 void aos_hal_usb_raw_stream_stop(aos_usb_raw_t *u)
 {
+    if (sim_usbfake_owns(u)) return;
     if (!u || !u->used || !u->st_n) return;
     pthread_mutex_lock(&S.mx);
     u->st_stop = true;
@@ -372,6 +398,10 @@ void aos_hal_usb_raw_stream_stop(aos_usb_raw_t *u)
 
 void aos_hal_usb_raw_close(aos_usb_raw_t *u)
 {
+    if (sim_usbfake_owns(u)) {
+        sim_usbfake_close(u);
+        return;
+    }
     if (!u || !u->used) return;
     aos_hal_usb_raw_stream_stop(u);
     if (u->claimed >= 0) libusb_release_interface(u->h, u->claimed);

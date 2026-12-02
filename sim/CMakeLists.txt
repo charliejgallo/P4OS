@@ -345,9 +345,13 @@ endif()
 # bring a driver of their own: the RF app's RTL-SDR plugged into the Mac.
 # Used only with P4_SIM_USB=1 at run time; without libusb (brew install
 # libusb) the weak stubs answer "no device".
+# Made-up devices for the same functions (usb_fake_sim.c) with P4_SIM_USB=fake:
+# a keyboard, a serial port, a webcam... behind two hubs, for the USB analyser.
+target_sources(p4os_sim PRIVATE usb_fake_sim.c)
 pkg_check_modules(LIBUSB libusb-1.0)
 if(LIBUSB_FOUND)
     target_sources(p4os_sim PRIVATE usb_raw_sim.c)
+    target_compile_definitions(p4os_sim PRIVATE SIM_HAVE_LIBUSB)
     target_include_directories(p4os_sim PRIVATE ${LIBUSB_INCLUDE_DIRS})
     target_link_directories(p4os_sim PRIVATE ${LIBUSB_LIBRARY_DIRS})
     target_link_libraries(p4os_sim PRIVATE ${LIBUSB_LIBRARIES})
