@@ -453,16 +453,20 @@ static cJSON *receipt_read(const char *file)
     return r;
 }
 
-/* Whether 'path' is a file (or a pack's part) of a package other than
- * 'mine': its name goes to 'owner'. */
-static bool owned_by_other(const char *path, const char *mine, char owner[32])
+/* What the other packages on the card own: every file and every pack's
+ * part, by path ("apps/x_p4.pak" for a part), with its package. Read once
+ * for an install (owners_load) and asked for each of its files: asking the
+ * receipts again for each file read and parsed all of them (about a
+ * hundred) per file, 5 s for Billar's 6 files and 12 s for the Serial
+ * Plotter's 12 on the board (2026-12-01). */
+static cJSON *owners_load(const char *mine)
 {
+    cJSON *own = cJSON_CreateObject();
     char d[FULL_MAX];
-    DIR *dir = opendir(full(d, DIR_STORE));
-    if (!dir) return false;
-    bool found = false;
+    DIR *dir = own ? opendir(full(d, DIR_STORE)) : NULL;
+    if (!dir) return own;
     struct dirent *de;
-    while (!found && (de = readdir(dir)) != NULL) {
+    while ((de = readdir(dir)) != NULL) {
         if (!ends(de->d_name, ".json")) continue;
         char file[32];
         snprintf(file, sizeof file, "%.*s", (int)(strlen(de->d_name) - 5 < 31 ? strlen(de->d_name) - 5 : 31), de->d_name);
@@ -470,25 +474,35 @@ static bool owned_by_other(const char *path, const char *mine, char owner[32])
         cJSON *r = receipt_read(file);
         const cJSON *f, *p, *part;
         cJSON_ArrayForEach(f, cJSON_GetObjectItem(r, "files"))
-            if (!strcmp(jstr(f, "path"), path)) found = true;
-        if (!strncmp(path, "apps/", 5))
-            cJSON_ArrayForEach(p, cJSON_GetObjectItem(r, "packs"))
-                cJSON_ArrayForEach(part, cJSON_GetObjectItem(p, "parts"))
-                    if (!strcmp(jstr(part, "name"), path + 5)) found = true;
-        if (found) snprintf(owner, 32, "%s", file);
+            if (!cJSON_GetObjectItemCaseSensitive(own, jstr(f, "path"))) cJSON_AddStringToObject(own, jstr(f, "path"), file);
+        cJSON_ArrayForEach(p, cJSON_GetObjectItem(r, "packs"))
+            cJSON_ArrayForEach(part, cJSON_GetObjectItem(p, "parts")) {
+                char rel[PATH_MAX_];
+                snprintf(rel, sizeof rel, "apps/%.80s", jstr(part, "name"));
+                if (!cJSON_GetObjectItemCaseSensitive(own, rel)) cJSON_AddStringToObject(own, rel, file);
+            }
         cJSON_Delete(r);
     }
     closedir(dir);
-    return found;
+    return own;
+}
+
+/* Whether 'path' is a file (or a pack's part) of a package other than
+ * the one 'own' was loaded for: its name goes to 'owner'. */
+static bool owned_by_other(const cJSON *own, const char *path, char owner[32])
+{
+    const cJSON *o = own ? cJSON_GetObjectItemCaseSensitive(own, path) : NULL;
+    if (!cJSON_IsString(o)) return false;
+    snprintf(owner, 32, "%s", o->valuestring);
+    return true;
 }
 
 /* ---- the catalogue --------------------------------------------------------- */
 
-/* Every app's state from the receipts and the card, with the lock held. */
-static void states(void)
+/* An app's state from its receipt and the card, with the lock held. */
+static void state_of(app_t *a)
 {
-    for (int i = 0; i < s_n; i++) {
-        app_t *a = &s_apps[i];
+    {
         a->pub.have[0] = 0;
         char so[PATH_MAX_], off[PATH_MAX_];
         snprintf(so, sizeof so, "apps/%s.so", a->pub.file);
@@ -505,6 +519,20 @@ static void states(void)
         /* the loader set it aside: whatever the receipt says, it is not running */
         if (!a->pub.system && !there && exists(off, NULL)) a->pub.state = AOS_STORE_SET_ASIDE;
     }
+}
+
+/* Whether a source lists 'file' (with the lock held) */
+static bool listed_app(const char *file)
+{
+    for (int i = 0; i < s_n; i++)
+        if (s_apps[i].pub.src >= 0 && !strcmp(s_apps[i].pub.file, file)) return true;
+    return false;
+}
+
+/* Every app's, with the lock held: each a receipt read, ~95 of them. */
+static void states(void)
+{
+    for (int i = 0; i < s_n; i++) state_of(&s_apps[i]);
 }
 
 /* Where a source's catalogue is kept on the card. */
@@ -1085,7 +1113,7 @@ static bool install_core(cJSON *entry, app_t app, const char *local, const char 
     lock();
     if (app.pub.src >= 0 && app.pub.src < s_nsrc) from = s_src[app.pub.src];
     unlock();
-    cJSON *old = receipt_read(file), *inside = NULL, *receipt = NULL;
+    cJSON *old = receipt_read(file), *inside = NULL, *receipt = NULL, *own = NULL;
     zent_t *ents = BIG_ALLOC(sizeof(zent_t) * ZIP_ENTRIES);
     part_t *parts = BIG_ALLOC(sizeof(part_t) * PARTS_MAX);
     char *missing = BIG_ALLOC(1024);
@@ -1143,6 +1171,7 @@ static bool install_core(cJSON *entry, app_t app, const char *local, const char 
     if (cJSON_GetArraySize(files) != nents - 1) { fail(e, AOS_STORE_E_PACKAGE, "the package's files are not the ones its p4app.json lists"); goto out; }
     bool has_so = false;
     int fi = 0;
+    own = owners_load(file);
     cJSON_ArrayForEach(f, files) {
         const char *path = jstr(f, "path");
         int zi = -1;
@@ -1150,7 +1179,7 @@ static bool install_core(cJSON *entry, app_t app, const char *local, const char 
             if (!strcmp(ents[i].name, path)) zi = i;
         if (zi < 0) { fail(e, AOS_STORE_E_PACKAGE, "the package's files are not the ones its p4app.json lists"); goto out; }
         if (!allowed(path, file)) { fail(e, AOS_STORE_E_RULES, "a package may not write %.100s", path); goto out; }
-        if (owned_by_other(path, file, owner)) { fail(e, AOS_STORE_E_RULES, "%.90s belongs to %s, installed already", path, owner); goto out; }
+        if (owned_by_other(own, path, owner)) { fail(e, AOS_STORE_E_RULES, "%.90s belongs to %s, installed already", path, owner); goto out; }
         snprintf(tmp, sizeof tmp, DIR_TMP "/f%d", fi);
         snprintf(rel, sizeof rel, DIR_TMP "/%s.p4app", file);
         uint64_t t0 = aos_hal_uptime_ms();
@@ -1207,7 +1236,7 @@ static bool install_core(cJSON *entry, app_t app, const char *local, const char 
             t->size = jnum(part, "size");
             t->staged = false;
             snprintf(rel, sizeof rel, "apps/%s", t->name);
-            if (owned_by_other(rel, file, owner)) { fail(e, AOS_STORE_E_RULES, "%.90s belongs to %s, installed already", rel, owner); goto out; }
+            if (owned_by_other(own, rel, owner)) { fail(e, AOS_STORE_E_RULES, "%.90s belongs to %s, installed already", rel, owner); goto out; }
             uint32_t have = 0;
             /* the bytes the card has already are not downloaded again */
             bool here = exists(rel, &have) && have == t->size && file_sha(rel, sha) && !strcmp(sha, t->sha);
@@ -1333,6 +1362,7 @@ out:
     cJSON_Delete(old);
     cJSON_Delete(inside);
     cJSON_Delete(receipt);
+    cJSON_Delete(own);
     free(ents);
     free(parts);
     free(missing);
@@ -1892,13 +1922,26 @@ static void work(void *arg)
         else if (j.kind == J_REPLACE) ok = replace_all(&e);
         else if (j.kind == J_FIRMWARE) ok = firmware(&e);
 
-        /* what is on the card changed: the apps no source lists are read again */
-        if (j.kind == J_INSTALL || j.kind == J_REMOVE || j.kind == J_SIDELOAD || j.kind == J_ADOPT || j.kind == J_REPLACE) {
+        /* what is on the card changed: the apps no source lists are read
+         * again. An install of an app a catalogue lists changes nothing of
+         * that, and only its own state: reading the catalogue and every
+         * receipt again was 2.7 s after each app of "Update all"
+         * (2026-12-01). */
+        lock();
+        bool one = j.kind == J_INSTALL && listed_app(j.file);
+        unlock();
+        if (!one && (j.kind == J_INSTALL || j.kind == J_REMOVE || j.kind == J_SIDELOAD || j.kind == J_ADOPT ||
+                     j.kind == J_REPLACE)) {
             err_t again = { "", 0 };
             catalog_load(&again);
         }
         lock();
-        states();
+        if (one) {
+            for (int i = 0; i < s_n; i++)
+                if (!strcmp(s_apps[i].pub.file, j.file)) state_of(&s_apps[i]);
+        } else {
+            states();
+        }
         s_st.jobs_done++;
         s_st.last_ok = ok;
         s_st.last_kind = ok ? AOS_STORE_E_NONE : e.kind ? e.kind : AOS_STORE_E_OTHER;

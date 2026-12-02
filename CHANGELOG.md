@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **The Store installs several times faster**: each file of a package was
+  checked against every other package's receipt, reading and parsing all of
+  them (about a hundred) once per file: 5 s for Billar's 6 files, 12 s for
+  the Serial Plotter's 12, on the board. They are read once per install
+  now; and after an install of an app a catalogue lists, only its own state
+  is read again, not the catalogue and every receipt (2.7 s more each).
+  Each install leaves one line in the log with where its time went.
+
 ## 0.37.0 — 2026-11-30
 
 Five new games, standby, apps' own notifications, voice messages and
