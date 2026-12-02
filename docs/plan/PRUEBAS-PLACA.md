@@ -5,6 +5,14 @@ simulador, contra servidores falsos en la Mac. Este archivo junta, en un solo
 lugar, lo que **sólo la placa puede confirmar**, para ir tachando a medida que
 se prueba.
 
+## Después de la 0.37.0 (2026-12-01)
+
+- [x] La Tienda instala varias veces más rápido (2026-12-02, firmware
+      después de la 0.37.0): Gecko reinstalado, revisado en 1,2 s (antes
+      5,5 s Billar y unos 12 s Monitor serie, por los recibos leídos una vez
+      por archivo) y "done" 49 ms después de instalar (antes 2,7 s). Su pack
+      de 3,7 MB bajó en 35 s.
+
 ## Después de la 0.36.0 (2026-11-28)
 
 - [x] Gecko en la placa (2026-11-30). La primera versión cargaba los
