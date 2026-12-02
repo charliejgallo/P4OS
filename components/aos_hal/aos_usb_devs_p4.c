@@ -199,6 +199,28 @@ void aos_p4_usb_dev_use(uint8_t addr, const char *what)
     }
 }
 
+/* ...and that it stopped: an app's raw access closed (aos_usb_raw_p4.c).
+ * Its mark stayed for good, and the analyser opening a keyboard left "anal"
+ * cut at the end of the 40 bytes (2026-12-02). */
+void aos_p4_usb_dev_unuse(uint8_t addr, const char *what)
+{
+    if (!D.mx || !what || !*what) return;
+    xSemaphoreTake(D.mx, portMAX_DELAY);
+    for (int i = 0; i < DEV_MAX; i++) {
+        if (!D.e[i].hdl || D.e[i].d.addr != addr) continue;
+        char *u = D.e[i].d.uses;
+        char *at = strstr(u, what);
+        size_t n = strlen(what);
+        if (at && (at[n] == 0 || at[n] == ',')) {
+            char *end = at + n;
+            if (*end == ',') end += 2;                  /* ", " after it */
+            else if (at > u) at -= 2;                   /* the last: the ", " before it */
+            memmove(at, end, strlen(end) + 1);
+        }
+    }
+    xSemaphoreGive(D.mx);
+}
+
 int aos_hal_usb_devices(aos_usb_dev_t *out, int max)
 {
     if (!D.mx || !D.client) return 0;

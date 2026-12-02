@@ -52,6 +52,7 @@ static const char *TAG = "usb";
 #define STREAM_XFERS_MAX 16
 
 void aos_p4_usb_dev_use(uint8_t addr, const char *what);
+void aos_p4_usb_dev_unuse(uint8_t addr, const char *what);
 
 struct aos_usb_raw {
     bool used;
@@ -602,6 +603,7 @@ void aos_hal_usb_raw_close(aos_usb_raw_t *u)
         u->orphan = true;
     }
     xSemaphoreGive(R.mx);
+    aos_p4_usb_dev_unuse(u->addr, u->owner);         /* its mark goes with it */
     ESP_LOGI(TAG, "raw: device %u closed%s", u->addr, free_now ? "" : " (a transfer still out)");
     xSemaphoreGive(u->op);
 }
