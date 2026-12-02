@@ -1,0 +1,687 @@
+# amoledos-lang 1   es -> de
+# aos.celulares.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/celulares/main/cel_job.c:176
+#: apps/celulares/main/cel_job.c:328
+#: apps/celulares/main/cel_job.c:434
+#: apps/celulares/main/cel_job.c:644
+No hay memoria	Kein Speicher frei
+
+#: apps/celulares/main/cel_job.c:184
+#: apps/celulares/main/cel_job.c:335
+#: apps/celulares/main/cel_job.c:370
+#: apps/celulares/main/cel_job.c:402
+El teléfono no contestó	Das Telefon hat nicht geantwortet
+
+#: apps/celulares/main/cel_job.c:223
+cargando	lädt
+
+#: apps/celulares/main/cel_job.c:223
+descargando	entlädt
+
+#: apps/celulares/main/cel_job.c:223
+sin cargar	lädt nicht
+
+#: apps/celulares/main/cel_job.c:224
+llena	voll
+
+#: apps/celulares/main/cel_job.c:284
+inalámbrica	kabellos
+
+#: apps/celulares/main/cel_job.c:385
+Desinstalada	Deinstalliert
+
+#: apps/celulares/main/cel_job.c:385
+No se pudo desinstalar	Deinstallieren fehlgeschlagen
+
+#: apps/celulares/main/cel_job.c:390
+#: apps/celulares/main/cel_ui_log.c:388
+No se pudo escribir en la tarjeta	Schreiben auf die Karte fehlgeschlagen
+
+#: apps/celulares/main/cel_job.c:391
+Cancelado	Abgebrochen
+
+#: apps/celulares/main/cel_job.c:392
+Se cortó la conexión	Die Verbindung ist abgebrochen
+
+#: apps/celulares/main/cel_job.c:409
+No se pudo copiar al teléfono	Kopieren aufs Telefon fehlgeschlagen
+
+#: apps/celulares/main/cel_job.c:414
+Instalando %s	Installiere %s
+
+#: apps/celulares/main/cel_job.c:425
+Instalada	Installiert
+
+#: apps/celulares/main/cel_job.c:425
+No se pudo instalar	Installieren fehlgeschlagen
+
+#: apps/celulares/main/cel_job.c:452
+No se pudo leer la carpeta	Ordner nicht lesbar
+
+#: apps/celulares/main/cel_job.c:459
+#: apps/celulares/main/cel_job.c:513
+#: apps/celulares/main/cel_ui_log.c:380
+No hay tarjeta	Keine Karte
+
+#: apps/celulares/main/cel_job.c:473
+Guardado en la tarjeta: %s	Auf der Karte gespeichert: %s
+
+#: apps/celulares/main/cel_job.c:474
+No se pudo bajar	Herunterladen fehlgeschlagen
+
+#: apps/celulares/main/cel_job.c:489
+Subido: %s	Hochgeladen: %s
+
+#: apps/celulares/main/cel_job.c:490
+No se pudo subir	Hochladen fehlgeschlagen
+
+#: apps/celulares/main/cel_job.c:561
+No se pudo capturar la pantalla	Bildschirmfoto fehlgeschlagen
+
+#: apps/celulares/main/cel_job.c:576
+Guardada en la tarjeta: %s	Auf der Karte gespeichert: %s
+
+#: apps/celulares/main/cel_job.c:576
+No se pudo leer la captura	Bildschirmfoto nicht lesbar
+
+#: apps/celulares/main/cel_job.c:590
+#: apps/celulares/main/cel_job.c:695
+Reiniciando el teléfono	Telefon startet neu
+
+#: apps/celulares/main/cel_job.c:602
+El teléfono no aceptó el pedido	Das Telefon hat abgelehnt
+
+#: apps/celulares/main/cel_job.c:606
+El teléfono escucha en el puerto 5555: conectate por su dirección	Das Telefon hört auf Port 5555: über seine Adresse verbinden
+
+#: apps/celulares/main/cel_job.c:619
+Por Wi-Fi: %s	Über WLAN: %s
+
+#: apps/celulares/main/cel_job.c:670
+El bootloader no contestó	Der Bootloader hat nicht geantwortet
+
+#: apps/celulares/main/cel_job.c:677
+Grabado: %s	Geflasht: %s
+
+#: apps/celulares/main/cel_job.c:677
+La imagen es más grande de lo que el bootloader recibe de una vez	Das Image ist größer, als der Bootloader auf einmal annimmt
+
+#: apps/celulares/main/cel_job.c:678
+Cancelado: el bootloader quedó esperando, reconectá	Abgebrochen: der Bootloader wartet noch, neu verbinden
+
+#: apps/celulares/main/cel_job.c:679
+No se pudo leer la imagen	Image nicht lesbar
+
+#: apps/celulares/main/cel_job.c:679
+No se pudo grabar	Flashen fehlgeschlagen
+
+#: apps/celulares/main/cel_job.c:695
+Hecho: %s	Erledigt: %s
+
+#: apps/celulares/main/cel_job.c:695
+El bootloader no aceptó: %s	Der Bootloader hat abgelehnt: %s
+
+#: apps/celulares/main/cel_job.c:840
+Borrado: %s	Gelöscht: %s
+
+#: apps/celulares/main/cel_job.c:840
+No se pudo borrar: %s	Löschen fehlgeschlagen: %s
+
+#: apps/celulares/main/cel_job.c:841
+Carpeta creada: %s	Ordner erstellt: %s
+
+#: apps/celulares/main/cel_job.c:841
+No se pudo crear: %s	Erstellen fehlgeschlagen: %s
+
+#: apps/celulares/main/cel_job.c:858
+Clave nueva lista: el teléfono la va a preguntar otra vez	Neuer Schlüssel bereit: das Telefon fragt erneut
+
+#: apps/celulares/main/cel_job.c:858
+No se pudo crear la clave	Schlüssel konnte nicht erzeugt werden
+
+#: apps/celulares/main/cel_job.c:864
+Fastboot: %s	Fastboot: %s
+
+#: apps/celulares/main/cel_job.c:874
+El teléfono contestó: %s	Das Telefon meldet: %s
+
+#: apps/celulares/main/cel_job.c:958
+Leyendo el teléfono	Lese das Telefon
+
+#: apps/celulares/main/cel_job.c:959
+Leyendo las apps	Lese die Apps
+
+#: apps/celulares/main/cel_job.c:960
+Desinstalando %s	Deinstalliere %s
+
+#: apps/celulares/main/cel_job.c:961
+Copiando %s al teléfono	Kopiere %s aufs Telefon
+
+#: apps/celulares/main/cel_job.c:962
+Leyendo %s	Lese %s
+
+#: apps/celulares/main/cel_job.c:963
+Bajando %s	Lade %s herunter
+
+#: apps/celulares/main/cel_job.c:964
+Subiendo %s	Lade %s hoch
+
+#: apps/celulares/main/cel_job.c:965
+Borrando %s	Lösche %s
+
+#: apps/celulares/main/cel_job.c:966
+Capturando la pantalla	Bildschirmfoto läuft
+
+#: apps/celulares/main/cel_job.c:967
+Pasando a Wi-Fi	Wechsle auf WLAN
+
+#: apps/celulares/main/cel_job.c:968
+Leyendo las variables	Lese die Variablen
+
+#: apps/celulares/main/cel_job.c:969
+Grabando %s	Flashe %s
+
+#: apps/celulares/main/cel_job.c:970
+#: apps/celulares/main/cel_job.c:973
+Mandando %s	Sende %s
+
+#: apps/celulares/main/cel_job.c:971
+Creando la clave de la placa	Erzeuge den Schlüssel der Platine
+
+#: apps/celulares/main/cel_job.c:972
+Conectando con %s	Verbinde mit %s
+
+#: apps/celulares/main/cel_ui.c:53
+Ficha	Info
+
+#: apps/celulares/main/cel_ui.c:53
+Logcat	Logcat
+
+#: apps/celulares/main/cel_ui.c:53
+Consola	Konsole
+
+#: apps/celulares/main/cel_ui.c:54
+Archivos	Dateien
+
+#: apps/celulares/main/cel_ui.c:54
+Apps	Apps
+
+#: apps/celulares/main/cel_ui.c:54
+#: apps/celulares/main/cel_ui_info.c
+%s%d,%d °C	%s%d,%d °C
+
+#: apps/celulares/main/cel_ui_info.c:165
+Pantalla	Bildschirm
+
+#: apps/celulares/main/cel_ui.c:242
+Cancelar	Abbrechen
+
+#: apps/celulares/main/cel_ui.c:277
+Los archivos %s de la carpeta %s de la tarjeta:	Die %s-Dateien im Ordner %s der Karte:
+
+#: apps/celulares/main/cel_ui.c:278
+Los archivos de la carpeta %s de la tarjeta:	Die Dateien im Ordner %s der Karte:
+
+#: apps/celulares/main/cel_ui.c:313
+No hay archivos %s. Copialos a /%s en la tarjeta, o subilos desde el portal.	Keine %s-Dateien. Nach /%s auf die Karte kopieren oder über das Portal hochladen.
+
+#: apps/celulares/main/cel_ui.c:315
+No hay archivos en /%s de la tarjeta.	Keine Dateien in /%s auf der Karte.
+
+#: apps/celulares/main/cel_ui.c:328
+no se encontró esa dirección	diese Adresse wurde nicht gefunden
+
+#: apps/celulares/main/cel_ui.c:329
+nadie contesta en ese puerto	auf diesem Port antwortet niemand
+
+#: apps/celulares/main/cel_ui.c:330
+no contesta	keine Antwort
+
+#: apps/celulares/main/cel_ui.c:331
+no quedan conexiones libres en la placa	die Platine hat keine freien Verbindungen mehr
+
+#: apps/celulares/main/cel_ui.c:332
+la clave de la placa no está lista	der Schlüssel der Platine ist nicht bereit
+
+#: apps/celulares/main/cel_ui.c:333
+pide emparejar con código (Android 11+): usá adb tcpip 5555	es verlangt Kopplung mit Code (Android 11+): adb tcpip 5555 verwenden
+
+#: apps/celulares/main/cel_ui.c:334
+no es un ADB	das ist kein ADB
+
+#: apps/celulares/main/cel_ui.c:335
+el teléfono mandó algo que no se entiende	das Telefon hat Unverständliches gesendet
+
+#: apps/celulares/main/cel_ui.c:336
+otra app tiene el aparato	eine andere App nutzt das Gerät
+
+#: apps/celulares/main/cel_ui.c:337
+no se pudo tomar la interfaz USB	USB-Schnittstelle nicht belegbar
+
+#: apps/celulares/main/cel_ui.c:338
+se cortó	abgebrochen
+
+#: apps/celulares/main/cel_ui.c:359
+Cancelando lo que está haciendo: probá de nuevo en un momento	Breche die laufende Aufgabe ab: gleich noch einmal versuchen
+
+#: apps/celulares/main/cel_ui.c:401
+Bootloader (fastboot) · %s	Bootloader (Fastboot) · %s
+
+#: apps/celulares/main/cel_ui.c:404
+#: apps/celulares/main/cel_ui_info.c:105
+Teléfono	Telefon
+
+#: apps/celulares/main/cel_ui.c:407
+Conectando · %s	Verbinde · %s
+
+#: apps/celulares/main/cel_ui.c:410
+Esperando permiso en el teléfono · %s	Warte auf Erlaubnis am Telefon · %s
+
+#: apps/celulares/main/cel_ui.c:413
+Sin teléfono · tocá para conectar	Kein Telefon · zum Verbinden tippen
+
+#: apps/celulares/main/cel_ui.c:418
+Desconectar	Trennen
+
+#: apps/celulares/main/cel_ui.c:418
+#: apps/celulares/main/cel_ui.c:779
+Conectar	Verbinden
+
+#: apps/celulares/main/cel_ui.c:423
+Creando la clave RSA de la placa: unos segundos, una sola vez	Erzeuge den RSA-Schlüssel der Platine: ein paar Sekunden, nur einmal
+
+#: apps/celulares/main/cel_ui.c:434
+En el teléfono: «¿Permitir la depuración USB?» → Permitir (y «Siempre»)	Am Telefon: „USB-Debugging zulassen?“ → Zulassen (und „Immer“)
+
+#: apps/celulares/main/cel_ui.c:437
+No se pudo conectar: %s	Verbindung fehlgeschlagen: %s
+
+#: apps/celulares/main/cel_ui.c:459
+#: apps/celulares/main/cel_ui.c:515
+#: apps/celulares/main/cel_ui.c:541
+#: apps/celulares/main/cel_ui_files.c:39
+Esperá a que termine lo que está haciendo	Warte, bis die laufende Aufgabe fertig ist
+
+#: apps/celulares/main/cel_ui.c:467
+#: apps/celulares/main/cel_ui.c:499
+La clave de la placa todavía no está lista	Der Schlüssel der Platine ist noch nicht bereit
+
+#: apps/celulares/main/cel_ui.c:524
+Dirección del teléfono	Adresse des Telefons
+
+#: apps/celulares/main/cel_ui.c:532
+Dirección del bootloader	Adresse des Bootloaders
+
+#: apps/celulares/main/cel_ui.c:548
+Clave nueva	Neuer Schlüssel
+
+#: apps/celulares/main/cel_ui.c:549
+La placa se olvida de su clave y hace otra. Cada teléfono va a volver a preguntar si la deja depurar; la vieja se puede quitar en el teléfono con «Revocar autorizaciones de depuración USB».	Die Platine vergisst ihren Schlüssel und erzeugt einen neuen. Jedes Telefon fragt erneut, ob es Debugging erlaubt; den alten entfernt man am Telefon mit „USB-Debugging-Autorisierungen aufheben“.
+
+#: apps/celulares/main/cel_ui.c:551
+Hacer otra	Neu erzeugen
+
+#: apps/celulares/main/cel_ui.c:571
+Conexión	Verbindung
+
+#: apps/celulares/main/cel_ui.c:572
+POR USB	ÜBER USB
+
+#: apps/celulares/main/cel_ui.c:597
+No hay ningún teléfono en el USB. En el teléfono: Opciones de desarrollador → Depuración USB, y el cable a la placa (el host USB en el conector OTG o en el header).	Kein Telefon am USB. Am Telefon: Entwickleroptionen → USB-Debugging, und das Kabel an die Platine (USB-Host am OTG-Anschluss oder am Header).
+
+#: apps/celulares/main/cel_ui.c:599
+El host USB de la placa está apagado: prendelo en Ajustes → USB.	Der USB-Host der Platine ist aus: unter Einstellungen → USB einschalten.
+
+#: apps/celulares/main/cel_ui.c:602
+POR WI-FI	ÜBER WLAN
+
+#: apps/celulares/main/cel_ui.c:603
+Con el teléfono por USB, «Pasar a Wi-Fi» en la Ficha lo deja escuchando en el puerto 5555 (lo mismo que adb tcpip 5555). La depuración inalámbrica con código de Android 11 no está todavía.	Mit dem Telefon am USB lässt „Auf WLAN wechseln“ unter Info es auf Port 5555 lauschen (wie adb tcpip 5555). Das kabellose Debugging mit Kopplungscode von Android 11 gibt es noch nicht.
+
+#: apps/celulares/main/cel_ui.c:611
+ADB por Wi-Fi	ADB über WLAN
+
+#: apps/celulares/main/cel_ui.c:612
+Fastboot por red	Fastboot übers Netz
+
+#: apps/celulares/main/cel_ui.c:614
+LA CLAVE DE LA PLACA	DER SCHLÜSSEL DER PLATINE
+
+#: apps/celulares/main/cel_ui.c:621
+Creándola: unos segundos.	Wird erzeugt: ein paar Sekunden.
+
+#: apps/celulares/main/cel_ui.c:623
+RSA 2048. El teléfono la muestra con esta huella:\n%s	RSA 2048. Das Telefon zeigt ihn mit diesem Fingerabdruck:\n%s
+
+#: apps/celulares/main/cel_ui.c:624
+No hay clave.	Kein Schlüssel.
+
+#: apps/celulares/main/cel_ui.c:627
+Hacer otra clave	Neuen Schlüssel erzeugen
+
+#: apps/celulares/main/cel_ui.c:669
+Mirá el teléfono	Schau aufs Telefon
+
+#: apps/celulares/main/cel_ui.c:670
+Conectando…	Verbinde…
+
+#: apps/celulares/main/cel_ui.c:670
+Enchufá un teléfono o una tablet	Telefon oder Tablet anstecken
+
+#: apps/celulares/main/cel_ui.c:674
+Pregunta si deja que esta computadora lo depure. Tocá «Permitir»; con «Permitir siempre desde esta computadora» no vuelve a preguntar. La huella que muestra es la de la clave de la placa, en Conexión.	Es fragt, ob dieser Computer es debuggen darf. „Zulassen“ tippen; mit „Von diesem Computer immer zulassen“ fragt es nicht wieder. Der angezeigte Fingerabdruck ist der des Schlüssels der Platine, unter Verbindung.
+
+#: apps/celulares/main/cel_ui.c:677
+1. En el teléfono, Ajustes → Acerca del teléfono: tocá siete veces «Número de compilación».\n2. En Opciones de desarrollador, prendé «Depuración USB».\n3. El cable a la placa: se conecta sola y el teléfono pregunta una vez.\n\nPor Wi-Fi o al bootloader: tocá la barra de arriba.	1. Am Telefon unter Einstellungen → Über das Telefon siebenmal auf „Build-Nummer“ tippen.\n2. In den Entwickleroptionen „USB-Debugging“ einschalten.\n3. Das Kabel an die Platine: sie verbindet sich selbst, das Telefon fragt einmal.\n\nÜber WLAN oder zum Bootloader: oben auf die Leiste tippen.
+
+#: apps/celulares/main/cel_ui_files.c:73
+Subir al teléfono	Aufs Telefon hochladen
+
+#: apps/celulares/main/cel_ui_files.c:87
+Carpeta nueva	Neuer Ordner
+
+#: apps/celulares/main/cel_ui_files.c:87
+nombre	Name
+
+#: apps/celulares/main/cel_ui_files.c:113
+Se borra la carpeta %s del teléfono con todo lo que tiene. No se puede deshacer.	Der Ordner %s wird mit allem Inhalt vom Telefon gelöscht. Das lässt sich nicht rückgängig machen.
+
+#: apps/celulares/main/cel_ui_files.c:114
+Se borra %s del teléfono. No se puede deshacer.	%s wird vom Telefon gelöscht. Das lässt sich nicht rückgängig machen.
+
+#: apps/celulares/main/cel_ui_files.c:116
+#: apps/celulares/main/cel_ui_files.c:116
+#: apps/celulares/main/cel_ui_files.c:150
+Borrar	Löschen
+
+#: apps/celulares/main/cel_ui_files.c:140
+carpeta	Ordner
+
+#: apps/celulares/main/cel_ui_files.c:145
+Abrir	Öffnen
+
+#: apps/celulares/main/cel_ui_files.c:147
+Bajar a la tarjeta (/%s)	Auf die Karte laden (/%s)
+
+#: apps/celulares/main/cel_ui_files.c:185
+No se pudo leer esta carpeta (puede no tener permiso).	Dieser Ordner ist nicht lesbar (evtl. keine Berechtigung).
+
+#: apps/celulares/main/cel_ui_files.c:189
+Vacía	Leer
+
+#: apps/celulares/main/cel_ui_files.c:225
+y %d más	und %d weitere
+
+#: apps/celulares/main/cel_ui_files.c:270
+Subir	Hochladen
+
+#: apps/celulares/main/cel_ui_files.c:278
+Interno	Intern
+
+#: apps/celulares/main/cel_ui_files.c:279
+Cámara	Kamera
+
+#: apps/celulares/main/cel_ui_files.c:280
+Descargas	Downloads
+
+#: apps/celulares/main/cel_ui_files.c:281
+Capturas	Screenshots
+
+#: apps/celulares/main/cel_ui_files.c:303
+#: apps/celulares/main/cel_ui_files.c:533
+#: apps/celulares/main/cel_ui_info.c:116
+Leyendo…	Lese…
+
+#: apps/celulares/main/cel_ui_files.c:360
+Instalar una app	Eine App installieren
+
+#: apps/celulares/main/cel_ui_files.c:386
+Buscar una app	App suchen
+
+#: apps/celulares/main/cel_ui_files.c:399
+Se desinstala %s del teléfono, con sus datos.	%s wird samt Daten vom Telefon deinstalliert.
+
+#: apps/celulares/main/cel_ui_files.c:400
+#: apps/celulares/main/cel_ui_files.c:400
+#: apps/celulares/main/cel_ui_files.c:437
+Desinstalar	Deinstallieren
+
+#: apps/celulares/main/cel_ui_files.c:409
+Abierta en el teléfono	Auf dem Telefon geöffnet
+
+#: apps/celulares/main/cel_ui_files.c:418
+Detenida	Beendet
+
+#: apps/celulares/main/cel_ui_files.c:433
+Viene con el sistema.	Gehört zum System.
+
+#: apps/celulares/main/cel_ui_files.c:434
+Abrir en el teléfono	Auf dem Telefon öffnen
+
+#: apps/celulares/main/cel_ui_files.c:435
+Forzar la detención	Beenden erzwingen
+
+#: apps/celulares/main/cel_ui_files.c:487
+Ninguna app	Keine Apps
+
+#: apps/celulares/main/cel_ui_files.c:488
+%d de %d: buscá para ver las otras	%d von %d: suchen, um die anderen zu sehen
+
+#: apps/celulares/main/cel_ui_files.c:489
+%d apps	%d Apps
+
+#: apps/celulares/main/cel_ui_files.c:509
+Instalar .apk	.apk installieren
+
+#: apps/celulares/main/cel_ui_files.c:511
+Del sistema	System-Apps
+
+#: apps/celulares/main/cel_ui_files.c:514
+#: apps/celulares/main/cel_ui_log.c:424
+Buscar	Suchen
+
+#: apps/celulares/main/cel_ui_info.c:64
+Reiniciar el teléfono	Telefon neu starten
+
+#: apps/celulares/main/cel_ui_info.c:64
+Reiniciar en recovery	In Recovery neu starten
+
+#: apps/celulares/main/cel_ui_info.c:65
+Reiniciar en el bootloader	In den Bootloader neu starten
+
+#: apps/celulares/main/cel_ui_info.c:66
+El teléfono se reinicia y la conexión se corta hasta que vuelva a arrancar.	Das Telefon startet neu, die Verbindung ist bis zum Hochfahren weg.
+
+#: apps/celulares/main/cel_ui_info.c:68
+Arranca en el modo de recuperación. Desde ahí se vuelve con «Reboot system now».	Es startet im Recovery-Modus. Zurück geht es dort mit „Reboot system now“.
+
+#: apps/celulares/main/cel_ui_info.c:69
+Arranca en el bootloader: por USB la placa lo toma sola y muestra fastboot.	Es startet im Bootloader: per USB übernimmt die Platine es selbst und zeigt Fastboot.
+
+#: apps/celulares/main/cel_ui_info.c:70
+#: apps/celulares/main/cel_ui_info.c:180
+Reiniciar	Neu starten
+
+#: apps/celulares/main/cel_ui_info.c:82
+#: apps/celulares/main/cel_ui_info.c:179
+Pasar a Wi-Fi	Auf WLAN wechseln
+
+#: apps/celulares/main/cel_ui_info.c:83
+El teléfono deja de hablar por el cable y escucha ADB en el puerto 5555 de su Wi-Fi, hasta que se reinicie. La placa se conecta sola a su dirección; después se puede desenchufar.	Das Telefon spricht nicht mehr übers Kabel und hört bis zum Neustart auf Port 5555 seines WLANs auf ADB. Die Platine verbindet sich selbst mit seiner Adresse; danach kann das Kabel ab.
+
+#: apps/celulares/main/cel_ui_info.c:85
+Pasar	Wechseln
+
+#: apps/celulares/main/cel_ui_info.c:112
+Android %s (API %s)	Android %s (API %s)
+
+#: apps/celulares/main/cel_ui_info.c:113
+ · parche %s	 · Patch %s
+
+#: apps/celulares/main/cel_ui_info.c:139
+Batería	Akku
+
+#: apps/celulares/main/cel_ui_info.c:145
+%s de %s	%s von %s
+
+#: apps/celulares/main/cel_ui_info.c:146
+%u %% ocupado	%u %% belegt
+
+#: apps/celulares/main/cel_ui_info.c:151
+Almacenamiento	Speicher
+
+#: apps/celulares/main/cel_ui_info.c:161
+Dirección	Adresse
+
+#: apps/celulares/main/cel_ui_info.c:161
+sin Wi-Fi	kein WLAN
+
+#: apps/celulares/main/cel_ui_info.c:162
+conectado por USB	per USB verbunden
+
+#: apps/celulares/main/cel_ui_info.c:162
+conectado por Wi-Fi	per WLAN verbunden
+
+#: apps/celulares/main/cel_ui_info.c:164
+%s ppp	%s dpi
+
+#: apps/celulares/main/cel_ui_info.c:166
+Encendido hace	Läuft seit
+
+#: apps/celulares/main/cel_ui_info.c:167
+Procesador	Prozessor
+
+#: apps/celulares/main/cel_ui_info.c:168
+Número de serie	Seriennummer
+
+#: apps/celulares/main/cel_ui_info.c:169
+Compilación	Build
+
+#: apps/celulares/main/cel_ui_info.c:178
+Actualizar	Aktualisieren
+
+#: apps/celulares/main/cel_ui_info.c:181
+#: apps/celulares/main/cel_ui_screen.c:446
+Recovery	Recovery
+
+#: apps/celulares/main/cel_ui_info.c:182
+#: apps/celulares/main/cel_ui_screen.c:389
+#: apps/celulares/main/cel_ui_screen.c:445
+Bootloader	Bootloader
+
+#: apps/celulares/main/cel_ui_log.c:269
+logcat terminó	logcat beendet
+
+#: apps/celulares/main/cel_ui_log.c:270
+%u líneas · %d más nuevas abajo	%u Zeilen · %d neuere unten
+
+#: apps/celulares/main/cel_ui_log.c:271
+%u líneas	%u Zeilen
+
+#: apps/celulares/main/cel_ui_log.c:334
+Copiada al portapapeles.	In die Zwischenablage kopiert.
+
+#: apps/celulares/main/cel_ui_log.c:400
+%d líneas en /%s/logcat-%s.txt	%d Zeilen in /%s/logcat-%s.txt
+
+#: apps/celulares/main/cel_ui_log.c:423
+Etiqueta	Tag
+
+#: apps/celulares/main/cel_ui_log.c:442
+Filtrar por etiqueta	Nach Tag filtern
+
+#: apps/celulares/main/cel_ui_log.c:448
+Buscar en los mensajes	In den Meldungen suchen
+
+#: apps/celulares/main/cel_ui_screen.c:163
+Capturar	Aufnehmen
+
+#: apps/celulares/main/cel_ui_screen.c:166
+En vivo	Live
+
+#: apps/celulares/main/cel_ui_screen.c:192
+Capturar trae la pantalla del teléfono. Tocar la imagen toca el teléfono; arrastrar desliza. BOOT también captura.	Aufnehmen holt den Bildschirm des Telefons. Ein Tipp aufs Bild tippt aufs Telefon, Ziehen wischt. BOOT nimmt auch auf.
+
+#: apps/celulares/main/cel_ui_screen.c:294
+Desbloquear el bootloader	Bootloader entsperren
+
+#: apps/celulares/main/cel_ui_screen.c:295
+ATENCIÓN: desbloquear BORRA TODO lo que hay en el teléfono (fotos, apps, cuentas) y le saca protecciones. Tiene que estar permitido en Opciones de desarrollador (Desbloqueo OEM). El teléfono pide confirmarlo con sus botones de volumen y encendido.	ACHTUNG: Entsperren LÖSCHT ALLES auf dem Telefon (Fotos, Apps, Konten) und entfernt Schutzfunktionen. Es muss in den Entwickleroptionen erlaubt sein (OEM-Entsperrung). Das Telefon verlangt eine Bestätigung mit Lautstärke- und Einschalttaste.
+
+#: apps/celulares/main/cel_ui_screen.c:298
+#: apps/celulares/main/cel_ui_screen.c:434
+Desbloquear	Entsperren
+
+#: apps/celulares/main/cel_ui_screen.c:304
+Bloquear el bootloader	Bootloader sperren
+
+#: apps/celulares/main/cel_ui_screen.c:305
+ATENCIÓN: bloquear también BORRA TODO. Con un sistema que no es el de fábrica, el teléfono bloqueado puede no volver a arrancar. Confirmalo en el teléfono con sus botones.	ACHTUNG: Sperren LÖSCHT ebenfalls ALLES. Mit einem anderen als dem Werkssystem startet ein gesperrtes Telefon womöglich nie wieder. Am Telefon mit den Tasten bestätigen.
+
+#: apps/celulares/main/cel_ui_screen.c:307
+#: apps/celulares/main/cel_ui_screen.c:436
+Bloquear	Sperren
+
+#: apps/celulares/main/cel_ui_screen.c:326
+Se graba %s (%s) en la partición «%s» de %s. Lo que había ahí se pierde. Una imagen equivocada puede dejar el teléfono sin arrancar: tiene que ser para este modelo y esta versión.	%s (%s) wird in die Partition „%s“ von %s geflasht. Was dort war, geht verloren. Ein falsches Image kann das Telefon unstartbar machen: es muss für dieses Modell und diese Version sein.
+
+#: apps/celulares/main/cel_ui_screen.c:328
+este teléfono	diesem Telefon
+
+#: apps/celulares/main/cel_ui_screen.c:329
+#: apps/celulares/main/cel_ui_screen.c:372
+Grabar una imagen	Ein Image flashen
+
+#: apps/celulares/main/cel_ui_screen.c:329
+Grabar	Flashen
+
+#: apps/celulares/main/cel_ui_screen.c:348
+Partición	Partition
+
+#: apps/celulares/main/cel_ui_screen.c:354
+¿En qué partición?	Welche Partition?
+
+#: apps/celulares/main/cel_ui_screen.c:361
+Otra…	Andere…
+
+#: apps/celulares/main/cel_ui_screen.c:362
+Con dos ranuras (A/B), «boot» graba la que está en uso; «boot_a» o «boot_b» una en particular.	Mit zwei Slots (A/B) flasht „boot“ den aktiven; „boot_a“ oder „boot_b“ einen bestimmten.
+
+#: apps/celulares/main/cel_ui_screen.c:393
+Bloqueado	Gesperrt
+
+#: apps/celulares/main/cel_ui_screen.c:393
+Desbloqueado	Entsperrt
+
+#: apps/celulares/main/cel_ui_screen.c:393
+fastboot	Fastboot
+
+#: apps/celulares/main/cel_ui_screen.c:394
+ · ranura 	 · Slot 
+
+#: apps/celulares/main/cel_ui_screen.c:406
+Leyendo las variables…	Lese die Variablen…
+
+#: apps/celulares/main/cel_ui_screen.c:431
+Grabar imagen…	Image flashen…
+
+#: apps/celulares/main/cel_ui_screen.c:433
+Variables	Variablen
+
+#: apps/celulares/main/cel_ui_screen.c:444
+Arrancar el sistema	System starten
+
+#: apps/celulares/main/cel_ui_shell.c:144
+\n[la sesión terminó]\n	\n[Sitzung beendet]\n
+
+#: apps/celulares/main/cel_ui_shell.c:327
+un comando, y Enter	ein Befehl, dann Enter
+
+#: apps/celulares/main/cel_ui_shell.c:355
+Otra sesión	Neue Sitzung
