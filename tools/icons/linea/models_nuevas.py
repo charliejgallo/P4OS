@@ -322,3 +322,51 @@ VARIANTS["demo.golfito"] = {"a": golfito_a, "b": golfito_b}
 
 ART["demo.golfito"] = golfito_b          # the user's choice: like the app's own icon
 PAIRS["demo.golfito"] = ("#9EF0FF", "#2FD58C")
+
+
+def adb_a(m):
+    """A phone with a console, its cable."""
+    lines = R(32, 14, 44, 80, 9) + P("M40,36 L48,42 L40,48") + L(52, 50, 62, 50) + P("M54,94 V104 Q54,110 62,110 H90")
+    return lines, "" if m.mini else C(54, 86, 3)
+
+
+def adb_b(m):
+    """A tablet and a phone side by side."""
+    lines = R(14, 28, 62, 46, 7) + R(80, 34, 26, 48, 6) + P("M44,74 V92 H92 V82")
+    return lines, "" if m.mini else C(93, 76, 2.5)
+
+
+def analizador_a(m):
+    """A USB plug under a magnifying glass."""
+    lines = R(26, 50, 26, 34, 5) + R(29, 30, 20, 20, 2) + L(39, 84, 39, 104)
+    lines += C(76, 44, 18, KO) + L(89, 57, 102, 70)
+    return lines, "" if m.mini else R(32, 36, 5, 5, 1) + R(41, 36, 5, 5, 1)
+
+
+def analizador_b(m):
+    """A screen with the signal, the plug below."""
+    lines = R(14, 18, 92, 50, 8) + P("M22,52 H34 V34 H50 V52 H66 V34 H82 V52 H98")
+    lines += R(48, 78, 24, 22, 4) + L(60, 68, 60, 78)
+    return lines, ""
+
+
+def mqttx_a(m):
+    """A central hub, the things around it."""
+    sats = [(90, 30), (28, 30), (90, 90), (30, 90)] if not m.mini else [(90, 30), (28, 30), (60, 98)]
+    lines = "".join(L(60, 60, x, y) for x, y in sats) + C(60, 60, 14, KO)
+    return lines, "".join(C(x, y, 8) for x, y in sats) + C(60, 60, 5)
+
+
+def mqttx_b(m):
+    """A broker box, arrows in and out."""
+    lines = R(42, 30, 36, 60, 8) + P("M14,46 H34 M28,40 L34,46 L28,52") + P("M86,74 H106 M100,68 L106,74 L100,80")
+    return lines, C(54, 42, 3.5) + C(66, 42, 3.5)
+
+
+VARIANTS["aos.adb"] = {"a": adb_a, "b": adb_b}
+VARIANTS["aos.analizador_usb"] = {"a": analizador_a, "b": analizador_b}
+VARIANTS["aos.mqttx"] = {"a": mqttx_a, "b": mqttx_b}
+PAIRS.update({"aos.adb": ("#B6FFB0", "#5A6CFF"), "aos.analizador_usb": ("#9ED8FF", "#3A6FD8"),
+              "aos.mqttx": ("#E0D0FF", "#8B5CF6")})
+
+ART.update({"aos.adb": adb_a, "aos.analizador_usb": analizador_a, "aos.mqttx": mqttx_a})

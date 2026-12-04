@@ -1643,6 +1643,45 @@
    "juguete": {
     "a": "un green de minigolf con su molino, la pelota y el hoyo"
    }
+  },
+  {
+   "id": "aos.adb",
+   "name": "ADB",
+   "group": "nuevas",
+   "colors": [
+    "#4B5BD6",
+    "#1E2466"
+   ],
+   "juguete": {
+    "a": "un teléfono con consola y su cable",
+    "b": "una tablet y un teléfono, con un cable a la placa"
+   }
+  },
+  {
+   "id": "aos.analizador_usb",
+   "name": "Analizador USB",
+   "group": "nuevas",
+   "colors": [
+    "#3A6FD8",
+    "#162E66"
+   ],
+   "juguete": {
+    "a": "una ficha USB bajo una lupa",
+    "b": "la ficha USB y su señal en una pantalla"
+   }
+  },
+  {
+   "id": "aos.mqttx",
+   "name": "Central MQTT",
+   "group": "nuevas",
+   "colors": [
+    "#A78BFA",
+    "#5B21B6"
+   ],
+   "juguete": {
+    "a": "un centro con los aparatos de la casa enlazados",
+    "b": "un broker con mensajes que entran y salen"
+   }
   }
  ]
 }

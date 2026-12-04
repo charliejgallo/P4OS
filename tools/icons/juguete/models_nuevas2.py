@@ -765,3 +765,107 @@ def golfito_a(mini):
 
 
 MODELS["demo.golfito"] = {"a": golfito_a}
+
+
+# -- ADB, Analizador USB, Central MQTT -------------------------------------
+# No Android robot and no USB trident: both are marks.
+
+def _phone(x, y, z, s, screen, mini, rz=0):
+    parts = [rbox((0, 0, 0), (0.34 * s, 0.62 * s, 0.06), 0.06 * s, glossy("#2C2F36")),
+             rbox((0, 0.01 * s, 0.032), (0.29 * s, 0.5 * s, 0.01), 0.04 * s, glossy(screen))]
+    if not mini:
+        parts.append(cyl((0, 0.28 * s, 0.035), 0.012 * s, 0.01, plastic("#5A5E66")))
+    return group(parts, loc=(x, y, z), rot=(0, 0, rz), name="phone")
+
+
+def adb_a(mini):
+    """A phone with a console on its screen, its USB cable plugged in."""
+    tile("#6A7AF0", "#1E2466")
+    ph = _phone(-0.06, 0.06, 0.06, 1.0, "#0E1A14", mini, rz=-8)
+    parts = [ph,
+             text(">_", glow("#5CFF9A", 1.6), size=0.14 if not mini else 0.18, depth=0.012, bevel=0.003, c=(-0.08, 0.12, 0.1)),
+             tube([(-0.02, -0.26, 0.06), (0.04, -0.36, 0.05), (0.2, -0.36, 0.04), (0.3, -0.22, 0.04)], 0.025,
+                  plastic("#F4F5F8")),
+             rbox((0.3, -0.16, 0.05), (0.08, 0.12, 0.06), 0.02, metal("#D7DBE2"))]
+    if not mini:
+        for i, w in enumerate((0.16, 0.2, 0.12)):
+            parts.append(rbox((-0.14 + w / 2, -0.02 - i * 0.06, 0.1), (w, 0.02, 0.01), 0.008, glow("#5CFF9A", 0.8)))
+    group(parts, loc=(0, 0.02, 0.02), rot=(-16, 10, 0), scale=1.0)
+
+
+def adb_b(mini):
+    """A tablet and a phone, a cable down to a little board."""
+    tile("#6A7AF0", "#1E2466")
+    tab = group([rbox((0, 0, 0), (0.5, 0.38, 0.05), 0.05, glossy("#2C2F36")),
+                 rbox((0, 0, 0.027), (0.44, 0.32, 0.01), 0.035, glossy("#4F86FF"))], loc=(-0.1, 0.14, 0.04), name="tab")
+    ph = _phone(0.22, 0.02, 0.1, 0.6, "#5CFF9A", mini)
+    board = [rbox((0, -0.3, 0.03), (0.3, 0.14, 0.04), 0.02, plastic("#1F9D55", 0.4)),
+             rbox((0.0, -0.3, 0.06), (0.1, 0.08, 0.03), 0.015, plastic("#1C1C1E"))]
+    parts = [tab, ph] + board + [tube([(0.22, -0.16, 0.06), (0.2, -0.22, 0.05), (0.1, -0.24, 0.05)], 0.02, plastic("#F4F5F8"))]
+    group(parts, loc=(0, 0.02, 0.02), rot=(-16, 10, 0), scale=1.0)
+
+
+def _usb_plug(s=1.0):
+    return [rbox((0, -0.1 * s, 0), (0.22 * s, 0.3 * s, 0.12 * s), 0.05 * s, glossy("#F4F5F8")),
+            rbox((0, 0.12 * s, 0), (0.18 * s, 0.18 * s, 0.07 * s), 0.01, metal("#D7DBE2", 0.25)),
+            rbox((-0.04 * s, 0.16 * s, 0.036 * s), (0.04 * s, 0.04 * s, 0.01), 0.005, plastic("#2C2F36")),
+            rbox((0.04 * s, 0.16 * s, 0.036 * s), (0.04 * s, 0.04 * s, 0.01), 0.005, plastic("#2C2F36"))]
+
+
+def analizador_a(mini):
+    """A USB plug under a magnifying glass."""
+    tile("#5A8BF0", "#162E66")
+    plug = group(_usb_plug(1.2) + [tube([(0, -0.28, 0), (0.02, -0.4, -0.02)], 0.035, plastic("#2C2F36"))],
+                 loc=(-0.1, 0.0, 0.1), rot=(0, 0, 20), name="plug")
+    lens = [slab([circle(0, 0, 0.16), circle(0, 0, 0.12)], 0.06, 0.02, glossy("#FFD60A")),
+            cyl((0, 0, 0.02), 0.12, 0.01, glass("#CFE6FF"), verts=64),
+            capsule((0.12, -0.12, 0.03), (0.26, -0.26, 0.03), 0.035, glossy("#FFD60A"))]
+    parts = [plug, group(lens, loc=(0.1, 0.1, 0.2), name="lens")]
+    group(parts, loc=(0, 0, 0.02), rot=(-16, 10, 0), scale=1.0)
+
+
+def analizador_b(mini):
+    """A USB plug and the signal it carries, on a little screen."""
+    tile("#5A8BF0", "#162E66")
+    scr = [rbox((0, 0.14, 0.06), (0.7, 0.36, 0.08), 0.05, plastic("#1C2A44", 0.35))]
+    pts = [(-0.28, 0.08), (-0.18, 0.08), (-0.18, 0.2), (-0.06, 0.2), (-0.06, 0.08), (0.06, 0.08), (0.06, 0.2), (0.16, 0.2),
+           (0.16, 0.08), (0.28, 0.08)]
+    scr.append(tube([(x, y, 0.11) for x, y in pts], 0.014 if not mini else 0.022, glow("#5CFF9A", 1.8), order=2))
+    plug = group(_usb_plug(0.9), loc=(0, -0.26, 0.08), rot=(0, 0, 0), name="plug")
+    group(scr + [plug, tube([(0, -0.12, 0.1), (0, 0.0, 0.08)], 0.025, plastic("#2C2F36"))], loc=(0, 0, 0.02),
+          rot=(-16, 10, 0), scale=1.0)
+
+
+def mqttx_a(mini):
+    """A central hub and the house's things around it, all linked."""
+    tile("#B89EFF", "#5B21B6")
+    hub = [cyl((0, 0, 0.08), 0.16, 0.14, glossy("#FFFFFF"), bevel=0.05, verts=64),
+           cyl((0, 0, 0.15), 0.06, 0.02, glow("#C9A2FF", 1.8))]
+    sats = [(0.3, 0.22, "#FFD60A"), (-0.3, 0.2, "#5EE7FF"), (0.28, -0.24, "#FF6BC2"), (-0.26, -0.26, "#34C759")]
+    if mini:
+        sats = sats[:3]
+    parts = hub[:]
+    for x, y, c in sats:
+        parts.append(tube([(0, 0, 0.06), (x, y, 0.06)], 0.018, plastic("#F0E8FF", 0.4), order=2))
+        parts.append(ball((x, y, 0.08), 0.08, glossy(c)))
+    group(parts, loc=(0, 0, 0.04), rot=(-16, 10, 0), scale=1.0)
+
+
+def mqttx_b(mini):
+    """A broker box, messages coming in and going out through a bridge."""
+    tile("#B89EFF", "#5B21B6")
+    parts = [rbox((0, 0.02, 0.1), (0.36, 0.44, 0.2), 0.06, glossy("#FFFFFF")),
+             ball((-0.08, 0.14, 0.21), 0.025, glow("#34C759", 2.5)),
+             ball((0.0, 0.14, 0.21), 0.025, glow("#C9A2FF", 2.5))]
+    for k, y in enumerate((0.12, -0.08)):
+        for s in (-1, 1):
+            parts.append(rbox((s * 0.33, y, 0.08), (0.16, 0.08, 0.08), 0.03, glossy("#FFD60A" if s < 0 else "#5EE7FF")))
+            if not mini:
+                parts.append(slab([[(s * 0.23, y + 0.04), (s * 0.23 + s * 0.06 * (1 if k == 0 else -1), y), (s * 0.23, y - 0.04)]],
+                                  0.03, 0.008, plastic("#FFFFFF"), z=0.08))
+    group(parts, loc=(0, 0, 0.02), rot=(-16, 10, 0), scale=1.0)
+
+
+MODELS["aos.adb"] = {"a": adb_a, "b": adb_b}
+MODELS["aos.analizador_usb"] = {"a": analizador_a, "b": analizador_b}
+MODELS["aos.mqttx"] = {"a": mqttx_a, "b": mqttx_b}

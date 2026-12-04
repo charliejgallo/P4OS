@@ -1,6 +1,8 @@
 {
  "about": "La variante elegida por el usuario para cada app, por pack (2026-11-24). 'rehacer': las apps que no tienen todavía, con variantes nuevas en laminas/juguete_rehacer.jpg. tools/icons/juguete/post.py pack arma out/juguete/juguete.pak con esto.",
  "juguete": {
+  "aos.adb": "a",
+  "aos.analizador_usb": "a",
   "aos.bench": "b",
   "aos.ble": "b",
   "aos.bolsa": "b",
@@ -49,6 +51,7 @@
   "aos.modbus": "e",
   "aos.modules": "a",
   "aos.mqtt": "a",
+  "aos.mqttx": "a",
   "aos.music": "c",
   "aos.net": "a",
   "aos.notas": "b",
