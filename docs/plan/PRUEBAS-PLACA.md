@@ -15,7 +15,8 @@ se prueba.
       completa (Android 11, batería, almacenamiento, pantalla, uptime, build)
       y una captura de la tablet guardada en `/adb` (PNG de 1280×800, se ve
       bien). Foto en `docs/img/photo-adb-tablet.jpg`, con la IP y el número
-      de serie borroneados. Falta: logcat, la consola, archivos y apps. El
+      de serie borroneados. La consola y logcat también mostraron datos
+      (el usuario, 2026-12-04). Falta: archivos y apps. El
       reinicio de después fue un corte de alimentación ("power-on"), no una
       caída.
 - [ ] Una caída sin explicar: core dump del 2026-12-02 10:18 en la tarea
@@ -37,8 +38,10 @@ se prueba.
       `/crash/742e3d0c16a01e4d-55940.log`, y `tools/coredump.sh` mostró el
       motivo, mepc/ra/sp/mcause y la cadena panic_abort, __assert_func,
       panic_later, thread_main, vPortTaskWrapper. Después se sumó el texto
-      de `abort()`/`assert` (archivo, línea): va con la próxima
-      instalación. Queda esperar que "stats" se repita.
+      de `abort()`/`assert`: instalado (58f80291) y probado igual, la línea
+      "abort() was called at PC 0x48048939" que coredump.sh nombra
+      panic_later, aos_coredump_p4.c:320. Queda esperar que "stats" se
+      repita.
 - [ ] Central MQTT: el explorador contra el broker de casa (lo usa el
       usuario), el broker de la placa y el puente.
 
