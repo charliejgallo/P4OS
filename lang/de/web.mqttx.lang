@@ -102,7 +102,7 @@ Cargando…	Lädt…
 Ese tópico ya no está en la tabla.	Dieses Topic ist nicht mehr in der Tabelle.
 
 #: apps/mqttx/web/mqttx.js:284
-Retenido	Gespeichert
+Retenido	Retained
 
 #: apps/mqttx/web/mqttx.js:285
 %s mensaje	%s Nachricht
@@ -126,10 +126,10 @@ Se guarda el principio: el mensaje tiene %s.	Nur der Anfang wird behalten: die N
 Publicar acá	Hierhin senden
 
 #: apps/mqttx/web/mqttx.js:309
-Retenido borrado	Gespeicherte Nachricht gelöscht
+Retenido borrado	Retained-Nachricht gelöscht
 
 #: apps/mqttx/web/mqttx.js:309
-Borrar retenido	Gespeicherte löschen
+Borrar retenido	Retained löschen
 
 #: apps/mqttx/web/mqttx.js:320
 El tópico no puede estar vacío ni llevar + o #	Das Topic darf nicht leer sein und kein + oder # enthalten
@@ -159,7 +159,7 @@ Cargar	Laden
 Ninguna guardada todavía.	Noch keine gespeichert.
 
 #: apps/mqttx/web/mqttx.js:342
-Retener (retain)	Behalten (retain)
+Retener (retain)	Retain
 
 #: apps/mqttx/web/mqttx.js:345
 Guardada	Gespeichert
@@ -193,7 +193,7 @@ Prender	Einschalten
 %s de %s clientes	%s von %s Clients
 
 #: apps/mqttx/web/mqttx.js:360
-%s retenidos (%s)	%s gespeichert (%s)
+%s retenidos (%s)	%s retained (%s)
 
 #: apps/mqttx/web/mqttx.js:361
 %s msg/s entran	%s Nachr./s rein
@@ -254,7 +254,7 @@ Cliente	Client
 Desde	Seit
 
 #: apps/mqttx/web/mqttx.js:383
-Suscripciones	Abos
+Suscripciones	Abonnements
 
 #: apps/mqttx/web/mqttx.js:383
 Mensajes	Nachrichten
@@ -346,7 +346,7 @@ El MQTT del sistema (la app MQTT)	Das MQTT des Systems (die MQTT-App)
 Otro broker	Anderer Broker
 
 #: apps/mqttx/web/mqttx.js:431
-El broker de la placa	Dem Broker der Platine
+El broker de la placa	Broker der Platine
 
 #: apps/mqttx/web/mqttx.js:431
 El MQTT del sistema	Das MQTT des Systems
@@ -377,7 +377,7 @@ Como el puente de mosquitto: sale lo publicado acá en prefijo-acá + tópico, q
 El explorador	Der Explorer
 
 #: apps/mqttx/web/mqttx.js:454
-Ver los tópicos de	Topics anzeigen von
+Ver los tópicos de	Quelle der Topics
 
 #: apps/mqttx/web/mqttx.js:457
 Suscribirse a (filtros separados por comas)	Abonnieren (Filter, durch Kommas getrennt)

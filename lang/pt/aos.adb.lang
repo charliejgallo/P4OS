@@ -1,0 +1,687 @@
+# amoledos-lang 1   es -> pt
+# aos.adb.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/adb/main/adb_job.c:176
+#: apps/adb/main/adb_job.c:328
+#: apps/adb/main/adb_job.c:434
+#: apps/adb/main/adb_job.c:644
+No hay memoria	Sem memória
+
+#: apps/adb/main/adb_job.c:184
+#: apps/adb/main/adb_job.c:335
+#: apps/adb/main/adb_job.c:370
+#: apps/adb/main/adb_job.c:402
+El dispositivo no contestó	O dispositivo não respondeu
+
+#: apps/adb/main/adb_job.c:223
+cargando	carregando
+
+#: apps/adb/main/adb_job.c:223
+descargando	descarregando
+
+#: apps/adb/main/adb_job.c:223
+sin cargar	sem carregar
+
+#: apps/adb/main/adb_job.c:224
+llena	cheia
+
+#: apps/adb/main/adb_job.c:284
+inalámbrica	sem fio
+
+#: apps/adb/main/adb_job.c:385
+Desinstalada	Desinstalado
+
+#: apps/adb/main/adb_job.c:385
+No se pudo desinstalar	Não foi possível desinstalar
+
+#: apps/adb/main/adb_job.c:390
+#: apps/adb/main/adb_ui_log.c:388
+No se pudo escribir en la tarjeta	Não foi possível gravar no cartão
+
+#: apps/adb/main/adb_job.c:391
+Cancelado	Cancelado
+
+#: apps/adb/main/adb_job.c:392
+Se cortó la conexión	A conexão caiu
+
+#: apps/adb/main/adb_job.c:409
+No se pudo copiar al dispositivo	Falha ao copiar para o dispositivo
+
+#: apps/adb/main/adb_job.c:414
+Instalando %s	Instalando %s
+
+#: apps/adb/main/adb_job.c:425
+Instalada	Instalado
+
+#: apps/adb/main/adb_job.c:425
+No se pudo instalar	Não foi possível instalar
+
+#: apps/adb/main/adb_job.c:452
+No se pudo leer la carpeta	Não foi possível ler a pasta
+
+#: apps/adb/main/adb_job.c:459
+#: apps/adb/main/adb_job.c:513
+#: apps/adb/main/adb_ui_log.c:380
+No hay tarjeta	Sem cartão
+
+#: apps/adb/main/adb_job.c:473
+Guardado en la tarjeta: %s	Salvo no cartão: %s
+
+#: apps/adb/main/adb_job.c:474
+No se pudo bajar	Não foi possível baixar
+
+#: apps/adb/main/adb_job.c:489
+Subido: %s	Enviado: %s
+
+#: apps/adb/main/adb_job.c:490
+No se pudo subir	Não foi possível enviar
+
+#: apps/adb/main/adb_job.c:561
+No se pudo capturar la pantalla	Não foi possível capturar a tela
+
+#: apps/adb/main/adb_job.c:576
+Guardada en la tarjeta: %s	Salva no cartão: %s
+
+#: apps/adb/main/adb_job.c:576
+No se pudo leer la captura	Falha ao ler a captura
+
+#: apps/adb/main/adb_job.c:590
+#: apps/adb/main/adb_job.c:695
+Reiniciando el dispositivo	Reiniciando o dispositivo
+
+#: apps/adb/main/adb_job.c:602
+El dispositivo no aceptó el pedido	O dispositivo recusou o pedido
+
+#: apps/adb/main/adb_job.c:606
+El dispositivo escucha en el puerto 5555: conectate por su dirección	O dispositivo escuta na porta 5555: conecte-se pelo endereço dele
+
+#: apps/adb/main/adb_job.c:619
+Por Wi-Fi: %s	Por Wi-Fi: %s
+
+#: apps/adb/main/adb_job.c:670
+El bootloader no contestó	O bootloader não respondeu
+
+#: apps/adb/main/adb_job.c:677
+Grabado: %s	Gravado: %s
+
+#: apps/adb/main/adb_job.c:677
+La imagen es más grande de lo que el bootloader recibe de una vez	A imagem é maior do que o bootloader recebe de uma vez
+
+#: apps/adb/main/adb_job.c:678
+Cancelado: el bootloader quedó esperando, reconectá	Cancelado: o bootloader ficou esperando, reconecte
+
+#: apps/adb/main/adb_job.c:679
+No se pudo leer la imagen	Falha ao ler a imagem
+
+#: apps/adb/main/adb_job.c:679
+No se pudo grabar	Não foi possível gravar
+
+#: apps/adb/main/adb_job.c:695
+Hecho: %s	Feito: %s
+
+#: apps/adb/main/adb_job.c:695
+El bootloader no aceptó: %s	O bootloader recusou: %s
+
+#: apps/adb/main/adb_job.c:840
+Borrado: %s	Apagado: %s
+
+#: apps/adb/main/adb_job.c:840
+No se pudo borrar: %s	Não foi possível apagar: %s
+
+#: apps/adb/main/adb_job.c:841
+Carpeta creada: %s	Pasta criada: %s
+
+#: apps/adb/main/adb_job.c:841
+No se pudo crear: %s	Não foi possível criar: %s
+
+#: apps/adb/main/adb_job.c:858
+Clave nueva lista: el dispositivo la va a preguntar otra vez	Chave nova pronta: o dispositivo vai perguntar de novo
+
+#: apps/adb/main/adb_job.c:858
+No se pudo crear la clave	Não foi possível criar a chave
+
+#: apps/adb/main/adb_job.c:864
+Fastboot: %s	Fastboot: %s
+
+#: apps/adb/main/adb_job.c:874
+El dispositivo contestó: %s	O dispositivo respondeu: %s
+
+#: apps/adb/main/adb_job.c:958
+Leyendo el dispositivo	Lendo o dispositivo
+
+#: apps/adb/main/adb_job.c:959
+Leyendo las apps	Lendo os apps
+
+#: apps/adb/main/adb_job.c:960
+Desinstalando %s	Desinstalando %s
+
+#: apps/adb/main/adb_job.c:961
+Copiando %s al dispositivo	Copiando %s ao dispositivo
+
+#: apps/adb/main/adb_job.c:962
+Leyendo %s	Lendo %s
+
+#: apps/adb/main/adb_job.c:963
+Bajando %s	Baixando %s
+
+#: apps/adb/main/adb_job.c:964
+Subiendo %s	Enviando %s
+
+#: apps/adb/main/adb_job.c:965
+Borrando %s	Apagando %s
+
+#: apps/adb/main/adb_job.c:966
+Capturando la pantalla	Capturando a tela
+
+#: apps/adb/main/adb_job.c:967
+Pasando a Wi-Fi	Mudando para Wi-Fi
+
+#: apps/adb/main/adb_job.c:968
+Leyendo las variables	Lendo as variáveis
+
+#: apps/adb/main/adb_job.c:969
+Grabando %s	Gravando %s
+
+#: apps/adb/main/adb_job.c:970
+#: apps/adb/main/adb_job.c:973
+Mandando %s	Enviando %s
+
+#: apps/adb/main/adb_job.c:971
+Creando la clave de la placa	Criando a chave da placa
+
+#: apps/adb/main/adb_job.c:972
+Conectando con %s	Conectando a %s
+
+#: apps/adb/main/adb_ui.c:53
+Ficha	Info
+
+#: apps/adb/main/adb_ui.c:53
+Logcat	Logcat
+
+#: apps/adb/main/adb_ui.c:53
+Consola	Console
+
+#: apps/adb/main/adb_ui.c:54
+Archivos	Arquivos
+
+#: apps/adb/main/adb_ui.c:54
+Apps	Apps
+
+#: apps/adb/main/adb_ui.c:54
+#: apps/adb/main/adb_ui_info.c:165
+Pantalla	Tela
+
+#: apps/adb/main/adb_ui.c:242
+Cancelar	Cancelar
+
+#: apps/adb/main/adb_ui.c:277
+Los archivos %s de la carpeta %s de la tarjeta:	Os arquivos %s da pasta %s do cartão:
+
+#: apps/adb/main/adb_ui.c:278
+Los archivos de la carpeta %s de la tarjeta:	Os arquivos da pasta %s do cartão:
+
+#: apps/adb/main/adb_ui.c:313
+No hay archivos %s. Copialos a /%s en la tarjeta, o subilos desde el portal.	Não há arquivos %s. Copie-os para /%s no cartão, ou envie-os pelo portal.
+
+#: apps/adb/main/adb_ui.c:315
+No hay archivos en /%s de la tarjeta.	Não há arquivos em /%s do cartão.
+
+#: apps/adb/main/adb_ui.c:328
+no se encontró esa dirección	esse endereço não foi encontrado
+
+#: apps/adb/main/adb_ui.c:329
+nadie contesta en ese puerto	ninguém responde nessa porta
+
+#: apps/adb/main/adb_ui.c:330
+no contesta	não responde
+
+#: apps/adb/main/adb_ui.c:331
+no quedan conexiones libres en la placa	a placa não tem mais conexões livres
+
+#: apps/adb/main/adb_ui.c:332
+la clave de la placa no está lista	a chave da placa não está pronta
+
+#: apps/adb/main/adb_ui.c:333
+pide emparejar con código (Android 11+): usá adb tcpip 5555	pede pareamento com código (Android 11+): use adb tcpip 5555
+
+#: apps/adb/main/adb_ui.c:334
+no es un ADB	não é um ADB
+
+#: apps/adb/main/adb_ui.c:335
+el dispositivo mandó algo que no se entiende	o dispositivo mandou algo incompreensível
+
+#: apps/adb/main/adb_ui.c:336
+otra app tiene el aparato	outro app está com o dispositivo
+
+#: apps/adb/main/adb_ui.c:337
+no se pudo tomar la interfaz USB	falha ao assumir a interface USB
+
+#: apps/adb/main/adb_ui.c:338
+se cortó	caiu
+
+#: apps/adb/main/adb_ui.c:359
+Cancelando lo que está haciendo: probá de nuevo en un momento	Cancelando o que está fazendo: tente de novo em um momento
+
+#: apps/adb/main/adb_ui.c:401
+Bootloader (fastboot) · %s	Bootloader (fastboot) · %s
+
+#: apps/adb/main/adb_ui.c:404
+#: apps/adb/main/adb_ui_info.c:105
+Dispositivo	Dispositivo
+
+#: apps/adb/main/adb_ui.c:407
+Conectando · %s	Conectando · %s
+
+#: apps/adb/main/adb_ui.c:410
+Esperando permiso en el dispositivo · %s	Esperando permissão no dispositivo · %s
+
+#: apps/adb/main/adb_ui.c:413
+Sin dispositivo · tocá para conectar	Sem dispositivo · toque para conectar
+
+#: apps/adb/main/adb_ui.c:418
+Desconectar	Desconectar
+
+#: apps/adb/main/adb_ui.c:418
+#: apps/adb/main/adb_ui.c:779
+Conectar	Conectar
+
+#: apps/adb/main/adb_ui.c:423
+Creando la clave RSA de la placa: unos segundos, una sola vez	Criando a chave RSA da placa: alguns segundos, só uma vez
+
+#: apps/adb/main/adb_ui.c:434
+En el dispositivo: «¿Permitir la depuración USB?» → Permitir (y «Siempre»)	No dispositivo: "Permitir depuração USB?" → Permitir (e "Sempre")
+
+#: apps/adb/main/adb_ui.c:437
+No se pudo conectar: %s	Não foi possível conectar: %s
+
+#: apps/adb/main/adb_ui.c:459
+#: apps/adb/main/adb_ui.c:515
+#: apps/adb/main/adb_ui.c:541
+#: apps/adb/main/adb_ui_files.c:39
+Esperá a que termine lo que está haciendo	Espere terminar o que está fazendo
+
+#: apps/adb/main/adb_ui.c:467
+#: apps/adb/main/adb_ui.c:499
+La clave de la placa todavía no está lista	A chave da placa ainda não está pronta
+
+#: apps/adb/main/adb_ui.c:524
+Dirección del dispositivo	Endereço do dispositivo
+
+#: apps/adb/main/adb_ui.c:532
+Dirección del bootloader	Endereço do bootloader
+
+#: apps/adb/main/adb_ui.c:548
+Clave nueva	Chave nova
+
+#: apps/adb/main/adb_ui.c:549
+La placa se olvida de su clave y hace otra. Cada dispositivo va a volver a preguntar si la deja depurar; la vieja se puede quitar en el dispositivo con «Revocar autorizaciones de depuración USB».	A placa esquece sua chave e cria outra. Cada dispositivo vai perguntar de novo se deixa depurar; a antiga pode ser removida no dispositivo com "Revogar autorizações de depuração USB".
+
+#: apps/adb/main/adb_ui.c:551
+Hacer otra	Criar outra
+
+#: apps/adb/main/adb_ui.c:571
+Conexión	Conexão
+
+#: apps/adb/main/adb_ui.c:572
+POR USB	POR USB
+
+#: apps/adb/main/adb_ui.c:597
+No hay ningún dispositivo Android en el USB. En el dispositivo: Opciones de desarrollador → Depuración USB, y el cable a la placa (el host USB en el conector OTG o en el header).	Nenhum dispositivo Android no USB. No dispositivo: Opções do desenvolvedor → Depuração USB, e o cabo à placa (o host USB no conector OTG ou no header).
+
+#: apps/adb/main/adb_ui.c:599
+El host USB de la placa está apagado: prendelo en Ajustes → USB.	O host USB da placa está desligado: ligue-o em Ajustes → USB.
+
+#: apps/adb/main/adb_ui.c:602
+POR WI-FI	POR WI-FI
+
+#: apps/adb/main/adb_ui.c:603
+Con el dispositivo por USB, «Pasar a Wi-Fi» en la Ficha lo deja escuchando en el puerto 5555 (lo mismo que adb tcpip 5555). La depuración inalámbrica con código de Android 11 no está todavía.	Com o dispositivo no USB, "Mudar para Wi-Fi" em Info o deixa escutando na porta 5555 (o mesmo que adb tcpip 5555). A depuração por Wi-Fi com código do Android 11 ainda não existe.
+
+#: apps/adb/main/adb_ui.c:611
+ADB por Wi-Fi	ADB por Wi-Fi
+
+#: apps/adb/main/adb_ui.c:612
+Fastboot por red	Fastboot por rede
+
+#: apps/adb/main/adb_ui.c:614
+LA CLAVE DE LA PLACA	A CHAVE DA PLACA
+
+#: apps/adb/main/adb_ui.c:621
+Creándola: unos segundos.	Criando: alguns segundos.
+
+#: apps/adb/main/adb_ui.c:623
+RSA 2048. El dispositivo la muestra con esta huella:\n%s	RSA 2048. O dispositivo a mostra com esta impressão digital:\n%s
+
+#: apps/adb/main/adb_ui.c:624
+No hay clave.	Sem chave.
+
+#: apps/adb/main/adb_ui.c:627
+Hacer otra clave	Criar outra chave
+
+#: apps/adb/main/adb_ui.c:669
+Mirá el dispositivo	Olhe o dispositivo
+
+#: apps/adb/main/adb_ui.c:670
+Conectando…	Conectando…
+
+#: apps/adb/main/adb_ui.c:670
+Enchufá un teléfono o una tablet Android	Conecte um celular ou tablet Android
+
+#: apps/adb/main/adb_ui.c:674
+Pregunta si deja que esta computadora lo depure. Tocá «Permitir»; con «Permitir siempre desde esta computadora» no vuelve a preguntar. La huella que muestra es la de la clave de la placa, en Conexión.	Pergunta se deixa este computador depurá-lo. Toque em "Permitir"; com "Sempre permitir neste computador" não pergunta de novo. A impressão digital que mostra é a da chave da placa, em Conexão.
+
+#: apps/adb/main/adb_ui.c:677
+1. En el dispositivo, Ajustes → Acerca del teléfono (o de la tablet): tocá siete veces «Número de compilación».\n2. En Opciones de desarrollador, prendé «Depuración USB».\n3. El cable a la placa: se conecta sola y el dispositivo pregunta una vez.\n\nPor Wi-Fi o al bootloader: tocá la barra de arriba.	1. No dispositivo, Configurações → Sobre o telefone (ou o tablet): toque sete vezes em "Número da versão".\n2. Em Opções do desenvolvedor, ative "Depuração USB".\n3. O cabo à placa: ela se conecta sozinha e o dispositivo pergunta uma vez.\n\nPor Wi-Fi ou ao bootloader: toque na barra de cima.
+
+#: apps/adb/main/adb_ui_files.c:73
+Subir al dispositivo	Enviar ao dispositivo
+
+#: apps/adb/main/adb_ui_files.c:87
+Carpeta nueva	Pasta nova
+
+#: apps/adb/main/adb_ui_files.c:87
+nombre	nome
+
+#: apps/adb/main/adb_ui_files.c:113
+Se borra la carpeta %s del dispositivo con todo lo que tiene. No se puede deshacer.	Apagar a pasta %s do dispositivo com tudo o que tem. Não é possível desfazer.
+
+#: apps/adb/main/adb_ui_files.c:114
+Se borra %s del dispositivo. No se puede deshacer.	Apagar %s do dispositivo. Não é possível desfazer.
+
+#: apps/adb/main/adb_ui_files.c:116
+#: apps/adb/main/adb_ui_files.c:116
+#: apps/adb/main/adb_ui_files.c:150
+Borrar	Apagar
+
+#: apps/adb/main/adb_ui_files.c:140
+carpeta	pasta
+
+#: apps/adb/main/adb_ui_files.c:145
+Abrir	Abrir
+
+#: apps/adb/main/adb_ui_files.c:147
+Bajar a la tarjeta (/%s)	Baixar no cartão (/%s)
+
+#: apps/adb/main/adb_ui_files.c:185
+No se pudo leer esta carpeta (puede no tener permiso).	Não foi possível ler esta pasta (pode não ter permissão).
+
+#: apps/adb/main/adb_ui_files.c:189
+Vacía	Vazia
+
+#: apps/adb/main/adb_ui_files.c:225
+y %d más	e mais %d
+
+#: apps/adb/main/adb_ui_files.c:270
+Subir	Enviar
+
+#: apps/adb/main/adb_ui_files.c:278
+Interno	Interno
+
+#: apps/adb/main/adb_ui_files.c:279
+Cámara	Câmera
+
+#: apps/adb/main/adb_ui_files.c:280
+Descargas	Downloads
+
+#: apps/adb/main/adb_ui_files.c:281
+Capturas	Capturas
+
+#: apps/adb/main/adb_ui_files.c:303
+#: apps/adb/main/adb_ui_files.c:533
+#: apps/adb/main/adb_ui_info.c:116
+Leyendo…	Lendo…
+
+#: apps/adb/main/adb_ui_files.c:360
+Instalar una app	Instalar um app
+
+#: apps/adb/main/adb_ui_files.c:386
+Buscar una app	Buscar um app
+
+#: apps/adb/main/adb_ui_files.c:399
+Se desinstala %s del dispositivo, con sus datos.	Desinstalar %s do dispositivo, com seus dados.
+
+#: apps/adb/main/adb_ui_files.c:400
+#: apps/adb/main/adb_ui_files.c:400
+#: apps/adb/main/adb_ui_files.c:437
+Desinstalar	Desinstalar
+
+#: apps/adb/main/adb_ui_files.c:409
+Abierta en el dispositivo	Aberto no dispositivo
+
+#: apps/adb/main/adb_ui_files.c:418
+Detenida	Parado
+
+#: apps/adb/main/adb_ui_files.c:433
+Viene con el sistema.	Vem com o sistema.
+
+#: apps/adb/main/adb_ui_files.c:434
+Abrir en el dispositivo	Abrir no dispositivo
+
+#: apps/adb/main/adb_ui_files.c:435
+Forzar la detención	Forçar parada
+
+#: apps/adb/main/adb_ui_files.c:487
+Ninguna app	Nenhum app
+
+#: apps/adb/main/adb_ui_files.c:488
+%d de %d: buscá para ver las otras	%d de %d: busque para ver os outros
+
+#: apps/adb/main/adb_ui_files.c:489
+%d apps	%d apps
+
+#: apps/adb/main/adb_ui_files.c:509
+Instalar .apk	Instalar .apk
+
+#: apps/adb/main/adb_ui_files.c:511
+Del sistema	Do sistema
+
+#: apps/adb/main/adb_ui_files.c:514
+#: apps/adb/main/adb_ui_log.c:424
+Buscar	Buscar
+
+#: apps/adb/main/adb_ui_info.c:64
+Reiniciar el dispositivo	Reiniciar o dispositivo
+
+#: apps/adb/main/adb_ui_info.c:64
+Reiniciar en recovery	Reiniciar em recovery
+
+#: apps/adb/main/adb_ui_info.c:65
+Reiniciar en el bootloader	Reiniciar no bootloader
+
+#: apps/adb/main/adb_ui_info.c:66
+El dispositivo se reinicia y la conexión se corta hasta que vuelva a arrancar.	O dispositivo reinicia e a conexão cai até ele voltar a ligar.
+
+#: apps/adb/main/adb_ui_info.c:68
+Arranca en el modo de recuperación. Desde ahí se vuelve con «Reboot system now».	Inicia no modo de recuperação. De lá se volta com "Reboot system now".
+
+#: apps/adb/main/adb_ui_info.c:69
+Arranca en el bootloader: por USB la placa lo toma sola y muestra fastboot.	Inicia no bootloader: por USB a placa o assume sozinha e mostra o fastboot.
+
+#: apps/adb/main/adb_ui_info.c:70
+#: apps/adb/main/adb_ui_info.c:180
+Reiniciar	Reinicializar
+
+#: apps/adb/main/adb_ui_info.c:82
+#: apps/adb/main/adb_ui_info.c:179
+Pasar a Wi-Fi	Mudar para Wi-Fi
+
+#: apps/adb/main/adb_ui_info.c:83
+El dispositivo deja de hablar por el cable y escucha ADB en el puerto 5555 de su Wi-Fi, hasta que se reinicie. La placa se conecta sola a su dirección; después se puede desenchufar.	O dispositivo para de falar pelo cabo e escuta ADB na porta 5555 do seu Wi-Fi, até reiniciar. A placa se conecta sozinha ao endereço dele; depois dá para desconectar o cabo.
+
+#: apps/adb/main/adb_ui_info.c:85
+Pasar	Mudar
+
+#: apps/adb/main/adb_ui_info.c:112
+Android %s (API %s)	Android %s (API %s)
+
+#: apps/adb/main/adb_ui_info.c:113
+ · parche %s	 · patch %s
+
+#: apps/adb/main/adb_ui_info.c:135
+%s%d,%d °C	%s%d,%d °C
+
+#: apps/adb/main/adb_ui_info.c:139
+Batería	Bateria
+
+#: apps/adb/main/adb_ui_info.c:145
+%s de %s	%s de %s
+
+#: apps/adb/main/adb_ui_info.c:146
+%u %% ocupado	%u %% usado
+
+#: apps/adb/main/adb_ui_info.c:151
+Almacenamiento	Armazenamento
+
+#: apps/adb/main/adb_ui_info.c:161
+Dirección	Endereço
+
+#: apps/adb/main/adb_ui_info.c:161
+sin Wi-Fi	sem Wi-Fi
+
+#: apps/adb/main/adb_ui_info.c:162
+conectado por USB	conectado por USB
+
+#: apps/adb/main/adb_ui_info.c:162
+conectado por Wi-Fi	conectado por Wi-Fi
+
+#: apps/adb/main/adb_ui_info.c:164
+%s ppp	%s dpi
+
+#: apps/adb/main/adb_ui_info.c:166
+Encendido hace	Ligado há
+
+#: apps/adb/main/adb_ui_info.c:167
+Procesador	Processador
+
+#: apps/adb/main/adb_ui_info.c:168
+Número de serie	Número de série
+
+#: apps/adb/main/adb_ui_info.c:169
+Compilación	Compilação
+
+#: apps/adb/main/adb_ui_info.c:178
+Actualizar	Atualizar
+
+#: apps/adb/main/adb_ui_info.c:181
+#: apps/adb/main/adb_ui_screen.c:446
+Recovery	Recovery
+
+#: apps/adb/main/adb_ui_info.c:182
+#: apps/adb/main/adb_ui_screen.c:389
+#: apps/adb/main/adb_ui_screen.c:445
+Bootloader	Bootloader
+
+#: apps/adb/main/adb_ui_log.c:269
+logcat terminó	logcat terminou
+
+#: apps/adb/main/adb_ui_log.c:270
+%u líneas · %d más nuevas abajo	%u linhas · %d mais novas abaixo
+
+#: apps/adb/main/adb_ui_log.c:271
+%u líneas	%u linhas
+
+#: apps/adb/main/adb_ui_log.c:334
+Copiada al portapapeles.	Copiada para a área de transferência.
+
+#: apps/adb/main/adb_ui_log.c:400
+%d líneas en /%s/logcat-%s.txt	%d linhas em /%s/logcat-%s.txt
+
+#: apps/adb/main/adb_ui_log.c:423
+Etiqueta	Tag
+
+#: apps/adb/main/adb_ui_log.c:442
+Filtrar por etiqueta	Filtrar por tag
+
+#: apps/adb/main/adb_ui_log.c:448
+Buscar en los mensajes	Buscar nas mensagens
+
+#: apps/adb/main/adb_ui_screen.c:163
+Capturar	Capturar
+
+#: apps/adb/main/adb_ui_screen.c:166
+En vivo	Ao vivo
+
+#: apps/adb/main/adb_ui_screen.c:192
+Capturar trae la pantalla del dispositivo. Tocar la imagen toca el dispositivo; arrastrar desliza. BOOT también captura.	Capturar traz a tela do dispositivo. Tocar na imagem toca no dispositivo; arrastar desliza. BOOT também captura.
+
+#: apps/adb/main/adb_ui_screen.c:294
+Desbloquear el bootloader	Desbloquear o bootloader
+
+#: apps/adb/main/adb_ui_screen.c:295
+ATENCIÓN: desbloquear BORRA TODO lo que hay en el dispositivo (fotos, apps, cuentas) y le saca protecciones. Tiene que estar permitido en Opciones de desarrollador (Desbloqueo OEM). El dispositivo pide confirmarlo con sus botones de volumen y encendido.	ATENÇÃO: desbloquear APAGA TUDO o que há no dispositivo (fotos, apps, contas) e remove proteções. Precisa estar permitido em Opções do desenvolvedor (Desbloqueio de OEM). O dispositivo pede para confirmar com os botões de volume e liga/desliga.
+
+#: apps/adb/main/adb_ui_screen.c:298
+#: apps/adb/main/adb_ui_screen.c:434
+Desbloquear	Desbloquear
+
+#: apps/adb/main/adb_ui_screen.c:304
+Bloquear el bootloader	Bloquear o bootloader
+
+#: apps/adb/main/adb_ui_screen.c:305
+ATENCIÓN: bloquear también BORRA TODO. Con un sistema que no es el de fábrica, el dispositivo bloqueado puede no volver a arrancar. Confirmalo en el dispositivo con sus botones.	ATENÇÃO: bloquear também APAGA TUDO. Com um sistema que não é o de fábrica, o dispositivo bloqueado pode não voltar a iniciar. Confirme no dispositivo com os botões dele.
+
+#: apps/adb/main/adb_ui_screen.c:307
+#: apps/adb/main/adb_ui_screen.c:436
+Bloquear	Bloquear
+
+#: apps/adb/main/adb_ui_screen.c:326
+Se graba %s (%s) en la partición «%s» de %s. Lo que había ahí se pierde. Una imagen equivocada puede dejar el dispositivo sin arrancar: tiene que ser para este modelo y esta versión.	Gravar %s (%s) na partição "%s" de %s. O que havia ali se perde. Uma imagem errada pode deixar o dispositivo sem iniciar: tem que ser para este modelo e esta versão.
+
+#: apps/adb/main/adb_ui_screen.c:328
+este dispositivo	este dispositivo
+
+#: apps/adb/main/adb_ui_screen.c:329
+#: apps/adb/main/adb_ui_screen.c:372
+Grabar una imagen	Gravar uma imagem
+
+#: apps/adb/main/adb_ui_screen.c:329
+Grabar	Gravar
+
+#: apps/adb/main/adb_ui_screen.c:348
+Partición	Partição
+
+#: apps/adb/main/adb_ui_screen.c:354
+¿En qué partición?	Em qual partição?
+
+#: apps/adb/main/adb_ui_screen.c:361
+Otra…	Outra…
+
+#: apps/adb/main/adb_ui_screen.c:362
+Con dos ranuras (A/B), «boot» graba la que está en uso; «boot_a» o «boot_b» una en particular.	Com dois slots (A/B), "boot" grava o que está em uso; "boot_a" ou "boot_b" um em particular.
+
+#: apps/adb/main/adb_ui_screen.c:393
+Bloqueado	Bloqueado
+
+#: apps/adb/main/adb_ui_screen.c:393
+Desbloqueado	Desbloqueado
+
+#: apps/adb/main/adb_ui_screen.c:393
+fastboot	fastboot
+
+#: apps/adb/main/adb_ui_screen.c:394
+ · ranura 	 · slot 
+
+#: apps/adb/main/adb_ui_screen.c:406
+Leyendo las variables…	Lendo as variáveis…
+
+#: apps/adb/main/adb_ui_screen.c:431
+Grabar imagen…	Gravar imagem…
+
+#: apps/adb/main/adb_ui_screen.c:433
+Variables	Variáveis
+
+#: apps/adb/main/adb_ui_screen.c:444
+Arrancar el sistema	Iniciar o sistema
+
+#: apps/adb/main/adb_ui_shell.c:144
+\n[la sesión terminó]\n	\n[a sessão terminou]\n
+
+#: apps/adb/main/adb_ui_shell.c:327
+un comando, y Enter	um comando, e Enter
+
+#: apps/adb/main/adb_ui_shell.c:355
+Otra sesión	Outra sessão

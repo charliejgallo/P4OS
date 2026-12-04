@@ -1,0 +1,407 @@
+# amoledos-lang 1   es -> it
+# web.mqttx.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/mqttx/web/mqttx.js:63
+La placa no tomó la orden (%d)	La scheda non ha accettato il comando (%d)
+
+#: apps/mqttx/web/mqttx.js:75
+recién	adesso
+
+#: apps/mqttx/web/mqttx.js:76
+#: apps/mqttx/web/mqttx.js:77
+#: apps/mqttx/web/mqttx.js:78
+#: apps/mqttx/web/mqttx.js:79
+hace %s	%s fa
+
+#: apps/mqttx/web/mqttx.js:95
+Número	Numero
+
+#: apps/mqttx/web/mqttx.js:95
+Binario	Binario
+
+#: apps/mqttx/web/mqttx.js:95
+Texto	Testo
+
+#: apps/mqttx/web/mqttx.js:95
+Vacío	Vuoto
+
+#: apps/mqttx/web/mqttx.js:97
+#: apps/mqttx/web/mqttx.js:352
+#: apps/mqttx/web/mqttx.js:368
+Apagado	Spento
+
+#: apps/mqttx/web/mqttx.js:97
+Esperando la red	In attesa della rete
+
+#: apps/mqttx/web/mqttx.js:97
+Conectando	Connessione
+
+#: apps/mqttx/web/mqttx.js:97
+Conectado	Connesso
+
+#: apps/mqttx/web/mqttx.js:97
+Rechazado	Rifiutato
+
+#: apps/mqttx/web/mqttx.js:97
+Sin conexión	Nessuna connessione
+
+#: apps/mqttx/web/mqttx.js:181
+#: apps/mqttx/web/mqttx.js:192
+Central MQTT	Centrale MQTT
+
+#: apps/mqttx/web/mqttx.js:194
+Árbol	Albero
+
+#: apps/mqttx/web/mqttx.js:194
+#: apps/mqttx/web/mqttx.js:344
+Publicar	Pubblica
+
+#: apps/mqttx/web/mqttx.js:194
+Broker	Broker
+
+#: apps/mqttx/web/mqttx.js:194
+Ajustes	Impostazioni
+
+#: apps/mqttx/web/mqttx.js:202
+Buscar un tópico	Cerca un topic
+
+#: apps/mqttx/web/mqttx.js:238
+Todo	Tutto
+
+#: apps/mqttx/web/mqttx.js:243
+Buscando "%s"	Cerco "%s"
+
+#: apps/mqttx/web/mqttx.js:254
+%s tópico · %s mensajes	%s topic · %s messaggi
+
+#: apps/mqttx/web/mqttx.js:254
+%s tópicos · %s mensajes	%s topic · %s messaggi
+
+#: apps/mqttx/web/mqttx.js:254
+#: apps/mqttx/web/mqttx.js:304
+(vacío)	(vuoto)
+
+#: apps/mqttx/web/mqttx.js:270
+Nada acá.	Niente qui.
+
+#: apps/mqttx/web/mqttx.js:270
+Todavía no llegó ningún mensaje.	Non è ancora arrivato nessun messaggio.
+
+#: apps/mqttx/web/mqttx.js:277
+Elegí un tópico para ver su valor, su historia y su gráfico.	Scegli un topic per vederne il valore, la cronologia e il grafico.
+
+#: apps/mqttx/web/mqttx.js:279
+#: apps/mqttx/web/mqttx.js:399
+Cargando…	Caricamento…
+
+#: apps/mqttx/web/mqttx.js:280
+Ese tópico ya no está en la tabla.	Quel topic non è più nella tabella.
+
+#: apps/mqttx/web/mqttx.js:284
+Retenido	Retained
+
+#: apps/mqttx/web/mqttx.js:285
+%s mensaje	%s messaggio
+
+#: apps/mqttx/web/mqttx.js:285
+%s mensajes	%s messaggi
+
+#: apps/mqttx/web/mqttx.js:296
+valor	valore
+
+#: apps/mqttx/web/mqttx.js:297
+mín %s · máx %s · último %s	min %s · max %s · ultimo %s
+
+#: apps/mqttx/web/mqttx.js:305
+Se guarda el principio: el mensaje tiene %s.	Si conserva solo l'inizio: il messaggio è di %s.
+
+#: apps/mqttx/web/mqttx.js:306
+Últimos valores	Ultimi valori
+
+#: apps/mqttx/web/mqttx.js:308
+Publicar acá	Pubblica qui
+
+#: apps/mqttx/web/mqttx.js:309
+Retenido borrado	Retained eliminato
+
+#: apps/mqttx/web/mqttx.js:309
+Borrar retenido	Elimina retained
+
+#: apps/mqttx/web/mqttx.js:320
+El tópico no puede estar vacío ni llevar + o #	Il topic non può essere vuoto né contenere + o #
+
+#: apps/mqttx/web/mqttx.js:321
+Desde el portal, hasta 1 KB por mensaje	Dal portale, fino a 1 KB per messaggio
+
+#: apps/mqttx/web/mqttx.js:328
+#: apps/mqttx/web/mqttx.js:339
+Tópico	Topic
+
+#: apps/mqttx/web/mqttx.js:328
+#: apps/mqttx/web/mqttx.js:340
+Mensaje	Messaggio
+
+#: apps/mqttx/web/mqttx.js:332
+#: apps/mqttx/web/mqttx.js:344
+Publicado	Pubblicato
+
+#: apps/mqttx/web/mqttx.js:332
+Mandar	Invia
+
+#: apps/mqttx/web/mqttx.js:333
+Cargar	Carica
+
+#: apps/mqttx/web/mqttx.js:335
+Ninguna guardada todavía.	Ancora nessuna salvata.
+
+#: apps/mqttx/web/mqttx.js:342
+Retener (retain)	Retain
+
+#: apps/mqttx/web/mqttx.js:345
+Guardada	Salvata
+
+#: apps/mqttx/web/mqttx.js:345
+#: apps/mqttx/web/mqttx.js:458
+Guardar	Salva
+
+#: apps/mqttx/web/mqttx.js:352
+Sin sockets libres	Nessun socket libero
+
+#: apps/mqttx/web/mqttx.js:352
+El puerto está ocupado	La porta è occupata
+
+#: apps/mqttx/web/mqttx.js:353
+Escuchando en %s:%s	In ascolto su %s:%s
+
+#: apps/mqttx/web/mqttx.js:355
+#: apps/mqttx/web/mqttx.js:436
+Broker en la placa	Broker sulla scheda
+
+#: apps/mqttx/web/mqttx.js:356
+#: apps/mqttx/web/mqttx.js:371
+Apagar	Spegni
+
+#: apps/mqttx/web/mqttx.js:356
+#: apps/mqttx/web/mqttx.js:371
+Prender	Accendi
+
+#: apps/mqttx/web/mqttx.js:359
+%s de %s clientes	%s di %s client
+
+#: apps/mqttx/web/mqttx.js:360
+%s retenidos (%s)	%s retained (%s)
+
+#: apps/mqttx/web/mqttx.js:361
+%s msg/s entran	%s msg/s in entrata
+
+#: apps/mqttx/web/mqttx.js:362
+%s msg/s salen	%s msg/s in uscita
+
+#: apps/mqttx/web/mqttx.js:363
+%s sesiones guardadas	%s sessioni salvate
+
+#: apps/mqttx/web/mqttx.js:364
+%s rechazados	%s rifiutati
+
+#: apps/mqttx/web/mqttx.js:365
+con usuario	con utente
+
+#: apps/mqttx/web/mqttx.js:365
+sin usuario	senza utente
+
+#: apps/mqttx/web/mqttx.js:366
+Mensajes por segundo, el último minuto	Messaggi al secondo, ultimo minuto
+
+#: apps/mqttx/web/mqttx.js:368
+Espera al broker	Attende il broker
+
+#: apps/mqttx/web/mqttx.js:370
+#: apps/mqttx/web/mqttx.js:444
+Puente	Bridge
+
+#: apps/mqttx/web/mqttx.js:375
+al MQTT de la placa	all'MQTT della scheda
+
+#: apps/mqttx/web/mqttx.js:375
+a otro broker	a un altro broker
+
+#: apps/mqttx/web/mqttx.js:376
+%s salieron	%s usciti
+
+#: apps/mqttx/web/mqttx.js:377
+%s entraron	%s entrati
+
+#: apps/mqttx/web/mqttx.js:378
+%s ecos descartados	%s echi scartati
+
+#: apps/mqttx/web/mqttx.js:379
+Reglas: %s	Regole: %s
+
+#: apps/mqttx/web/mqttx.js:380
+conectado hace %s	connesso da %s
+
+#: apps/mqttx/web/mqttx.js:381
+%s cortes	%s interruzioni
+
+#: apps/mqttx/web/mqttx.js:383
+Cliente	Client
+
+#: apps/mqttx/web/mqttx.js:383
+Desde	Da
+
+#: apps/mqttx/web/mqttx.js:383
+Suscripciones	Iscrizioni
+
+#: apps/mqttx/web/mqttx.js:383
+Mensajes	Messaggi
+
+#: apps/mqttx/web/mqttx.js:385
+persistente	persistente
+
+#: apps/mqttx/web/mqttx.js:389
+Nadie conectado todavía.	Ancora nessuno connesso.
+
+#: apps/mqttx/web/mqttx.js:389
+El broker está apagado.	Il broker è spento.
+
+#: apps/mqttx/web/mqttx.js:390
+Clientes conectados	Client connessi
+
+#: apps/mqttx/web/mqttx.js:403
+(sin cambiar)	(invariata)
+
+#: apps/mqttx/web/mqttx.js:405
+Servidor	Server
+
+#: apps/mqttx/web/mqttx.js:406
+#: apps/mqttx/web/mqttx.js:439
+Puerto	Porta
+
+#: apps/mqttx/web/mqttx.js:407
+#: apps/mqttx/web/mqttx.js:438
+#: apps/mqttx/web/mqttx.js:446
+No	No
+
+#: apps/mqttx/web/mqttx.js:407
+#: apps/mqttx/web/mqttx.js:438
+#: apps/mqttx/web/mqttx.js:446
+Sí	Sì
+
+#: apps/mqttx/web/mqttx.js:408
+Versión	Versione
+
+#: apps/mqttx/web/mqttx.js:409
+#: apps/mqttx/web/mqttx.js:441
+Usuario	Utente
+
+#: apps/mqttx/web/mqttx.js:410
+#: apps/mqttx/web/mqttx.js:442
+Contraseña	Password
+
+#: apps/mqttx/web/mqttx.js:411
+ID de cliente	Client ID
+
+#: apps/mqttx/web/mqttx.js:411
+(uno propio)	(uno proprio)
+
+#: apps/mqttx/web/mqttx.js:412
+Keepalive (s)	Keepalive (s)
+
+#: apps/mqttx/web/mqttx.js:413
+Certificado propio (PEM en la tarjeta)	Certificato proprio (PEM sulla microSD)
+
+#: apps/mqttx/web/mqttx.js:417
+Tópicos	Topic
+
+#: apps/mqttx/web/mqttx.js:417
+Dirección	Direzione
+
+#: apps/mqttx/web/mqttx.js:417
+Prefijo acá	Prefisso qui
+
+#: apps/mqttx/web/mqttx.js:417
+Prefijo allá	Prefisso là
+
+#: apps/mqttx/web/mqttx.js:420
+Sale	Esce
+
+#: apps/mqttx/web/mqttx.js:420
+Entra	Entra
+
+#: apps/mqttx/web/mqttx.js:420
+Los dos	Entrambi
+
+#: apps/mqttx/web/mqttx.js:425
+Agregar una regla	Aggiungi una regola
+
+#: apps/mqttx/web/mqttx.js:427
+El MQTT del sistema (la app MQTT)	L'MQTT di sistema (l'app MQTT)
+
+#: apps/mqttx/web/mqttx.js:427
+#: apps/mqttx/web/mqttx.js:431
+Otro broker	Altro broker
+
+#: apps/mqttx/web/mqttx.js:431
+El broker de la placa	Il broker della scheda
+
+#: apps/mqttx/web/mqttx.js:431
+El MQTT del sistema	L'MQTT di sistema
+
+#: apps/mqttx/web/mqttx.js:438
+#: apps/mqttx/web/mqttx.js:446
+Prendido	Acceso
+
+#: apps/mqttx/web/mqttx.js:440
+Clientes a la vez	Client simultanei
+
+#: apps/mqttx/web/mqttx.js:441
+(cualquiera puede conectarse)	(chiunque può connettersi)
+
+#: apps/mqttx/web/mqttx.js:443
+Cada aparato conectado usa una de las 10 conexiones TCP que la placa comparte entre todas las apps; el broker usa otra para escuchar.	Ogni dispositivo connesso usa una delle 10 connessioni TCP che la scheda condivide tra tutte le app; il broker ne usa un'altra per ascoltare.
+
+#: apps/mqttx/web/mqttx.js:447
+Hacia	Verso
+
+#: apps/mqttx/web/mqttx.js:449
+Reglas	Regole
+
+#: apps/mqttx/web/mqttx.js:450
+Como el puente de mosquitto: sale lo publicado acá en prefijo-acá + tópico, que allá llega como prefijo-allá + tópico; entra al revés. Los tópicos son un filtro MQTT, con + y #.	Come il bridge di mosquitto: esce ciò che si pubblica qui su prefisso-qui + topic, che là arriva come prefisso-là + topic; entra al contrario. I topic sono un filtro MQTT, con + e #.
+
+#: apps/mqttx/web/mqttx.js:452
+El explorador	L'esploratore
+
+#: apps/mqttx/web/mqttx.js:454
+Ver los tópicos de	Mostra i topic di
+
+#: apps/mqttx/web/mqttx.js:457
+Suscribirse a (filtros separados por comas)	Iscriviti a (filtri separati da virgole)
+
+#: apps/mqttx/web/mqttx.js:467
+Esa regla no sirve: %s	Regola non valida: %s
+
+#: apps/mqttx/web/mqttx.js:468
+Los prefijos no llevan comodines ni espacios	I prefissi non hanno wildcard né spazi
+
+#: apps/mqttx/web/mqttx.js:474
+Guardado: la placa lo toma en un par de segundos	Salvato: la scheda lo applica in un paio di secondi
+
+#: apps/mqttx/web/mqttx.js:486
+Guardadas	Salvate
+
+#: apps/mqttx/web/mqttx.js:502
+%s tópicos · %s msg/s	%s topic · %s msg/s
+
+#: apps/mqttx/web/mqttx.js:511
+La app Central MQTT no está abierta en la placa. 	L'app Centrale MQTT non è aperta sulla scheda. 
+
+#: apps/mqttx/web/mqttx.js:512
+Abrirla	Aprila
+
+#: apps/mqttx/web/mqttx.js:529
+No se puede leer el estado: %s	Impossibile leggere lo stato: %s

@@ -1,0 +1,2217 @@
+# amoledos-lang 1   es -> it
+# aos.analizador_usb.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/analizador_usb/main/usa_app.c:246
+#: apps/analizador_usb/main/usa_tools.c:634
+Borrar	Elimina
+
+#: apps/analizador_usb/main/usa_app.c:248
+Listo	Fine
+
+#: apps/analizador_usb/main/usa_app.c:315
+Los bytes en hexa, separados por espacios: 01 02 FF	I byte in esadecimale, separati da spazi: 01 02 FF
+
+#: apps/analizador_usb/main/usa_app.c:414
+No hay memoria para el analizador	Non c'è memoria per l'analizzatore
+
+#: apps/analizador_usb/main/usa_desc.c:31
+Según cada interfaz	Per interfaccia
+
+#: apps/analizador_usb/main/usa_desc.c:32
+Audio	Audio
+
+#: apps/analizador_usb/main/usa_desc.c:33
+Comunicaciones (CDC)	Comunicazioni (CDC)
+
+#: apps/analizador_usb/main/usa_desc.c:34
+HID (teclados, mouse, joysticks)	HID (tastiere, mouse, joystick)
+
+#: apps/analizador_usb/main/usa_desc.c:35
+Física	Fisica
+
+#: apps/analizador_usb/main/usa_desc.c:36
+Imagen (cámaras de fotos, PTP)	Immagine (fotocamere, PTP)
+
+#: apps/analizador_usb/main/usa_desc.c:37
+Impresora	Stampante
+
+#: apps/analizador_usb/main/usa_desc.c:38
+Almacenamiento masivo	Memoria di massa
+
+#: apps/analizador_usb/main/usa_desc.c:39
+Hub	Hub
+
+#: apps/analizador_usb/main/usa_desc.c:40
+Datos de CDC	Dati CDC
+
+#: apps/analizador_usb/main/usa_desc.c:41
+Tarjeta inteligente	Smart card
+
+#: apps/analizador_usb/main/usa_desc.c:42
+Seguridad de contenido	Sicurezza contenuti
+
+#: apps/analizador_usb/main/usa_desc.c:43
+Video	Video
+
+#: apps/analizador_usb/main/usa_desc.c:44
+Salud personal	Salute personale
+
+#: apps/analizador_usb/main/usa_desc.c:45
+Audio y video	Audio e video
+
+#: apps/analizador_usb/main/usa_desc.c:46
+Billboard (USB-C)	Billboard (USB-C)
+
+#: apps/analizador_usb/main/usa_desc.c:47
+Puente USB-C	Bridge USB-C
+
+#: apps/analizador_usb/main/usa_desc.c:48
+Diagnóstico	Diagnostica
+
+#: apps/analizador_usb/main/usa_desc.c:49
+Inalámbrico (Bluetooth)	Wireless (Bluetooth)
+
+#: apps/analizador_usb/main/usa_desc.c:50
+Varios (con IAD)	Varie (con IAD)
+
+#: apps/analizador_usb/main/usa_desc.c:51
+De aplicación (DFU, IrDA, medición)	Applicazione (DFU, IrDA, misura)
+
+#: apps/analizador_usb/main/usa_desc.c:52
+#: apps/analizador_usb/main/usa_tools.c:582
+Del fabricante	Del produttore
+
+#: apps/analizador_usb/main/usa_desc.c:53
+Desconocida	Sconosciuta
+
+#: apps/analizador_usb/main/usa_desc.c:62
+control de audio	controllo audio
+
+#: apps/analizador_usb/main/usa_desc.c:62
+audio en streaming	audio in streaming
+
+#: apps/analizador_usb/main/usa_desc.c:62
+#: apps/analizador_usb/main/usa_desc.c:148
+MIDI	MIDI
+
+#: apps/analizador_usb/main/usa_desc.c:65
+puerto serie (ACM)	porta seriale (ACM)
+
+#: apps/analizador_usb/main/usa_desc.c:65
+red Ethernet (ECM)	rete Ethernet (ECM)
+
+#: apps/analizador_usb/main/usa_desc.c:65
+red (NCM)	rete (NCM)
+
+#: apps/analizador_usb/main/usa_desc.c:66
+módem (MBIM)	modem (MBIM)
+
+#: apps/analizador_usb/main/usa_desc.c:66
+red (EEM)	rete (EEM)
+
+#: apps/analizador_usb/main/usa_desc.c:69
+teclado de arranque	tastiera boot
+
+#: apps/analizador_usb/main/usa_desc.c:69
+mouse de arranque	mouse boot
+
+#: apps/analizador_usb/main/usa_desc.c:70
+de arranque	interfaccia boot
+
+#: apps/analizador_usb/main/usa_desc.c:72
+PTP	PTP
+
+#: apps/analizador_usb/main/usa_desc.c:73
+unidireccional	unidirezionale
+
+#: apps/analizador_usb/main/usa_desc.c:73
+bidireccional	bidirezionale
+
+#: apps/analizador_usb/main/usa_desc.c:75
+SCSI por bulk-only	SCSI su bulk-only
+
+#: apps/analizador_usb/main/usa_desc.c:75
+SCSI por UAS	SCSI su UAS
+
+#: apps/analizador_usb/main/usa_desc.c:76
+disquetera (UFI)	unità floppy (UFI)
+
+#: apps/analizador_usb/main/usa_desc.c:76
+CD/DVD (MMC-5)	CD/DVD (MMC-5)
+
+#: apps/analizador_usb/main/usa_desc.c:76
+SCSI	SCSI
+
+#: apps/analizador_usb/main/usa_desc.c:79
+Full Speed	Full Speed
+
+#: apps/analizador_usb/main/usa_desc.c:79
+High Speed, un TT	High Speed, un TT
+
+#: apps/analizador_usb/main/usa_desc.c:79
+High Speed, un TT por puerto	High Speed, un TT per porta
+
+#: apps/analizador_usb/main/usa_desc.c:83
+control de video	controllo video
+
+#: apps/analizador_usb/main/usa_desc.c:83
+video en streaming	video in streaming
+
+#: apps/analizador_usb/main/usa_desc.c:83
+colección de interfaces	raccolta di interfacce
+
+#: apps/analizador_usb/main/usa_desc.c:86
+Bluetooth	Bluetooth
+
+#: apps/analizador_usb/main/usa_desc.c:87
+compuesto, con IAD	composito, con IAD
+
+#: apps/analizador_usb/main/usa_desc.c:89
+actualización de firmware (DFU)	aggiornamento firmware (DFU)
+
+#: apps/analizador_usb/main/usa_desc.c:89
+IrDA	IrDA
+
+#: apps/analizador_usb/main/usa_desc.c:89
+medición (USBTMC)	misura (USBTMC)
+
+#: apps/analizador_usb/main/usa_desc.c:102
+Inglés (EE. UU.)	Inglese (USA)
+
+#: apps/analizador_usb/main/usa_desc.c:103
+Inglés (Reino Unido)	Inglese (UK)
+
+#: apps/analizador_usb/main/usa_desc.c:104
+Castellano (España, tradicional)	Spagnolo (Spagna, tradizionale)
+
+#: apps/analizador_usb/main/usa_desc.c:105
+Castellano (España)	Spagnolo (Spagna)
+
+#: apps/analizador_usb/main/usa_desc.c:106
+Castellano (Argentina)	Spagnolo (Argentina)
+
+#: apps/analizador_usb/main/usa_desc.c:107
+Castellano (México)	Spagnolo (Messico)
+
+#: apps/analizador_usb/main/usa_desc.c:108
+Alemán	Tedesco
+
+#: apps/analizador_usb/main/usa_desc.c:109
+Francés	Francese
+
+#: apps/analizador_usb/main/usa_desc.c:110
+Italiano	Italiano
+
+#: apps/analizador_usb/main/usa_desc.c:111
+Portugués (Brasil)	Portoghese (Brasile)
+
+#: apps/analizador_usb/main/usa_desc.c:112
+Portugués (Portugal)	Portoghese (Portogallo)
+
+#: apps/analizador_usb/main/usa_desc.c:113
+Japonés	Giapponese
+
+#: apps/analizador_usb/main/usa_desc.c:114
+Coreano	Coreano
+
+#: apps/analizador_usb/main/usa_desc.c:115
+Chino simplificado	Cinese semplificato
+
+#: apps/analizador_usb/main/usa_desc.c:116
+Chino tradicional	Cinese tradizionale
+
+#: apps/analizador_usb/main/usa_desc.c:117
+Ruso	Russo
+
+#: apps/analizador_usb/main/usa_desc.c:118
+Neerlandés	Olandese
+
+#: apps/analizador_usb/main/usa_desc.c:119
+Sueco	Svedese
+
+#: apps/analizador_usb/main/usa_desc.c:120
+Polaco	Polacco
+
+#: apps/analizador_usb/main/usa_desc.c:121
+Otro idioma	Altra lingua
+
+#: apps/analizador_usb/main/usa_desc.c:127
+High Speed, 480 Mbit/s	High Speed, 480 Mbit/s
+
+#: apps/analizador_usb/main/usa_desc.c:127
+Full Speed, 12 Mbit/s	Full Speed, 12 Mbit/s
+
+#: apps/analizador_usb/main/usa_desc.c:127
+Low Speed, 1,5 Mbit/s	Low Speed, 1,5 Mbit/s
+
+#: apps/analizador_usb/main/usa_desc.c:132
+pines 21/23	pin 21/23
+
+#: apps/analizador_usb/main/usa_desc.c:132
+pines 25/27	pin 25/27
+
+#: apps/analizador_usb/main/usa_desc.c:146
+teclado	tastiera
+
+#: apps/analizador_usb/main/usa_desc.c:146
+mouse	mouse
+
+#: apps/analizador_usb/main/usa_desc.c:146
+joystick	joystick
+
+#: apps/analizador_usb/main/usa_desc.c:147
+teclas multimedia	tasti multimediali
+
+#: apps/analizador_usb/main/usa_desc.c:147
+teclas de sistema	tasti di sistema
+
+#: apps/analizador_usb/main/usa_desc.c:147
+hub	hub
+
+#: apps/analizador_usb/main/usa_desc.c:148
+disco	disco
+
+#: apps/analizador_usb/main/usa_desc.c:148
+sin montar	non montato
+
+#: apps/analizador_usb/main/usa_desc.c:149
+puerto serie	porta seriale
+
+#: apps/analizador_usb/main/usa_desc.c:149
+cámara	webcam
+
+#: apps/analizador_usb/main/usa_desc.c:149
+#: apps/analizador_usb/main/usa_desc.c:779
+parlante	altoparlante
+
+#: apps/analizador_usb/main/usa_desc.c:150
+#: apps/analizador_usb/main/usa_desc.c:773
+micrófono	microfono
+
+#: apps/analizador_usb/main/usa_desc.c:173
+Consumo: no se pudo leer	Consumo: non leggibile
+
+#: apps/analizador_usb/main/usa_desc.c:177
+Tiene fuente propia: no le pide corriente al puerto	Autoalimentato: non assorbe corrente dalla porta
+
+#: apps/analizador_usb/main/usa_desc.c:182
+Pide %u mA de los 500 mA que da el puerto%s	Assorbe %u mA dei 500 mA che dà la porta%s
+
+#: apps/analizador_usb/main/usa_desc.c:183
+#: apps/analizador_usb/main/usa_desc.c:187
+ (y tiene fuente propia)	 (ed è autoalimentato)
+
+#: apps/analizador_usb/main/usa_desc.c:186
+Pide %u mA; el hub da 500 mA si tiene fuente, 100 mA si no%s	Assorbe %u mA; l'hub dà 500 mA se alimentato, 100 mA se no%s
+
+#: apps/analizador_usb/main/usa_desc.c:309
+control	controllo
+
+#: apps/analizador_usb/main/usa_desc.c:310
+isócrono	isocrono
+
+#: apps/analizador_usb/main/usa_desc.c:311
+bulk	bulk
+
+#: apps/analizador_usb/main/usa_desc.c:312
+interrupción	interrupt
+
+#: apps/analizador_usb/main/usa_desc.c:322
+CDC: cabecera	CDC: header
+
+#: apps/analizador_usb/main/usa_desc.c:323
+CDC: manejo de llamadas	CDC: gestione chiamate
+
+#: apps/analizador_usb/main/usa_desc.c:324
+CDC: control abstracto (ACM)	CDC: controllo astratto (ACM)
+
+#: apps/analizador_usb/main/usa_desc.c:325
+CDC: unión de interfaces	CDC: unione interfacce
+
+#: apps/analizador_usb/main/usa_desc.c:326
+CDC: red Ethernet	CDC: rete Ethernet
+
+#: apps/analizador_usb/main/usa_desc.c:327
+CDC: NCM	CDC: NCM
+
+#: apps/analizador_usb/main/usa_desc.c:328
+CDC: MBIM	CDC: MBIM
+
+#: apps/analizador_usb/main/usa_desc.c:329
+CDC: descriptor funcional	CDC: descr. funzionale
+
+#: apps/analizador_usb/main/usa_desc.c:334
+Audio: cabecera	Audio: header
+
+#: apps/analizador_usb/main/usa_desc.c:335
+Audio: terminal de entrada	Audio: terminale ingresso
+
+#: apps/analizador_usb/main/usa_desc.c:336
+Audio: terminal de salida	Audio: terminale uscita
+
+#: apps/analizador_usb/main/usa_desc.c:337
+Audio: mezclador	Audio: mixer
+
+#: apps/analizador_usb/main/usa_desc.c:338
+Audio: selector	Audio: selettore
+
+#: apps/analizador_usb/main/usa_desc.c:339
+Audio: unidad de controles	Audio: unità controlli
+
+#: apps/analizador_usb/main/usa_desc.c:340
+Audio: efecto	Audio: effetto
+
+#: apps/analizador_usb/main/usa_desc.c:340
+#: apps/analizador_usb/main/usa_desc.c:341
+Audio: procesamiento	Audio: elaborazione
+
+#: apps/analizador_usb/main/usa_desc.c:341
+Audio: extensión	Audio: estensione
+
+#: apps/analizador_usb/main/usa_desc.c:342
+Audio: fuente de reloj	Audio: sorgente clock
+
+#: apps/analizador_usb/main/usa_desc.c:343
+Audio: selector de reloj	Audio: selettore clock
+
+#: apps/analizador_usb/main/usa_desc.c:344
+Audio: multiplicador de reloj	Audio: moltiplicatore clock
+
+#: apps/analizador_usb/main/usa_desc.c:345
+Audio: descriptor de control	Audio: descrittore controllo
+
+#: apps/analizador_usb/main/usa_desc.c:350
+Audio: streaming general	Audio: streaming generale
+
+#: apps/analizador_usb/main/usa_desc.c:351
+Audio: formato	Audio: formato
+
+#: apps/analizador_usb/main/usa_desc.c:352
+Audio: descriptor de streaming	Audio: descrittore streaming
+
+#: apps/analizador_usb/main/usa_desc.c:357
+MIDI: cabecera	MIDI: header
+
+#: apps/analizador_usb/main/usa_desc.c:358
+MIDI: jack de entrada	MIDI: jack ingresso
+
+#: apps/analizador_usb/main/usa_desc.c:359
+MIDI: jack de salida	MIDI: jack uscita
+
+#: apps/analizador_usb/main/usa_desc.c:360
+MIDI: elemento	MIDI: elemento
+
+#: apps/analizador_usb/main/usa_desc.c:361
+MIDI: descriptor	MIDI: descrittore
+
+#: apps/analizador_usb/main/usa_desc.c:366
+Video: cabecera de control	Video: header di controllo
+
+#: apps/analizador_usb/main/usa_desc.c:367
+Video: terminal de entrada (cámara)	Video: terminale ingresso (webcam)
+
+#: apps/analizador_usb/main/usa_desc.c:367
+Video: terminal de entrada	Video: terminale ingresso
+
+#: apps/analizador_usb/main/usa_desc.c:368
+Video: terminal de salida	Video: terminale uscita
+
+#: apps/analizador_usb/main/usa_desc.c:369
+Video: selector	Video: selettore
+
+#: apps/analizador_usb/main/usa_desc.c:370
+Video: unidad de procesamiento	Video: unità di elaborazione
+
+#: apps/analizador_usb/main/usa_desc.c:371
+Video: extensión del fabricante	Video: estensione produttore
+
+#: apps/analizador_usb/main/usa_desc.c:372
+Video: codificador	Video: encoder
+
+#: apps/analizador_usb/main/usa_desc.c:373
+Video: descriptor de control	Video: descrittore controllo
+
+#: apps/analizador_usb/main/usa_desc.c:378
+Video: cabecera de entrada	Video: header di ingresso
+
+#: apps/analizador_usb/main/usa_desc.c:379
+Video: cabecera de salida	Video: header di uscita
+
+#: apps/analizador_usb/main/usa_desc.c:380
+Video: foto fija	Video: foto fissa
+
+#: apps/analizador_usb/main/usa_desc.c:381
+Video: formato sin comprimir	Video: formato non compresso
+
+#: apps/analizador_usb/main/usa_desc.c:382
+Video: cuadro sin comprimir	Video: frame non compresso
+
+#: apps/analizador_usb/main/usa_desc.c:383
+Video: formato MJPEG	Video: formato MJPEG
+
+#: apps/analizador_usb/main/usa_desc.c:384
+Video: cuadro MJPEG	Video: frame MJPEG
+
+#: apps/analizador_usb/main/usa_desc.c:385
+Video: color	Video: colore
+
+#: apps/analizador_usb/main/usa_desc.c:386
+Video: formato por cuadros (H.264...)	Video: formato frame-based (H.264...)
+
+#: apps/analizador_usb/main/usa_desc.c:387
+Video: cuadro por cuadros	Video: frame frame-based
+
+#: apps/analizador_usb/main/usa_desc.c:388
+Video: formato H.264	Video: formato H.264
+
+#: apps/analizador_usb/main/usa_desc.c:389
+Video: descriptor de streaming	Video: descrittore streaming
+
+#: apps/analizador_usb/main/usa_desc.c:392
+Descriptor de la clase	Descrittore di classe
+
+#: apps/analizador_usb/main/usa_desc.c:402
+Dispositivo · USB %x.%x · %04x:%04x	Dispositivo · USB %x.%x · %04x:%04x
+
+#: apps/analizador_usb/main/usa_desc.c:406
+Calificador: cómo sería a la otra velocidad	Qualificatore: come sarebbe all'altra velocità
+
+#: apps/analizador_usb/main/usa_desc.c:407
+BOS: %d capacidades del dispositivo	BOS: %d capacità del dispositivo
+
+#: apps/analizador_usb/main/usa_desc.c:410
+USB 2.0 extendido (LPM)	Estensione USB 2.0 (LPM)
+
+#: apps/analizador_usb/main/usa_desc.c:410
+SuperSpeed	SuperSpeed
+
+#: apps/analizador_usb/main/usa_desc.c:410
+identificador del contenedor	ID del contenitore
+
+#: apps/analizador_usb/main/usa_desc.c:411
+plataforma (WebUSB, Microsoft OS 2.0)	piattaforma (WebUSB, Microsoft OS 2.0)
+
+#: apps/analizador_usb/main/usa_desc.c:411
+SuperSpeed Plus	SuperSpeed Plus
+
+#: apps/analizador_usb/main/usa_desc.c:411
+Billboard	Billboard
+
+#: apps/analizador_usb/main/usa_desc.c:412
+#: apps/analizador_usb/main/usa_desc.c:1176
+#: apps/analizador_usb/main/usa_desc.c:1177
+#: apps/analizador_usb/main/usa_desc.c:1178
+otra	altra
+
+#: apps/analizador_usb/main/usa_desc.c:413
+Capacidad: %s	Capacità: %s
+
+#: apps/analizador_usb/main/usa_desc.c:420
+Configuración %d%s%s	Configurazione %d%s%s
+
+#: apps/analizador_usb/main/usa_desc.c:420
+ · en uso	 · in uso
+
+#: apps/analizador_usb/main/usa_desc.c:425
+Función: %s (interfaces %d a %d)	Funzione: %s (interfacce da %d a %d)
+
+#: apps/analizador_usb/main/usa_desc.c:429
+Interfaz %d · alternativa %d · %s	Interfaccia %d · alternativa %d · %s
+
+#: apps/analizador_usb/main/usa_desc.c:432
+Endpoint (corto)	Endpoint (corto)
+
+#: apps/analizador_usb/main/usa_desc.c:433
+Endpoint 0x%02X · %s · %s · %d bytes	Endpoint 0x%02X · %s · %s · %d byte
+
+#: apps/analizador_usb/main/usa_desc.c:433
+#: apps/analizador_usb/main/usa_tools.c:525
+entrada	input
+
+#: apps/analizador_usb/main/usa_desc.c:433
+#: apps/analizador_usb/main/usa_tools.c:525
+salida	output
+
+#: apps/analizador_usb/main/usa_desc.c:437
+HID %x.%02x · descriptor de reporte de %d bytes	HID %x.%02x · descrittore report da %d byte
+
+#: apps/analizador_usb/main/usa_desc.c:442
+MIDI: endpoint	MIDI: endpoint
+
+#: apps/analizador_usb/main/usa_desc.c:442
+Audio: endpoint	Audio: endpoint
+
+#: apps/analizador_usb/main/usa_desc.c:443
+Video: endpoint de interrupción	Video: endpoint di interrupt
+
+#: apps/analizador_usb/main/usa_desc.c:443
+Endpoint de la clase	Endpoint di classe
+
+#: apps/analizador_usb/main/usa_desc.c:446
+Descriptor 0x%02X (%d bytes)	Descrittore 0x%02X (%d byte)
+
+#: apps/analizador_usb/main/usa_desc.c:501
+%s: no tiene	%s: nessuno
+
+#: apps/analizador_usb/main/usa_desc.c:505
+%s: el texto %u, que no se pudo leer	%s: il testo %u, non leggibile
+
+#: apps/analizador_usb/main/usa_desc.c:524
+bit %d	bit %d
+
+#: apps/analizador_usb/main/usa_desc.c:531
+#: apps/analizador_usb/main/usa_desc.c:816
+#: apps/analizador_usb/main/usa_desc.c:839
+#: apps/analizador_usb/main/usa_desc.c:1014
+ninguno	nessuno
+
+#: apps/analizador_usb/main/usa_desc.c:549
+el descriptor mide %u bytes	il descrittore misura %u byte
+
+#: apps/analizador_usb/main/usa_desc.c:553
+#: apps/analizador_usb/main/usa_tools.c:518
+dispositivo	dispositivo
+
+#: apps/analizador_usb/main/usa_desc.c:554
+#: apps/analizador_usb/main/usa_tools.c:518
+configuración	configurazione
+
+#: apps/analizador_usb/main/usa_desc.c:555
+#: apps/analizador_usb/main/usa_report.c:222
+interfaz	interfaccia
+
+#: apps/analizador_usb/main/usa_desc.c:556
+endpoint	endpoint
+
+#: apps/analizador_usb/main/usa_desc.c:557
+calificador del dispositivo	qualificatore dispositivo
+
+#: apps/analizador_usb/main/usa_desc.c:558
+asociación de interfaces (IAD)	associazione interfacce (IAD)
+
+#: apps/analizador_usb/main/usa_desc.c:560
+capacidad del dispositivo	capacità del dispositivo
+
+#: apps/analizador_usb/main/usa_desc.c:561
+#: apps/analizador_usb/main/usa_tools.c:315
+#: apps/analizador_usb/main/usa_tools.c:506
+de la clase	di classe
+
+#: apps/analizador_usb/main/usa_desc.c:562
+de la clase, para la interfaz (CS_INTERFACE)	di classe, per l'interfaccia (CS_INTERFACE)
+
+#: apps/analizador_usb/main/usa_desc.c:563
+de la clase, para el endpoint (CS_ENDPOINT)	di classe, per l'endpoint (CS_ENDPOINT)
+
+#: apps/analizador_usb/main/usa_desc.c:564
+#: apps/analizador_usb/main/usa_desc.c:717
+#: apps/analizador_usb/main/usa_desc.c:785
+#: apps/analizador_usb/main/usa_desc.c:930
+otro	altro
+
+#: apps/analizador_usb/main/usa_desc.c:571
+ (con BOS: LPM y capacidades)	 (con BOS: LPM e capacità)
+
+#: apps/analizador_usb/main/usa_desc.c:571
+ (SuperSpeed)	 (SuperSpeed)
+
+#: apps/analizador_usb/main/usa_desc.c:579
+cada interfaz dice su clase	ogni interfaccia indica la classe
+
+#: apps/analizador_usb/main/usa_desc.c:585
+#: apps/analizador_usb/main/usa_desc.c:586
+sin un significado propio	nessun significato proprio
+
+#: apps/analizador_usb/main/usa_desc.c:586
+ninguno en particular	nessuno in particolare
+
+#: apps/analizador_usb/main/usa_desc.c:586
+junto con la subclase, lo de arriba	insieme alla sottoclasse, come sopra
+
+#: apps/analizador_usb/main/usa_desc.c:597
+el endpoint 0 (el de control) lleva paquetes de %u bytes	l'endpoint 0 (di controllo) usa pacchetti da %u byte
+
+#: apps/analizador_usb/main/usa_desc.c:600
+las configuraciones que tendría a la otra velocidad	le configurazioni che avrebbe all'altra velocità
+
+#: apps/analizador_usb/main/usa_desc.c:604
+el fabricante, como lo registró en el USB-IF	il produttore, come registrato all'USB-IF
+
+#: apps/analizador_usb/main/usa_desc.c:605
+el producto, como lo numera el fabricante	il prodotto, come lo numera il produttore
+
+#: apps/analizador_usb/main/usa_desc.c:606
+la versión del aparato:	versione del dispositivo:
+
+#: apps/analizador_usb/main/usa_desc.c:607
+el fabricante	il produttore
+
+#: apps/analizador_usb/main/usa_desc.c:608
+el producto	il prodotto
+
+#: apps/analizador_usb/main/usa_desc.c:609
+el número de serie	il numero di serie
+
+#: apps/analizador_usb/main/usa_desc.c:610
+tiene %u configuraciones; el host elige una	ha %u configurazioni; l'host ne sceglie una
+
+#: apps/analizador_usb/main/usa_desc.c:611
+tiene una sola configuración	ha una sola configurazione
+
+#: apps/analizador_usb/main/usa_desc.c:619
+la configuración entera, con todo lo que cuelga, mide %u bytes	la configurazione completa, con quanto contiene, misura %u byte
+
+#: apps/analizador_usb/main/usa_desc.c:621
+cuántas interfaces tiene	quante interfacce ha
+
+#: apps/analizador_usb/main/usa_desc.c:622
+el número que manda SET_CONFIGURATION para elegirla%s	il numero che SET_CONFIGURATION invia per sceglierla%s
+
+#: apps/analizador_usb/main/usa_desc.c:623
+; es la que está en uso	; è quella in uso
+
+#: apps/analizador_usb/main/usa_desc.c:625
+el nombre de la configuración	il nome della configurazione
+
+#: apps/analizador_usb/main/usa_desc.c:626
+con fuente propia	autoalimentato
+
+#: apps/analizador_usb/main/usa_desc.c:626
+se alimenta del USB	alimentato dall'USB
+
+#: apps/analizador_usb/main/usa_desc.c:627
+; puede despertar al host (remote wakeup)	; può risvegliare l'host (remote wakeup)
+
+#: apps/analizador_usb/main/usa_desc.c:629
+pide hasta %u mA del bus (en unidades de 2 mA)	assorbe fino a %u mA dal bus (in unità da 2 mA)
+
+#: apps/analizador_usb/main/usa_desc.c:637
+la primera interfaz de la función	prima interfaccia della funzione
+
+#: apps/analizador_usb/main/usa_desc.c:638
+cuántas interfaces seguidas forman la función	quante interfacce consecutive formano la funzione
+
+#: apps/analizador_usb/main/usa_desc.c:640
+el nombre de la función	il nome della funzione
+
+#: apps/analizador_usb/main/usa_desc.c:648
+el número de la interfaz	il numero dell'interfaccia
+
+#: apps/analizador_usb/main/usa_desc.c:649
+una alternativa: otros endpoints u otro ancho de banda, que se elige con SET_INTERFACE	un'alternativa: altri endpoint o un'altra larghezza di banda, scelta con SET_INTERFACE
+
+#: apps/analizador_usb/main/usa_desc.c:650
+la alternativa de siempre, la que rige al configurar	l'alternativa predefinita, attiva dopo la configurazione
+
+#: apps/analizador_usb/main/usa_desc.c:652
+los endpoints, sin contar el 0	gli endpoint, escluso lo 0
+
+#: apps/analizador_usb/main/usa_desc.c:654
+el nombre de la interfaz	il nome dell'interfaccia
+
+#: apps/analizador_usb/main/usa_desc.c:662
+el endpoint %u, %s	l'endpoint %u, %s
+
+#: apps/analizador_usb/main/usa_desc.c:663
+de entrada (del aparato al host)	IN (dal dispositivo all'host)
+
+#: apps/analizador_usb/main/usa_desc.c:663
+de salida (del host al aparato)	OUT (dall'host al dispositivo)
+
+#: apps/analizador_usb/main/usa_desc.c:667
+sin sincronizar	non sincronizzato
+
+#: apps/analizador_usb/main/usa_desc.c:667
+asincrónico	asincrono
+
+#: apps/analizador_usb/main/usa_desc.c:667
+adaptativo	adattivo
+
+#: apps/analizador_usb/main/usa_desc.c:667
+sincrónico	sincrono
+
+#: apps/analizador_usb/main/usa_desc.c:668
+de datos	dati
+
+#: apps/analizador_usb/main/usa_desc.c:668
+de realimentación	feedback
+
+#: apps/analizador_usb/main/usa_desc.c:668
+de datos con realimentación implícita	dati con feedback implicito
+
+#: apps/analizador_usb/main/usa_desc.c:668
+#: apps/analizador_usb/main/usa_desc.c:712
+#: apps/analizador_usb/main/usa_tools.c:506
+reservado	riservato
+
+#: apps/analizador_usb/main/usa_desc.c:669
+isócrono, %s, %s	isocrono, %s, %s
+
+#: apps/analizador_usb/main/usa_desc.c:675
+paquetes de %d bytes, %d por microcuadro: hasta %d bytes cada 125 µs	pacchetti da %d byte, %d per microframe: fino a %d byte ogni 125 µs
+
+#: apps/analizador_usb/main/usa_desc.c:677
+paquetes de hasta %d bytes	pacchetti fino a %d byte
+
+#: apps/analizador_usb/main/usa_desc.c:682
+el host lo atiende cada %u ms	l'host lo interroga ogni %u ms
+
+#: apps/analizador_usb/main/usa_desc.c:685
+cada %u microcuadros: cada %u µs	ogni %u microframe: ogni %u µs
+
+#: apps/analizador_usb/main/usa_desc.c:686
+cada %u microcuadros: cada %u ms	ogni %u microframe: ogni %u ms
+
+#: apps/analizador_usb/main/usa_desc.c:687
+cada %u cuadros: cada %u ms	ogni %u frame: ogni %u ms
+
+#: apps/analizador_usb/main/usa_desc.c:688
+fuera de rango	fuori intervallo
+
+#: apps/analizador_usb/main/usa_desc.c:690
+a lo sumo un NAK cada %u microcuadros	al massimo un NAK ogni %u microframe
+
+#: apps/analizador_usb/main/usa_desc.c:691
+no se usa para este tipo	non usato per questo tipo
+
+#: apps/analizador_usb/main/usa_desc.c:694
+de Audio 1: cada cuánto informa la realimentación	Audio 1: ogni quanto riporta il feedback
+
+#: apps/analizador_usb/main/usa_desc.c:695
+el endpoint de sincronización	endpoint di sincronizzazione
+
+#: apps/analizador_usb/main/usa_desc.c:695
+#: apps/analizador_usb/main/usa_dev.c:220
+no tiene	nessuno
+
+#: apps/analizador_usb/main/usa_desc.c:704
+la versión de HID:	versione HID:
+
+#: apps/analizador_usb/main/usa_desc.c:705
+no dice	non indicato
+
+#: apps/analizador_usb/main/usa_desc.c:705
+árabe	arabo
+
+#: apps/analizador_usb/main/usa_desc.c:705
+belga	belga
+
+#: apps/analizador_usb/main/usa_desc.c:705
+canadiense bilingüe	canadese bilingue
+
+#: apps/analizador_usb/main/usa_desc.c:705
+canadiense francés	canadese francese
+
+#: apps/analizador_usb/main/usa_desc.c:706
+checo	ceco
+
+#: apps/analizador_usb/main/usa_desc.c:706
+danés	danese
+
+#: apps/analizador_usb/main/usa_desc.c:706
+finlandés	finlandese
+
+#: apps/analizador_usb/main/usa_desc.c:706
+francés	francese
+
+#: apps/analizador_usb/main/usa_desc.c:706
+alemán	tedesco
+
+#: apps/analizador_usb/main/usa_desc.c:706
+griego	greco
+
+#: apps/analizador_usb/main/usa_desc.c:707
+hebreo	ebraico
+
+#: apps/analizador_usb/main/usa_desc.c:707
+húngaro	ungherese
+
+#: apps/analizador_usb/main/usa_desc.c:707
+internacional (ISO)	internazionale (ISO)
+
+#: apps/analizador_usb/main/usa_desc.c:707
+italiano	italiano
+
+#: apps/analizador_usb/main/usa_desc.c:707
+japonés (Katakana)	giapponese (Katakana)
+
+#: apps/analizador_usb/main/usa_desc.c:708
+coreano	coreano
+
+#: apps/analizador_usb/main/usa_desc.c:708
+latinoamericano	latinoamericano
+
+#: apps/analizador_usb/main/usa_desc.c:708
+neerlandés	olandese
+
+#: apps/analizador_usb/main/usa_desc.c:708
+noruego	norvegese
+
+#: apps/analizador_usb/main/usa_desc.c:708
+persa	persiano
+
+#: apps/analizador_usb/main/usa_desc.c:708
+polaco	polacco
+
+#: apps/analizador_usb/main/usa_desc.c:709
+portugués	portoghese
+
+#: apps/analizador_usb/main/usa_desc.c:709
+ruso	russo
+
+#: apps/analizador_usb/main/usa_desc.c:709
+eslovaco	slovacco
+
+#: apps/analizador_usb/main/usa_desc.c:709
+español	spagnolo
+
+#: apps/analizador_usb/main/usa_desc.c:709
+sueco	svedese
+
+#: apps/analizador_usb/main/usa_desc.c:709
+suizo francés	svizzero francese
+
+#: apps/analizador_usb/main/usa_desc.c:710
+suizo alemán	svizzero tedesco
+
+#: apps/analizador_usb/main/usa_desc.c:710
+suizo	svizzero
+
+#: apps/analizador_usb/main/usa_desc.c:710
+taiwanés	taiwanese
+
+#: apps/analizador_usb/main/usa_desc.c:710
+turco Q	turco Q
+
+#: apps/analizador_usb/main/usa_desc.c:710
+británico	britannico
+
+#: apps/analizador_usb/main/usa_desc.c:710
+estadounidense	statunitense
+
+#: apps/analizador_usb/main/usa_desc.c:711
+yugoslavo	iugoslavo
+
+#: apps/analizador_usb/main/usa_desc.c:711
+turco F	turco F
+
+#: apps/analizador_usb/main/usa_desc.c:712
+el país del teclado: %s	paese della tastiera: %s
+
+#: apps/analizador_usb/main/usa_desc.c:714
+los descriptores de la clase que siguen	i descrittori di classe che seguono
+
+#: apps/analizador_usb/main/usa_desc.c:717
+de reporte: qué datos manda y recibe	report: quali dati invia e riceve
+
+#: apps/analizador_usb/main/usa_desc.c:717
+físico	fisico
+
+#: apps/analizador_usb/main/usa_desc.c:718
+mide %u bytes	misura %u byte
+
+#: apps/analizador_usb/main/usa_desc.c:734
+la versión de CDC:	versione CDC:
+
+#: apps/analizador_usb/main/usa_desc.c:738
+maneja las llamadas él mismo	gestisce le chiamate da sé
+
+#: apps/analizador_usb/main/usa_desc.c:738
+no maneja llamadas	non gestisce chiamate
+
+#: apps/analizador_usb/main/usa_desc.c:739
+, por la interfaz de datos	, via l'interfaccia dati
+
+#: apps/analizador_usb/main/usa_desc.c:741
+la interfaz de datos	l'interfaccia dati
+
+#: apps/analizador_usb/main/usa_desc.c:744
+Set/Get/Clear_Comm_Feature	Set/Get/Clear_Comm_Feature
+
+#: apps/analizador_usb/main/usa_desc.c:744
+velocidad y formato (Set/Get_Line_Coding), DTR/RTS y estado	velocità e formato (Set/Get_Line_Coding), DTR/RTS e stato
+
+#: apps/analizador_usb/main/usa_desc.c:745
+Send_Break	Send_Break
+
+#: apps/analizador_usb/main/usa_desc.c:745
+Network_Connection	Network_Connection
+
+#: apps/analizador_usb/main/usa_desc.c:751
+la interfaz que manda	l'interfaccia master
+
+#: apps/analizador_usb/main/usa_desc.c:752
+una interfaz que le obedece	un'interfaccia subordinata
+
+#: apps/analizador_usb/main/usa_desc.c:756
+la dirección MAC	l'indirizzo MAC
+
+#: apps/analizador_usb/main/usa_desc.c:757
+las estadísticas que lleva	le statistiche che tiene
+
+#: apps/analizador_usb/main/usa_desc.c:758
+tramas de hasta %u bytes	frame fino a %u byte
+
+#: apps/analizador_usb/main/usa_desc.c:760
+filtros de multicast	filtri multicast
+
+#: apps/analizador_usb/main/usa_desc.c:761
+filtros para despertar	filtri di risveglio
+
+#: apps/analizador_usb/main/usa_desc.c:769
+USB sin especificar	USB non specificato
+
+#: apps/analizador_usb/main/usa_desc.c:770
+#: apps/analizador_usb/main/usa_desc.c:1012
+streaming por USB	streaming USB
+
+#: apps/analizador_usb/main/usa_desc.c:771
+USB del fabricante	USB del produttore
+
+#: apps/analizador_usb/main/usa_desc.c:772
+entrada sin especificar	ingresso non specificato
+
+#: apps/analizador_usb/main/usa_desc.c:774
+micrófono de escritorio	microfono da scrivania
+
+#: apps/analizador_usb/main/usa_desc.c:775
+micrófono personal	microfono personale
+
+#: apps/analizador_usb/main/usa_desc.c:776
+micrófono omnidireccional	microfono omnidirezionale
+
+#: apps/analizador_usb/main/usa_desc.c:777
+arreglo de micrófonos	array di microfoni
+
+#: apps/analizador_usb/main/usa_desc.c:778
+salida sin especificar	uscita non specificata
+
+#: apps/analizador_usb/main/usa_desc.c:780
+auriculares	cuffie
+
+#: apps/analizador_usb/main/usa_desc.c:781
+parlante de escritorio	altoparlante da tavolo
+
+#: apps/analizador_usb/main/usa_desc.c:782
+auricular con micrófono	cuffie con microfono
+
+#: apps/analizador_usb/main/usa_desc.c:783
+entrada de línea	ingresso linea
+
+#: apps/analizador_usb/main/usa_desc.c:784
+S/PDIF	S/PDIF
+
+#: apps/analizador_usb/main/usa_desc.c:800
+la versión de USB Audio:	versione USB Audio:
+
+#: apps/analizador_usb/main/usa_desc.c:802
+qué clase de aparato de audio es	che tipo di dispositivo audio è
+
+#: apps/analizador_usb/main/usa_desc.c:803
+#: apps/analizador_usb/main/usa_desc.c:806
+#: apps/analizador_usb/main/usa_desc.c:1003
+todos los descriptores de control juntos	tutti i descrittori di controllo insieme
+
+#: apps/analizador_usb/main/usa_desc.c:804
+si se puede pedir la latencia	se si può leggere la latenza
+
+#: apps/analizador_usb/main/usa_desc.c:807
+las interfaces de streaming que maneja	le interfacce streaming che gestisce
+
+#: apps/analizador_usb/main/usa_desc.c:808
+#: apps/analizador_usb/main/usa_desc.c:1007
+una interfaz de streaming	un'interfaccia streaming
+
+#: apps/analizador_usb/main/usa_desc.c:813
+#: apps/analizador_usb/main/usa_desc.c:837
+#: apps/analizador_usb/main/usa_desc.c:1011
+#: apps/analizador_usb/main/usa_desc.c:1032
+el número del terminal, para conectarlo	il numero del terminale, per collegarlo
+
+#: apps/analizador_usb/main/usa_desc.c:816
+#: apps/analizador_usb/main/usa_desc.c:839
+#: apps/analizador_usb/main/usa_desc.c:897
+#: apps/analizador_usb/main/usa_desc.c:1014
+el terminal que va con este	il terminale associato
+
+#: apps/analizador_usb/main/usa_desc.c:818
+#: apps/analizador_usb/main/usa_desc.c:843
+el reloj que usa	il clock che usa
+
+#: apps/analizador_usb/main/usa_desc.c:819
+#: apps/analizador_usb/main/usa_desc.c:922
+#: apps/analizador_usb/main/usa_desc.c:941
+los canales	i canali
+
+#: apps/analizador_usb/main/usa_desc.c:821
+#: apps/analizador_usb/main/usa_desc.c:831
+#: apps/analizador_usb/main/usa_desc.c:924
+el nombre del primer canal	il nome del primo canale
+
+#: apps/analizador_usb/main/usa_desc.c:822
+#: apps/analizador_usb/main/usa_desc.c:844
+los controles del terminal	i controlli del terminale
+
+#: apps/analizador_usb/main/usa_desc.c:823
+#: apps/analizador_usb/main/usa_desc.c:832
+#: apps/analizador_usb/main/usa_desc.c:845
+#: apps/analizador_usb/main/usa_desc.c:846
+el nombre del terminal	il nome del terminale
+
+#: apps/analizador_usb/main/usa_desc.c:825
+%u canal	%u canale
+
+#: apps/analizador_usb/main/usa_desc.c:825
+%u canales	%u canali
+
+#: apps/analizador_usb/main/usa_desc.c:827
+izquierdo	sinistro
+
+#: apps/analizador_usb/main/usa_desc.c:827
+derecho	destro
+
+#: apps/analizador_usb/main/usa_desc.c:827
+centro	centro
+
+#: apps/analizador_usb/main/usa_desc.c:827
+graves (LFE)	bassi (LFE)
+
+#: apps/analizador_usb/main/usa_desc.c:827
+izquierdo de atrás	surround sinistro
+
+#: apps/analizador_usb/main/usa_desc.c:828
+derecho de atrás	surround destro
+
+#: apps/analizador_usb/main/usa_desc.c:828
+izquierdo del centro	centro-sinistra
+
+#: apps/analizador_usb/main/usa_desc.c:828
+derecho del centro	centro-destra
+
+#: apps/analizador_usb/main/usa_desc.c:828
+atrás	retro
+
+#: apps/analizador_usb/main/usa_desc.c:829
+izquierdo del costado	laterale sinistro
+
+#: apps/analizador_usb/main/usa_desc.c:829
+derecho del costado	laterale destro
+
+#: apps/analizador_usb/main/usa_desc.c:829
+arriba	alto
+
+#: apps/analizador_usb/main/usa_desc.c:840
+#: apps/analizador_usb/main/usa_desc.c:851
+#: apps/analizador_usb/main/usa_desc.c:1035
+#: apps/analizador_usb/main/usa_desc.c:1042
+recibe del terminal o unidad %u	riceve dal terminale o unità %u
+
+#: apps/analizador_usb/main/usa_desc.c:850
+#: apps/analizador_usb/main/usa_desc.c:901
+#: apps/analizador_usb/main/usa_desc.c:1041
+#: apps/analizador_usb/main/usa_desc.c:1065
+el número de la unidad	il numero dell'unità
+
+#: apps/analizador_usb/main/usa_desc.c:853
+silencio	muto
+
+#: apps/analizador_usb/main/usa_desc.c:853
+volumen	volume
+
+#: apps/analizador_usb/main/usa_desc.c:853
+graves	bassi
+
+#: apps/analizador_usb/main/usa_desc.c:853
+medios	medi
+
+#: apps/analizador_usb/main/usa_desc.c:853
+agudos	acuti
+
+#: apps/analizador_usb/main/usa_desc.c:853
+ecualizador	equalizzatore
+
+#: apps/analizador_usb/main/usa_desc.c:854
+control automático de ganancia	controllo automatico guadagno
+
+#: apps/analizador_usb/main/usa_desc.c:854
+retardo	ritardo
+
+#: apps/analizador_usb/main/usa_desc.c:854
+refuerzo de graves	rinforzo bassi
+
+#: apps/analizador_usb/main/usa_desc.c:854
+loudness	loudness
+
+#: apps/analizador_usb/main/usa_desc.c:864
+#: apps/analizador_usb/main/usa_desc.c:877
+canal %d: %s	canale %d: %s
+
+#: apps/analizador_usb/main/usa_desc.c:865
+#: apps/analizador_usb/main/usa_desc.c:878
+todos los canales: %s	tutti i canali: %s
+
+#: apps/analizador_usb/main/usa_desc.c:872
+bytes de controles por canal	byte di controlli per canale
+
+#: apps/analizador_usb/main/usa_desc.c:885
+#: apps/analizador_usb/main/usa_desc.c:1054
+#: apps/analizador_usb/main/usa_desc.c:1069
+el nombre de la unidad	il nome dell'unità
+
+#: apps/analizador_usb/main/usa_desc.c:890
+el número del reloj	il numero del clock
+
+#: apps/analizador_usb/main/usa_desc.c:892
+externo	esterno
+
+#: apps/analizador_usb/main/usa_desc.c:892
+interno fijo	interno fisso
+
+#: apps/analizador_usb/main/usa_desc.c:892
+interno variable	interno variabile
+
+#: apps/analizador_usb/main/usa_desc.c:892
+interno programable	interno programmabile
+
+#: apps/analizador_usb/main/usa_desc.c:893
+, sincronizado con los SOF	, sincronizzato con i SOF
+
+#: apps/analizador_usb/main/usa_desc.c:896
+si se puede pedir o cambiar la frecuencia	se si può leggere o cambiare la frequenza
+
+#: apps/analizador_usb/main/usa_desc.c:898
+el nombre del reloj	il nome del clock
+
+#: apps/analizador_usb/main/usa_desc.c:916
+#: apps/analizador_usb/main/usa_desc.c:1102
+está conectada al terminal %u	è collegata al terminale %u
+
+#: apps/analizador_usb/main/usa_desc.c:919
+si se pueden pedir los formatos activos	se si possono leggere i formati attivi
+
+#: apps/analizador_usb/main/usa_desc.c:920
+#: apps/analizador_usb/main/usa_desc.c:934
+tipo I: muestras PCM, una tras otra	tipo I: campioni PCM in sequenza
+
+#: apps/analizador_usb/main/usa_desc.c:920
+#: apps/analizador_usb/main/usa_desc.c:934
+otro tipo	altro tipo
+
+#: apps/analizador_usb/main/usa_desc.c:921
+#: apps/analizador_usb/main/usa_desc.c:929
+PCM	PCM
+
+#: apps/analizador_usb/main/usa_desc.c:921
+PCM8	PCM8
+
+#: apps/analizador_usb/main/usa_desc.c:921
+#: apps/analizador_usb/main/usa_desc.c:929
+IEEE float	IEEE float
+
+#: apps/analizador_usb/main/usa_desc.c:921
+A-law	A-law
+
+#: apps/analizador_usb/main/usa_desc.c:921
+mu-law	mu-law
+
+#: apps/analizador_usb/main/usa_desc.c:926
+se demora %u cuadros	ritarda di %u frame
+
+#: apps/analizador_usb/main/usa_desc.c:929
+PCM de 8 bits	PCM a 8 bit
+
+#: apps/analizador_usb/main/usa_desc.c:929
+AC-3	AC-3
+
+#: apps/analizador_usb/main/usa_desc.c:936
+#: apps/analizador_usb/main/usa_desc.c:942
+cada muestra ocupa %u bytes	ogni campione occupa %u byte
+
+#: apps/analizador_usb/main/usa_desc.c:938
+#: apps/analizador_usb/main/usa_desc.c:944
+de esos, %u bits son de sonido	di questi, %u bit sono audio
+
+#: apps/analizador_usb/main/usa_desc.c:947
+frecuencias fijas, en la lista	frequenze fisse, nell'elenco
+
+#: apps/analizador_usb/main/usa_desc.c:947
+#: apps/analizador_usb/main/usa_desc.c:1159
+un rango continuo	un intervallo continuo
+
+#: apps/analizador_usb/main/usa_desc.c:949
+%u muestras por segundo	%u campioni al secondo
+
+#: apps/analizador_usb/main/usa_desc.c:968
+la versión de USB MIDI:	versione USB MIDI:
+
+#: apps/analizador_usb/main/usa_desc.c:969
+todos los descriptores de MIDI juntos	tutti i descrittori MIDI insieme
+
+#: apps/analizador_usb/main/usa_desc.c:974
+#: apps/analizador_usb/main/usa_desc.c:980
+embebido: el lado del USB	embedded: il lato USB
+
+#: apps/analizador_usb/main/usa_desc.c:974
+#: apps/analizador_usb/main/usa_desc.c:980
+externo: un conector del aparato	esterno: presa sul dispositivo
+
+#: apps/analizador_usb/main/usa_desc.c:975
+#: apps/analizador_usb/main/usa_desc.c:981
+el número del jack	il numero del jack
+
+#: apps/analizador_usb/main/usa_desc.c:976
+#: apps/analizador_usb/main/usa_desc.c:987
+el nombre del jack	il nome del jack
+
+#: apps/analizador_usb/main/usa_desc.c:982
+#: apps/analizador_usb/main/usa_desc.c:1068
+de cuántos lados recibe	da quante sorgenti riceve
+
+#: apps/analizador_usb/main/usa_desc.c:984
+recibe del jack %u, pin %u	riceve dal jack %u, pin %u
+
+#: apps/analizador_usb/main/usa_desc.c:1002
+la versión de USB Video:	versione USB Video:
+
+#: apps/analizador_usb/main/usa_desc.c:1004
+su reloj: %u Hz (para las marcas de tiempo)	il suo clock: %u Hz (per i timestamp)
+
+#: apps/analizador_usb/main/usa_desc.c:1006
+las interfaces de streaming	le interfacce di streaming
+
+#: apps/analizador_usb/main/usa_desc.c:1012
+un sensor de cámara	un sensore immagine
+
+#: apps/analizador_usb/main/usa_desc.c:1013
+otra entrada	altro ingresso
+
+#: apps/analizador_usb/main/usa_desc.c:1017
+#: apps/analizador_usb/main/usa_desc.c:1018
+#: apps/analizador_usb/main/usa_desc.c:1019
+para el zoom óptico; 0 si no tiene	per lo zoom ottico; 0 se non c'è
+
+#: apps/analizador_usb/main/usa_desc.c:1021
+#: apps/analizador_usb/main/usa_desc.c:1046
+bytes de controles	byte di controlli
+
+#: apps/analizador_usb/main/usa_desc.c:1022
+barrido	scansione
+
+#: apps/analizador_usb/main/usa_desc.c:1022
+modo de exposición automática	modo esposizione automatica
+
+#: apps/analizador_usb/main/usa_desc.c:1022
+prioridad de exposición	priorità esposizione
+
+#: apps/analizador_usb/main/usa_desc.c:1023
+exposición	esposizione
+
+#: apps/analizador_usb/main/usa_desc.c:1023
+exposición relativa	esposizione relativa
+
+#: apps/analizador_usb/main/usa_desc.c:1023
+foco	fuoco
+
+#: apps/analizador_usb/main/usa_desc.c:1023
+foco relativo	fuoco relativo
+
+#: apps/analizador_usb/main/usa_desc.c:1024
+iris	iride
+
+#: apps/analizador_usb/main/usa_desc.c:1024
+iris relativo	iride relativa
+
+#: apps/analizador_usb/main/usa_desc.c:1024
+zoom	zoom
+
+#: apps/analizador_usb/main/usa_desc.c:1024
+zoom relativo	zoom relativo
+
+#: apps/analizador_usb/main/usa_desc.c:1024
+paneo e inclinación	pan e tilt
+
+#: apps/analizador_usb/main/usa_desc.c:1025
+paneo e inclinación relativos	pan e tilt relativi
+
+#: apps/analizador_usb/main/usa_desc.c:1025
+giro	roll
+
+#: apps/analizador_usb/main/usa_desc.c:1025
+giro relativo	roll relativo
+
+#: apps/analizador_usb/main/usa_desc.c:1026
+foco automático	autofocus
+
+#: apps/analizador_usb/main/usa_desc.c:1026
+privacidad	privacy
+
+#: apps/analizador_usb/main/usa_desc.c:1026
+foco simple	fuoco semplice
+
+#: apps/analizador_usb/main/usa_desc.c:1026
+ventana	finestra
+
+#: apps/analizador_usb/main/usa_desc.c:1026
+región de interés	area di interesse
+
+#: apps/analizador_usb/main/usa_desc.c:1033
+streaming por USB: el video sale por acá	streaming USB: il video esce da qui
+
+#: apps/analizador_usb/main/usa_desc.c:1033
+otra salida	altra uscita
+
+#: apps/analizador_usb/main/usa_desc.c:1044
+el zoom digital máximo, por 100; 0 si no tiene	lo zoom digitale massimo, x100; 0 se non c'è
+
+#: apps/analizador_usb/main/usa_desc.c:1047
+brillo	luminosità
+
+#: apps/analizador_usb/main/usa_desc.c:1047
+contraste	contrasto
+
+#: apps/analizador_usb/main/usa_desc.c:1047
+tono	tinta
+
+#: apps/analizador_usb/main/usa_desc.c:1047
+saturación	saturazione
+
+#: apps/analizador_usb/main/usa_desc.c:1047
+nitidez	nitidezza
+
+#: apps/analizador_usb/main/usa_desc.c:1047
+gamma	gamma
+
+#: apps/analizador_usb/main/usa_desc.c:1048
+temperatura del blanco	temperatura del bianco
+
+#: apps/analizador_usb/main/usa_desc.c:1048
+componentes del blanco	componenti del bianco
+
+#: apps/analizador_usb/main/usa_desc.c:1048
+compensación de contraluz	compensazione controluce
+
+#: apps/analizador_usb/main/usa_desc.c:1049
+ganancia	guadagno
+
+#: apps/analizador_usb/main/usa_desc.c:1049
+frecuencia de la red eléctrica	frequenza della rete elettrica
+
+#: apps/analizador_usb/main/usa_desc.c:1049
+tono automático	tinta automatica
+
+#: apps/analizador_usb/main/usa_desc.c:1050
+temperatura del blanco automática	temperatura del bianco automatica
+
+#: apps/analizador_usb/main/usa_desc.c:1050
+componentes del blanco automáticos	componenti del bianco automatiche
+
+#: apps/analizador_usb/main/usa_desc.c:1051
+zoom digital	zoom digitale
+
+#: apps/analizador_usb/main/usa_desc.c:1051
+límite del zoom digital	limite zoom digitale
+
+#: apps/analizador_usb/main/usa_desc.c:1051
+video analógico	video analogico
+
+#: apps/analizador_usb/main/usa_desc.c:1051
+bloqueo analógico	blocco analogico
+
+#: apps/analizador_usb/main/usa_desc.c:1052
+contraste automático	contrasto automatico
+
+#: apps/analizador_usb/main/usa_desc.c:1055
+las normas de video analógico que conoce	gli standard video analogici che conosce
+
+#: apps/analizador_usb/main/usa_desc.c:1066
+identifica los controles propios del fabricante	identifica i controlli propri del produttore
+
+#: apps/analizador_usb/main/usa_desc.c:1067
+cuántos controles propios tiene	quanti controlli propri ha
+
+#: apps/analizador_usb/main/usa_desc.c:1085
+%.1f cuadros por segundo	%.1f frame al secondo
+
+#: apps/analizador_usb/main/usa_desc.c:1098
+cuántos formatos ofrece	quanti formati offre
+
+#: apps/analizador_usb/main/usa_desc.c:1099
+todos los descriptores de streaming juntos	tutti i descrittori di streaming insieme
+
+#: apps/analizador_usb/main/usa_desc.c:1100
+el endpoint por el que llega el video	l'endpoint da cui arriva il video
+
+#: apps/analizador_usb/main/usa_desc.c:1101
+cambia de formato solo	cambia formato da solo
+
+#: apps/analizador_usb/main/usa_desc.c:1101
+sin cambios dinámicos de formato	senza cambi dinamici di formato
+
+#: apps/analizador_usb/main/usa_desc.c:1104
+no saca fotos fijas	niente foto fisse
+
+#: apps/analizador_usb/main/usa_desc.c:1104
+fotos del mismo video	foto dallo stesso video
+
+#: apps/analizador_usb/main/usa_desc.c:1105
+fotos parando el video	foto fermando il video
+
+#: apps/analizador_usb/main/usa_desc.c:1105
+fotos por un endpoint aparte	foto su un endpoint separato
+
+#: apps/analizador_usb/main/usa_desc.c:1106
+tiene un botón de disparo	ha un pulsante di scatto
+
+#: apps/analizador_usb/main/usa_desc.c:1106
+no tiene botón de disparo	nessun pulsante di scatto
+
+#: apps/analizador_usb/main/usa_desc.c:1107
+el botón avisa al host	il pulsante avvisa l'host
+
+#: apps/analizador_usb/main/usa_desc.c:1107
+el botón saca una foto	il pulsante scatta una foto
+
+#: apps/analizador_usb/main/usa_desc.c:1108
+bytes de controles por formato	byte di controlli per formato
+
+#: apps/analizador_usb/main/usa_desc.c:1114
+el número del formato	il numero del formato
+
+#: apps/analizador_usb/main/usa_desc.c:1115
+tiene %u tamaños de cuadro	ha %u misure di frame
+
+#: apps/analizador_usb/main/usa_desc.c:1119
+cuadros de tamaño fijo	frame di misura fissa
+
+#: apps/analizador_usb/main/usa_desc.c:1119
+cuadros de tamaño variable	frame di misura variabile
+
+#: apps/analizador_usb/main/usa_desc.c:1120
+#: apps/analizador_usb/main/usa_desc.c:1134
+el tamaño que usa si no se le pide otro	la misura di default
+
+#: apps/analizador_usb/main/usa_desc.c:1121
+#: apps/analizador_usb/main/usa_desc.c:1122
+la proporción; 0 si no la dice	il rapporto d'aspetto; 0 se non indicato
+
+#: apps/analizador_usb/main/usa_desc.c:1123
+entrelazado	interlacciato
+
+#: apps/analizador_usb/main/usa_desc.c:1123
+progresivo	progressivo
+
+#: apps/analizador_usb/main/usa_desc.c:1124
+pide que no se copie	chiede di non copiare
+
+#: apps/analizador_usb/main/usa_desc.c:1124
+#: apps/analizador_usb/main/usa_desc.c:1201
+sin restricciones	senza restrizioni
+
+#: apps/analizador_usb/main/usa_desc.c:1130
+el formato %s	il formato %s
+
+#: apps/analizador_usb/main/usa_desc.c:1132
+%u bits por pixel	%u bit per pixel
+
+#: apps/analizador_usb/main/usa_desc.c:1141
+el número del tamaño	il numero della misura
+
+#: apps/analizador_usb/main/usa_desc.c:1142
+también fotos fijas	anche foto fisse
+
+#: apps/analizador_usb/main/usa_desc.c:1142
+sólo video	solo video
+
+#: apps/analizador_usb/main/usa_desc.c:1144
+el tamaño del cuadro, en pixeles	la misura del frame, in pixel
+
+#: apps/analizador_usb/main/usa_desc.c:1145
+#: apps/analizador_usb/main/usa_desc.c:1147
+%u kbit/s	%u kbit/s
+
+#: apps/analizador_usb/main/usa_desc.c:1151
+un cuadro ocupa hasta %u KB	un frame occupa fino a %u KB
+
+#: apps/analizador_usb/main/usa_desc.c:1159
+intervalos fijos, en la lista	intervalli fissi, nell'elenco
+
+#: apps/analizador_usb/main/usa_desc.c:1170
+el paso, en unidades de 100 ns	il passo, in unità da 100 ns
+
+#: apps/analizador_usb/main/usa_desc.c:1176
+BT.709, sRGB	BT.709, sRGB
+
+#: apps/analizador_usb/main/usa_desc.c:1176
+#: apps/analizador_usb/main/usa_desc.c:1177
+no lo dice	non indicato
+
+#: apps/analizador_usb/main/usa_desc.c:1177
+#: apps/analizador_usb/main/usa_desc.c:1178
+BT.709	BT.709
+
+#: apps/analizador_usb/main/usa_desc.c:1178
+SMPTE 170M (BT.601)	SMPTE 170M (BT.601)
+
+#: apps/analizador_usb/main/usa_desc.c:1190
+#: apps/analizador_usb/main/usa_desc.c:1198
+general	generale
+
+#: apps/analizador_usb/main/usa_desc.c:1192
+los jacks embebidos de este endpoint	i jack embedded di questo endpoint
+
+#: apps/analizador_usb/main/usa_desc.c:1194
+lleva el jack %u	porta il jack %u
+
+#: apps/analizador_usb/main/usa_desc.c:1201
+sólo paquetes enteros	solo pacchetti interi
+
+#: apps/analizador_usb/main/usa_desc.c:1202
+los controles del endpoint	i controlli dell'endpoint
+
+#: apps/analizador_usb/main/usa_desc.c:1204
+se le puede cambiar la frecuencia	si può cambiare la frequenza
+
+#: apps/analizador_usb/main/usa_desc.c:1204
+frecuencia fija	frequenza fissa
+
+#: apps/analizador_usb/main/usa_desc.c:1205
+; tiene control de tono	; ha controllo di pitch
+
+#: apps/analizador_usb/main/usa_desc.c:1208
+en qué mide el tiempo de enganche	unità del tempo di aggancio
+
+#: apps/analizador_usb/main/usa_desc.c:1209
+cuánto tarda en engancharse	quanto ci mette ad agganciarsi
+
+#: apps/analizador_usb/main/usa_desc.c:1211
+de interrupción	interrupt
+
+#: apps/analizador_usb/main/usa_desc.c:1213
+cada aviso mide hasta %u bytes	ogni notifica: fino a %u byte
+
+#: apps/analizador_usb/main/usa_desc.c:1216
+#: apps/analizador_usb/main/usa_desc.c:1274
+propio de la clase	di classe
+
+#: apps/analizador_usb/main/usa_desc.c:1225
+BOS entero, con sus capacidades	l'intero BOS, con le sue capacità
+
+#: apps/analizador_usb/main/usa_desc.c:1226
+cuántas capacidades siguen	quante capacità seguono
+
+#: apps/analizador_usb/main/usa_desc.c:1230
+qué capacidad describe	quale capacità descrive
+
+#: apps/analizador_usb/main/usa_desc.c:1233
+maneja LPM: se duerme entre transferencias	gestisce LPM: dorme tra i trasferimenti
+
+#: apps/analizador_usb/main/usa_desc.c:1233
+sin LPM	no LPM
+
+#: apps/analizador_usb/main/usa_desc.c:1242
+WebUSB: tiene una página web propia	WebUSB: ha una sua pagina web
+
+#: apps/analizador_usb/main/usa_desc.c:1243
+Microsoft OS 2.0: le dice a Windows qué driver usar	Microsoft OS 2.0: dice a Windows quale driver usare
+
+#: apps/analizador_usb/main/usa_desc.c:1244
+otra plataforma	altra piattaforma
+
+#: apps/analizador_usb/main/usa_dev.c:26
+Árbol	Albero
+
+#: apps/analizador_usb/main/usa_dev.c:26
+#: apps/analizador_usb/main/usa_report.c:215
+Textos	Testi
+
+#: apps/analizador_usb/main/usa_dev.c:26
+HID	HID
+
+#: apps/analizador_usb/main/usa_dev.c:26
+Control	Controllo
+
+#: apps/analizador_usb/main/usa_dev.c:26
+Prueba	Prova
+
+#: apps/analizador_usb/main/usa_dev.c:92
+No hay tarjeta	Nessuna microSD
+
+#: apps/analizador_usb/main/usa_dev.c:97
+Guardado en %s	Salvato in %s
+
+#: apps/analizador_usb/main/usa_dev.c:99
+No se pudo escribir en la tarjeta	Impossibile scrivere sulla microSD
+
+#: apps/analizador_usb/main/usa_dev.c:106
+Todavía se está leyendo	Lettura in corso
+
+#: apps/analizador_usb/main/usa_dev.c:109
+Guardar un informe	Salva un rapporto
+
+#: apps/analizador_usb/main/usa_dev.c:111
+Va a la tarjeta, carpeta %s. La página del portal \"Analizador USB\" los muestra.	Va sulla microSD, cartella %s. La pagina \"Analizzatore USB\" del portale li mostra.
+
+#: apps/analizador_usb/main/usa_dev.c:113
+Texto (.txt)	Testo (.txt)
+
+#: apps/analizador_usb/main/usa_dev.c:115
+JSON (.json)	JSON (.json)
+
+#: apps/analizador_usb/main/usa_dev.c:117
+Los dos	Entrambi
+
+#: apps/analizador_usb/main/usa_dev.c:126
+Este dispositivo no tiene interfaces HID	Questo dispositivo non ha interfacce HID
+
+#: apps/analizador_usb/main/usa_dev.c:219
+Fabricante: %s\nProducto: %s\nN.º de serie: %s\nVID:PID %04X:%04X · %s	Produttore: %s\nProdotto: %s\nN. di serie: %s\nVID:PID %04X:%04X · %s
+
+#: apps/analizador_usb/main/usa_dev.c:222
+#: apps/analizador_usb/main/usa_list.c:82
+\nPuerto %d del hub en los %s · dirección %d	\nPorta %d dell'hub sui %s · indirizzo %d
+
+#: apps/analizador_usb/main/usa_dev.c:224
+#: apps/analizador_usb/main/usa_list.c:84
+\nDirecto en los %s · dirección %d	\nDiretto sui %s · indirizzo %d
+
+#: apps/analizador_usb/main/usa_dev.c:226
+\nTambién anda a Full Speed (tiene calificador)	\nFunziona anche a Full Speed (ha il qualificatore)
+
+#: apps/analizador_usb/main/usa_dev.c:228
+\nTambién anda a High Speed, con un puerto que lo dé	\nFunziona anche a High Speed, su una porta che lo supporti
+
+#: apps/analizador_usb/main/usa_dev.c:235
+Lo usa el sistema (%s): se lee, no se toca. Nada se reclama ni se escribe, y los pedidos a mano son sólo de lectura.	Lo usa il sistema (%s): si legge, non si tocca. Nulla viene acquisito né scritto, e le richieste manuali leggono soltanto.
+
+#: apps/analizador_usb/main/usa_dev.c:238
+Libre: se puede reclamar, mandarle pedidos y probarlo.	Libero: si può acquisire, mandargli richieste e provarlo.
+
+#: apps/analizador_usb/main/usa_dev.c:384
+Abrir todo	Espandi tutto
+
+#: apps/analizador_usb/main/usa_dev.c:385
+Cerrar todo	Comprimi tutto
+
+#: apps/analizador_usb/main/usa_dev.c:391
+#: apps/analizador_usb/main/usa_dev.c:403
+#: apps/analizador_usb/main/usa_dev.c:536
+#: apps/analizador_usb/main/usa_tools.c:110
+Leyendo los descriptores...	Lettura dei descrittori...
+
+#: apps/analizador_usb/main/usa_dev.c:410
+No tiene textos: sólo números.	Non ha testi: solo numeri.
+
+#: apps/analizador_usb/main/usa_dev.c:413
+Sus textos vienen en %d idioma:	I suoi testi sono in %d lingua:
+
+#: apps/analizador_usb/main/usa_dev.c:413
+Sus textos vienen en %d idiomas:	I suoi testi sono in %d lingue:
+
+#: apps/analizador_usb/main/usa_dev.c:418
+El texto 0 es la lista de idiomas; cada descriptor nombra los suyos por número, y el host los pide en el idioma que quiere.	Il testo 0 è l'elenco delle lingue; ogni descrittore indica i suoi per numero, e l'host li chiede nella lingua che vuole.
+
+#: apps/analizador_usb/main/usa_dev.c:430
+Texto %u	Testo %u
+
+#: apps/analizador_usb/main/usa_dev.c:444
+%d textos que nombran los descriptores no se pudieron leer.	%d testi citati dai descrittori non si sono potuti leggere.
+
+#: apps/analizador_usb/main/usa_dev.c:535
+Abriendo...	Apertura...
+
+#: apps/analizador_usb/main/usa_dev.c:538
+No se pudo abrir: otra app lo tiene abierto, o se desenchufó. Tocá releer.	Impossibile aprirlo: un'altra app lo tiene aperto, o è stato scollegato. Tocca rileggi.
+
+#: apps/analizador_usb/main/usa_dev.c:542
+Se desenchufó. Queda lo que se leyó.	Scollegato. Resta quanto letto.
+
+#: apps/analizador_usb/main/usa_dev.c:542
+#: apps/analizador_usb/main/usa_tools.c:230
+Se desenchufó.	Scollegato.
+
+#: apps/analizador_usb/main/usa_dev.c:545
+#: apps/analizador_usb/main/usa_tools.c:898
+No hay memoria	Niente memoria
+
+#: apps/analizador_usb/main/usa_dev.c:549
+Sólo lectura: lo usa el sistema (%s)	Solo lettura: lo usa il sistema (%s)
+
+#: apps/analizador_usb/main/usa_dev.c:552
+Libre: abierto para la app	Libero: aperto per l'app
+
+#: apps/analizador_usb/main/usa_hid.c:382
+\n(se corta en el byte %d de %d)	\n(si interrompe al byte %d di %d)
+
+#: apps/analizador_usb/main/usa_hid.c:480
+se corta en el byte %d de %d	si interrompe al byte %d di %d
+
+#: apps/analizador_usb/main/usa_hid.c:502
+relleno	padding
+
+#: apps/analizador_usb/main/usa_hid.c:502
+sin uso	non usato
+
+#: apps/analizador_usb/main/usa_hid.c:507
+Entrada	Input
+
+#: apps/analizador_usb/main/usa_hid.c:507
+Salida	Output
+
+#: apps/analizador_usb/main/usa_hid.c:507
+Característica	Feature
+
+#: apps/analizador_usb/main/usa_hid.c:514
+%s%s, reporte %d: %d bytes (más el del número)	%s%s, report %d: %d byte (più quello dell'ID)
+
+#: apps/analizador_usb/main/usa_hid.c:516
+%s%s: %d bytes	%s%s: %d byte
+
+#: apps/analizador_usb/main/usa_hid.c:530
+\n  bits %d-%d: %d × %d bits, %s	\n  bit %d-%d: %d × %d bit, %s
+
+#: apps/analizador_usb/main/usa_hid.c:533
+\n  bits %d-%d: %d × %d bits · %s · %d..%d%s · %s	\n  bit %d-%d: %d × %d bit · %s · %d..%d%s · %s
+
+#: apps/analizador_usb/main/usa_hid.c:538
+No describe ningún reporte.	Non descrive alcun report.
+
+#: apps/analizador_usb/main/usa_hid.c:562
+Reporte %d	Report %d
+
+#: apps/analizador_usb/main/usa_hid.c:584
+#: apps/analizador_usb/main/usa_hid.c:620
+nada	niente
+
+#: apps/analizador_usb/main/usa_list.c:36
+Analizador USB	Analizzatore USB
+
+#: apps/analizador_usb/main/usa_list.c:76
+Clase: %s	Classe: %s
+
+#: apps/analizador_usb/main/usa_list.c:79
+\nN.º de serie: %s	\nN. di serie: %s
+
+#: apps/analizador_usb/main/usa_list.c:89
+Otra app lo tiene abierto: no se pudo leer más	Un'altra app lo tiene aperto: impossibile leggere altro
+
+#: apps/analizador_usb/main/usa_list.c:89
+No se pudo leer más	Impossibile leggere altro
+
+#: apps/analizador_usb/main/usa_list.c:92
+Leyendo...	Lettura...
+
+#: apps/analizador_usb/main/usa_list.c:99
+Lo usa el sistema: %s. Se ve en sólo lectura.	Lo usa il sistema: %s. In sola lettura.
+
+#: apps/analizador_usb/main/usa_list.c:102
+Lo abrió una app: %s	L'ha aperto un'app: %s
+
+#: apps/analizador_usb/main/usa_list.c:104
+Libre: nada del sistema lo usa	Libero: il sistema non lo usa
+
+#: apps/analizador_usb/main/usa_list.c:136
+El host USB está apagado. Se prende en Ajustes, USB, \"Host USB\".	L'host USB è spento. Si accende in Impostazioni, USB, \"Host USB\".
+
+#: apps/analizador_usb/main/usa_list.c:141
+%d dispositivo en el host, %d en uso por el sistema. Tocá uno para ver todo.	%d dispositivo sull'host, %d in uso dal sistema. Toccane uno per vedere tutto.
+
+#: apps/analizador_usb/main/usa_list.c:142
+%d dispositivos en el host, %d en uso por el sistema. Tocá uno para ver todo.	%d dispositivi sull'host, %d in uso dal sistema. Toccane uno per vedere tutto.
+
+#: apps/analizador_usb/main/usa_list.c:151
+No hay nada enchufado	Niente collegato
+
+#: apps/analizador_usb/main/usa_list.c:152
+Los dispositivos van al conector de 40 pines: 5 V en el pin 1 o 3, GND en el 5, y D- y D+ en los pines 21 y 23 (Full Speed) o 25 y 27 (High Speed). Con un hub entran varios.	I dispositivi vanno sull'header a 40 pin: 5 V sul pin 1 o 3, GND sul 5, e D- e D+ sui pin 21 e 23 (Full Speed) o 25 e 27 (High Speed). Con un hub se ne collegano diversi.
+
+#: apps/analizador_usb/main/usa_list.c:169
+controlador Full Speed	controller Full Speed
+
+#: apps/analizador_usb/main/usa_list.c:169
+controlador High Speed	controller High Speed
+
+#: apps/analizador_usb/main/usa_list.c:170
+ · detrás de un hub	 · dietro un hub
+
+#: apps/analizador_usb/main/usa_report.c:154
+Fabricante	Produttore
+
+#: apps/analizador_usb/main/usa_report.c:156
+Producto	Prodotto
+
+#: apps/analizador_usb/main/usa_report.c:158
+N.º de serie	N. di serie
+
+#: apps/analizador_usb/main/usa_report.c:162
+Velocidad	Velocità
+
+#: apps/analizador_usb/main/usa_report.c:164
+Puerto	Porta
+
+#: apps/analizador_usb/main/usa_report.c:165
+puerto %d del hub en los %s	porta %d dell'hub sui %s
+
+#: apps/analizador_usb/main/usa_report.c:166
+directo en los %s	diretto sui %s
+
+#: apps/analizador_usb/main/usa_report.c:167
+Dirección	Indirizzo
+
+#: apps/analizador_usb/main/usa_report.c:169
+#: apps/analizador_usb/main/usa_tools.c:582
+Clase	Classe
+
+#: apps/analizador_usb/main/usa_report.c:173
+Consumo	Consumo
+
+#: apps/analizador_usb/main/usa_report.c:182
+Uso	Uso
+
+#: apps/analizador_usb/main/usa_report.c:185
+lo usa el sistema: %s	lo usa il sistema: %s
+
+#: apps/analizador_usb/main/usa_report.c:186
+libre	libero
+
+#: apps/analizador_usb/main/usa_report.c:196
+Analizador USB de P4OS	Analizzatore USB di P4OS
+
+#: apps/analizador_usb/main/usa_report.c:203
+Descriptores	Descrittori
+
+#: apps/analizador_usb/main/usa_tools.c:95
+El dispositivo no está abierto	Il dispositivo non è aperto
+
+#: apps/analizador_usb/main/usa_tools.c:115
+Este dispositivo no tiene interfaces HID.	Questo dispositivo non ha interfacce HID.
+
+#: apps/analizador_usb/main/usa_tools.c:132
+Interfaz %d · %s	Interfaccia %d · %s
+
+#: apps/analizador_usb/main/usa_tools.c:137
+No se pudo leer el descriptor de reporte de la interfaz %d (%s).	Impossibile leggere il descrittore report dell'interfaccia %d (%s).
+
+#: apps/analizador_usb/main/usa_tools.c:157
+Reportes en vivo	Report live
+
+#: apps/analizador_usb/main/usa_tools.c:158
+#: apps/analizador_usb/main/usa_tools.c:213
+Leer	Leggi
+
+#: apps/analizador_usb/main/usa_tools.c:169
+Campos · %s	Campi · %s
+
+#: apps/analizador_usb/main/usa_tools.c:174
+Interfaz %d · endpoint 0x%02X de %d bytes, cada %u ms	Interfaccia %d · endpoint 0x%02X da %d byte, ogni %u ms
+
+#: apps/analizador_usb/main/usa_tools.c:176
+Interfaz %d · sin endpoint de entrada: sólo por el control	Interfaccia %d · nessun endpoint IN: solo via control
+
+#: apps/analizador_usb/main/usa_tools.c:184
+Descriptor de reporte · %d bytes	Descrittore report · %d byte
+
+#: apps/analizador_usb/main/usa_tools.c:213
+#: apps/analizador_usb/main/usa_tools.c:889
+Parar	Ferma
+
+#: apps/analizador_usb/main/usa_tools.c:221
+Del endpoint 0x%02X, con la interfaz %d reclamada.	Dall'endpoint 0x%02X, con l'interfaccia %d acquisita.
+
+#: apps/analizador_usb/main/usa_tools.c:224
+Por GET_REPORT en el control: el sistema tiene la interfaz y no se le quita.	Via GET_REPORT sul control: l'interfaccia è del sistema e la tiene.
+
+#: apps/analizador_usb/main/usa_tools.c:225
+Por GET_REPORT en el control.	Via GET_REPORT sul control.
+
+#: apps/analizador_usb/main/usa_tools.c:228
+No se pudo reclamar la interfaz: se lee por GET_REPORT en el control.	Interfaccia non acquisibile: si legge via GET_REPORT sul control.
+
+#: apps/analizador_usb/main/usa_tools.c:231
+#: apps/analizador_usb/main/usa_tools.c:327
+#: apps/analizador_usb/main/usa_tools.c:899
+El dispositivo no está abierto.	Il dispositivo non è aperto.
+
+#: apps/analizador_usb/main/usa_tools.c:233
+Tocá Leer. El sistema usa esta interfaz: se pregunta por el control, sin quitársela.	Tocca Leggi. Il sistema usa questa interfaccia: si interroga via control, senza togliergliela.
+
+#: apps/analizador_usb/main/usa_tools.c:234
+Tocá Leer: se reclama la interfaz y se lee su endpoint.	Tocca Leggi: si acquisisce l'interfaccia e se ne legge l'endpoint.
+
+#: apps/analizador_usb/main/usa_tools.c:240
+\n%u reportes · %u errores · %.1f por segundo	\n%u report · %u errori · %.1f al secondo
+
+#: apps/analizador_usb/main/usa_tools.c:245
+Esperando un reporte... (un teclado manda sólo cuando cambia algo)	In attesa di un report... (la tastiera invia solo se cambia qualcosa)
+
+#: apps/analizador_usb/main/usa_tools.c:296
+desconocido	sconosciuto
+
+#: apps/analizador_usb/main/usa_tools.c:298
+del fabricante: lo define cada aparato	del produttore: lo definisce ogni dispositivo
+
+#: apps/analizador_usb/main/usa_tools.c:322
+SET_ADDRESS es del host: cambiar la dirección deja al dispositivo afuera.	SET_ADDRESS spetta all'host: cambiare indirizzo isola il dispositivo.
+
+#: apps/analizador_usb/main/usa_tools.c:323
+SET_CONFIGURATION es del host: lo hizo al enumerarlo.	SET_CONFIGURATION spetta all'host: fatto all'enumerazione.
+
+#: apps/analizador_usb/main/usa_tools.c:324
+Lo usa el sistema: sólo pedidos de entrada, que leen.	Lo usa il sistema: solo richieste IN, che leggono.
+
+#: apps/analizador_usb/main/usa_tools.c:325
+Lo usa el sistema: nada de pedidos del fabricante.	Lo usa il sistema: niente richieste del produttore.
+
+#: apps/analizador_usb/main/usa_tools.c:326
+wLength: hasta 4096 bytes.	wLength: fino a 4096 byte.
+
+#: apps/analizador_usb/main/usa_tools.c:444
+Datos que salen	Dati in uscita
+
+#: apps/analizador_usb/main/usa_tools.c:506
+estándar	standard
+
+#: apps/analizador_usb/main/usa_tools.c:506
+del fabricante	del produttore
+
+#: apps/analizador_usb/main/usa_tools.c:507
+al dispositivo	al dispositivo
+
+#: apps/analizador_usb/main/usa_tools.c:507
+a una interfaz	a un'interfaccia
+
+#: apps/analizador_usb/main/usa_tools.c:507
+a un endpoint	a un endpoint
+
+#: apps/analizador_usb/main/usa_tools.c:507
+a otro	ad altro
+
+#: apps/analizador_usb/main/usa_tools.c:510
+de entrada (lee)	IN (legge)
+
+#: apps/analizador_usb/main/usa_tools.c:510
+de salida (escribe)	OUT (scrive)
+
+#: apps/analizador_usb/main/usa_tools.c:518
+texto	testo
+
+#: apps/analizador_usb/main/usa_tools.c:518
+calificador	qualificatore
+
+#: apps/analizador_usb/main/usa_tools.c:519
+configuración a la otra velocidad	configurazione all'altra velocità
+
+#: apps/analizador_usb/main/usa_tools.c:519
+reporte HID	report HID
+
+#: apps/analizador_usb/main/usa_tools.c:521
+descriptor de %s, número %u	descrittore %s, numero %u
+
+#: apps/analizador_usb/main/usa_tools.c:525
+reporte de %s, número %u	report %s, numero %u
+
+#: apps/analizador_usb/main/usa_tools.c:525
+característica	feature
+
+#: apps/analizador_usb/main/usa_tools.c:534
+el idioma: %s	la lingua: %s
+
+#: apps/analizador_usb/main/usa_tools.c:538
+la interfaz %u (%s)	l'interfaccia %u (%s)
+
+#: apps/analizador_usb/main/usa_tools.c:541
+el endpoint 0x%02X	l'endpoint 0x%02X
+
+#: apps/analizador_usb/main/usa_tools.c:547
+cuántos bytes se esperan, como mucho	quanti byte si attendono, al massimo
+
+#: apps/analizador_usb/main/usa_tools.c:547
+cuántos bytes salen	quanti byte escono
+
+#: apps/analizador_usb/main/usa_tools.c:550
+Datos	Dati
+
+#: apps/analizador_usb/main/usa_tools.c:553
+ninguno: tocá para escribirlos	nessuno: tocca per scriverli
+
+#: apps/analizador_usb/main/usa_tools.c:577
+Pedido de control	Richiesta control
+
+#: apps/analizador_usb/main/usa_tools.c:579
+Entrada (IN)	Input (IN)
+
+#: apps/analizador_usb/main/usa_tools.c:580
+Salida (OUT)	Output (OUT)
+
+#: apps/analizador_usb/main/usa_tools.c:582
+Estándar	Standard
+
+#: apps/analizador_usb/main/usa_tools.c:585
+#: apps/analizador_usb/main/usa_tools.c:604
+Dispositivo	Dispositivo
+
+#: apps/analizador_usb/main/usa_tools.c:585
+Interfaz	Interfaccia
+
+#: apps/analizador_usb/main/usa_tools.c:585
+Endpoint	Endpoint
+
+#: apps/analizador_usb/main/usa_tools.c:585
+Otro	Altro
+
+#: apps/analizador_usb/main/usa_tools.c:590
+Mandar	Invia
+
+#: apps/analizador_usb/main/usa_tools.c:596
+Ojo: un pedido del fabricante que el aparato no conoce puede colgarlo hasta desenchufarlo.	Occhio: una richiesta del produttore ignota al dispositivo può bloccarlo fino a scollegarlo.
+
+#: apps/analizador_usb/main/usa_tools.c:598
+El sistema usa este dispositivo: sólo se mandan pedidos que leen.	Il sistema usa il dispositivo: si inviano solo richieste di lettura.
+
+#: apps/analizador_usb/main/usa_tools.c:601
+Atajos	Scorciatoie
+
+#: apps/analizador_usb/main/usa_tools.c:605
+Configuración	Configurazione
+
+#: apps/analizador_usb/main/usa_tools.c:606
+Idiomas	Lingue
+
+#: apps/analizador_usb/main/usa_tools.c:617
+Reporte HID	Report HID
+
+#: apps/analizador_usb/main/usa_tools.c:623
+Respuesta	Risposta
+
+#: apps/analizador_usb/main/usa_tools.c:633
+Historial	Cronologia
+
+#: apps/analizador_usb/main/usa_tools.c:648
+STALL: el dispositivo no lo acepta	STALL: il dispositivo lo rifiuta
+
+#: apps/analizador_usb/main/usa_tools.c:649
+no contestó a tiempo	nessuna risposta in tempo
+
+#: apps/analizador_usb/main/usa_tools.c:650
+se desenchufó, o no está abierto	scollegato, o non aperto
+
+#: apps/analizador_usb/main/usa_tools.c:651
+error del host	errore host
+
+#: apps/analizador_usb/main/usa_tools.c:694
+Mandando...	Invio...
+
+#: apps/analizador_usb/main/usa_tools.c:694
+Todavía nada. Elegí un pedido y tocá Mandar.	Ancora nulla. Scegli una richiesta, tocca Invia.
+
+#: apps/analizador_usb/main/usa_tools.c:699
+%d bytes en %u µs	%d byte in %u µs
+
+#: apps/analizador_usb/main/usa_tools.c:703
+\nAceptado.	\nAccettato.
+
+#: apps/analizador_usb/main/usa_tools.c:711
+Vacío	Vuoto
+
+#: apps/analizador_usb/main/usa_tools.c:717
+%d bytes	%d byte
+
+#: apps/analizador_usb/main/usa_tools.c:718
+error	errore
+
+#: apps/analizador_usb/main/usa_tools.c:795
+Primero marcá que es un dispositivo de prueba	Prima segnala che è un dispositivo di prova
+
+#: apps/analizador_usb/main/usa_tools.c:813
+Velocidad de un endpoint bulk	Velocità di un endpoint bulk
+
+#: apps/analizador_usb/main/usa_tools.c:815
+No tiene una interfaz con endpoints bulk de entrada y de salida: no hay prueba de velocidad para él.	Non ha un'interfaccia con endpoint bulk IN e OUT: nessun test di velocità per lui.
+
+#: apps/analizador_usb/main/usa_tools.c:820
+Lo usa el sistema: no se le mandan datos de prueba. La prueba es para un dispositivo libre que devuelve lo que recibe (loopback), como Gadget Zero o un FX2 con bulkloop.	Lo usa il sistema: non gli si inviano dati di prova. Il test è per un dispositivo libero che rimanda ciò che riceve (loopback), come Gadget Zero o un FX2 con bulkloop.
+
+#: apps/analizador_usb/main/usa_tools.c:830
+Interfaz %d/%d: 0x%02X y 0x%02X	Interfaccia %d/%d: 0x%02X e 0x%02X
+
+#: apps/analizador_usb/main/usa_tools.c:835
+Escribe en 0x%02X y lee de 0x%02X (interfaz %d, alternativa %d), paquetes de %d bytes, durante %d s.	Scrive su 0x%02X e legge da 0x%02X (interfaccia %d, alternativa %d), pacchetti da %d byte, per %d s.
+
+#: apps/analizador_usb/main/usa_tools.c:839
+Es un dispositivo de prueba conocido: devuelve lo que recibe.	È un dispositivo di prova noto: rimanda ciò che riceve.
+
+#: apps/analizador_usb/main/usa_tools.c:841
+No es un dispositivo de prueba conocido. Mandarle datos al azar a un aparato de verdad puede confundirlo: hacelo sólo si sabés que es un loopback.	Non è un dispositivo di prova noto. Mandare dati a caso a un dispositivo vero può confonderlo: fallo solo se sai che è un loopback.
+
+#: apps/analizador_usb/main/usa_tools.c:845
+Sí, es de prueba	Sì, è di prova
+
+#: apps/analizador_usb/main/usa_tools.c:845
+Es de prueba (tocá para confirmar)	È di prova (tocca per confermare)
+
+#: apps/analizador_usb/main/usa_tools.c:849
+Ida y vuelta	Andata/ritorno
+
+#: apps/analizador_usb/main/usa_tools.c:849
+Sólo escribir	Solo scrittura
+
+#: apps/analizador_usb/main/usa_tools.c:849
+Sólo leer	Solo lettura
+
+#: apps/analizador_usb/main/usa_tools.c:854
+#: apps/analizador_usb/main/usa_tools.c:889
+Medir	Misura
+
+#: apps/analizador_usb/main/usa_tools.c:860
+Resultado	Risultato
+
+#: apps/analizador_usb/main/usa_tools.c:870
+%.2f MB/s	%.2f MB/s
+
+#: apps/analizador_usb/main/usa_tools.c:870
+%.0f KB/s	%.0f KB/s
+
+#: apps/analizador_usb/main/usa_tools.c:895
+Empezando...	Avvio...
+
+#: apps/analizador_usb/main/usa_tools.c:895
+Elegí cómo y tocá Medir.	Scegli come e tocca Misura.
+
+#: apps/analizador_usb/main/usa_tools.c:897
+No se pudo reclamar la interfaz.	Interfaccia non acquisibile.
+
+#: apps/analizador_usb/main/usa_tools.c:904
+Midiendo	Misurazione
+
+#: apps/analizador_usb/main/usa_tools.c:904
+Se desenchufó	Scollegato
+
+#: apps/analizador_usb/main/usa_tools.c:905
+Parada	Fermata
+
+#: apps/analizador_usb/main/usa_tools.c:905
+Terminada	Terminata
+
+#: apps/analizador_usb/main/usa_tools.c:907
+%u.%01u s	%u.%01u s
+
+#: apps/analizador_usb/main/usa_tools.c:909
+\nEscritura: %s (%u KB)	\nScrittura: %s (%u KB)
+
+#: apps/analizador_usb/main/usa_tools.c:911
+\nLectura: %s (%u KB)	\nLettura: %s (%u KB)
+
+#: apps/analizador_usb/main/usa_tools.c:913
+\n%u bloques volvieron distintos	\n%u blocchi tornati diversi
+
+#: apps/analizador_usb/main/usa_tools.c:913
+\nTodo volvió igual	\nTutto tornato uguale
+
+#: apps/analizador_usb/main/usa_tools.c:914
+\n%u errores, %u sin respuesta	\n%u errori, %u senza risposta
+
+#: apps/analizador_usb/main/usa_tools.c:916
+\nNo mandó nada: un loopback sólo devuelve lo que se le escribe.	\nNon ha inviato niente: un loopback rimanda solo ciò che gli si scrive.

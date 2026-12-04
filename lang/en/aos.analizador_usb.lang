@@ -16,7 +16,7 @@ Listo	Done
 Los bytes en hexa, separados por espacios: 01 02 FF	The bytes in hex, separated by spaces: 01 02 FF
 
 #: apps/analizador_usb/main/usa_app.c:414
-No hay memoria para el analizador	Not enough memory for the analyser
+No hay memoria para el analizador	Not enough memory for the analyzer
 
 #: apps/analizador_usb/main/usa_desc.c:31
 Según cada interfaz	Per interface
@@ -79,7 +79,7 @@ Inalámbrico (Bluetooth)	Wireless (Bluetooth)
 Varios (con IAD)	Miscellaneous (with IAD)
 
 #: apps/analizador_usb/main/usa_desc.c:51
-De aplicación (DFU, IrDA, medición)	Application specific (DFU, IrDA, test and measurement)
+De aplicación (DFU, IrDA, medición)	Application specific (DFU, IrDA, USBTMC)
 
 #: apps/analizador_usb/main/usa_desc.c:52
 #: apps/analizador_usb/main/usa_tools.c:582
@@ -150,7 +150,7 @@ SCSI	SCSI
 Full Speed	Full Speed
 
 #: apps/analizador_usb/main/usa_desc.c:79
-High Speed, un TT	High Speed, single TT
+High Speed, un TT	High Speed, one TT
 
 #: apps/analizador_usb/main/usa_desc.c:79
 High Speed, un TT por puerto	High Speed, one TT per port
@@ -177,7 +177,7 @@ actualización de firmware (DFU)	firmware update (DFU)
 IrDA	IrDA
 
 #: apps/analizador_usb/main/usa_desc.c:89
-medición (USBTMC)	test and measurement (USBTMC)
+medición (USBTMC)	measurement (USBTMC)
 
 #: apps/analizador_usb/main/usa_desc.c:102
 Inglés (EE. UU.)	English (US)
@@ -261,7 +261,7 @@ teclado	keyboard
 mouse	mouse
 
 #: apps/analizador_usb/main/usa_desc.c:146
-joystick	joystick
+joystick	Joystick
 
 #: apps/analizador_usb/main/usa_desc.c:147
 teclas multimedia	media keys
@@ -442,7 +442,7 @@ Video: cabecera de entrada	Video: input header
 Video: cabecera de salida	Video: output header
 
 #: apps/analizador_usb/main/usa_desc.c:380
-Video: foto fija	Video: still image frame
+Video: foto fija	Video: still frame
 
 #: apps/analizador_usb/main/usa_desc.c:381
 Video: formato sin comprimir	Video: uncompressed format
@@ -2147,7 +2147,7 @@ Es un dispositivo de prueba conocido: devuelve lo que recibe.	A known test devic
 No es un dispositivo de prueba conocido. Mandarle datos al azar a un aparato de verdad puede confundirlo: hacelo sólo si sabés que es un loopback.	Not a known test device. Random data sent to a real device can confuse it: do it only if you know it is a loopback.
 
 #: apps/analizador_usb/main/usa_tools.c:845
-Sí, es de prueba	Yes, it is a test device
+Sí, es de prueba	Yes, test device
 
 #: apps/analizador_usb/main/usa_tools.c:845
 Es de prueba (tocá para confirmar)	It is a test device (tap to confirm)

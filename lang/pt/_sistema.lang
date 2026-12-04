@@ -13466,3 +13466,6 @@ El reloj sobre la foto	O relógio sobre a foto
 De noche, rojo y tenue	À noite, vermelho e fraco
 Probar ahora	Testar agora
 Sin tocarla, en lugar de apagarse la pantalla queda como un reloj grande para verlo de lejos, acostada o parada: con los widgets de la pantalla bloqueada o sobre su foto. Llega cuando la pantalla se apagaría (con Nunca, a los dos minutos) y no sobre un juego o un video. De 22 a 7 se pone roja y tenue. Un toque la saca; con código, queda la pantalla bloqueada.	Sem tocar nela, em vez de apagar, a tela vira um relógio grande para ver de longe, deitada ou em pé: com os widgets da tela de bloqueio ou sobre a foto dela. Chega quando a tela apagaria (com Nunca, depois de dois minutos), e não sobre um jogo ou um vídeo. Das 22 às 7 fica vermelha e fraca. Um toque a tira; com código, fica a tela de bloqueio.
+
+#: apps/mqttx  (nombre de app)
+Central MQTT	Central MQTT
