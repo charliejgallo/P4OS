@@ -1,5 +1,5 @@
 /*
- * P4OS - Celulares: the Consola tab, an interactive shell (cel.h).
+ * P4OS - ADB: the Consola tab, an interactive shell (adb.h).
  *
  * "shell:" with no command is the phone's shell on a pty: it echoes what
  * is typed, edits the line itself and colours with escape sequences. The
@@ -9,7 +9,7 @@
  * or key by key from a USB keyboard while the screen's one is down, so
  * Ctrl-C, Tab and the arrows reach the shell; buttons send those too.
  */
-#include "cel.h"
+#include "adb.h"
 
 #include "aos_i18n.h"
 #include "aos_mono.h"
@@ -102,43 +102,43 @@ static void open_shell(void)
     if (!S.text) S.text = heap_caps_malloc(TEXT_CAP, MALLOC_CAP_SPIRAM);
     if (!S.text) return;
     if (!S.len) S.text[0] = 0;
-    S.stream = cel_open("shell:", 128 * 1024, 8 * 1024);
+    S.stream = adb_open("shell:", 128 * 1024, 8 * 1024);
     S.ended = S.stream < 0;
     S.esc = 0;
     S.cr = false;
 }
 
-void cel_shell_stop(void)
+void adb_shell_stop(void)
 {
-    if (S.stream >= 0) cel_close(S.stream);
+    if (S.stream >= 0) adb_close(S.stream);
     S.stream = -1;
 }
 
-void cel_shell_free(void)
+void adb_shell_free(void)
 {
-    cel_shell_stop();
+    adb_shell_stop();
     free(S.text);
     S.text = NULL;
     S.len = 0;
     S.box = S.lbl = S.ta = S.kb = NULL;
 }
 
-bool cel_shell_send(const char *text)
+bool adb_shell_send(const char *text)
 {
     if (S.stream < 0) open_shell();
     if (S.stream < 0) return false;
     int n = (int)strlen(text);
-    return cel_write(S.stream, text, n, 300) == n;
+    return adb_write(S.stream, text, n, 300) == n;
 }
 
-void cel_shell_pump(void)
+void adb_shell_pump(void)
 {
     if (S.stream < 0) return;
     static char buf[4096];
     for (int round = 0; round < 8; round++) {
-        int n = cel_read(S.stream, buf, sizeof buf, 0);
+        int n = adb_read(S.stream, buf, sizeof buf, 0);
         if (n < 0) {
-            cel_close(S.stream);
+            adb_close(S.stream);
             S.stream = -1;
             S.ended = true;
             const char *t = _("\n[la sesión terminó]\n");
@@ -150,7 +150,7 @@ void cel_shell_pump(void)
     }
 }
 
-void cel_shell_refresh(void)
+void adb_shell_refresh(void)
 {
     if (!S.lbl || !S.dirty) return;
     S.dirty = false;
@@ -166,8 +166,8 @@ void cel_shell_refresh(void)
 
 static void send_bytes(const char *b)
 {
-    if (S.stream < 0 && cel_adb_state() == CEL_ONLINE) open_shell();
-    if (S.stream >= 0) cel_write(S.stream, b, (int)strlen(b), 300);
+    if (S.stream < 0 && adb_conn_state() == ADB_ONLINE) open_shell();
+    if (S.stream >= 0) adb_write(S.stream, b, (int)strlen(b), 300);
 }
 
 static void send_line(void)
@@ -237,7 +237,7 @@ static void key_cb(lv_event_t *e)
 static void again_cb(lv_event_t *e)
 {
     (void)e;
-    if (S.stream < 0 && cel_adb_state() == CEL_ONLINE) open_shell();
+    if (S.stream < 0 && adb_conn_state() == ADB_ONLINE) open_shell();
 }
 
 /* a USB keyboard, key by key, while the screen's keyboard is down */
@@ -279,15 +279,15 @@ static bool hw_key(uint32_t key, uint8_t mods)
 
 static lv_obj_t *small_btn(lv_obj_t *parent, const char *text, const char *seq)
 {
-    lv_obj_t *b = cel_btn(parent, NULL, text, key_cb, (void *)seq);
+    lv_obj_t *b = adb_btn(parent, NULL, text, key_cb, (void *)seq);
     lv_obj_set_height(b, 64);
     lv_obj_set_style_pad_hor(b, 14, 0);
     return b;
 }
 
-void cel_shell_build(lv_obj_t *p)
+void adb_shell_build(lv_obj_t *p)
 {
-    if (S.stream < 0 && !S.ended && cel_adb_state() == CEL_ONLINE) open_shell();
+    if (S.stream < 0 && !S.ended && adb_conn_state() == ADB_ONLINE) open_shell();
 
     lv_obj_t *col = lv_obj_create(p);
     lv_obj_remove_style_all(col);
@@ -306,14 +306,14 @@ void cel_shell_build(lv_obj_t *p)
     lv_obj_set_style_pad_all(S.box, 12, 0);
     lv_obj_set_scroll_dir(S.box, LV_DIR_VER);
     lv_obj_add_flag(S.box, LV_OBJ_FLAG_CLICKABLE);
-    cel_forget_on_delete(S.box, &S.box);
+    adb_forget_on_delete(S.box, &S.box);
     S.lbl = lv_label_create(S.box);
     lv_obj_set_width(S.lbl, LV_PCT(100));
     lv_obj_set_style_text_font(S.lbl, &aos_mono_18, 0);
     lv_obj_set_style_text_color(S.lbl, lv_color_hex(0xD7DAE0), 0);
     lv_label_set_long_mode(S.lbl, LV_LABEL_LONG_MODE_WRAP);
     lv_label_set_text(S.lbl, "");
-    cel_forget_on_delete(S.lbl, &S.lbl);
+    adb_forget_on_delete(S.lbl, &S.lbl);
 
     /* the line and its buttons */
     lv_obj_t *row = lv_obj_create(col);
@@ -333,10 +333,10 @@ void cel_shell_build(lv_obj_t *p)
     lv_obj_set_style_border_width(S.ta, 0, 0);
     lv_obj_set_style_radius(S.ta, 20, 0);
     lv_obj_set_style_pad_all(S.ta, 20, 0);
-    cel_forget_on_delete(S.ta, &S.ta);
-    cel_btn(row, AOS_SYM_SEND, NULL, send_cb, NULL);
-    S.kb_btn = cel_btn(row, AOS_SYM_KEYBOARD, NULL, kb_toggle_cb, NULL);
-    cel_forget_on_delete(S.kb_btn, &S.kb_btn);
+    adb_forget_on_delete(S.ta, &S.ta);
+    adb_btn(row, AOS_SYM_SEND, NULL, send_cb, NULL);
+    S.kb_btn = adb_btn(row, AOS_SYM_KEYBOARD, NULL, kb_toggle_cb, NULL);
+    adb_forget_on_delete(S.kb_btn, &S.kb_btn);
 
     lv_obj_t *keys = lv_obj_create(col);
     lv_obj_remove_style_all(keys);
@@ -352,24 +352,24 @@ void cel_shell_build(lv_obj_t *p)
     aos_label(u, AOS_SYM_CHEVRON_UP, &aos_sym_28, AOS_C_TEXT);
     lv_obj_t *d = small_btn(keys, NULL, "down");
     aos_label(d, AOS_SYM_CHEVRON_DOWN, &aos_sym_28, AOS_C_TEXT);
-    lv_obj_t *ag = cel_btn(keys, AOS_SYM_RESTART, _("Otra sesión"), again_cb, NULL);
+    lv_obj_t *ag = adb_btn(keys, AOS_SYM_RESTART, _("Otra sesión"), again_cb, NULL);
     lv_obj_set_height(ag, 64);
 
     /* the keyboard of the screen, at the bottom when it is up */
     S.kb = lv_keyboard_create(col);
-    lv_obj_set_size(S.kb, LV_PCT(100), CEL_UI.land ? CEL_UI.ch / 2 : CEL_UI.ch * 2 / 5);
+    lv_obj_set_size(S.kb, LV_PCT(100), ADB_UI.land ? ADB_UI.ch / 2 : ADB_UI.ch * 2 / 5);
     aos_keyboard_style(S.kb, aos_font_body);
     lv_keyboard_set_textarea(S.kb, S.ta);
     lv_obj_add_event_cb(S.kb, kb_cb, LV_EVENT_READY, NULL);
-    cel_forget_on_delete(S.kb, &S.kb);
+    adb_forget_on_delete(S.kb, &S.kb);
     lv_obj_add_flag(S.kb, LV_OBJ_FLAG_HIDDEN);
 
     aos_ui_hwkbd_handler(hw_key);
     S.dirty = true;
-    cel_shell_refresh();
+    adb_shell_refresh();
 }
 
-void cel_shell_web_text(char **out, int *len)
+void adb_shell_web_text(char **out, int *len)
 {
     *out = NULL;
     *len = 0;

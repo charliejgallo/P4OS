@@ -13170,6 +13170,9 @@ Cronometro	Cronometro
 #: components/aos_apps/_pending/aos_app_worldclock.c:552  (nombre de app)
 Reloj mundial	Ora mondiale
 
+#: apps/adb  (nombre de app)
+ADB	ADB
+
 #: apps/afinador  (nombre de app)
 Afinador	Accordatore
 
@@ -13229,9 +13232,6 @@ CAS	CAS
 
 #: apps/cauce  (nombre de app)
 Cauce	Canale
-
-#: apps/celulares  (nombre de app)
-Celulares	Telefoni
 
 #: apps/chatarra  (nombre de app)
 Chatarra	Chatarra

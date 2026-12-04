@@ -13170,6 +13170,9 @@ Cronometro	Stoppuhr
 #: components/aos_apps/_pending/aos_app_worldclock.c:552  (nombre de app)
 Reloj mundial	Weltzeit
 
+#: apps/adb  (nombre de app)
+ADB	ADB
+
 #: apps/afinador  (nombre de app)
 Afinador	Stimmgerät
 
@@ -13229,9 +13232,6 @@ CAS	CAS
 
 #: apps/cauce  (nombre de app)
 Cauce	Rinne
-
-#: apps/celulares  (nombre de app)
-Celulares	Handys
 
 #: apps/chatarra  (nombre de app)
 Chatarra	Chatarra

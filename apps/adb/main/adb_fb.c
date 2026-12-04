@@ -1,5 +1,5 @@
 /*
- * P4OS - Celulares: fastboot, the bootloader's protocol (cel.h).
+ * P4OS - ADB: fastboot, the bootloader's protocol (adb.h).
  *
  * A command is a line of ASCII; the answer is one or more packets of at
  * most 64 bytes, each starting with four letters: INFO (a line to show,
@@ -10,38 +10,38 @@
  *
  * Synchronous: only the service thread calls these.
  */
-#include "cel.h"
+#include "adb.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 static struct {
-    cel_tr_t tr;
-    cel_fb_info_t info;
+    adb_tr_t tr;
+    adb_fb_info_t info;
 } FB;
 
 static int fb_send(const void *data, int len, int timeout_ms)
 {
-    if (FB.tr.kind == CEL_TR_TCP) {
+    if (FB.tr.kind == ADB_TR_TCP) {
         uint8_t h[8] = { 0, 0, 0, 0 };
         h[4] = (uint8_t)(len >> 24);
         h[5] = (uint8_t)(len >> 16);
         h[6] = (uint8_t)(len >> 8);
         h[7] = (uint8_t)len;
-        if (cel_tr_send(&FB.tr, h, 8, timeout_ms) != 8) return -1;
+        if (adb_tr_send(&FB.tr, h, 8, timeout_ms) != 8) return -1;
     }
-    return cel_tr_send(&FB.tr, data, len, timeout_ms);
+    return adb_tr_send(&FB.tr, data, len, timeout_ms);
 }
 
 static bool tcp_full(void *buf, int len, int timeout_ms)
 {
     uint8_t *p = buf;
-    uint32_t t0 = cel_now_ms();
+    uint32_t t0 = adb_now_ms();
     while (len > 0) {
-        int r = cel_tr_recv(&FB.tr, p, len, 200);
+        int r = adb_tr_recv(&FB.tr, p, len, 200);
         if (r < 0) return false;
-        if (r == 0 && (int)(cel_now_ms() - t0) > timeout_ms) return false;
+        if (r == 0 && (int)(adb_now_ms() - t0) > timeout_ms) return false;
         p += r;
         len -= r;
     }
@@ -51,9 +51,9 @@ static bool tcp_full(void *buf, int len, int timeout_ms)
 /* one packet: its length, 0 on timeout, -1 gone */
 static int fb_recv(char *buf, int max, int timeout_ms)
 {
-    if (FB.tr.kind == CEL_TR_TCP) {
+    if (FB.tr.kind == ADB_TR_TCP) {
         uint8_t h[8];
-        int r = cel_tr_recv(&FB.tr, h, 1, timeout_ms);
+        int r = adb_tr_recv(&FB.tr, h, 1, timeout_ms);
         if (r <= 0) return r;
         if (!tcp_full(h + 1, 7, 5000)) return -1;
         uint32_t len = (uint32_t)h[4] << 24 | (uint32_t)h[5] << 16 | (uint32_t)h[6] << 8 | h[7];
@@ -66,68 +66,68 @@ static int fb_recv(char *buf, int max, int timeout_ms)
         }
         return keep;
     }
-    return cel_tr_recv(&FB.tr, buf, max, timeout_ms);
+    return adb_tr_recv(&FB.tr, buf, max, timeout_ms);
 }
 
 static void gone(const char *why)
 {
     snprintf(FB.info.why, sizeof FB.info.why, "%s", why);
-    FB.info.state = CEL_FAILED;
+    FB.info.state = ADB_FAILED;
 }
 
-bool cel_fb_connect_tcp(const char *host, int port, char *why, int wlen)
+bool adb_fb_connect_tcp(const char *host, int port, char *why, int wlen)
 {
-    cel_fb_disconnect();
+    adb_fb_disconnect();
     memset(&FB.info, 0, sizeof FB.info);
-    FB.info.state = CEL_CONNECTING;
-    if (port <= 0) port = CEL_FB_PORT;
-    if (port == CEL_FB_PORT) snprintf(FB.info.where, sizeof FB.info.where, "%.60s", host);
+    FB.info.state = ADB_CONNECTING;
+    if (port <= 0) port = ADB_FB_PORT;
+    if (port == ADB_FB_PORT) snprintf(FB.info.where, sizeof FB.info.where, "%.60s", host);
     else snprintf(FB.info.where, sizeof FB.info.where, "%.50s:%d", host, port);
-    if (!cel_tr_tcp(&FB.tr, host, port, why, wlen)) {
+    if (!adb_tr_tcp(&FB.tr, host, port, why, wlen)) {
         gone(why);
         return false;
     }
     char hs[4];
-    if (cel_tr_send(&FB.tr, "FB01", 4, 3000) != 4 || !tcp_full(hs, 4, 3000) || memcmp(hs, "FB", 2)) {
+    if (adb_tr_send(&FB.tr, "FB01", 4, 3000) != 4 || !tcp_full(hs, 4, 3000) || memcmp(hs, "FB", 2)) {
         snprintf(why, wlen, "noanswer");
-        cel_tr_close(&FB.tr);
+        adb_tr_close(&FB.tr);
         gone(why);
         return false;
     }
-    FB.info.state = CEL_ONLINE;
+    FB.info.state = ADB_ONLINE;
     return true;
 }
 
-bool cel_fb_connect_usb(const cel_usbdev_t *d, char *why, int wlen)
+bool adb_fb_connect_usb(const adb_usbdev_t *d, char *why, int wlen)
 {
-    cel_fb_disconnect();
+    adb_fb_disconnect();
     memset(&FB.info, 0, sizeof FB.info);
-    FB.info.state = CEL_CONNECTING;
+    FB.info.state = ADB_CONNECTING;
     FB.info.usb = true;
     FB.info.usb_addr = d->addr;
     snprintf(FB.info.where, sizeof FB.info.where, "USB");
-    if (!cel_tr_usb(&FB.tr, d, why, wlen)) {
+    if (!adb_tr_usb(&FB.tr, d, why, wlen)) {
         gone(why);
         return false;
     }
-    FB.info.state = CEL_ONLINE;
+    FB.info.state = ADB_ONLINE;
     return true;
 }
 
-void cel_fb_disconnect(void)
+void adb_fb_disconnect(void)
 {
-    cel_tr_close(&FB.tr);
-    if (FB.info.state != CEL_FAILED) FB.info.state = CEL_OFF;
+    adb_tr_close(&FB.tr);
+    if (FB.info.state != ADB_FAILED) FB.info.state = ADB_OFF;
 }
 
-void cel_fb_info(cel_fb_info_t *out) { *out = FB.info; }
-int cel_fb_state(void) { return FB.info.state; }
+void adb_fb_info(adb_fb_info_t *out) { *out = FB.info; }
+int adb_fb_state(void) { return FB.info.state; }
 
 /* answers until OKAY, FAIL or DATA; 1 OKAY, 0 FAIL, 2 DATA (*data_len), -1 lost */
 static int fb_wait(char *resp, int rlen, uint32_t *data_len, void (*info_cb)(const char *, void *), void *ud,
                    int timeout_ms)
 {
-    uint32_t t0 = cel_now_ms();
+    uint32_t t0 = adb_now_ms();
     for (;;) {
         char pkt[257];
         int r = fb_recv(pkt, sizeof pkt - 1, 500);
@@ -136,7 +136,7 @@ static int fb_wait(char *resp, int rlen, uint32_t *data_len, void (*info_cb)(con
             return -1;
         }
         if (r == 0) {
-            if ((int)(cel_now_ms() - t0) > timeout_ms) {
+            if ((int)(adb_now_ms() - t0) > timeout_ms) {
                 if (resp) snprintf(resp, rlen, "timeout");
                 return -1;
             }
@@ -147,7 +147,7 @@ static int fb_wait(char *resp, int rlen, uint32_t *data_len, void (*info_cb)(con
         const char *txt = pkt + 4;
         if (!memcmp(pkt, "INFO", 4) || !memcmp(pkt, "TEXT", 4)) {
             if (info_cb) info_cb(txt, ud);
-            t0 = cel_now_ms();          /* it is alive: a long flash says so */
+            t0 = adb_now_ms();          /* it is alive: a long flash says so */
         } else if (!memcmp(pkt, "OKAY", 4)) {
             if (resp) snprintf(resp, rlen, "%s", txt);
             return 1;
@@ -161,25 +161,25 @@ static int fb_wait(char *resp, int rlen, uint32_t *data_len, void (*info_cb)(con
     }
 }
 
-bool cel_fb_cmd(const char *cmd, char *resp, int rlen, void (*info_cb)(const char *line, void *ud), void *ud,
+bool adb_fb_cmd(const char *cmd, char *resp, int rlen, void (*info_cb)(const char *line, void *ud), void *ud,
                 int timeout_ms)
 {
     if (resp && rlen) resp[0] = 0;
-    if (FB.info.state != CEL_ONLINE) return false;
+    if (FB.info.state != ADB_ONLINE) return false;
     int n = (int)strlen(cmd);
     if (fb_send(cmd, n, 3000) != n) {
         gone("gone");
         if (resp) snprintf(resp, rlen, "gone");
         return false;
     }
-    aos_hal_log("celulares", "fastboot %s", cmd);
+    aos_hal_log("adb", "fastboot %s", cmd);
     return fb_wait(resp, rlen, NULL, info_cb, ud, timeout_ms) == 1;
 }
 
-bool cel_fb_flash(const char *part, const char *path, cel_progress_t prog, volatile bool *cancel, char *why,
+bool adb_fb_flash(const char *part, const char *path, adb_progress_t prog, volatile bool *cancel, char *why,
                   int wlen)
 {
-    if (FB.info.state != CEL_ONLINE) {
+    if (FB.info.state != ADB_ONLINE) {
         snprintf(why, wlen, "offline");
         return false;
     }
@@ -195,7 +195,7 @@ bool cel_fb_flash(const char *part, const char *path, cel_progress_t prog, volat
     /* what the bootloader takes in one go; bigger images would have to go
      * as sparse pieces */
     uint32_t maxdl = 0;
-    if (cel_fb_cmd("getvar:max-download-size", resp, sizeof resp, NULL, NULL, 5000))
+    if (adb_fb_cmd("getvar:max-download-size", resp, sizeof resp, NULL, NULL, 5000))
         maxdl = (uint32_t)strtoul(resp, NULL, 0);
     if (size <= 0 || (maxdl && (uint32_t)size > maxdl)) {
         fclose(f);
@@ -221,7 +221,7 @@ bool cel_fb_flash(const char *part, const char *path, cel_progress_t prog, volat
              * rest, so the connection has to go */
             snprintf(why, wlen, "cancel");
             ok = false;
-            cel_fb_disconnect();
+            adb_fb_disconnect();
             break;
         }
         size_t k = fread(buf, 1, 64 * 1024, f);
@@ -247,7 +247,7 @@ bool cel_fb_flash(const char *part, const char *path, cel_progress_t prog, volat
         return false;
     }
     snprintf(cmd, sizeof cmd, "flash:%.50s", part);
-    if (!cel_fb_cmd(cmd, resp, sizeof resp, NULL, NULL, 180000)) {
+    if (!adb_fb_cmd(cmd, resp, sizeof resp, NULL, NULL, 180000)) {
         snprintf(why, wlen, "%s", resp[0] ? resp : "flash");
         return false;
     }

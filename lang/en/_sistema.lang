@@ -13170,6 +13170,9 @@ Cronometro	Stopwatch
 #: components/aos_apps/_pending/aos_app_worldclock.c:552  (nombre de app)
 Reloj mundial	World Clock
 
+#: apps/adb  (nombre de app)
+ADB	ADB
+
 #: apps/afinador  (nombre de app)
 Afinador	Tuner
 
@@ -13229,9 +13232,6 @@ CAS	CAS
 
 #: apps/cauce  (nombre de app)
 Cauce	Runnel
-
-#: apps/celulares  (nombre de app)
-Celulares	Phones
 
 #: apps/chatarra  (nombre de app)
 Chatarra	Chatarra

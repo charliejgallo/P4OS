@@ -1,5 +1,5 @@
 /*
- * P4OS - Celulares: the board's own RSA 2048 key, the one a phone asks
+ * P4OS - ADB: the board's own RSA 2048 key, the one a phone asks
  * about once ("Allow USB debugging?") and then remembers.
  *
  * ADB signs a 20-byte token from the phone as if it were a SHA-1 digest
@@ -15,30 +15,30 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define CEL_RSA_WORDS  64               /* 2048 bits */
-#define CEL_RSA_HALF   32
-#define CEL_RSA_BYTES  256
+#define ADB_RSA_WORDS  64               /* 2048 bits */
+#define ADB_RSA_HALF   32
+#define ADB_RSA_BYTES  256
 
 typedef struct {
-    uint32_t n[CEL_RSA_WORDS];
-    uint32_t p[CEL_RSA_HALF], q[CEL_RSA_HALF];
-    uint32_t dp[CEL_RSA_HALF], dq[CEL_RSA_HALF], qinv[CEL_RSA_HALF];
+    uint32_t n[ADB_RSA_WORDS];
+    uint32_t p[ADB_RSA_HALF], q[ADB_RSA_HALF];
+    uint32_t dp[ADB_RSA_HALF], dq[ADB_RSA_HALF], qinv[ADB_RSA_HALF];
     uint32_t n0inv;                     /* -1/n[0] mod 2^32 */
-    uint32_t rr[CEL_RSA_WORDS];         /* 2^4096 mod n */
+    uint32_t rr[ADB_RSA_WORDS];         /* 2^4096 mod n */
     bool ok;
-} cel_rsa_t;
+} adb_rsa_t;
 
 /* A new key: several seconds on the board, from a thread. *cancel, when it
  * turns true, gives up (false). */
-bool cel_rsa_generate(cel_rsa_t *k, volatile bool *cancel);
-/* p and q big-endian, 128 bytes each, as cel_rsa_export wrote them; checked
+bool adb_rsa_generate(adb_rsa_t *k, volatile bool *cancel);
+/* p and q big-endian, 128 bytes each, as adb_rsa_export wrote them; checked
  * by signing and verifying once */
-bool cel_rsa_import(cel_rsa_t *k, const uint8_t p[128], const uint8_t q[128]);
-void cel_rsa_export(const cel_rsa_t *k, uint8_t p[128], uint8_t q[128]);
+bool adb_rsa_import(adb_rsa_t *k, const uint8_t p[128], const uint8_t q[128]);
+void adb_rsa_export(const adb_rsa_t *k, uint8_t p[128], uint8_t q[128]);
 /* ADB's AUTH signature over the phone's token */
-bool cel_rsa_sign_token(const cel_rsa_t *k, const uint8_t *token, int len, uint8_t sig[CEL_RSA_BYTES]);
+bool adb_rsa_sign_token(const adb_rsa_t *k, const uint8_t *token, int len, uint8_t sig[ADB_RSA_BYTES]);
 /* The public key as ADB sends it: base64 of RSAPublicKey, a space and the
  * name, NUL-terminated. The length with the NUL, or 0 if cap is short. */
-int  cel_rsa_pubkey_adb(const cel_rsa_t *k, const char *name, char *out, int cap);
+int  adb_rsa_pubkey_adb(const adb_rsa_t *k, const char *name, char *out, int cap);
 /* A short fingerprint to show (the first bytes of SHA-256 of that blob) */
-void cel_rsa_fingerprint(const cel_rsa_t *k, char *out, int cap);
+void adb_rsa_fingerprint(const adb_rsa_t *k, char *out, int cap);

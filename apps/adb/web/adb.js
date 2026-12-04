@@ -1,7 +1,7 @@
-/* The Celulares app's page in the board's portal (docs/PORTAL-PAGES.md):
- * the connected phone's logcat and its shell, from the browser.
+/* The ADB app's page in the board's portal (docs/PORTAL-PAGES.md):
+ * the connected device's logcat and its shell, from the browser.
  *
- * It talks to the app (aos.celulares) on the live channel. The app puts:
+ * It talks to the app (aos.adb) on the live channel. The app puts:
  *   st   {"state": 0 off .. 3 online 4 failed, "fastboot", "model",
  *         "where", "log": whether logcat runs}
  *   log  the last 300 lines of logcat, "seq\tlevel\ttime\ttag\tmessage"
@@ -11,19 +11,19 @@
  * and takes "log start", "log stop", "sh <line>" (typed with its Enter)
  * and "shraw <hex>" (bytes as they are: ^C is 03). The phone is connected
  * on the board; the app has to be open there (in front or not).
- * Texts in Spanish through tr() (web.celulares.lang). */
+ * Texts in Spanish through tr() (web.adb.lang). */
 const P = window.P4OS;
 const tr = P.tr || ((s, ...a) => { let i = 0; return s.replace(/%[sd]/g, () => a[i++]); });
 const { h, put, api, toast, openApp } = P;
 
-const APP = 'aos.celulares';
+const APP = 'aos.adb';
 const LIVE = 'live?app=' + encodeURIComponent(APP);
 const KEEP = 5000;
 const LEVELS = 'VDIWEF';
 
-if (!document.getElementById('css-celulares')) {
+if (!document.getElementById('css-adb')) {
   const st = document.createElement('style');
-  st.id = 'css-celulares';
+  st.id = 'css-adb';
   st.textContent = `
 .clbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .clbar input[type=text] { flex: 1; min-width: 120px; font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: inherit; }
@@ -45,8 +45,8 @@ if (!document.getElementById('css-celulares')) {
 }
 
 P.registerPage({
-  id: 'celulares',
-  name: tr('Celulares'),
+  id: 'adb',
+  name: 'ADB',
   icon: '📱',
   render(main) {
     let alive = true, state = null, lines = [], lastSeq = -1, paused = false, conText = null, askedLog = false;
@@ -85,7 +85,7 @@ P.registerPage({
 
     /* ---- the console ---- */
     const con = h('pre', { class: 'clcon' });
-    const inp = h('input', { type: 'text', placeholder: tr('un comando del teléfono, y Enter'), spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' });
+    const inp = h('input', { type: 'text', placeholder: tr('un comando del dispositivo, y Enter'), spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' });
     const hist = []; let hpos = 0;
     inp.addEventListener('keydown', e => {
       if (e.key === 'Enter') {
@@ -100,11 +100,11 @@ P.registerPage({
     });
 
     put(main,
-      h('h1', {}, tr('Celulares')),
+      h('h1', {}, 'ADB'),
       h('div', { class: 'card pad' },
         h('div', { class: 'row' }, h('div', { class: 'grow' }, stPill),
           h('button', { class: 'btn', onclick: () => openApp(APP).then(() => toast(tr('Abierta en la placa')), e => toast(e.message, true)) }, tr('Abrir en la placa'))),
-        h('p', { class: 'note' }, tr('El teléfono se conecta en la placa, por USB o por Wi-Fi, en la app Celulares; acá se ven su logcat y su consola.'))),
+        h('p', { class: 'note' }, tr('El dispositivo se conecta en la placa, por USB o por Wi-Fi, en la app ADB; acá se ven su logcat y su consola.'))),
       h('div', { class: 'clhead' }, h('h2', {}, tr('Logcat')), count),
       h('div', { class: 'clbar' }, level, tag, text, pauseBtn,
         h('button', { class: 'btn', onclick: () => { lines = []; drawLog(); } }, tr('Borrar')),
@@ -119,8 +119,8 @@ P.registerPage({
     function sayState(s) {
       state = s;
       if (!s) { stPill.className = 'clst'; stPill.textContent = tr('La app no está abierta en la placa'); return; }
-      if (s.fastboot) { stPill.className = 'clst wait'; stPill.textContent = tr('Un teléfono en el bootloader (fastboot)'); return; }
-      const t = { 0: tr('Sin teléfono'), 1: tr('Conectando…'), 2: tr('Esperando permiso en el teléfono'), 3: `${s.model || tr('Teléfono')} · ${s.where}`, 4: tr('Sin teléfono') }[s.state];
+      if (s.fastboot) { stPill.className = 'clst wait'; stPill.textContent = tr('Un dispositivo en el bootloader (fastboot)'); return; }
+      const t = { 0: tr('Sin dispositivo'), 1: tr('Conectando…'), 2: tr('Esperando permiso en el dispositivo'), 3: `${s.model || tr('Dispositivo')} · ${s.where}`, 4: tr('Sin dispositivo') }[s.state];
       stPill.className = 'clst ' + (s.state === 3 ? 'on' : s.state === 1 || s.state === 2 ? 'wait' : '');
       stPill.textContent = t;
     }
