@@ -7,6 +7,13 @@ se prueba.
 
 ## Después de la 0.37.0 (2026-12-01)
 
+- [x] Analizador USB (2026-12-03): detectó un teclado, un iPhone y un
+      joystick enchufados.
+- [ ] Celulares (que pasa a llamarse ADB) con la tablet Android del usuario
+      por USB: la clave aceptada, la ficha, logcat, la consola.
+- [ ] Central MQTT: el explorador contra el broker de casa (lo usa el
+      usuario), el broker de la placa y el puente.
+
 - [x] La Tienda instala varias veces más rápido (2026-12-02, firmware
       después de la 0.37.0): Gecko reinstalado, revisado en 1,2 s (antes
       5,5 s Billar y unos 12 s Monitor serie, por los recibos leídos una vez
