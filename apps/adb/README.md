@@ -1,7 +1,10 @@
-# Celulares
+# ADB
 
 Android phones and tablets from the board, over ADB and fastboot. Id
-`aos.celulares`; "Phones" in English, "Handys" in German.
+`aos.adb`; "ADB" in every language. It was called Celulares until
+2026-12-03, before any release: its preferences (`cel_priv`, the key) move to
+the new names the first time it opens, so a device that already allowed the
+key is not asked again.
 
 ## Connecting
 
@@ -22,11 +25,11 @@ Android phones and tablets from the board, over ADB and fastboot. Id
 ## The board's key
 
 The firmware lends no RSA to the apps (mbedTLS is in the firmware but not in
-`aos_symbols.c`), so `cel_rsa.c` has its own: Montgomery arithmetic on
+`aos_symbols.c`), so `adb_rsa.c` has its own: Montgomery arithmetic on
 32-bit words, Miller-Rabin for the primes, signatures by the CRT, MD5 only
 for the fingerprint the phone shows in its dialog. The key is made once
 (well under a second in the simulator; seconds on the board) and kept in the
-preference `cel_priv` as p and q in hex: the name says it is a secret, so a
+preference `adb_priv` as p and q in hex: the name says it is a secret, so a
 backup without a passphrase leaves it out. "Hacer otra clave" in the
 connection sheet makes a new one.
 
@@ -34,7 +37,7 @@ connection sheet makes a new one.
 
 Ficha (getprop, dumpsys battery, df, ip, wm, uptime in one shell command),
 Logcat (a ring of 3000 parsed lines and a fixed set of rows filled from it;
-filters by level, tag and text; pause; saved to `/celulares` on the card),
+filters by level, tag and text; pause; saved to `/adb` on the card),
 Consola (`shell:` on a pty, a small terminal that drops escape sequences;
 by line from the screen's keyboard, key by key from a USB one), Archivos
 (sync: STAT, LIST, RECV, SEND), Apps (`pm list packages`, install by sync to
@@ -45,7 +48,7 @@ touches and drags go back as `input tap` and `input swipe`, the keys as
 (`getvar:all`, download and flash, `flashing unlock`/`lock` with `oem` as
 the fallback, the reboots). Every destructive step asks first.
 
-The portal page (`web/celulares.js`) shows logcat and the console on the
+The portal page (`web/adb.js`) shows logcat and the console on the
 live channel.
 
 ## Trying it without a phone
@@ -58,7 +61,7 @@ allows it after three seconds), a small shell, logcat, sync over a
 temporary folder, screencap, pm, reboot and tcpip; and a bootloader that
 refuses to flash until it is unlocked. In the simulator, connection sheet,
 "ADB por Wi-Fi", 127.0.0.1. `.apk` and `.img` files go in
-`sim/sim_fs/celulares`.
+`sim/sim_fs/adb`.
 
 Not done: the screen mirror (scrcpy), which needs its server on the phone
 and an H.264 stream; the pairing of Android 11's wireless debugging; images

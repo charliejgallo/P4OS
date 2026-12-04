@@ -1,12 +1,12 @@
 /*
- * P4OS - Celulares: the Ficha tab, what the phone is (cel.h).
+ * P4OS - ADB: the Ficha tab, what the phone is (adb.h).
  *
  * All of it comes from one shell command (getprop, dumpsys battery, df,
- * ip, wm, uptime: cel_job.c), asked when the tab opens on a new connection
+ * ip, wm, uptime: adb_job.c), asked when the tab opens on a new connection
  * and with Actualizar. Under it, the reboots and "Pasar a Wi-Fi", which is
  * adb tcpip 5555 and then a connection to the phone's address.
  */
-#include "cel.h"
+#include "adb.h"
 
 #include "aos_i18n.h"
 #include "aos_mono.h"
@@ -23,7 +23,7 @@ static lv_obj_t *s_col;
 static lv_obj_t *tile(lv_obj_t *parent, int32_t w, const char *glyph, const char *title, const char *value,
                       const char *sub)
 {
-    lv_obj_t *c = cel_card(parent);
+    lv_obj_t *c = adb_card(parent);
     lv_obj_set_size(c, w, LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(c, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(c, 6, 0);
@@ -49,38 +49,38 @@ static lv_obj_t *tile(lv_obj_t *parent, int32_t w, const char *glyph, const char
 static void refresh_cb(lv_event_t *e)
 {
     (void)e;
-    if (!cel_job(CEL_JOB_INFO, NULL, NULL, 0, 0)) aos_ui_toast(_("Esperá a que termine lo que está haciendo"), 1500);
+    if (!adb_job(ADB_JOB_INFO, NULL, NULL, 0, 0)) aos_ui_toast(_("Esperá a que termine lo que está haciendo"), 1500);
 }
 
 static void reboot_yes(void *ud)
 {
     const char *to = ud;
-    cel_job(CEL_JOB_REBOOT, to, NULL, 0, 0);
+    adb_job(ADB_JOB_REBOOT, to, NULL, 0, 0);
 }
 
 static void reboot_cb(lv_event_t *e)
 {
     const char *to = lv_event_get_user_data(e);
-    const char *title = !to[0] ? _("Reiniciar el teléfono") : !strcmp(to, "recovery") ? _("Reiniciar en recovery")
+    const char *title = !to[0] ? _("Reiniciar el dispositivo") : !strcmp(to, "recovery") ? _("Reiniciar en recovery")
                       : _("Reiniciar en el bootloader");
-    const char *text = !to[0] ? _("El teléfono se reinicia y la conexión se corta hasta que vuelva a arrancar.")
+    const char *text = !to[0] ? _("El dispositivo se reinicia y la conexión se corta hasta que vuelva a arrancar.")
                      : !strcmp(to, "recovery")
                          ? _("Arranca en el modo de recuperación. Desde ahí se vuelve con «Reboot system now».")
                          : _("Arranca en el bootloader: por USB la placa lo toma sola y muestra fastboot.");
-    cel_confirm(title, text, _("Reiniciar"), reboot_yes, (void *)to);
+    adb_confirm(title, text, _("Reiniciar"), reboot_yes, (void *)to);
 }
 
 static void tcpip_yes(void *ud)
 {
     (void)ud;
-    if (!cel_job(CEL_JOB_TCPIP, NULL, NULL, 0, 0)) aos_ui_toast(_("Esperá a que termine lo que está haciendo"), 1500);
+    if (!adb_job(ADB_JOB_TCPIP, NULL, NULL, 0, 0)) aos_ui_toast(_("Esperá a que termine lo que está haciendo"), 1500);
 }
 
 static void tcpip_cb(lv_event_t *e)
 {
     (void)e;
-    cel_confirm(_("Pasar a Wi-Fi"),
-                _("El teléfono deja de hablar por el cable y escucha ADB en el puerto 5555 de su Wi-Fi, hasta que se "
+    adb_confirm(_("Pasar a Wi-Fi"),
+                _("El dispositivo deja de hablar por el cable y escucha ADB en el puerto 5555 de su Wi-Fi, hasta que se "
                   "reinicie. La placa se conecta sola a su dirección; después se puede desenchufar."),
                 _("Pasar"), tcpip_yes, NULL);
 }
@@ -89,20 +89,20 @@ static void build_body(void)
 {
     if (!s_col) return;
     lv_obj_clean(s_col);
-    cel_lock();
-    cel_info_t in = CEL_JOBS.info;
-    cel_unlock();
-    cel_adb_info_t ai;
-    cel_adb_info(&ai);
-    int32_t w = CEL_UI.cw;          /* s_col may not be laid out yet */
+    adb_lock();
+    adb_info_t in = ADB_JOBS.info;
+    adb_unlock();
+    adb_conn_info_t ai;
+    adb_conn_info(&ai);
+    int32_t w = ADB_UI.cw;          /* s_col may not be laid out yet */
     char a[160], b[200];
 
     /* who it is */
-    lv_obj_t *head = cel_card(s_col);
+    lv_obj_t *head = adb_card(s_col);
     lv_obj_set_size(head, LV_PCT(100), LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(head, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(head, 6, 0);
-    const char *model = in.model[0] ? in.model : ai.model[0] ? ai.model : _("Teléfono");
+    const char *model = in.model[0] ? in.model : ai.model[0] ? ai.model : _("Dispositivo");
     lv_obj_t *t = aos_label(head, model, aos_font_title, AOS_C_TEXT);
     lv_obj_set_width(t, LV_PCT(100));
     lv_label_set_long_mode(t, LV_LABEL_LONG_MODE_DOTS);
@@ -123,7 +123,7 @@ static void build_body(void)
         lv_obj_set_flex_flow(grid, LV_FLEX_FLOW_ROW_WRAP);
         lv_obj_set_style_pad_gap(grid, 12, 0);
         lv_obj_remove_flag(grid, LV_OBJ_FLAG_SCROLLABLE);
-        int cols = CEL_UI.land ? 4 : 2;
+        int cols = ADB_UI.land ? 4 : 2;
         int32_t tw = (w - (cols - 1) * 12) / cols;
 
         if (in.battery >= 0) snprintf(a, sizeof a, "%d %%", in.battery);
@@ -140,8 +140,8 @@ static void build_body(void)
 
         if (in.data_total_k) {
             char u[24], tt[24];
-            cel_fmt_size(in.data_used_k, true, u, sizeof u);
-            cel_fmt_size(in.data_total_k, true, tt, sizeof tt);
+            adb_fmt_size(in.data_used_k, true, u, sizeof u);
+            adb_fmt_size(in.data_total_k, true, tt, sizeof tt);
             snprintf(a, sizeof a, _("%s de %s"), u, tt);
             snprintf(b, sizeof b, _("%u %% ocupado"), (unsigned)((uint64_t)in.data_used_k * 100 / in.data_total_k));
         } else {
@@ -175,14 +175,14 @@ static void build_body(void)
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_style_pad_gap(row, 12, 0);
     lv_obj_set_style_pad_top(row, 6, 0);
-    cel_btn(row, AOS_SYM_RESTART, _("Actualizar"), refresh_cb, NULL);
-    if (ai.usb) cel_btn(row, AOS_SYM_WIFI, _("Pasar a Wi-Fi"), tcpip_cb, NULL);
-    cel_btn(row, AOS_SYM_POWER, _("Reiniciar"), reboot_cb, (void *)"");
-    cel_btn(row, AOS_SYM_DEVELOPER_BOARD, _("Recovery"), reboot_cb, (void *)"recovery");
-    cel_btn(row, AOS_SYM_CHIP, _("Bootloader"), reboot_cb, (void *)"bootloader");
+    adb_btn(row, AOS_SYM_RESTART, _("Actualizar"), refresh_cb, NULL);
+    if (ai.usb) adb_btn(row, AOS_SYM_WIFI, _("Pasar a Wi-Fi"), tcpip_cb, NULL);
+    adb_btn(row, AOS_SYM_POWER, _("Reiniciar"), reboot_cb, (void *)"");
+    adb_btn(row, AOS_SYM_DEVELOPER_BOARD, _("Recovery"), reboot_cb, (void *)"recovery");
+    adb_btn(row, AOS_SYM_CHIP, _("Bootloader"), reboot_cb, (void *)"bootloader");
 }
 
-void cel_info_build(lv_obj_t *p)
+void adb_info_build(lv_obj_t *p)
 {
     s_col = lv_obj_create(p);
     lv_obj_remove_style_all(s_col);
@@ -191,27 +191,27 @@ void cel_info_build(lv_obj_t *p)
     lv_obj_set_style_pad_row(s_col, 12, 0);
     lv_obj_set_scroll_dir(s_col, LV_DIR_VER);
     lv_obj_add_flag(s_col, LV_OBJ_FLAG_CLICKABLE);
-    cel_forget_on_delete(s_col, &s_col);
-    cel_lock();
-    s_seen_seq = CEL_JOBS.info_seq;
-    cel_unlock();
+    adb_forget_on_delete(s_col, &s_col);
+    adb_lock();
+    s_seen_seq = ADB_JOBS.info_seq;
+    adb_unlock();
     build_body();
-    cel_info_refresh(true);
+    adb_info_refresh(true);
 }
 
-void cel_info_refresh(bool force)
+void adb_info_refresh(bool force)
 {
     (void)force;
     if (!s_col) return;
-    cel_adb_info_t ai;
-    cel_adb_info(&ai);
+    adb_conn_info_t ai;
+    adb_conn_info(&ai);
     /* a new connection asks once */
-    if (ai.state == CEL_ONLINE && ai.t_conn != s_asked_conn) {
-        if (cel_job(CEL_JOB_INFO, NULL, NULL, 0, 0)) s_asked_conn = ai.t_conn;
+    if (ai.state == ADB_ONLINE && ai.t_conn != s_asked_conn) {
+        if (adb_job(ADB_JOB_INFO, NULL, NULL, 0, 0)) s_asked_conn = ai.t_conn;
     }
-    cel_lock();
-    uint32_t seq = CEL_JOBS.info_seq;
-    cel_unlock();
+    adb_lock();
+    uint32_t seq = ADB_JOBS.info_seq;
+    adb_unlock();
     if (seq != s_seen_seq) {
         s_seen_seq = seq;
         build_body();

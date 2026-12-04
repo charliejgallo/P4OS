@@ -68,7 +68,7 @@ if(NOT DEFINED P4OS_SIM_APPS)
         impresoras cartero ssh sudoku solitario bolsa vuelos mesa metegol hockey traductor oficina estudio
         tanques tortuga plotter estado asteroides sumar vitral dj vuelo grabador vision marcador botonera
         correo malla mensajes memotest billar piratas lumbre ruedas gecko cauce puentes golfito
-        analizador_usb celulares mqttx)
+        analizador_usb adb mqttx)
     # cielo is left out: its cl_* names clash with claudito's when both are
     # linked into one program (each .so on the board has its own);
     # -DP4OS_SIM_APPS="hello_app;cielo" builds it

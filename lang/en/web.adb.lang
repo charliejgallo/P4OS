@@ -1,0 +1,65 @@
+# amoledos-lang 1   es -> en
+# web.adb.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/adb/web/adb.js:58
+etiqueta	tag
+
+#: apps/adb/web/adb.js:59
+buscar en los mensajes	search the messages
+
+#: apps/adb/web/adb.js:61
+#: apps/adb/web/adb.js:78
+Pausa	Pause
+
+#: apps/adb/web/adb.js:74
+%s líneas, %s a la vista	%s lines, %s shown
+
+#: apps/adb/web/adb.js:78
+Seguir	Resume
+
+#: apps/adb/web/adb.js:88
+un comando del dispositivo, y Enter	a command for the device, and Enter
+
+#: apps/adb/web/adb.js:106
+Abierta en la placa	Opened on the board
+
+#: apps/adb/web/adb.js:106
+Abrir en la placa	Open on the board
+
+#: apps/adb/web/adb.js:107
+El dispositivo se conecta en la placa, por USB o por Wi-Fi, en la app ADB; acá se ven su logcat y su consola.	The device is connected on the board, over USB or Wi-Fi, in the ADB app; its logcat and console are here.
+
+#: apps/adb/web/adb.js:108
+Logcat	Logcat
+
+#: apps/adb/web/adb.js:110
+Borrar	Clear
+
+#: apps/adb/web/adb.js:111
+Bajar .txt	Download .txt
+
+#: apps/adb/web/adb.js:113
+Consola	Console
+
+#: apps/adb/web/adb.js:121
+La app no está abierta en la placa	The app is not open on the board
+
+#: apps/adb/web/adb.js:122
+Un dispositivo en el bootloader (fastboot)	A device in the bootloader (fastboot)
+
+#: apps/adb/web/adb.js:123
+#: apps/adb/web/adb.js:123
+Sin dispositivo	No device
+
+#: apps/adb/web/adb.js:123
+Conectando…	Connecting…
+
+#: apps/adb/web/adb.js:123
+Esperando permiso en el dispositivo	Waiting for permission on the device
+
+#: apps/adb/web/adb.js:123
+Dispositivo	Device

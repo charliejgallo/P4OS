@@ -1,17 +1,17 @@
 /*
- * P4OS - Celulares: RSA 2048 for ADB's authentication (cel_rsa.h).
+ * P4OS - ADB: RSA 2048 for ADB's authentication (adb_rsa.h).
  *
  * Numbers are arrays of 32-bit words, least significant first. Products
  * go through uint64_t (mul + mulhu on the P4); nothing here divides or
  * shifts a 64-bit value by a variable, so no libgcc helper the firmware
  * does not lend is pulled in.
  */
-#include "cel_rsa.h"
+#include "adb_rsa.h"
 
 #include <stdlib.h>
 #include <string.h>
 
-#ifndef CEL_RSA_HOST_TEST
+#ifndef ADB_RSA_HOST_TEST
 #include "aos_hal.h"
 #define rnd_bytes(b, n) aos_hal_random(b, n)
 #else
@@ -19,7 +19,7 @@ void rnd_bytes(void *b, size_t n);
 #endif
 
 #define E_PUB 65537u
-#define MAXW  CEL_RSA_WORDS
+#define MAXW  ADB_RSA_WORDS
 
 /* ---- plain arithmetic ---- */
 
@@ -272,19 +272,19 @@ static bool gen_prime(uint32_t *p, volatile bool *cancel)
     uint16_t res[sizeof s_primes / sizeof s_primes[0]];
     for (;;) {
         if (cancel && *cancel) return false;
-        rnd_bytes(p, CEL_RSA_HALF * 4);
-        p[CEL_RSA_HALF - 1] |= 0xC0000000u;
+        rnd_bytes(p, ADB_RSA_HALF * 4);
+        p[ADB_RSA_HALF - 1] |= 0xC0000000u;
         p[0] |= 1;
-        for (int i = 0; i < s_nprimes; i++) res[i] = (uint16_t)bn_mod_small(p, CEL_RSA_HALF, s_primes[i]);
-        uint32_t re = bn_mod_small(p, CEL_RSA_HALF, E_PUB);
+        for (int i = 0; i < s_nprimes; i++) res[i] = (uint16_t)bn_mod_small(p, ADB_RSA_HALF, s_primes[i]);
+        uint32_t re = bn_mod_small(p, ADB_RSA_HALF, E_PUB);
         for (uint32_t delta = 0; delta < 1 << 14; delta += 2) {
             bool ok = (re + delta) % E_PUB != 1;
             for (int i = 0; ok && i < s_nprimes; i++)
                 if ((res[i] + delta) % s_primes[i] == 0) ok = false;
             if (!ok) continue;
-            uint32_t cand[CEL_RSA_HALF], dl[CEL_RSA_HALF] = { delta };
-            if (bn_add(cand, p, dl, CEL_RSA_HALF)) break;
-            if (probably_prime(cand, CEL_RSA_HALF, 1, cancel) && probably_prime(cand, CEL_RSA_HALF, 6, cancel)) {
+            uint32_t cand[ADB_RSA_HALF], dl[ADB_RSA_HALF] = { delta };
+            if (bn_add(cand, p, dl, ADB_RSA_HALF)) break;
+            if (probably_prime(cand, ADB_RSA_HALF, 1, cancel) && probably_prime(cand, ADB_RSA_HALF, 6, cancel)) {
                 memcpy(p, cand, sizeof cand);
                 return true;
             }
@@ -309,64 +309,64 @@ static uint32_t inv_small(uint32_t a, uint32_t m)
 /* d = e^-1 mod (p - 1) = (1 + k (p - 1)) / e with k = -(p - 1)^-1 mod e */
 static void crt_exp(uint32_t *d, const uint32_t *p)
 {
-    uint32_t pm1[CEL_RSA_HALF], one[CEL_RSA_HALF] = { 1 };
-    bn_sub(pm1, p, one, CEL_RSA_HALF);
-    uint32_t mm = bn_mod_small(pm1, CEL_RSA_HALF, E_PUB);
+    uint32_t pm1[ADB_RSA_HALF], one[ADB_RSA_HALF] = { 1 };
+    bn_sub(pm1, p, one, ADB_RSA_HALF);
+    uint32_t mm = bn_mod_small(pm1, ADB_RSA_HALF, E_PUB);
     uint32_t k = (E_PUB - inv_small(mm, E_PUB)) % E_PUB;
-    uint32_t t[CEL_RSA_HALF + 1], kk[1] = { k };
-    bn_mul(t, pm1, CEL_RSA_HALF, kk, 1);
-    uint32_t one2[CEL_RSA_HALF + 1] = { 1 };
-    bn_add(t, t, one2, CEL_RSA_HALF + 1);
+    uint32_t t[ADB_RSA_HALF + 1], kk[1] = { k };
+    bn_mul(t, pm1, ADB_RSA_HALF, kk, 1);
+    uint32_t one2[ADB_RSA_HALF + 1] = { 1 };
+    bn_add(t, t, one2, ADB_RSA_HALF + 1);
     uint64_t r = 0;                                     /* divide by e */
-    for (int i = CEL_RSA_HALF; i >= 0; i--) {
+    for (int i = ADB_RSA_HALF; i >= 0; i--) {
         uint64_t cur = (r << 32) | t[i];
         t[i] = (uint32_t)(cur / E_PUB);
         r = cur % E_PUB;
     }
-    memcpy(d, t, CEL_RSA_HALF * 4);
+    memcpy(d, t, ADB_RSA_HALF * 4);
 }
 
-static bool verify_raw(const cel_rsa_t *k, const uint32_t *sig, const uint32_t *msg);
-static bool sign_raw(const cel_rsa_t *k, const uint32_t *m, uint32_t *s);
+static bool verify_raw(const adb_rsa_t *k, const uint32_t *sig, const uint32_t *msg);
+static bool sign_raw(const adb_rsa_t *k, const uint32_t *m, uint32_t *s);
 
 /* everything else from p and q */
-static bool complete(cel_rsa_t *k)
+static bool complete(adb_rsa_t *k)
 {
     k->ok = false;
-    if (bn_cmp(k->p, k->q, CEL_RSA_HALF) < 0) {
-        uint32_t t[CEL_RSA_HALF];
+    if (bn_cmp(k->p, k->q, ADB_RSA_HALF) < 0) {
+        uint32_t t[ADB_RSA_HALF];
         memcpy(t, k->p, sizeof t);
         memcpy(k->p, k->q, sizeof t);
         memcpy(k->q, t, sizeof t);
     }
-    if (!(k->p[0] & 1) || !(k->q[0] & 1) || !bn_cmp(k->p, k->q, CEL_RSA_HALF)) return false;
-    bn_mul(k->n, k->p, CEL_RSA_HALF, k->q, CEL_RSA_HALF);
-    if (!(k->n[CEL_RSA_WORDS - 1] >> 31)) return false;
+    if (!(k->p[0] & 1) || !(k->q[0] & 1) || !bn_cmp(k->p, k->q, ADB_RSA_HALF)) return false;
+    bn_mul(k->n, k->p, ADB_RSA_HALF, k->q, ADB_RSA_HALF);
+    if (!(k->n[ADB_RSA_WORDS - 1] >> 31)) return false;
     crt_exp(k->dp, k->p);
     crt_exp(k->dq, k->q);
     /* qinv = q^(p - 2) mod p */
     mont_t *c = malloc(sizeof *c);
     if (!c) return false;
-    mont_init(c, k->p, CEL_RSA_HALF);
-    uint32_t pm2[CEL_RSA_HALF], two[CEL_RSA_HALF] = { 2 };
-    bn_sub(pm2, k->p, two, CEL_RSA_HALF);
-    bool ok = mont_pow(c, k->qinv, k->q, pm2, CEL_RSA_HALF);
+    mont_init(c, k->p, ADB_RSA_HALF);
+    uint32_t pm2[ADB_RSA_HALF], two[ADB_RSA_HALF] = { 2 };
+    bn_sub(pm2, k->p, two, ADB_RSA_HALF);
+    bool ok = mont_pow(c, k->qinv, k->q, pm2, ADB_RSA_HALF);
     free(c);
     if (!ok) return false;
     k->n0inv = neg_inv32(k->n[0]);
     memset(k->rr, 0, sizeof k->rr);
     k->rr[0] = 1;
-    for (int i = 0; i < 64 * CEL_RSA_WORDS; i++) bn_dbl_mod(k->rr, k->n, CEL_RSA_WORDS);
+    for (int i = 0; i < 64 * ADB_RSA_WORDS; i++) bn_dbl_mod(k->rr, k->n, ADB_RSA_WORDS);
     k->ok = true;
     /* a round trip proves the parts fit */
-    uint32_t m[CEL_RSA_WORDS], s[CEL_RSA_WORDS];
+    uint32_t m[ADB_RSA_WORDS], s[ADB_RSA_WORDS];
     rnd_bytes(m, sizeof m);
-    m[CEL_RSA_WORDS - 1] &= 0x3FFFFFFF;
+    m[ADB_RSA_WORDS - 1] &= 0x3FFFFFFF;
     k->ok = sign_raw(k, m, s) && verify_raw(k, s, m);
     return k->ok;
 }
 
-bool cel_rsa_generate(cel_rsa_t *k, volatile bool *cancel)
+bool adb_rsa_generate(adb_rsa_t *k, volatile bool *cancel)
 {
     memset(k, 0, sizeof *k);
     for (int tries = 0; tries < 4; tries++) {
@@ -395,55 +395,55 @@ static void to_be(uint8_t *b, const uint32_t *w, int nw)
     }
 }
 
-bool cel_rsa_import(cel_rsa_t *k, const uint8_t p[128], const uint8_t q[128])
+bool adb_rsa_import(adb_rsa_t *k, const uint8_t p[128], const uint8_t q[128])
 {
     memset(k, 0, sizeof *k);
-    from_be(k->p, CEL_RSA_HALF, p);
-    from_be(k->q, CEL_RSA_HALF, q);
+    from_be(k->p, ADB_RSA_HALF, p);
+    from_be(k->q, ADB_RSA_HALF, q);
     return complete(k);
 }
 
-void cel_rsa_export(const cel_rsa_t *k, uint8_t p[128], uint8_t q[128])
+void adb_rsa_export(const adb_rsa_t *k, uint8_t p[128], uint8_t q[128])
 {
-    to_be(p, k->p, CEL_RSA_HALF);
-    to_be(q, k->q, CEL_RSA_HALF);
+    to_be(p, k->p, ADB_RSA_HALF);
+    to_be(q, k->q, ADB_RSA_HALF);
 }
 
 /* s = m^d mod n by the CRT */
-static bool sign_raw(const cel_rsa_t *k, const uint32_t *m, uint32_t *s)
+static bool sign_raw(const adb_rsa_t *k, const uint32_t *m, uint32_t *s)
 {
     if (!k->ok) return false;
     mont_t *c = malloc(sizeof *c);
     if (!c) return false;
-    uint32_t mp[CEL_RSA_HALF], m1[CEL_RSA_HALF], m2[CEL_RSA_HALF], h[CEL_RSA_HALF];
+    uint32_t mp[ADB_RSA_HALF], m1[ADB_RSA_HALF], m2[ADB_RSA_HALF], h[ADB_RSA_HALF];
     bool ok = true;
-    mont_init(c, k->q, CEL_RSA_HALF);
-    bn_mod(mp, m, CEL_RSA_WORDS, k->q, CEL_RSA_HALF);
-    ok = ok && mont_pow(c, m2, mp, k->dq, CEL_RSA_HALF);
-    mont_init(c, k->p, CEL_RSA_HALF);
-    bn_mod(mp, m, CEL_RSA_WORDS, k->p, CEL_RSA_HALF);
-    ok = ok && mont_pow(c, m1, mp, k->dp, CEL_RSA_HALF);
+    mont_init(c, k->q, ADB_RSA_HALF);
+    bn_mod(mp, m, ADB_RSA_WORDS, k->q, ADB_RSA_HALF);
+    ok = ok && mont_pow(c, m2, mp, k->dq, ADB_RSA_HALF);
+    mont_init(c, k->p, ADB_RSA_HALF);
+    bn_mod(mp, m, ADB_RSA_WORDS, k->p, ADB_RSA_HALF);
+    ok = ok && mont_pow(c, m1, mp, k->dp, ADB_RSA_HALF);
     if (ok) {
         /* h = qinv (m1 - m2) mod p; m2 < q < p */
-        if (bn_sub(h, m1, m2, CEL_RSA_HALF)) bn_add(h, h, k->p, CEL_RSA_HALF);
+        if (bn_sub(h, m1, m2, ADB_RSA_HALF)) bn_add(h, h, k->p, ADB_RSA_HALF);
         mont_mul(c, h, h, k->qinv);
         mont_mul(c, h, h, c->rr);
-        uint32_t t[CEL_RSA_WORDS], m2w[CEL_RSA_WORDS] = { 0 };
-        bn_mul(t, h, CEL_RSA_HALF, k->q, CEL_RSA_HALF);
+        uint32_t t[ADB_RSA_WORDS], m2w[ADB_RSA_WORDS] = { 0 };
+        bn_mul(t, h, ADB_RSA_HALF, k->q, ADB_RSA_HALF);
         memcpy(m2w, m2, sizeof m2);
-        bn_add(s, t, m2w, CEL_RSA_WORDS);
+        bn_add(s, t, m2w, ADB_RSA_WORDS);
     }
     free(c);
     return ok;
 }
 
-static bool verify_raw(const cel_rsa_t *k, const uint32_t *sig, const uint32_t *msg)
+static bool verify_raw(const adb_rsa_t *k, const uint32_t *sig, const uint32_t *msg)
 {
     mont_t *c = malloc(sizeof *c);
     if (!c) return false;
-    mont_init(c, k->n, CEL_RSA_WORDS);
-    uint32_t r[CEL_RSA_WORDS], e[1] = { E_PUB };
-    bool ok = mont_pow(c, r, sig, e, 1) && !bn_cmp(r, msg, CEL_RSA_WORDS);
+    mont_init(c, k->n, ADB_RSA_WORDS);
+    uint32_t r[ADB_RSA_WORDS], e[1] = { E_PUB };
+    bool ok = mont_pow(c, r, sig, e, 1) && !bn_cmp(r, msg, ADB_RSA_WORDS);
     free(c);
     return ok;
 }
@@ -452,26 +452,26 @@ static bool verify_raw(const cel_rsa_t *k, const uint32_t *sig, const uint32_t *
 static const uint8_t SHA1_INFO[] = { 0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e,
                                      0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14 };
 
-bool cel_rsa_sign_token(const cel_rsa_t *k, const uint8_t *token, int len, uint8_t sig[CEL_RSA_BYTES])
+bool adb_rsa_sign_token(const adb_rsa_t *k, const uint8_t *token, int len, uint8_t sig[ADB_RSA_BYTES])
 {
     if (!k->ok || len != 20) return false;
-    uint8_t em[CEL_RSA_BYTES];
-    int pad = CEL_RSA_BYTES - 3 - (int)sizeof SHA1_INFO - len;
+    uint8_t em[ADB_RSA_BYTES];
+    int pad = ADB_RSA_BYTES - 3 - (int)sizeof SHA1_INFO - len;
     em[0] = 0;
     em[1] = 1;
     memset(em + 2, 0xFF, pad);
     em[2 + pad] = 0;
     memcpy(em + 3 + pad, SHA1_INFO, sizeof SHA1_INFO);
     memcpy(em + 3 + pad + sizeof SHA1_INFO, token, len);
-    uint32_t m[CEL_RSA_WORDS], s[CEL_RSA_WORDS];
-    from_be(m, CEL_RSA_WORDS, em);
+    uint32_t m[ADB_RSA_WORDS], s[ADB_RSA_WORDS];
+    from_be(m, ADB_RSA_WORDS, em);
     if (!sign_raw(k, m, s)) return false;
-    to_be(sig, s, CEL_RSA_WORDS);
+    to_be(sig, s, ADB_RSA_WORDS);
     return true;
 }
 
 /* RSAPublicKey of Android's libcrypto_utils: little-endian words */
-#define BLOB_LEN (4 + 4 + CEL_RSA_BYTES * 2 + 4)
+#define BLOB_LEN (4 + 4 + ADB_RSA_BYTES * 2 + 4)
 
 static void put32(uint8_t *b, uint32_t v)
 {
@@ -481,16 +481,16 @@ static void put32(uint8_t *b, uint32_t v)
     b[3] = (uint8_t)(v >> 24);
 }
 
-static void pub_blob(const cel_rsa_t *k, uint8_t *b)
+static void pub_blob(const adb_rsa_t *k, uint8_t *b)
 {
-    put32(b, CEL_RSA_WORDS);
+    put32(b, ADB_RSA_WORDS);
     put32(b + 4, k->n0inv);
-    for (int i = 0; i < CEL_RSA_WORDS; i++) put32(b + 8 + 4 * i, k->n[i]);
-    for (int i = 0; i < CEL_RSA_WORDS; i++) put32(b + 8 + CEL_RSA_BYTES + 4 * i, k->rr[i]);
-    put32(b + 8 + 2 * CEL_RSA_BYTES, E_PUB);
+    for (int i = 0; i < ADB_RSA_WORDS; i++) put32(b + 8 + 4 * i, k->n[i]);
+    for (int i = 0; i < ADB_RSA_WORDS; i++) put32(b + 8 + ADB_RSA_BYTES + 4 * i, k->rr[i]);
+    put32(b + 8 + 2 * ADB_RSA_BYTES, E_PUB);
 }
 
-int cel_rsa_pubkey_adb(const cel_rsa_t *k, const char *name, char *out, int cap)
+int adb_rsa_pubkey_adb(const adb_rsa_t *k, const char *name, char *out, int cap)
 {
     static const char B64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     uint8_t b[BLOB_LEN];
@@ -566,7 +566,7 @@ static void md5(const uint8_t *msg, size_t len, uint8_t out[16])
     for (int i = 0; i < 4; i++) put32(out + 4 * i, h[i]);
 }
 
-void cel_rsa_fingerprint(const cel_rsa_t *k, char *out, int cap)
+void adb_rsa_fingerprint(const adb_rsa_t *k, char *out, int cap)
 {
     uint8_t b[BLOB_LEN], d[16];
     pub_blob(k, b);

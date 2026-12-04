@@ -1,0 +1,20 @@
+{
+ "cat": "taller",
+ "about": {
+  "es": "Teléfonos y tablets Android desde la placa, por ADB y fastboot: ficha, logcat en vivo, consola, archivos, apps, capturas y grabar imágenes del bootloader.",
+  "en": "Android phones and tablets from the board, over ADB and fastboot: details, live logcat, a shell, files, apps, screenshots and flashing bootloader images."
+ },
+ "desc": {
+  "es": "Se enchufa el teléfono o la tablet al host USB de la placa con la depuración USB prendida y se conecta solo: la placa tiene su propia clave RSA 2048 y el dispositivo pregunta una sola vez si la deja depurar. También anda por Wi-Fi, en el puerto 5555 (Pasar a Wi-Fi lo deja así desde el cable).\n\nLa Ficha muestra modelo, fabricante, versión de Android, batería, almacenamiento y dirección. Logcat sigue el registro en vivo con filtros por nivel, etiqueta y texto, pausa y guardado en la tarjeta. La Consola es una shell interactiva, con el teclado de la pantalla o uno USB. Archivos recorre las carpetas del dispositivo, baja a la tarjeta y sube desde ella. Apps instala un .apk de la tarjeta, abre, detiene y desinstala. Pantalla trae una captura y devuelve toques, deslizamientos y teclas.\n\nCon el dispositivo en el bootloader aparece fastboot: sus variables, grabar una imagen de la tarjeta en una partición, desbloquear y bloquear, cada cosa con su advertencia, y reiniciar.\n\nLa página del portal muestra el logcat y la consola desde el navegador.",
+  "en": "Plug the phone or tablet into the board's USB host with USB debugging on and it connects by itself: the board has an RSA 2048 key of its own, and the device asks once whether to allow it. It also works over Wi-Fi, on port 5555 (Switch to Wi-Fi sets that up from the cable).\n\nInfo shows the model, maker, Android version, battery, storage and address. Logcat follows the log live with filters by level, tag and text, pause and saving to the card. Console is an interactive shell, with the screen's keyboard or a USB one. Files walks the device's folders, downloads to the card and uploads from it. Apps installs an .apk from the card, opens, stops and uninstalls. Screen brings a capture and sends touches, swipes and keys back.\n\nWith the device in its bootloader, fastboot takes over: its variables, flashing an image from the card to a partition, unlocking and locking, each with its warning, and restarting.\n\nThe portal page shows the logcat and the console in the browser."
+ },
+ "shots": [
+  "app-adb.png",
+  "app-adb-logcat.png",
+  "app-adb-pantalla.png",
+  "app-adb-fastboot.png"
+ ],
+ "needs": [
+  "usb-host"
+ ]
+}

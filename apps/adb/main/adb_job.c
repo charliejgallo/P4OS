@@ -1,5 +1,5 @@
 /*
- * P4OS - Celulares: the service thread (cel.h).
+ * P4OS - ADB: the service thread (adb.h).
  *
  * It lives as long as the app. First it loads the board's key, or makes
  * one (seconds on the board, once). Then, between jobs, it looks at the USB
@@ -8,12 +8,12 @@
  * (protocol 3) is a phone, and one that just appeared is connected to on
  * its own, so rebooting into the bootloader lands on the fastboot screen.
  *
- * The screens ask for one job at a time (cel_job); it runs here, and leaves
- * its results in CEL_JOBS under the lock for the UI timer to show. Texts for the
+ * The screens ask for one job at a time (adb_job); it runs here, and leaves
+ * its results in ADB_JOBS under the lock for the UI timer to show. Texts for the
  * screen are Spanish keys (N_) translated there, in LVGL's thread: _() here
  * would read the catalog of whatever app is in front.
  */
-#include "cel.h"
+#include "adb.h"
 
 #include "aos_i18n.h"
 
@@ -23,7 +23,7 @@
 #include <sys/stat.h>
 #include <time.h>
 
-cel_jobs_t CEL_JOBS;
+adb_jobs_t ADB_JOBS;
 
 static void *s_mx;
 static volatile bool s_stop, s_alive, s_cancel;
@@ -37,27 +37,27 @@ static bool s_auto = true;
 static uint8_t s_forgot[8];                 /* addresses the user disconnected */
 static char s_dir[96];
 
-void cel_lock(void)
+void adb_lock(void)
 {
     if (!s_mx) s_mx = aos_hal_mutex_create();
     aos_hal_mutex_lock(s_mx);
 }
-void cel_unlock(void) { aos_hal_mutex_unlock(s_mx); }
+void adb_unlock(void) { aos_hal_mutex_unlock(s_mx); }
 
-uint32_t cel_now_ms(void) { return (uint32_t)aos_hal_uptime_ms(); }
+uint32_t adb_now_ms(void) { return (uint32_t)aos_hal_uptime_ms(); }
 
-const char *cel_card_dir(void)
+const char *adb_card_dir(void)
 {
     const char *root = aos_hal_path_sd_root();
     if (!root) return NULL;
-    snprintf(s_dir, sizeof s_dir, "%s/" CEL_DIR, root);
+    snprintf(s_dir, sizeof s_dir, "%s/" ADB_DIR, root);
     mkdir(s_dir, 0777);
     return s_dir;
 }
 
-void cel_set_auto(bool on) { s_auto = on; }
+void adb_set_auto(bool on) { s_auto = on; }
 
-void cel_usb_forget(uint8_t addr)
+void adb_usb_forget(uint8_t addr)
 {
     for (int i = 0; i < 8; i++)
         if (!s_forgot[i] || s_forgot[i] == addr) {
@@ -77,23 +77,23 @@ static bool forgotten(uint8_t addr)
 
 static void finish(bool ok, const char *key, const char *detail)
 {
-    cel_lock();
-    CEL_JOBS.last_job = CEL_JOBS.job;
-    CEL_JOBS.last_ok = ok;
-    CEL_JOBS.last_key = key;
-    snprintf(CEL_JOBS.last_detail, sizeof CEL_JOBS.last_detail, "%s", detail ? detail : "");
-    CEL_JOBS.job = CEL_JOB_NONE;
-    CEL_JOBS.done = CEL_JOBS.total = 0;
-    CEL_JOBS.seq++;
-    cel_unlock();
+    adb_lock();
+    ADB_JOBS.last_job = ADB_JOBS.job;
+    ADB_JOBS.last_ok = ok;
+    ADB_JOBS.last_key = key;
+    snprintf(ADB_JOBS.last_detail, sizeof ADB_JOBS.last_detail, "%s", detail ? detail : "");
+    ADB_JOBS.job = ADB_JOB_NONE;
+    ADB_JOBS.done = ADB_JOBS.total = 0;
+    ADB_JOBS.seq++;
+    adb_unlock();
 }
 
 static void progress(uint32_t done, uint32_t total)
 {
-    cel_lock();
-    CEL_JOBS.done = done;
-    CEL_JOBS.total = total;
-    cel_unlock();
+    adb_lock();
+    ADB_JOBS.done = done;
+    ADB_JOBS.total = total;
+    adb_unlock();
 }
 
 static void stamp(char *out, int cap)
@@ -103,7 +103,7 @@ static void stamp(char *out, int cap)
     if (aos_hal_time_is_valid() && localtime_r(&t, &tm))
         snprintf(out, cap, "%04d%02d%02d-%02d%02d%02d", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour,
                  tm.tm_min, tm.tm_sec);
-    else snprintf(out, cap, "t%u", (unsigned)(cel_now_ms() / 1000));
+    else snprintf(out, cap, "t%u", (unsigned)(adb_now_ms() / 1000));
 }
 
 static const char *base_name(const char *p)
@@ -176,15 +176,15 @@ static void job_info(void)
         finish(false, N_("No hay memoria"), NULL);
         return;
     }
-    int n = cel_shell("getprop; echo ::BAT; dumpsys battery; echo ::DF; df /data; echo ::IP; "
+    int n = adb_shell("getprop; echo ::BAT; dumpsys battery; echo ::DF; df /data; echo ::IP; "
                       "ip -f inet -o addr show 2>/dev/null; echo ::WM; wm size; wm density; echo ::UP; uptime",
                       out, cap, 20000);
     if (n <= 0) {
         free(out);
-        finish(false, N_("El teléfono no contestó"), NULL);
+        finish(false, N_("El dispositivo no contestó"), NULL);
         return;
     }
-    cel_info_t in;
+    adb_info_t in;
     memset(&in, 0, sizeof in);
     in.battery = in.bat_temp = in.bat_mv = -1;
     int sec = 0;
@@ -284,10 +284,10 @@ static void job_info(void)
     snprintf(in.bat_power, sizeof in.bat_power, "%s", ac ? "AC" : usb ? "USB" : wl ? N_("inalámbrica") : "");
     in.valid = true;
     free(out);
-    cel_lock();
-    CEL_JOBS.info = in;
-    CEL_JOBS.info_seq++;
-    cel_unlock();
+    adb_lock();
+    ADB_JOBS.info = in;
+    ADB_JOBS.info_seq++;
+    adb_unlock();
     finish(true, NULL, NULL);
 }
 
@@ -295,14 +295,14 @@ static void job_info(void)
 
 static int pkg_cmp(const void *a, const void *b)
 {
-    const cel_pkg_t *x = a, *y = b;
+    const adb_pkg_t *x = a, *y = b;
     if (x->system != y->system) return x->system ? 1 : -1;
     return strcmp(x->name, y->name);
 }
 
-static int add_pkgs(cel_pkg_t *list, int n, const char *text, bool system)
+static int add_pkgs(adb_pkg_t *list, int n, const char *text, bool system)
 {
-    for (const char *p = text; p && *p && n < CEL_PKG_MAX;) {
+    for (const char *p = text; p && *p && n < ADB_PKG_MAX;) {
         const char *nl = strchr(p, '\n');
         int len = nl ? (int)(nl - p) : (int)strlen(p);
         if (len > 8 && !strncmp(p, "package:", 8)) {
@@ -321,7 +321,7 @@ static void job_pkgs(bool all)
 {
     int cap = 128 * 1024;
     char *out = heap_caps_malloc(cap, MALLOC_CAP_SPIRAM);
-    cel_pkg_t *list = heap_caps_malloc(CEL_PKG_MAX * sizeof *list, MALLOC_CAP_SPIRAM);
+    adb_pkg_t *list = heap_caps_malloc(ADB_PKG_MAX * sizeof *list, MALLOC_CAP_SPIRAM);
     if (!out || !list) {
         free(out);
         free(list);
@@ -329,22 +329,22 @@ static void job_pkgs(bool all)
         return;
     }
     int n = 0;
-    if (cel_shell("pm list packages -3", out, cap, 20000) < 0) {
+    if (adb_shell("pm list packages -3", out, cap, 20000) < 0) {
         free(out);
         free(list);
-        finish(false, N_("El teléfono no contestó"), NULL);
+        finish(false, N_("El dispositivo no contestó"), NULL);
         return;
     }
     n = add_pkgs(list, n, out, false);
-    if (all && cel_shell("pm list packages -s", out, cap, 20000) >= 0) n = add_pkgs(list, n, out, true);
+    if (all && adb_shell("pm list packages -s", out, cap, 20000) >= 0) n = add_pkgs(list, n, out, true);
     qsort(list, n, sizeof *list, pkg_cmp);
     free(out);
-    cel_lock();
-    free(CEL_JOBS.pkgs);
-    CEL_JOBS.pkgs = list;
-    CEL_JOBS.npkgs = n;
-    CEL_JOBS.pkgs_seq++;
-    cel_unlock();
+    adb_lock();
+    free(ADB_JOBS.pkgs);
+    ADB_JOBS.pkgs = list;
+    ADB_JOBS.npkgs = n;
+    ADB_JOBS.pkgs_seq++;
+    adb_unlock();
     finish(true, NULL, NULL);
 }
 
@@ -366,21 +366,21 @@ static void job_uninstall(const char *pkg)
 {
     char cmd[160], out[512], detail[160] = "";
     snprintf(cmd, sizeof cmd, "pm uninstall %.120s", pkg);
-    if (cel_shell(cmd, out, sizeof out, 60000) < 0) {
-        finish(false, N_("El teléfono no contestó"), NULL);
+    if (adb_shell(cmd, out, sizeof out, 60000) < 0) {
+        finish(false, N_("El dispositivo no contestó"), NULL);
         return;
     }
     bool ok = pm_result(out, detail, sizeof detail);
     if (ok) {
-        cel_lock();
-        for (int i = 0; i < CEL_JOBS.npkgs; i++)
-            if (!strcmp(CEL_JOBS.pkgs[i].name, pkg)) {
-                memmove(&CEL_JOBS.pkgs[i], &CEL_JOBS.pkgs[i + 1], (CEL_JOBS.npkgs - i - 1) * sizeof *CEL_JOBS.pkgs);
-                CEL_JOBS.npkgs--;
+        adb_lock();
+        for (int i = 0; i < ADB_JOBS.npkgs; i++)
+            if (!strcmp(ADB_JOBS.pkgs[i].name, pkg)) {
+                memmove(&ADB_JOBS.pkgs[i], &ADB_JOBS.pkgs[i + 1], (ADB_JOBS.npkgs - i - 1) * sizeof *ADB_JOBS.pkgs);
+                ADB_JOBS.npkgs--;
                 break;
             }
-        CEL_JOBS.pkgs_seq++;
-        cel_unlock();
+        ADB_JOBS.pkgs_seq++;
+        adb_unlock();
     }
     finish(ok, ok ? N_("Desinstalada") : N_("No se pudo desinstalar"), ok ? pkg : detail);
 }
@@ -395,30 +395,30 @@ static const char *sync_why(const char *why)
 
 static void job_install(const char *local)
 {
-    static const char TMP[] = "/data/local/tmp/celulares.apk";
+    static const char TMP[] = "/data/local/tmp/p4os-adb.apk";
     char why[160] = "";
-    int s = cel_sync_open();
+    int s = adb_sync_open();
     if (s < 0) {
-        finish(false, N_("El teléfono no contestó"), NULL);
+        finish(false, N_("El dispositivo no contestó"), NULL);
         return;
     }
-    bool ok = cel_sync_send(s, local, TMP, 0100644, progress, &s_cancel, why, sizeof why);
-    cel_sync_close(s);
+    bool ok = adb_sync_send(s, local, TMP, 0100644, progress, &s_cancel, why, sizeof why);
+    adb_sync_close(s);
     if (!ok) {
         const char *k = sync_why(why);
-        finish(false, k ? k : N_("No se pudo copiar al teléfono"), k ? NULL : why);
+        finish(false, k ? k : N_("No se pudo copiar al dispositivo"), k ? NULL : why);
         return;
     }
-    cel_lock();
-    snprintf(CEL_JOBS.job_arg, sizeof CEL_JOBS.job_arg, "%s", base_name(local));
-    CEL_JOBS.job_key = N_("Instalando %s");
-    CEL_JOBS.done = CEL_JOBS.total = 0;
-    cel_unlock();
+    adb_lock();
+    snprintf(ADB_JOBS.job_arg, sizeof ADB_JOBS.job_arg, "%s", base_name(local));
+    ADB_JOBS.job_key = N_("Instalando %s");
+    ADB_JOBS.done = ADB_JOBS.total = 0;
+    adb_unlock();
     char out[1024], detail[160] = "";
-    int n = cel_shell("pm install -r /data/local/tmp/celulares.apk", out, sizeof out, 180000);
-    cel_shell("rm -f /data/local/tmp/celulares.apk", why, sizeof why, 5000);
+    int n = adb_shell("pm install -r /data/local/tmp/p4os-adb.apk", out, sizeof out, 180000);
+    adb_shell("rm -f /data/local/tmp/p4os-adb.apk", why, sizeof why, 5000);
     if (n < 0) {
-        finish(false, N_("El teléfono no contestó"), NULL);
+        finish(false, N_("El dispositivo no contestó"), NULL);
         return;
     }
     ok = pm_result(out, detail, sizeof detail);
@@ -429,7 +429,7 @@ static void job_install(const char *local)
 
 static void job_ls(const char *path)
 {
-    cel_dent_t *list = heap_caps_malloc(CEL_LS_MAX * sizeof *list, MALLOC_CAP_SPIRAM);
+    adb_dent_t *list = heap_caps_malloc(ADB_LS_MAX * sizeof *list, MALLOC_CAP_SPIRAM);
     if (!list) {
         finish(false, N_("No hay memoria"), NULL);
         return;
@@ -438,38 +438,38 @@ static void job_ls(const char *path)
     /* a link to a folder (/sdcard) lists with a slash after it */
     int l = (int)strlen(path);
     snprintf(p, sizeof p, "%s%s", path, l && path[l - 1] != '/' ? "/" : "");
-    int s = cel_sync_open();
-    int n = s < 0 ? -1 : cel_sync_list(s, p, list, CEL_LS_MAX);
-    cel_sync_close(s);
-    cel_lock();
-    free(CEL_JOBS.ls);
-    CEL_JOBS.ls = list;
-    CEL_JOBS.nls = n < 0 ? 0 : n;
-    CEL_JOBS.ls_ok = n >= 0;
-    snprintf(CEL_JOBS.ls_path, sizeof CEL_JOBS.ls_path, "%s", path);
-    CEL_JOBS.ls_seq++;
-    cel_unlock();
+    int s = adb_sync_open();
+    int n = s < 0 ? -1 : adb_sync_list(s, p, list, ADB_LS_MAX);
+    adb_sync_close(s);
+    adb_lock();
+    free(ADB_JOBS.ls);
+    ADB_JOBS.ls = list;
+    ADB_JOBS.nls = n < 0 ? 0 : n;
+    ADB_JOBS.ls_ok = n >= 0;
+    snprintf(ADB_JOBS.ls_path, sizeof ADB_JOBS.ls_path, "%s", path);
+    ADB_JOBS.ls_seq++;
+    adb_unlock();
     finish(n >= 0, n >= 0 ? NULL : N_("No se pudo leer la carpeta"), NULL);
 }
 
 static void job_pull(const char *remote, uint32_t size)
 {
-    const char *dir = cel_card_dir();
+    const char *dir = adb_card_dir();
     if (!dir) {
         finish(false, N_("No hay tarjeta"), NULL);
         return;
     }
     char local[320], why[160] = "";
     snprintf(local, sizeof local, "%s/%.200s", dir, base_name(remote));
-    int s = cel_sync_open();
+    int s = adb_sync_open();
     if (s < 0) {
-        finish(false, N_("El teléfono no contestó"), NULL);
+        finish(false, N_("El dispositivo no contestó"), NULL);
         return;
     }
-    bool ok = cel_sync_recv(s, remote, local, size, progress, &s_cancel, why, sizeof why);
+    bool ok = adb_sync_recv(s, remote, local, size, progress, &s_cancel, why, sizeof why);
     /* a RECV cut short leaves the phone sending: the stream goes with it */
-    if (ok) cel_sync_close(s);
-    else cel_close(s);
+    if (ok) adb_sync_close(s);
+    else adb_close(s);
     const char *k = ok ? N_("Guardado en la tarjeta: %s") : sync_why(why);
     finish(ok, k ? k : N_("No se pudo bajar"), ok ? local + strlen(aos_hal_path_sd_root()) : why);
 }
@@ -479,13 +479,13 @@ static void job_push(const char *local, const char *dir)
     char remote[320], why[160] = "";
     snprintf(remote, sizeof remote, "%s%s%.200s", dir, dir[0] && dir[strlen(dir) - 1] == '/' ? "" : "/",
              base_name(local));
-    int s = cel_sync_open();
+    int s = adb_sync_open();
     if (s < 0) {
-        finish(false, N_("El teléfono no contestó"), NULL);
+        finish(false, N_("El dispositivo no contestó"), NULL);
         return;
     }
-    bool ok = cel_sync_send(s, local, remote, 0100644, progress, &s_cancel, why, sizeof why);
-    cel_sync_close(s);
+    bool ok = adb_sync_send(s, local, remote, 0100644, progress, &s_cancel, why, sizeof why);
+    adb_sync_close(s);
     const char *k = ok ? N_("Subido: %s") : sync_why(why);
     finish(ok, k ? k : N_("No se pudo subir"), ok ? base_name(local) : why);
 }
@@ -497,7 +497,7 @@ static void job_shell_simple(const char *fmt, const char *path, const char *ok_k
     snprintf(cmd, sizeof cmd, fmt, q);
     /* the exit status, since a plain shell does not tell it */
     strcat(cmd, " && echo ::OK");
-    int n = cel_shell(cmd, out, sizeof out, 20000);
+    int n = adb_shell(cmd, out, sizeof out, 20000);
     bool ok = n >= 0 && strstr(out, "::OK");
     char *nl = strchr(out, '\n');
     if (nl) *nl = 0;
@@ -508,7 +508,7 @@ static void job_shell_simple(const char *fmt, const char *path, const char *ok_k
 
 static void job_shot(int w, int h)
 {
-    const char *dir = cel_card_dir();
+    const char *dir = adb_card_dir();
     if (!dir) {
         finish(false, N_("No hay tarjeta"), NULL);
         return;
@@ -517,19 +517,19 @@ static void job_shot(int w, int h)
     stamp(st, sizeof st);
     snprintf(path, sizeof path, "%s/captura-%s.png", dir, st);
     bool ok = false;
-    int id = cel_open("exec:screencap -p", 512 * 1024, 0);
-    if (id >= 0 && cel_wait_open(id, 8000) == 1) {
+    int id = adb_open("exec:screencap -p", 512 * 1024, 0);
+    if (id >= 0 && adb_wait_open(id, 8000) == 1) {
         FILE *f = fopen(path, "wb");
         uint8_t *buf = heap_caps_malloc(32 * 1024, MALLOC_CAP_SPIRAM);
-        uint32_t got = 0, t0 = cel_now_ms();
+        uint32_t got = 0, t0 = adb_now_ms();
         if (f && buf) {
             for (;;) {
-                int r = cel_read(id, buf, 32 * 1024, 300);
+                int r = adb_read(id, buf, 32 * 1024, 300);
                 if (r < 0) break;
                 if (r && fwrite(buf, 1, r, f) != (size_t)r) break;
                 got += r;
                 progress(got, 0);
-                if (s_cancel || (int)(cel_now_ms() - t0) > 30000) break;
+                if (s_cancel || (int)(adb_now_ms() - t0) > 30000) break;
             }
         }
         if (f) fclose(f);
@@ -543,18 +543,18 @@ static void job_shot(int w, int h)
         }
         ok = got > 64 && sig[0] == 0x89 && sig[1] == 'P';
     }
-    if (id >= 0) cel_close(id);
+    if (id >= 0) adb_close(id);
     if (!ok) {
         /* old phones have no exec: the picture goes to a file and comes by sync */
         char out[256];
-        cel_shell("screencap -p /data/local/tmp/celulares.png", out, sizeof out, 20000);
-        int s = cel_sync_open();
+        adb_shell("screencap -p /data/local/tmp/p4os-adb.png", out, sizeof out, 20000);
+        int s = adb_sync_open();
         uint32_t size = 0;
         char why[96];
-        if (s >= 0 && cel_sync_stat(s, "/data/local/tmp/celulares.png", NULL, &size, NULL) && size > 64)
-            ok = cel_sync_recv(s, "/data/local/tmp/celulares.png", path, size, progress, &s_cancel, why, sizeof why);
-        if (s >= 0) cel_sync_close(s);
-        cel_shell("rm -f /data/local/tmp/celulares.png", out, sizeof out, 5000);
+        if (s >= 0 && adb_sync_stat(s, "/data/local/tmp/p4os-adb.png", NULL, &size, NULL) && size > 64)
+            ok = adb_sync_recv(s, "/data/local/tmp/p4os-adb.png", path, size, progress, &s_cancel, why, sizeof why);
+        if (s >= 0) adb_sync_close(s);
+        adb_shell("rm -f /data/local/tmp/p4os-adb.png", out, sizeof out, 5000);
     }
     if (!ok) {
         remove(path);
@@ -563,16 +563,16 @@ static void job_shot(int w, int h)
     }
     int ow = 0, oh = 0, sw = 0, sh = 0;
     uint16_t *px = aos_hal_image_decode(path, 0, 0, w, h, false, &ow, &oh, &sw, &sh);
-    cel_lock();
-    if (CEL_JOBS.shot_px) aos_hal_image_free(CEL_JOBS.shot_px);
-    CEL_JOBS.shot_px = px;
-    CEL_JOBS.shot_w = ow;
-    CEL_JOBS.shot_h = oh;
-    CEL_JOBS.shot_src_w = sw;
-    CEL_JOBS.shot_src_h = sh;
-    snprintf(CEL_JOBS.shot_path, sizeof CEL_JOBS.shot_path, "%s", path);
-    CEL_JOBS.shot_seq++;
-    cel_unlock();
+    adb_lock();
+    if (ADB_JOBS.shot_px) aos_hal_image_free(ADB_JOBS.shot_px);
+    ADB_JOBS.shot_px = px;
+    ADB_JOBS.shot_w = ow;
+    ADB_JOBS.shot_h = oh;
+    ADB_JOBS.shot_src_w = sw;
+    ADB_JOBS.shot_src_h = sh;
+    snprintf(ADB_JOBS.shot_path, sizeof ADB_JOBS.shot_path, "%s", path);
+    ADB_JOBS.shot_seq++;
+    adb_unlock();
     finish(px != NULL, px ? N_("Guardada en la tarjeta: %s") : N_("No se pudo leer la captura"),
            path + strlen(aos_hal_path_sd_root()));
 }
@@ -583,36 +583,36 @@ static void job_reboot(const char *to)
 {
     char svc[64], out[128];
     snprintf(svc, sizeof svc, "reboot:%.40s", to);
-    cel_service(svc, out, sizeof out, 3000);
+    adb_service(svc, out, sizeof out, 3000);
     /* it goes away: a clean end, not a lost connection */
     aos_hal_sleep_ms(300);
-    cel_adb_disconnect();
-    finish(true, N_("Reiniciando el teléfono"), NULL);
+    adb_conn_disconnect();
+    finish(true, N_("Reiniciando el dispositivo"), NULL);
 }
 
 static void job_tcpip(void)
 {
     char ip[48];
-    cel_lock();
-    snprintf(ip, sizeof ip, "%s", CEL_JOBS.info.ip);
-    cel_unlock();
+    adb_lock();
+    snprintf(ip, sizeof ip, "%s", ADB_JOBS.info.ip);
+    adb_unlock();
     char out[128];
-    int n = cel_service("tcpip:5555", out, sizeof out, 4000);
+    int n = adb_service("tcpip:5555", out, sizeof out, 4000);
     if (n < 0 || !strstr(out, "5555")) {
-        finish(false, N_("El teléfono no aceptó el pedido"), out);
+        finish(false, N_("El dispositivo no aceptó el pedido"), out);
         return;
     }
     if (!ip[0]) {
-        finish(true, N_("El teléfono escucha en el puerto 5555: conectate por su dirección"), NULL);
+        finish(true, N_("El dispositivo escucha en el puerto 5555: conectate por su dirección"), NULL);
         return;
     }
     /* the phone drops the USB link and comes back on the network */
     aos_hal_sleep_ms(500);
-    cel_adb_disconnect();
+    adb_conn_disconnect();
     for (int i = 0; i < 8 && !s_stop; i++) {
         aos_hal_sleep_ms(1000);
-        if (cel_adb_connect_tcp(ip, CEL_ADB_PORT)) {
-            aos_hal_pref_set_str("cel_host", ip);
+        if (adb_conn_connect_tcp(ip, ADB_PORT)) {
+            aos_hal_pref_set_str("adb_host", ip);
             break;
         }
     }
@@ -639,14 +639,14 @@ static void var_line(const char *line, void *ud)
 
 static void job_fb_vars(void)
 {
-    vars_t v = { heap_caps_malloc(CEL_VARS_MAX, MALLOC_CAP_SPIRAM), 0, CEL_VARS_MAX };
+    vars_t v = { heap_caps_malloc(ADB_VARS_MAX, MALLOC_CAP_SPIRAM), 0, ADB_VARS_MAX };
     if (!v.buf) {
         finish(false, N_("No hay memoria"), NULL);
         return;
     }
     v.buf[0] = 0;
     char resp[128];
-    bool ok = cel_fb_cmd("getvar:all", resp, sizeof resp, var_line, &v, 20000);
+    bool ok = adb_fb_cmd("getvar:all", resp, sizeof resp, var_line, &v, 20000);
     if (!ok && v.n == 0) {
         /* some bootloaders have no "all": the ones that matter, one by one */
         static const char *const VARS[] = { "product", "serialno", "version-bootloader", "version-baseband",
@@ -654,26 +654,26 @@ static void job_fb_vars(void)
         for (int i = 0; VARS[i]; i++) {
             char cmd[48], line[200];
             snprintf(cmd, sizeof cmd, "getvar:%s", VARS[i]);
-            if (cel_fb_cmd(cmd, resp, sizeof resp, NULL, NULL, 5000)) {
+            if (adb_fb_cmd(cmd, resp, sizeof resp, NULL, NULL, 5000)) {
                 snprintf(line, sizeof line, "%s: %s", VARS[i], resp);
                 var_line(line, &v);
                 ok = true;
             }
         }
     }
-    cel_lock();
-    free(CEL_JOBS.vars);
-    CEL_JOBS.vars = v.buf;
-    CEL_JOBS.nvars = v.n;
-    CEL_JOBS.vars_seq++;
-    cel_unlock();
+    adb_lock();
+    free(ADB_JOBS.vars);
+    ADB_JOBS.vars = v.buf;
+    ADB_JOBS.nvars = v.n;
+    ADB_JOBS.vars_seq++;
+    adb_unlock();
     finish(ok, ok ? NULL : N_("El bootloader no contestó"), ok ? NULL : resp);
 }
 
 static void job_fb_flash(const char *part, const char *path)
 {
     char why[160] = "";
-    bool ok = cel_fb_flash(part, path, progress, &s_cancel, why, sizeof why);
+    bool ok = adb_fb_flash(part, path, progress, &s_cancel, why, sizeof why);
     const char *k = ok ? N_("Grabado: %s") : !strcmp(why, "toobig") ? N_("La imagen es más grande de lo que el bootloader recibe de una vez")
                   : !strcmp(why, "cancel") ? N_("Cancelado: el bootloader quedó esperando, reconectá")
                   : !strcmp(why, "card") ? N_("No se pudo leer la imagen") : N_("No se pudo grabar");
@@ -683,23 +683,23 @@ static void job_fb_flash(const char *part, const char *path)
 static void job_fb_cmd(const char *cmd)
 {
     char resp[160];
-    bool ok = cel_fb_cmd(cmd, resp, sizeof resp, NULL, NULL, 120000);
+    bool ok = adb_fb_cmd(cmd, resp, sizeof resp, NULL, NULL, 120000);
     /* older bootloaders unlock with oem */
-    if (!ok && !strncmp(cmd, "flashing ", 9) && cel_fb_state() == CEL_ONLINE) {
+    if (!ok && !strncmp(cmd, "flashing ", 9) && adb_fb_state() == ADB_ONLINE) {
         char alt[48];
         snprintf(alt, sizeof alt, "oem %s", cmd + 9);
-        ok = cel_fb_cmd(alt, resp, sizeof resp, NULL, NULL, 120000);
+        ok = adb_fb_cmd(alt, resp, sizeof resp, NULL, NULL, 120000);
     }
     bool reboot = !strncmp(cmd, "reboot", 6);
-    if (reboot && ok) cel_fb_disconnect();
-    finish(ok, ok ? (reboot ? N_("Reiniciando el teléfono") : N_("Hecho: %s")) : N_("El bootloader no aceptó: %s"),
+    if (reboot && ok) adb_fb_disconnect();
+    finish(ok, ok ? (reboot ? N_("Reiniciando el dispositivo") : N_("Hecho: %s")) : N_("El bootloader no aceptó: %s"),
            ok ? (reboot ? NULL : cmd) : resp);
 }
 
 /* ---- the USB scan ---- */
 
 /* the configuration descriptor's ADB or fastboot interface */
-static bool parse_config(const uint8_t *d, int len, cel_usbdev_t *out)
+static bool parse_config(const uint8_t *d, int len, adb_usbdev_t *out)
 {
     int i = 0;
     bool in_ours = false;
@@ -712,7 +712,7 @@ static bool parse_config(const uint8_t *d, int len, cel_usbdev_t *out)
             in_ours = d[i + 5] == 0xFF && d[i + 6] == 0x42 && (d[i + 7] == 1 || d[i + 7] == 3) && d[i + 3] == 0;
             if (in_ours) {
                 out->intf = d[i + 2];
-                out->kind = d[i + 7] == 1 ? CEL_USB_ADB : CEL_USB_FASTBOOT;
+                out->kind = d[i + 7] == 1 ? ADB_USB_ADB : ADB_USB_FASTBOOT;
                 out->ep_in = out->ep_out = 0;
             }
         } else if (type == 5 && l >= 7 && in_ours && (d[i + 3] & 3) == 2) {
@@ -730,7 +730,7 @@ static struct {
     uint8_t addr;
     uint16_t vid, pid;
     bool phone;
-    cel_usbdev_t dev;
+    adb_usbdev_t dev;
 } s_seen[8];
 
 static void usb_scan(void)
@@ -738,7 +738,7 @@ static void usb_scan(void)
     aos_usb_dev_t list[8];
     int n = aos_hal_usb_devices(list, 8);
     if (n < 0) n = 0;
-    cel_usbdev_t found[4];
+    adb_usbdev_t found[4];
     int nf = 0;
     for (int i = 0; i < n; i++) {
         aos_usb_dev_t *u = &list[i];
@@ -755,7 +755,7 @@ static void usb_scan(void)
             s_seen[k].vid = u->vid;
             s_seen[k].pid = u->pid;
             if (u->uses[0] || u->cls == 9) continue;
-            aos_usb_raw_t *r = aos_hal_usb_raw_open(u->addr, "Celulares");
+            aos_usb_raw_t *r = aos_hal_usb_raw_open(u->addr, "ADB");
             if (!r) continue;
             uint8_t *cfg = malloc(1024);
             int got = cfg ? aos_hal_usb_raw_control(r, 0x80, 6, 0x0200, 0, cfg, 9, 1000) : -1;
@@ -763,7 +763,7 @@ static void usb_scan(void)
                 int total = cfg[2] | cfg[3] << 8;
                 if (total > 1024) total = 1024;
                 got = aos_hal_usb_raw_control(r, 0x80, 6, 0x0200, 0, cfg, (uint16_t)total, 1000);
-                cel_usbdev_t d;
+                adb_usbdev_t d;
                 memset(&d, 0, sizeof d);
                 if (got > 9 && parse_config(cfg, got, &d)) {
                     d.addr = u->addr;
@@ -774,8 +774,8 @@ static void usb_scan(void)
                     if (!d.name[0]) snprintf(d.name, sizeof d.name, "%04x:%04x", u->vid, u->pid);
                     s_seen[k].phone = true;
                     s_seen[k].dev = d;
-                    aos_hal_log("celulares", "USB %u: %s, %s on interface %u (%02x/%02x, %u bytes)", u->addr, d.name,
-                                d.kind == CEL_USB_ADB ? "adb" : "fastboot", d.intf, d.ep_in, d.ep_out, d.mps);
+                    aos_hal_log("adb", "USB %u: %s, %s on interface %u (%02x/%02x, %u bytes)", u->addr, d.name,
+                                d.kind == ADB_USB_ADB ? "adb" : "fastboot", d.intf, d.ep_in, d.ep_out, d.mps);
                 }
             }
             free(cfg);
@@ -795,31 +795,31 @@ static void usb_scan(void)
             memset(&s_seen[j], 0, sizeof s_seen[j]);
         }
     }
-    cel_lock();
-    if (nf != CEL_JOBS.nusb || memcmp(found, CEL_JOBS.usb, nf * sizeof *found)) CEL_JOBS.seq++;
-    memcpy(CEL_JOBS.usb, found, nf * sizeof *found);
-    CEL_JOBS.nusb = nf;
-    cel_unlock();
+    adb_lock();
+    if (nf != ADB_JOBS.nusb || memcmp(found, ADB_JOBS.usb, nf * sizeof *found)) ADB_JOBS.seq++;
+    memcpy(ADB_JOBS.usb, found, nf * sizeof *found);
+    ADB_JOBS.nusb = nf;
+    adb_unlock();
 
     /* a dead USB connection lets go of its device */
-    cel_fb_info_t fi;
-    cel_fb_info(&fi);
-    if (fi.state == CEL_FAILED && fi.usb) cel_fb_disconnect();
-    int as = cel_adb_state();
+    adb_fb_info_t fi;
+    adb_fb_info(&fi);
+    if (fi.state == ADB_FAILED && fi.usb) adb_fb_disconnect();
+    int as = adb_conn_state();
     /* connect on its own to what just appeared */
-    if (!s_auto || (as != CEL_OFF && as != CEL_FAILED) || cel_fb_state() == CEL_ONLINE) return;
+    if (!s_auto || (as != ADB_OFF && as != ADB_FAILED) || adb_fb_state() == ADB_ONLINE) return;
     for (int i = 0; i < nf; i++) {
         if (forgotten(found[i].addr)) continue;
-        if (as == CEL_FAILED) cel_adb_disconnect();
-        if (found[i].kind == CEL_USB_ADB) {
-            if (cel_key_ready()) cel_adb_connect_usb(&found[i]);
+        if (as == ADB_FAILED) adb_conn_disconnect();
+        if (found[i].kind == ADB_USB_ADB) {
+            if (adb_key_ready()) adb_conn_connect_usb(&found[i]);
         } else {
             char why[32];
-            cel_fb_connect_usb(&found[i], why, sizeof why);
+            adb_fb_connect_usb(&found[i], why, sizeof why);
         }
-        cel_lock();
-        CEL_JOBS.seq++;
-        cel_unlock();
+        adb_lock();
+        ADB_JOBS.seq++;
+        adb_unlock();
         break;
     }
 }
@@ -830,48 +830,48 @@ static void run(int job)
 {
     s_cancel = false;
     switch (job) {
-    case CEL_JOB_INFO: job_info(); break;
-    case CEL_JOB_PKGS: job_pkgs(s_req.w != 0); break;
-    case CEL_JOB_UNINSTALL: job_uninstall(s_req.a); break;
-    case CEL_JOB_INSTALL: job_install(s_req.a); break;
-    case CEL_JOB_LS: job_ls(s_req.a); break;
-    case CEL_JOB_PULL: job_pull(s_req.a, (uint32_t)s_req.w); break;
-    case CEL_JOB_PUSH: job_push(s_req.a, s_req.b); break;
-    case CEL_JOB_RM: job_shell_simple("rm -rf %s", s_req.a, N_("Borrado: %s"), N_("No se pudo borrar: %s")); break;
-    case CEL_JOB_MKDIR: job_shell_simple("mkdir -p %s", s_req.a, N_("Carpeta creada: %s"), N_("No se pudo crear: %s")); break;
-    case CEL_JOB_SHOT: job_shot(s_req.w, s_req.h); break;
-    case CEL_JOB_REBOOT: job_reboot(s_req.a); break;
-    case CEL_JOB_TCPIP: job_tcpip(); break;
-    case CEL_JOB_FB_VARS: job_fb_vars(); break;
-    case CEL_JOB_FB_FLASH: job_fb_flash(s_req.a, s_req.b); break;
-    case CEL_JOB_FB_CMD: job_fb_cmd(s_req.a); break;
-    case CEL_JOB_NEWKEY: {
-        cel_lock();
-        CEL_JOBS.key_making = true;
-        cel_unlock();
-        bool ok = cel_key_new(&s_stop);
-        cel_lock();
-        CEL_JOBS.key_making = false;
-        CEL_JOBS.key_ready = cel_key_ready();
-        cel_key_fingerprint(CEL_JOBS.key_fp, sizeof CEL_JOBS.key_fp);
-        cel_unlock();
-        finish(ok, ok ? N_("Clave nueva lista: el teléfono la va a preguntar otra vez") : N_("No se pudo crear la clave"), NULL);
+    case ADB_JOB_INFO: job_info(); break;
+    case ADB_JOB_PKGS: job_pkgs(s_req.w != 0); break;
+    case ADB_JOB_UNINSTALL: job_uninstall(s_req.a); break;
+    case ADB_JOB_INSTALL: job_install(s_req.a); break;
+    case ADB_JOB_LS: job_ls(s_req.a); break;
+    case ADB_JOB_PULL: job_pull(s_req.a, (uint32_t)s_req.w); break;
+    case ADB_JOB_PUSH: job_push(s_req.a, s_req.b); break;
+    case ADB_JOB_RM: job_shell_simple("rm -rf %s", s_req.a, N_("Borrado: %s"), N_("No se pudo borrar: %s")); break;
+    case ADB_JOB_MKDIR: job_shell_simple("mkdir -p %s", s_req.a, N_("Carpeta creada: %s"), N_("No se pudo crear: %s")); break;
+    case ADB_JOB_SHOT: job_shot(s_req.w, s_req.h); break;
+    case ADB_JOB_REBOOT: job_reboot(s_req.a); break;
+    case ADB_JOB_TCPIP: job_tcpip(); break;
+    case ADB_JOB_FB_VARS: job_fb_vars(); break;
+    case ADB_JOB_FB_FLASH: job_fb_flash(s_req.a, s_req.b); break;
+    case ADB_JOB_FB_CMD: job_fb_cmd(s_req.a); break;
+    case ADB_JOB_NEWKEY: {
+        adb_lock();
+        ADB_JOBS.key_making = true;
+        adb_unlock();
+        bool ok = adb_key_new(&s_stop);
+        adb_lock();
+        ADB_JOBS.key_making = false;
+        ADB_JOBS.key_ready = adb_key_ready();
+        adb_key_fingerprint(ADB_JOBS.key_fp, sizeof ADB_JOBS.key_fp);
+        adb_unlock();
+        finish(ok, ok ? N_("Clave nueva lista: el dispositivo la va a preguntar otra vez") : N_("No se pudo crear la clave"), NULL);
         break;
     }
-    case CEL_JOB_FB_CONNECT: {
+    case ADB_JOB_FB_CONNECT: {
         char why[32] = "";
-        bool ok = cel_fb_connect_tcp(s_req.a, s_req.w, why, sizeof why);
+        bool ok = adb_fb_connect_tcp(s_req.a, s_req.w, why, sizeof why);
         finish(ok, ok ? NULL : N_("Fastboot: %s"), ok ? NULL : why);
         break;
     }
-    case CEL_JOB_SHELL: {
+    case ADB_JOB_SHELL: {
         /* a one-line command whose first line of output is the answer */
         char out[512];
-        int n = cel_shell(s_req.a, out, sizeof out, 20000);
+        int n = adb_shell(s_req.a, out, sizeof out, 20000);
         char *nl = strchr(out, '\n');
         if (nl) *nl = 0;
         bool ok = n >= 0 && !strstr(out, "Error") && !strstr(out, "not found") && !strstr(out, "Exception") && !strstr(out, "aborted");
-        finish(ok, ok ? s_req.bkey : N_("El teléfono contestó: %s"), ok ? "" : out);
+        finish(ok, ok ? s_req.bkey : N_("El dispositivo contestó: %s"), ok ? "" : out);
         break;
     }
     default: finish(false, NULL, NULL); break;
@@ -881,27 +881,27 @@ static void run(int job)
 static void svc_main(void *arg)
 {
     (void)arg;
-    cel_lock();
-    CEL_JOBS.key_making = !cel_key_ready();
-    cel_unlock();
-    bool ok = cel_key_load_or_make(&s_stop);
-    cel_lock();
-    CEL_JOBS.key_making = false;
-    CEL_JOBS.key_ready = ok;
-    cel_key_fingerprint(CEL_JOBS.key_fp, sizeof CEL_JOBS.key_fp);
-    CEL_JOBS.seq++;
-    cel_unlock();
+    adb_lock();
+    ADB_JOBS.key_making = !adb_key_ready();
+    adb_unlock();
+    bool ok = adb_key_load_or_make(&s_stop);
+    adb_lock();
+    ADB_JOBS.key_making = false;
+    ADB_JOBS.key_ready = ok;
+    adb_key_fingerprint(ADB_JOBS.key_fp, sizeof ADB_JOBS.key_fp);
+    ADB_JOBS.seq++;
+    adb_unlock();
     uint32_t last_scan = 0;
     while (!s_stop) {
-        cel_lock();
-        int job = CEL_JOBS.job;
-        cel_unlock();
-        if (job != CEL_JOB_NONE) {
+        adb_lock();
+        int job = ADB_JOBS.job;
+        adb_unlock();
+        if (job != ADB_JOB_NONE) {
             run(job);
             continue;
         }
-        if (cel_now_ms() - last_scan > 1500) {
-            last_scan = cel_now_ms();
+        if (adb_now_ms() - last_scan > 1500) {
+            last_scan = adb_now_ms();
             usb_scan();
         }
         aos_hal_sleep_ms(30);
@@ -909,40 +909,40 @@ static void svc_main(void *arg)
     s_alive = false;
 }
 
-bool cel_svc_start(void)
+bool adb_svc_start(void)
 {
     if (s_alive) return true;
     s_stop = false;
     s_alive = true;
-    if (!aos_hal_thread_start("cel_svc", svc_main, NULL, 16384, 3)) {
+    if (!aos_hal_thread_start("adb_svc", svc_main, NULL, 16384, 3)) {
         s_alive = false;
         return false;
     }
     return true;
 }
 
-void cel_svc_stop(void)
+void adb_svc_stop(void)
 {
     s_stop = true;
     s_cancel = true;
     for (int i = 0; i < 800 && s_alive; i++) aos_hal_sleep_ms(10);
-    cel_adb_disconnect();
-    cel_fb_disconnect();
-    cel_lock();
-    free(CEL_JOBS.pkgs);
-    free(CEL_JOBS.ls);
-    free(CEL_JOBS.vars);
-    if (CEL_JOBS.shot_px) aos_hal_image_free(CEL_JOBS.shot_px);
-    memset(&CEL_JOBS, 0, sizeof CEL_JOBS);
-    cel_unlock();
+    adb_conn_disconnect();
+    adb_fb_disconnect();
+    adb_lock();
+    free(ADB_JOBS.pkgs);
+    free(ADB_JOBS.ls);
+    free(ADB_JOBS.vars);
+    if (ADB_JOBS.shot_px) aos_hal_image_free(ADB_JOBS.shot_px);
+    memset(&ADB_JOBS, 0, sizeof ADB_JOBS);
+    adb_unlock();
     memset(s_seen, 0, sizeof s_seen);
 }
 
-bool cel_job(int job, const char *a, const char *b, int w, int h)
+bool adb_job(int job, const char *a, const char *b, int w, int h)
 {
-    cel_lock();
-    if (CEL_JOBS.job != CEL_JOB_NONE) {
-        cel_unlock();
+    adb_lock();
+    if (ADB_JOBS.job != ADB_JOB_NONE) {
+        adb_unlock();
         return false;
     }
     snprintf(s_req.a, sizeof s_req.a, "%s", a ? a : "");
@@ -950,34 +950,34 @@ bool cel_job(int job, const char *a, const char *b, int w, int h)
     s_req.bkey = b;
     s_req.w = w;
     s_req.h = h;
-    CEL_JOBS.job = job;
-    CEL_JOBS.done = CEL_JOBS.total = 0;
-    CEL_JOBS.job_key = NULL;
-    CEL_JOBS.job_arg[0] = 0;
+    ADB_JOBS.job = job;
+    ADB_JOBS.done = ADB_JOBS.total = 0;
+    ADB_JOBS.job_key = NULL;
+    ADB_JOBS.job_arg[0] = 0;
     switch (job) {
-    case CEL_JOB_INFO: CEL_JOBS.job_key = N_("Leyendo el teléfono"); break;
-    case CEL_JOB_PKGS: CEL_JOBS.job_key = N_("Leyendo las apps"); break;
-    case CEL_JOB_UNINSTALL: CEL_JOBS.job_key = N_("Desinstalando %s"); break;
-    case CEL_JOB_INSTALL: CEL_JOBS.job_key = N_("Copiando %s al teléfono"); break;
-    case CEL_JOB_LS: CEL_JOBS.job_key = N_("Leyendo %s"); break;
-    case CEL_JOB_PULL: CEL_JOBS.job_key = N_("Bajando %s"); break;
-    case CEL_JOB_PUSH: CEL_JOBS.job_key = N_("Subiendo %s"); break;
-    case CEL_JOB_RM: CEL_JOBS.job_key = N_("Borrando %s"); break;
-    case CEL_JOB_SHOT: CEL_JOBS.job_key = N_("Capturando la pantalla"); break;
-    case CEL_JOB_TCPIP: CEL_JOBS.job_key = N_("Pasando a Wi-Fi"); break;
-    case CEL_JOB_FB_VARS: CEL_JOBS.job_key = N_("Leyendo las variables"); break;
-    case CEL_JOB_FB_FLASH: CEL_JOBS.job_key = N_("Grabando %s"); break;
-    case CEL_JOB_FB_CMD: CEL_JOBS.job_key = N_("Mandando %s"); break;
-    case CEL_JOB_NEWKEY: CEL_JOBS.job_key = N_("Creando la clave de la placa"); break;
-    case CEL_JOB_FB_CONNECT: CEL_JOBS.job_key = N_("Conectando con %s"); break;
-    case CEL_JOB_SHELL: CEL_JOBS.job_key = N_("Mandando %s"); break;
+    case ADB_JOB_INFO: ADB_JOBS.job_key = N_("Leyendo el dispositivo"); break;
+    case ADB_JOB_PKGS: ADB_JOBS.job_key = N_("Leyendo las apps"); break;
+    case ADB_JOB_UNINSTALL: ADB_JOBS.job_key = N_("Desinstalando %s"); break;
+    case ADB_JOB_INSTALL: ADB_JOBS.job_key = N_("Copiando %s al dispositivo"); break;
+    case ADB_JOB_LS: ADB_JOBS.job_key = N_("Leyendo %s"); break;
+    case ADB_JOB_PULL: ADB_JOBS.job_key = N_("Bajando %s"); break;
+    case ADB_JOB_PUSH: ADB_JOBS.job_key = N_("Subiendo %s"); break;
+    case ADB_JOB_RM: ADB_JOBS.job_key = N_("Borrando %s"); break;
+    case ADB_JOB_SHOT: ADB_JOBS.job_key = N_("Capturando la pantalla"); break;
+    case ADB_JOB_TCPIP: ADB_JOBS.job_key = N_("Pasando a Wi-Fi"); break;
+    case ADB_JOB_FB_VARS: ADB_JOBS.job_key = N_("Leyendo las variables"); break;
+    case ADB_JOB_FB_FLASH: ADB_JOBS.job_key = N_("Grabando %s"); break;
+    case ADB_JOB_FB_CMD: ADB_JOBS.job_key = N_("Mandando %s"); break;
+    case ADB_JOB_NEWKEY: ADB_JOBS.job_key = N_("Creando la clave de la placa"); break;
+    case ADB_JOB_FB_CONNECT: ADB_JOBS.job_key = N_("Conectando con %s"); break;
+    case ADB_JOB_SHELL: ADB_JOBS.job_key = N_("Mandando %s"); break;
     default: break;
     }
-    const char *arg = job == CEL_JOB_FB_FLASH || job == CEL_JOB_LS || job == CEL_JOB_FB_CMD || job == CEL_JOB_SHELL ||
-                      job == CEL_JOB_FB_CONNECT ? s_req.a : base_name(s_req.a);
-    snprintf(CEL_JOBS.job_arg, sizeof CEL_JOBS.job_arg, "%.95s", arg);
-    cel_unlock();
+    const char *arg = job == ADB_JOB_FB_FLASH || job == ADB_JOB_LS || job == ADB_JOB_FB_CMD || job == ADB_JOB_SHELL ||
+                      job == ADB_JOB_FB_CONNECT ? s_req.a : base_name(s_req.a);
+    snprintf(ADB_JOBS.job_arg, sizeof ADB_JOBS.job_arg, "%.95s", arg);
+    adb_unlock();
     return true;
 }
 
-void cel_job_cancel(void) { s_cancel = true; }
+void adb_job_cancel(void) { s_cancel = true; }

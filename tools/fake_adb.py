@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A pretend Android phone for the Celulares app: ADB over TCP and fastboot
+"""A pretend Android phone for the ADB app (apps/adb): ADB over TCP and fastboot
 over TCP, to try the app without a real phone.
 
     tools/fake_adb.py [--port 5555] [--fb-port 5554] [--root DIR]
@@ -479,7 +479,7 @@ class Shell:
                 return 'Failure [INSTALL_PARSE_FAILED_NOT_APK: Failed to parse /data/app/vmdl.tmp/base.apk]\n', False
             time.sleep(1.5)
             name = 'org.ejemplo.' + ''.join(ch for ch in os.path.basename(real).split('.')[0].lower() if ch.isalnum())
-            if name.endswith('celulares'):
+            if name.endswith("p4osadb"):
                 name = 'org.ejemplo.instalada'
             if name not in ph.user_pkgs:
                 ph.user_pkgs.append(name)
