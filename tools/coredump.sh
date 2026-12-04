@@ -135,7 +135,7 @@ if [ -n "$log" ] && curl -4 -sf --max-time 60 -o "$tmp/crash.log" "$B/api/fs/get
     if grep -q '^E (panic)' "$tmp/crash.log"; then
         echo "== the panic, as it happened"
         grep '^E (panic)' "$tmp/crash.log"
-        for a in $(grep '^E (panic)' "$tmp/crash.log" | grep -oE '0x[0-9a-f]{8}' | grep -vE '^0x(0000|2000)' | awk '!s[$0]++'); do
+        for a in $(grep '^E (panic)' "$tmp/crash.log" | sed -E 's/ (sp|mcause|mtval) 0x[0-9a-f]{8}//g' | grep -oE '0x[0-9a-f]{8}' | grep -vE '^0x(0000|2000)' | awk '!s[$0]++'); do
             printf '   %s: %s\n' "$a" "$("$A2L" -pfiaC -e "$elf" "$a" 2>/dev/null | sed 's/^0x[0-9a-f]*: //' | head -1)"
         done
     fi

@@ -32,9 +32,13 @@ se prueba.
       Desde el firmware siguiente (`aos_panic_p4.c`) el pánico deja en el
       registro su motivo, los registros verdaderos y las direcciones de
       código de la pila, y el arranque siguiente lo copia a la tarjeta
-      (`/crash/`). Probarlo con `POST /api/coredump/test` (borra el volcado
-      de "stats", que no dice nada más) y esperar que se
-      repita.
+      (`/crash/`). Probado en la placa el 2026-12-04 con `POST
+      /api/coredump/test` (firmware 742e3d0c): el arranque siguiente copió
+      `/crash/742e3d0c16a01e4d-55940.log`, y `tools/coredump.sh` mostró el
+      motivo, mepc/ra/sp/mcause y la cadena panic_abort, __assert_func,
+      panic_later, thread_main, vPortTaskWrapper. Después se sumó el texto
+      de `abort()`/`assert` (archivo, línea): va con la próxima
+      instalación. Queda esperar que "stats" se repita.
 - [ ] Central MQTT: el explorador contra el broker de casa (lo usa el
       usuario), el broker de la placa y el puente.
 

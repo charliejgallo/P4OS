@@ -94,6 +94,11 @@ void IRAM_ATTR __wrap_esp_panic_handler(panic_info_t *info)
         TaskHandle_t t = xTaskGetCurrentTaskHandleForCore(info->core);
         put_s(&o, ", task ");
         put_s(&o, t ? pcTaskGetName(t) : "-");
+        /* abort() and assert() say where and what (file, line, expression) */
+        if (g_panic_abort && g_panic_abort_details && *g_panic_abort_details) {
+            put_s(&o, "\nE (panic)   ");
+            put_s(&o, g_panic_abort_details);
+        }
         const RvExcFrame *f = info->frame;
         if (f) {
             put_s(&o, "\nE (panic)   mepc ");   put_x(&o, (uint32_t)f->mepc);
