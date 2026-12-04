@@ -318,7 +318,7 @@ Dirección del bootloader	Bootloader's address
 Clave nueva	New key
 
 #: apps/adb/main/adb_ui.c:549
-La placa se olvida de su clave y hace otra. Cada dispositivo va a volver a preguntar si la deja depurar; la vieja se puede quitar en el dispositivo con «Revocar autorizaciones de depuración USB».	The board forgets its key and makes another. Each device will ask again whether to allow debugging; remove the old one on the device with "Revoke USB debugging authorisations".
+La placa se olvida de su clave y hace otra. Cada dispositivo va a volver a preguntar si la deja depurar; la vieja se puede quitar en el dispositivo con «Revocar autorizaciones de depuración USB».	The board forgets its key and makes another. Each device will ask again whether to allow debugging; remove the old one on the device with "Revoke USB debugging authorizations".
 
 #: apps/adb/main/adb_ui.c:551
 Hacer otra	Make another
@@ -456,7 +456,7 @@ Abierta en el dispositivo	Opened on the device
 Detenida	Stopped
 
 #: apps/adb/main/adb_ui_files.c:433
-Viene con el sistema.	It comes with the system.
+Viene con el sistema.	Part of the system.
 
 #: apps/adb/main/adb_ui_files.c:434
 Abrir en el dispositivo	Open on the device
@@ -477,7 +477,7 @@ Ninguna app	No apps
 Instalar .apk	Install .apk
 
 #: apps/adb/main/adb_ui_files.c:511
-Del sistema	System ones
+Del sistema	System apps
 
 #: apps/adb/main/adb_ui_files.c:514
 #: apps/adb/main/adb_ui_log.c:424
@@ -496,7 +496,7 @@ Reiniciar en el bootloader	Restart into the bootloader
 El dispositivo se reinicia y la conexión se corta hasta que vuelva a arrancar.	The device restarts and the connection drops until it is back up.
 
 #: apps/adb/main/adb_ui_info.c:68
-Arranca en el modo de recuperación. Desde ahí se vuelve con «Reboot system now».	It starts in recovery mode. From there, "Reboot system now" comes back.
+Arranca en el modo de recuperación. Desde ahí se vuelve con «Reboot system now».	It starts in recovery mode. From there, "Reboot system now" brings it back.
 
 #: apps/adb/main/adb_ui_info.c:69
 Arranca en el bootloader: por USB la placa lo toma sola y muestra fastboot.	It starts in the bootloader: over USB the board takes it by itself and shows fastboot.
@@ -606,7 +606,7 @@ Capturar	Capture
 En vivo	Live
 
 #: apps/adb/main/adb_ui_screen.c:192
-Capturar trae la pantalla del dispositivo. Tocar la imagen toca el dispositivo; arrastrar desliza. BOOT también captura.	Capture brings the device's screen. Touching the picture touches the device; dragging swipes. BOOT captures too.
+Capturar trae la pantalla del dispositivo. Tocar la imagen toca el dispositivo; arrastrar desliza. BOOT también captura.	Capture fetches the device's screen. Touching the picture touches the device; dragging swipes. BOOT captures too.
 
 #: apps/adb/main/adb_ui_screen.c:294
 Desbloquear el bootloader	Unlock the bootloader

@@ -67,7 +67,7 @@ Broker	Broker
 Ajustes	Settings
 
 #: apps/mqttx/web/mqttx.js:202
-Buscar un tópico	Search for a topic
+Buscar un tópico	Search topics
 
 #: apps/mqttx/web/mqttx.js:238
 Todo	All
@@ -89,7 +89,7 @@ Buscando "%s"	Searching "%s"
 Nada acá.	Nothing here.
 
 #: apps/mqttx/web/mqttx.js:270
-Todavía no llegó ningún mensaje.	No message has come yet.
+Todavía no llegó ningún mensaje.	No message has arrived yet.
 
 #: apps/mqttx/web/mqttx.js:277
 Elegí un tópico para ver su valor, su historia y su gráfico.	Pick a topic to see its value, its history and its chart.
@@ -132,7 +132,7 @@ Retenido borrado	Retained message deleted
 Borrar retenido	Delete retained
 
 #: apps/mqttx/web/mqttx.js:320
-El tópico no puede estar vacío ni llevar + o #	The topic cannot be empty nor have + or #
+El tópico no puede estar vacío ni llevar + o #	The topic cannot be empty or contain + or #
 
 #: apps/mqttx/web/mqttx.js:321
 Desde el portal, hasta 1 KB por mensaje	From the portal, up to 1 KB a message
@@ -214,7 +214,7 @@ con usuario	with a user
 sin usuario	no user
 
 #: apps/mqttx/web/mqttx.js:366
-Mensajes por segundo, el último minuto	Messages a second, the last minute
+Mensajes por segundo, el último minuto	Messages per second, last minute
 
 #: apps/mqttx/web/mqttx.js:368
 Espera al broker	Waits for the broker
@@ -306,7 +306,7 @@ Contraseña	Password
 ID de cliente	Client ID
 
 #: apps/mqttx/web/mqttx.js:411
-(uno propio)	(one of its own)
+(uno propio)	(its own)
 
 #: apps/mqttx/web/mqttx.js:412
 Keepalive (s)	Keepalive (s)
@@ -386,7 +386,7 @@ Suscribirse a (filtros separados por comas)	Subscribe to (filters, comma-separat
 Esa regla no sirve: %s	That rule will not do: %s
 
 #: apps/mqttx/web/mqttx.js:468
-Los prefijos no llevan comodines ni espacios	Prefixes take no wildcards nor spaces
+Los prefijos no llevan comodines ni espacios	Prefixes take no wildcards or spaces
 
 #: apps/mqttx/web/mqttx.js:474
 Guardado: la placa lo toma en un par de segundos	Saved: the board takes it in a couple of seconds

@@ -1,0 +1,65 @@
+# amoledos-lang 1   es -> fr
+# web.adb.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/adb/web/adb.js:58
+etiqueta	tag
+
+#: apps/adb/web/adb.js:59
+buscar en los mensajes	chercher dans les messages
+
+#: apps/adb/web/adb.js:61
+#: apps/adb/web/adb.js:78
+Pausa	Pause
+
+#: apps/adb/web/adb.js:74
+%s líneas, %s a la vista	%s lignes, %s affichées
+
+#: apps/adb/web/adb.js:78
+Seguir	Reprendre
+
+#: apps/adb/web/adb.js:88
+un comando del dispositivo, y Enter	une commande pour l'appareil, puis Entrée
+
+#: apps/adb/web/adb.js:106
+Abierta en la placa	Ouverte sur la carte
+
+#: apps/adb/web/adb.js:106
+Abrir en la placa	Ouvrir sur la carte
+
+#: apps/adb/web/adb.js:107
+El dispositivo se conecta en la placa, por USB o por Wi-Fi, en la app ADB; acá se ven su logcat y su consola.	L'appareil se connecte sur la carte, en USB ou en Wi-Fi, dans l'app ADB ; ici, tu vois son logcat et sa console.
+
+#: apps/adb/web/adb.js:108
+Logcat	Logcat
+
+#: apps/adb/web/adb.js:110
+Borrar	Effacer
+
+#: apps/adb/web/adb.js:111
+Bajar .txt	Télécharger .txt
+
+#: apps/adb/web/adb.js:113
+Consola	Console
+
+#: apps/adb/web/adb.js:121
+La app no está abierta en la placa	L'app n'est pas ouverte sur la carte
+
+#: apps/adb/web/adb.js:122
+Un dispositivo en el bootloader (fastboot)	Un appareil dans le bootloader (fastboot)
+
+#: apps/adb/web/adb.js:123
+#: apps/adb/web/adb.js:123
+Sin dispositivo	Aucun appareil
+
+#: apps/adb/web/adb.js:123
+Conectando…	Connexion…
+
+#: apps/adb/web/adb.js:123
+Esperando permiso en el dispositivo	Attente d'autorisation sur l'appareil
+
+#: apps/adb/web/adb.js:123
+Dispositivo	Appareil

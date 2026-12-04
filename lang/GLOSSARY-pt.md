@@ -147,6 +147,9 @@ Bus).
 | Video | Video | Vídeo |
 | Visor 3D | 3D Viewer | Visor 3D |
 | Vuelos | Flights | Voos |
+| ADB | ADB | ADB |
+| Analizador USB | USB Analyzer | Analisador USB |
+| Central MQTT | MQTT Hub | Central MQTT |
 | Parejas | Pairs | Pares |
 | Lumbre | Lumbre | Lumbre |
 | Billar | Billiards | Bilhar |

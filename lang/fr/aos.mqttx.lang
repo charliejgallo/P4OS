@@ -1,0 +1,483 @@
+# amoledos-lang 1   es -> fr
+# aos.mqttx.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/mqttx/main/mqttx.c:118
+El broker de la placa está apagado	Le broker de la carte est éteint
+
+#: apps/mqttx/main/mqttx.c:119
+El puerto está ocupado	Le port est occupé
+
+#: apps/mqttx/main/mqttx.c:119
+Sin sockets libres	Aucun socket libre
+
+#: apps/mqttx/main/mqttx.c:120
+Broker de la placa, puerto %d	Broker de la carte, port %d
+
+#: apps/mqttx/main/mqttx.c:131
+La placa no tiene un broker MQTT configurado	La carte n'a pas de broker MQTT configuré
+
+#: apps/mqttx/main/mqttx.c:132
+#: apps/mqttx/main/mqx_link.c:879
+Falta la dirección del servidor	Adresse du serveur manquante
+
+#: apps/mqttx/main/mqx_link.c:849
+Esperando la red	Attente du réseau
+
+#: apps/mqttx/main/mqx_link.c:850
+Conectando	Connexion
+
+#: apps/mqttx/main/mqx_link.c:851
+Conectado	Connecté
+
+#: apps/mqttx/main/mqx_link.c:852
+Rechazado	Refusé
+
+#: apps/mqttx/main/mqx_link.c:853
+Sin conexión	Pas de connexion
+
+#: apps/mqttx/main/mqx_link.c:854
+#: apps/mqttx/main/mqx_ui_broker.c:364
+#: apps/mqttx/main/mqx_ui_broker.c:395
+Apagado	Éteint
+
+#: apps/mqttx/main/mqx_link.c:863
+No se encontró el servidor	Serveur introuvable
+
+#: apps/mqttx/main/mqx_link.c:864
+El servidor no contesta en ese puerto	Le serveur ne répond pas sur ce port
+
+#: apps/mqttx/main/mqx_link.c:865
+Falló el TLS	Échec TLS
+
+#: apps/mqttx/main/mqx_link.c:866
+Sin hora todavía: el certificado no se puede revisar	Pas encore d'heure : impossible de vérifier le certificat
+
+#: apps/mqttx/main/mqx_link.c:867
+No se pudo leer el certificado	Impossible de lire le certificat
+
+#: apps/mqttx/main/mqx_link.c:868
+El servidor no habla MQTT	Le serveur ne parle pas MQTT
+
+#: apps/mqttx/main/mqx_link.c:869
+El servidor no contestó el CONNECT	Le serveur n'a pas répondu au CONNECT
+
+#: apps/mqttx/main/mqx_link.c:870
+El servidor cortó la conexión	Le serveur a coupé la connexion
+
+#: apps/mqttx/main/mqx_link.c:871
+Usuario o contraseña rechazados	Identifiants refusés
+
+#: apps/mqttx/main/mqx_link.c:872
+El servidor rechazó el ID de cliente	Le serveur a refusé l'ID client
+
+#: apps/mqttx/main/mqx_link.c:873
+El servidor no acepta esa versión de MQTT	Le serveur n'accepte pas cette version de MQTT
+
+#: apps/mqttx/main/mqx_link.c:874
+El servidor rechazó la conexión (%d)	Le serveur a refusé la connexion (%d)
+
+#: apps/mqttx/main/mqx_link.c:876
+El servidor desconectó	Déconnecté par le serveur
+
+#: apps/mqttx/main/mqx_link.c:877
+El servidor desconectó (%d)	Déconnecté par le serveur (%d)
+
+#: apps/mqttx/main/mqx_link.c:880
+El servidor dejó de contestar	Le serveur ne répond plus
+
+#: apps/mqttx/main/mqx_ui.c:369
+Explorar	Explorer
+
+#: apps/mqttx/main/mqx_ui.c:370
+#: apps/mqttx/main/mqx_ui_pub.c:174
+Publicar	Publier
+
+#: apps/mqttx/main/mqx_ui.c:371
+Broker	Broker
+
+#: apps/mqttx/main/mqx_ui.c:372
+Conexión	Connexion
+
+#: apps/mqttx/main/mqx_ui_broker.c:57
+Ajustes del broker	Réglages du broker
+
+#: apps/mqttx/main/mqx_ui_broker.c:61
+#: apps/mqttx/main/mqx_ui_conn.c:56
+Puerto	Port
+
+#: apps/mqttx/main/mqx_ui_broker.c:63
+Clientes a la vez	Clients simultanés
+
+#: apps/mqttx/main/mqx_ui_broker.c:64
+Cada aparato conectado usa una de las 10 conexiones TCP que la placa comparte entre todas las apps; el broker usa otra para escuchar.	Chaque appareil connecté utilise une des 10 connexions TCP que la carte partage entre toutes les apps ; le broker en utilise une autre pour écouter.
+
+#: apps/mqttx/main/mqx_ui_broker.c:66
+#: apps/mqttx/main/mqx_ui_conn.c:62
+Usuario	Utilisateur
+
+#: apps/mqttx/main/mqx_ui_broker.c:66
+(cualquiera puede conectarse)	(accès libre)
+
+#: apps/mqttx/main/mqx_ui_broker.c:68
+#: apps/mqttx/main/mqx_ui_conn.c:63
+Contraseña	Mot de passe
+
+#: apps/mqttx/main/mqx_ui_broker.c:68
+#: apps/mqttx/main/mqx_ui_conn.c:63
+(ninguna)	(aucun)
+
+#: apps/mqttx/main/mqx_ui_broker.c:69
+#: apps/mqttx/main/mqx_ui_broker.c:116
+#: apps/mqttx/main/mqx_ui_broker.c:231
+#: apps/mqttx/main/mqx_ui_pub.c:175
+Guardar	Enregistrer
+
+#: apps/mqttx/main/mqx_ui_broker.c:97
+Puente: el otro broker	Pont : l'autre broker
+
+#: apps/mqttx/main/mqx_ui_broker.c:103
+#: apps/mqttx/main/mqx_ui_conn.c:197
+El MQTT del sistema	Le MQTT du système
+
+#: apps/mqttx/main/mqx_ui_broker.c:104
+#: apps/mqttx/main/mqx_ui_conn.c:198
+Otro broker	Autre broker
+
+#: apps/mqttx/main/mqx_ui_broker.c:109
+%s, puerto %d, con el usuario de la app MQTT. Suele ser el de Home Assistant.	%s, port %d, avec l'utilisateur de l'app MQTT. En général celui de Home Assistant.
+
+#: apps/mqttx/main/mqx_ui_broker.c:111
+#: apps/mqttx/main/mqx_ui_conn.c:207
+La placa no tiene un broker MQTT configurado: se pone en la app MQTT.	La carte n'a pas de broker MQTT configuré : ça se règle dans l'app MQTT.
+
+#: apps/mqttx/main/mqx_ui_broker.c:130
+#: apps/mqttx/main/mqx_ui_broker.c:213
+Sale	Sortie
+
+#: apps/mqttx/main/mqx_ui_broker.c:130
+#: apps/mqttx/main/mqx_ui_broker.c:214
+Entra	Entrée
+
+#: apps/mqttx/main/mqx_ui_broker.c:130
+#: apps/mqttx/main/mqx_ui_broker.c:215
+Los dos	Les deux
+
+#: apps/mqttx/main/mqx_ui_broker.c:174
+Esa regla no sirve: el patrón es un filtro MQTT y los prefijos no llevan comodines	Cette règle ne va pas : le motif est un filtre MQTT et les préfixes ne prennent pas de jokers
+
+#: apps/mqttx/main/mqx_ui_broker.c:208
+Regla	Règle
+
+#: apps/mqttx/main/mqx_ui_broker.c:208
+Regla nueva	Nouvelle règle
+
+#: apps/mqttx/main/mqx_ui_broker.c:210
+Tópicos (un filtro MQTT)	Topics (un filtre MQTT)
+
+#: apps/mqttx/main/mqx_ui_broker.c:211
+Dirección	Sens
+
+#: apps/mqttx/main/mqx_ui_broker.c:222
+Prefijo acá	Préfixe ici
+
+#: apps/mqttx/main/mqx_ui_broker.c:222
+#: apps/mqttx/main/mqx_ui_broker.c:223
+#: apps/mqttx/main/mqx_ui_conn.c:62
+(ninguno)	(aucun)
+
+#: apps/mqttx/main/mqx_ui_broker.c:223
+Prefijo en el otro broker	Préfixe sur l'autre broker
+
+#: apps/mqttx/main/mqx_ui_broker.c:224
+Sale: lo que se publica acá en prefijo-acá + tópico va al otro broker como prefijo-allá + tópico. Entra: al revés. Como el puente de mosquitto.	Sortie : ce qui est publié ici sur préfixe-ici + topic va à l'autre broker en préfixe-là-bas + topic. Entrée : l'inverse. Comme le pont de mosquitto.
+
+#: apps/mqttx/main/mqx_ui_broker.c:232
+Borrar	Supprimer
+
+#: apps/mqttx/main/mqx_ui_broker.c:245
+Ya hay demasiadas reglas	Il y a déjà trop de règles
+
+#: apps/mqttx/main/mqx_ui_broker.c:253
+Reglas del puente	Règles du pont
+
+#: apps/mqttx/main/mqx_ui_broker.c:256
+Sin reglas el puente no pasa nada.	Sans règles, le pont ne transmet rien.
+
+#: apps/mqttx/main/mqx_ui_broker.c:270
+ · acá 	 · ici 
+
+#: apps/mqttx/main/mqx_ui_broker.c:271
+ · allá 	 · là-bas 
+
+#: apps/mqttx/main/mqx_ui_broker.c:275
+Agregar una regla	Ajouter une règle
+
+#: apps/mqttx/main/mqx_ui_broker.c:320
+Nadie conectado todavía.	Aucun client connecté.
+
+#: apps/mqttx/main/mqx_ui_broker.c:320
+El broker está apagado.	Le broker est éteint.
+
+#: apps/mqttx/main/mqx_ui_broker.c:326
+%s · hace %s · %u recibidos · %u enviados	%s · il y a %s · %u reçus · %u envoyés
+
+#: apps/mqttx/main/mqx_ui_broker.c:343
+con testamento (last will)	avec testament (last will)
+
+#: apps/mqttx/main/mqx_ui_broker.c:344
+sesión persistente	session persistante
+
+#: apps/mqttx/main/mqx_ui_broker.c:367
+No hay sockets libres para escuchar en el puerto %d	Aucun socket libre pour écouter sur le port %d
+
+#: apps/mqttx/main/mqx_ui_broker.c:368
+El puerto %d está ocupado	Le port %d est occupé
+
+#: apps/mqttx/main/mqx_ui_broker.c:371
+Escuchando en %s:%d	Écoute sur %s:%d
+
+#: apps/mqttx/main/mqx_ui_broker.c:376
+%d de %d clientes · %d retenidos · %s msg/s entran · %s salen	%d sur %d clients · %d retenus · %s msg/s entrants · %s sortants
+
+#: apps/mqttx/main/mqx_ui_broker.c:380
+ · %u rechazados	 · %u refusés
+
+#: apps/mqttx/main/mqx_ui_broker.c:395
+Espera al broker	Attend le broker
+
+#: apps/mqttx/main/mqx_ui_broker.c:404
+%u salieron · %u entraron · %u ecos descartados	%u sortis · %u entrés · %u échos écartés
+
+#: apps/mqttx/main/mqx_ui_broker.c:428
+Broker en la placa	Broker sur la carte
+
+#: apps/mqttx/main/mqx_ui_broker.c:446
+Ajustes	Réglages
+
+#: apps/mqttx/main/mqx_ui_broker.c:450
+Puente	Pont
+
+#: apps/mqttx/main/mqx_ui_broker.c:461
+Reglas	Règles
+
+#: apps/mqttx/main/mqx_ui_broker.c:463
+Destino	Cible
+
+#: apps/mqttx/main/mqx_ui_broker.c:466
+Clientes conectados	Clients connectés
+
+#: apps/mqttx/main/mqx_ui_conn.c:53
+Servidor	Serveur
+
+#: apps/mqttx/main/mqx_ui_conn.c:64
+ID de cliente	ID client
+
+#: apps/mqttx/main/mqx_ui_conn.c:64
+(uno propio)	(le sien)
+
+#: apps/mqttx/main/mqx_ui_conn.c:66
+Keepalive (s)	Keepalive (s)
+
+#: apps/mqttx/main/mqx_ui_conn.c:67
+Certificado propio (PEM en la tarjeta)	Certificat perso (PEM sur la carte SD)
+
+#: apps/mqttx/main/mqx_ui_conn.c:69
+Versión de MQTT	Version MQTT
+
+#: apps/mqttx/main/mqx_ui_conn.c:123
+Ese filtro no sirve: los comodines van solos entre barras	Ce filtre ne va pas : les jokers sont seuls entre les barres obliques
+
+#: apps/mqttx/main/mqx_ui_conn.c:130
+Conectando…	Connexion…
+
+#: apps/mqttx/main/mqx_ui_conn.c:138
+Tabla vaciada	Table vidée
+
+#: apps/mqttx/main/mqx_ui_conn.c:157
+%u recibidos · %u enviados	%u reçus · %u envoyés
+
+#: apps/mqttx/main/mqx_ui_conn.c:159
+ · %u conexiones	 · %u connexions
+
+#: apps/mqttx/main/mqx_ui_conn.c:164
+ · %u filtros rechazados	 · %u filtres refusés
+
+#: apps/mqttx/main/mqx_ui_conn.c:168
+%u mensajes vistos	%u messages vus
+
+#: apps/mqttx/main/mqx_ui_conn.c:191
+Ver los tópicos de	Voir les topics de
+
+#: apps/mqttx/main/mqx_ui_conn.c:196
+El broker de la placa	Le broker de la carte
+
+#: apps/mqttx/main/mqx_ui_conn.c:201
+Los aparatos que se conectan a la placa y lo que trae el puente. El broker se prende en la pestaña Broker.	Les appareils qui se connectent à la carte et ce qu'apporte le pont. Le broker s'allume dans l'onglet Broker.
+
+#: apps/mqttx/main/mqx_ui_conn.c:206
+%s, puerto %d, con su usuario. Se cambia en la app MQTT.	%s, port %d, avec son utilisateur. Ça se change dans l'app MQTT.
+
+#: apps/mqttx/main/mqx_ui_conn.c:209
+Una conexión aparte, con su propio ID: la del sistema sigue como está.	Une connexion à part, avec son propre ID : celle du système reste telle quelle.
+
+#: apps/mqttx/main/mqx_ui_conn.c:215
+Suscribirse a (filtros separados por comas)	S'abonner à (filtres séparés par virgules)
+
+#: apps/mqttx/main/mqx_ui_conn.c:221
+Guardar y conectar	Enregistrer et connecter
+
+#: apps/mqttx/main/mqx_ui_conn.c:222
+Vaciar la tabla	Vider la table
+
+#: apps/mqttx/main/mqx_ui_pub.c:21
+#: apps/mqttx/main/mqx_ui_pub.c:140
+Publica en: %s	Publie sur : %s
+
+#: apps/mqttx/main/mqx_ui_pub.c:44
+#: apps/mqttx/main/mqx_ui_pub.c:68
+El tópico no puede estar vacío ni llevar + o #	Le topic ne peut pas être vide ni contenir + ou #
+
+#: apps/mqttx/main/mqx_ui_pub.c:48
+No se pudo publicar: no hay conexión	Publication impossible : pas de connexion
+
+#: apps/mqttx/main/mqx_ui_pub.c:51
+Publicado	Publié
+
+#: apps/mqttx/main/mqx_ui_pub.c:73
+Ya hay demasiadas guardadas	Il y en a déjà trop d'enregistrées
+
+#: apps/mqttx/main/mqx_ui_pub.c:151
+Tópico	Topic
+
+#: apps/mqttx/main/mqx_ui_pub.c:152
+Mensaje	Message
+
+#: apps/mqttx/main/mqx_ui_pub.c:166
+Retener (retain)	Retenir (retain)
+
+#: apps/mqttx/main/mqx_ui_pub.c:169
+El broker de la placa entrega QoS 2 como 1.	Le broker de la carte livre le QoS 2 comme 1.
+
+#: apps/mqttx/main/mqx_ui_pub.c:178
+Guardadas	Enregistrées
+
+#: apps/mqttx/main/mqx_ui_pub.c:180
+Las publicaciones guardadas quedan acá para mandarlas de nuevo con un toque.	Les publications enregistrées restent ici pour les renvoyer d'une touche.
+
+#: apps/mqttx/main/mqx_ui_pub.c:199
+#: apps/mqttx/main/mqx_ui_tree.c:262
+#: apps/mqttx/main/mqx_ui_tree.c:394
+(vacío)	(vide)
+
+#: apps/mqttx/main/mqx_ui_tree.c:78
+Número	Nombre
+
+#: apps/mqttx/main/mqx_ui_tree.c:80
+Binario	Binaire
+
+#: apps/mqttx/main/mqx_ui_tree.c:81
+Vacío	Vide
+
+#: apps/mqttx/main/mqx_ui_tree.c:82
+#: apps/mqttx/main/mqx_ui_tree.c:608
+Texto	Texte
+
+#: apps/mqttx/main/mqx_ui_tree.c:133
+Copiado	Copié
+
+#: apps/mqttx/main/mqx_ui_tree.c:140
+Retenido borrado	Message retenu effacé
+
+#: apps/mqttx/main/mqx_ui_tree.c:141
+No se pudo publicar	Publication impossible
+
+#: apps/mqttx/main/mqx_ui_tree.c:167
+mín	min
+
+#: apps/mqttx/main/mqx_ui_tree.c:167
+máx	max
+
+#: apps/mqttx/main/mqx_ui_tree.c:214
+Ese tópico ya no está en la tabla.	Ce topic n'est plus dans la table.
+
+#: apps/mqttx/main/mqx_ui_tree.c:228
+Retenido	Retenu
+
+#: apps/mqttx/main/mqx_ui_tree.c:229
+%u mensaje	%u message
+
+#: apps/mqttx/main/mqx_ui_tree.c:229
+%u mensajes	%u messages
+
+#: apps/mqttx/main/mqx_ui_tree.c:244
+valor	valeur
+
+#: apps/mqttx/main/mqx_ui_tree.c:287
+Se guarda el principio: el mensaje tiene %s.	Seul le début est gardé : le message fait %s.
+
+#: apps/mqttx/main/mqx_ui_tree.c:293
+Últimos valores	Dernières valeurs
+
+#: apps/mqttx/main/mqx_ui_tree.c:315
+Publicar acá	Publier ici
+
+#: apps/mqttx/main/mqx_ui_tree.c:316
+Copiar	Copier
+
+#: apps/mqttx/main/mqx_ui_tree.c:317
+Borrar retenido	Effacer le retenu
+
+#: apps/mqttx/main/mqx_ui_tree.c:388
+%u tópico · %u mensajes	%u topic · %u messages
+
+#: apps/mqttx/main/mqx_ui_tree.c:388
+%u tópicos · %u mensajes	%u topics · %u messages
+
+#: apps/mqttx/main/mqx_ui_tree.c:487
+Hay más: buscá para achicar la lista	Il y en a plus : cherche pour réduire la liste
+
+#: apps/mqttx/main/mqx_ui_tree.c:507
+Nada con este filtro.	Rien avec ce filtre.
+
+#: apps/mqttx/main/mqx_ui_tree.c:507
+Todavía no llegó ningún mensaje.	Aucun message reçu encore.
+
+#: apps/mqttx/main/mqx_ui_tree.c:563
+%s · %d tópicos · %s msg/s	%s · %d topics · %s msg/s
+
+#: apps/mqttx/main/mqx_ui_tree.c:595
+Buscar un tópico	Chercher un topic
+
+#: apps/mqttx/main/mqx_ui_tree.c:605
+Retenidos	Retenus
+
+#: apps/mqttx/main/mqx_ui_tree.c:606
+Números	Nombres
+
+#: apps/mqttx/main/mqx_ui_tree.c:609
+Sin $SYS	Sans $SYS
+
+#: apps/mqttx/main/mqx_ui_tree.c:634
+Tocá un tópico para ver su valor, su historia y su gráfico.	Touche un topic pour voir sa valeur, son historique et son graphique.
+
+#: apps/mqttx/main/mqx_util.c:428
+%d d %d h	%d j %d h
+
+#: apps/mqttx/main/mqx_util.c:429
+%d h %d min	%d h %d min
+
+#: apps/mqttx/main/mqx_util.c:430
+%d min	%d min
+
+#: apps/mqttx/main/mqx_util.c:431
+%d s	%d s
+
+#: apps/mqttx/main/mqx_util.c:438
+recién	à l'instant
+
+#: apps/mqttx/main/mqx_util.c:442
+hace %s	il y a %s

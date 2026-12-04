@@ -97,7 +97,7 @@ Reiniciando el dispositivo	Gerät startet neu
 El dispositivo no aceptó el pedido	Das Gerät hat abgelehnt
 
 #: apps/adb/main/adb_job.c:606
-El dispositivo escucha en el puerto 5555: conectate por su dirección	Das Gerät hört auf Port 5555: über seine Adresse verbinden
+El dispositivo escucha en el puerto 5555: conectate por su dirección	Das Gerät lauscht auf Port 5555: über seine Adresse verbinden
 
 #: apps/adb/main/adb_job.c:619
 Por Wi-Fi: %s	Über WLAN: %s
@@ -151,7 +151,7 @@ Fastboot: %s	Fastboot: %s
 El dispositivo contestó: %s	Das Gerät meldet: %s
 
 #: apps/adb/main/adb_job.c:958
-Leyendo el dispositivo	Lese das Gerät
+Leyendo el dispositivo	Lese Gerätedaten
 
 #: apps/adb/main/adb_job.c:959
 Leyendo las apps	Lese die Apps
@@ -258,7 +258,7 @@ el dispositivo mandó algo que no se entiende	das Gerät hat Unverständliches g
 otra app tiene el aparato	eine andere App nutzt das Gerät
 
 #: apps/adb/main/adb_ui.c:337
-no se pudo tomar la interfaz USB	USB-Schnittstelle nicht belegbar
+no se pudo tomar la interfaz USB	USB-Interface nicht belegbar
 
 #: apps/adb/main/adb_ui.c:338
 se cortó	abgebrochen
@@ -375,7 +375,7 @@ Enchufá un teléfono o una tablet Android	Android-Telefon oder -Tablet anstecke
 Pregunta si deja que esta computadora lo depure. Tocá «Permitir»; con «Permitir siempre desde esta computadora» no vuelve a preguntar. La huella que muestra es la de la clave de la placa, en Conexión.	Es fragt, ob dieser Computer es debuggen darf. „Zulassen“ tippen; mit „Von diesem Computer immer zulassen“ fragt es nicht wieder. Der angezeigte Fingerabdruck ist der des Schlüssels der Platine, unter Verbindung.
 
 #: apps/adb/main/adb_ui.c:677
-1. En el dispositivo, Ajustes → Acerca del teléfono (o de la tablet): tocá siete veces «Número de compilación».\n2. En Opciones de desarrollador, prendé «Depuración USB».\n3. El cable a la placa: se conecta sola y el dispositivo pregunta una vez.\n\nPor Wi-Fi o al bootloader: tocá la barra de arriba.	1. Am Gerät unter Einstellungen → Über das Telefon (oder das Tablet) siebenmal auf „Build-Nummer“ tippen.\n2. In den Entwickleroptionen „USB-Debugging“ einschalten.\n3. Das Kabel an die Platine: sie verbindet sich selbst, das Telefon fragt einmal.\n\nÜber WLAN oder zum Bootloader: oben auf die Leiste tippen.
+1. En el dispositivo, Ajustes → Acerca del teléfono (o de la tablet): tocá siete veces «Número de compilación».\n2. En Opciones de desarrollador, prendé «Depuración USB».\n3. El cable a la placa: se conecta sola y el dispositivo pregunta una vez.\n\nPor Wi-Fi o al bootloader: tocá la barra de arriba.	1. Am Gerät unter Einstellungen → Über das Telefon (oder das Tablet) siebenmal auf "Build-Nummer" tippen.\n2. In den Entwickleroptionen "USB-Debugging" einschalten.\n3. Das Kabel an die Platine: sie verbindet sich selbst, das Gerät fragt einmal.\n\nÜber WLAN oder zum Bootloader: oben auf die Leiste tippen.
 
 #: apps/adb/main/adb_ui_files.c:73
 Subir al dispositivo	Aufs Gerät hochladen
@@ -510,7 +510,7 @@ Reiniciar	Neu starten
 Pasar a Wi-Fi	Auf WLAN wechseln
 
 #: apps/adb/main/adb_ui_info.c:83
-El dispositivo deja de hablar por el cable y escucha ADB en el puerto 5555 de su Wi-Fi, hasta que se reinicie. La placa se conecta sola a su dirección; después se puede desenchufar.	Das Gerät spricht nicht mehr übers Kabel und hört bis zum Neustart auf Port 5555 seines WLANs auf ADB. Die Platine verbindet sich selbst mit seiner Adresse; danach kann das Kabel ab.
+El dispositivo deja de hablar por el cable y escucha ADB en el puerto 5555 de su Wi-Fi, hasta que se reinicie. La placa se conecta sola a su dirección; después se puede desenchufar.	Das Gerät spricht nicht mehr übers Kabel und lauscht bis zum Neustart im WLAN auf Port 5555 auf ADB. Die Platine verbindet sich selbst mit seiner Adresse; dann kann das Kabel ab.
 
 #: apps/adb/main/adb_ui_info.c:85
 Pasar	Wechseln

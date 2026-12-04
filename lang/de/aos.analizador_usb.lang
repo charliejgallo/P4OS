@@ -120,7 +120,7 @@ teclado de arranque	Boot-Tastatur
 mouse de arranque	Boot-Maus
 
 #: apps/analizador_usb/main/usa_desc.c:70
-de arranque	Boot-Schnittstelle
+de arranque	Boot-Interface
 
 #: apps/analizador_usb/main/usa_desc.c:72
 PTP	PTP
@@ -309,7 +309,7 @@ Pide %u mA de los 500 mA que da el puerto%s	Zieht %u mA von den 500 mA des Ports
 Pide %u mA; el hub da 500 mA si tiene fuente, 100 mA si no%s	Zieht %u mA; der Hub liefert 500 mA mit Netzteil, sonst 100 mA%s
 
 #: apps/analizador_usb/main/usa_desc.c:309
-control	Steuerung
+control	Control
 
 #: apps/analizador_usb/main/usa_desc.c:310
 isócrono	isochron
@@ -555,7 +555,7 @@ Endpoint de la clase	Klassen-Endpoint
 Descriptor 0x%02X (%d bytes)	Deskriptor 0x%02X (%d Bytes)
 
 #: apps/analizador_usb/main/usa_desc.c:501
-%s: no tiene	%s: keiner
+%s: no tiene	%s: nicht vorhanden
 
 #: apps/analizador_usb/main/usa_desc.c:505
 %s: el texto %u, que no se pudo leer	%s: Text %u, der nicht gelesen werden konnte
@@ -627,13 +627,13 @@ cada interfaz dice su clase	jedes Interface nennt seine Klasse
 sin un significado propio	ohne eigene Bedeutung
 
 #: apps/analizador_usb/main/usa_desc.c:586
-ninguno en particular	keines im Besonderen
+ninguno en particular	kein bestimmtes
 
 #: apps/analizador_usb/main/usa_desc.c:586
 junto con la subclase, lo de arriba	zusammen mit der Unterklasse, wie oben
 
 #: apps/analizador_usb/main/usa_desc.c:597
-el endpoint 0 (el de control) lleva paquetes de %u bytes	Endpoint 0 (Steuerung) überträgt Pakete zu %u Bytes
+el endpoint 0 (el de control) lleva paquetes de %u bytes	Endpoint 0 (Control) überträgt Pakete zu %u Bytes
 
 #: apps/analizador_usb/main/usa_desc.c:600
 las configuraciones que tendría a la otra velocidad	die Konfigurationen bei der anderen Geschwindigkeit
@@ -738,10 +738,10 @@ sincrónico	synchron
 de datos	Daten
 
 #: apps/analizador_usb/main/usa_desc.c:668
-de realimentación	Rückmeldung
+de realimentación	Feedback
 
 #: apps/analizador_usb/main/usa_desc.c:668
-de datos con realimentación implícita	Daten mit impliziter Rückmeldung
+de datos con realimentación implícita	Daten mit implizitem Feedback
 
 #: apps/analizador_usb/main/usa_desc.c:668
 #: apps/analizador_usb/main/usa_desc.c:712
@@ -779,7 +779,7 @@ a lo sumo un NAK cada %u microcuadros	höchstens ein NAK alle %u Microframes
 no se usa para este tipo	für diesen Typ nicht verwendet
 
 #: apps/analizador_usb/main/usa_desc.c:694
-de Audio 1: cada cuánto informa la realimentación	Audio 1: wie oft die Rückmeldung kommt
+de Audio 1: cada cuánto informa la realimentación	Audio 1: wie oft das Feedback gemeldet wird
 
 #: apps/analizador_usb/main/usa_desc.c:695
 el endpoint de sincronización	der Synchronisations-Endpoint
@@ -1135,7 +1135,7 @@ agudos	Höhen
 ecualizador	Equalizer
 
 #: apps/analizador_usb/main/usa_desc.c:854
-control automático de ganancia	automatische Verstärkung
+control automático de ganancia	automatische Verstärkungsregelung
 
 #: apps/analizador_usb/main/usa_desc.c:854
 retardo	Verzögerung
@@ -1419,7 +1419,7 @@ límite del zoom digital	Digitalzoom-Grenze
 video analógico	analoge Videonorm
 
 #: apps/analizador_usb/main/usa_desc.c:1051
-bloqueo analógico	analoge Videosperre
+bloqueo analógico	Analog-Video-Lock
 
 #: apps/analizador_usb/main/usa_desc.c:1052
 contraste automático	automatischer Kontrast
@@ -2008,10 +2008,10 @@ configuración a la otra velocidad	Konfiguration bei anderer Geschwindigkeit
 reporte HID	HID-Report
 
 #: apps/analizador_usb/main/usa_tools.c:521
-descriptor de %s, número %u	%s-Deskriptor, Nummer %u
+descriptor de %s, número %u	Deskriptor: %s, Nummer %u
 
 #: apps/analizador_usb/main/usa_tools.c:525
-reporte de %s, número %u	%s-Report, Nummer %u
+reporte de %s, número %u	Report: %s, Nummer %u
 
 #: apps/analizador_usb/main/usa_tools.c:525
 característica	Feature
@@ -2093,7 +2093,7 @@ Historial	Verlauf
 STALL: el dispositivo no lo acepta	STALL: das Gerät nimmt es nicht an
 
 #: apps/analizador_usb/main/usa_tools.c:649
-no contestó a tiempo	keine Antwort in der Zeit
+no contestó a tiempo	Zeitüberschreitung
 
 #: apps/analizador_usb/main/usa_tools.c:650
 se desenchufó, o no está abierto	abgezogen oder nicht geöffnet
