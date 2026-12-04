@@ -9,8 +9,14 @@ se prueba.
 
 - [x] Analizador USB (2026-12-03): detectó un teclado, un iPhone y un
       joystick enchufados.
-- [ ] Celulares (que pasa a llamarse ADB) con la tablet Android del usuario
-      por USB: la clave aceptada, la ficha, logcat, la consola.
+- [x] ADB (ex Celulares) con la tablet Android del usuario por USB
+      (2026-12-03): una Rockchip RK3566 en alta velocidad, la clave
+      aceptada y conservada al cambiar de nombre, "online". Falta: la ficha,
+      logcat, la consola y una captura.
+- [ ] Una caída para mirar: core dump del 2026-12-02 10:18 en la tarea
+      "stats", pc 0x20000000, mcause 0, con el firmware c857b34d
+      (v0.37.0-13). tools/coredump.sh dijo "the dump could not be
+      downloaded": ver por qué, y la causa.
 - [ ] Central MQTT: el explorador contra el broker de casa (lo usa el
       usuario), el broker de la placa y el puente.
 
