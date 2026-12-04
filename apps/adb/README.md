@@ -6,6 +6,10 @@ Android phones and tablets from the board, over ADB and fastboot. Id
 the new names the first time it opens, so a device that already allowed the
 key is not asked again.
 
+<p align="center">
+  <img src="../../docs/img/photo-adb-tablet.jpg" width="320" alt="The board under an Android tablet joined to it by a USB cable: ADB's Ficha shows a Rockchip RK3566 with Android 11, its battery, storage, screen, processor and build, and a screenshot of the tablet just saved to the card">
+</p>
+
 ## Connecting
 
 - **USB:** the board's USB host (`aos_hal_usb_raw_*`). The service thread

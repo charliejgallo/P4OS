@@ -11,8 +11,13 @@ se prueba.
       joystick enchufados.
 - [x] ADB (ex Celulares) con la tablet Android del usuario por USB
       (2026-12-03): una Rockchip RK3566 en alta velocidad, la clave
-      aceptada y conservada al cambiar de nombre, "online". Falta: la ficha,
-      logcat, la consola y una captura.
+      aceptada y conservada al cambiar de nombre, "online". La ficha
+      completa (Android 11, batería, almacenamiento, pantalla, uptime, build)
+      y una captura de la tablet guardada en `/adb` (PNG de 1280×800, se ve
+      bien). Foto en `docs/img/photo-adb-tablet.jpg`, con la IP y el número
+      de serie borroneados. Falta: logcat, la consola, archivos y apps. El
+      reinicio de después fue un corte de alimentación ("power-on"), no una
+      caída.
 - [ ] Una caída para mirar: core dump del 2026-12-02 10:18 en la tarea
       "stats", pc 0x20000000, mcause 0, con el firmware c857b34d
       (v0.37.0-13). tools/coredump.sh dijo "the dump could not be
