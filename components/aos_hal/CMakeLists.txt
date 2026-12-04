@@ -15,7 +15,7 @@ idf_component_register(
          "aos_stats.c" "aos_tasks_p4.c"
          "aos_jpeg_p4.c" "aos_h264.c" "aos_h264_enc_p4.c"
          "aos_usb_p4.c" "aos_usb_net_p4.c" "aos_usb_hid_p4.c" "aos_usb_devs_p4.c" "aos_usb_midi_p4.c" "aos_usb_serial_p4.c" "aos_usb_uvc_p4.c" "aos_usb_uac_p4.c" "aos_usb_raw_p4.c" "aos_live.c" "aos_hid_keys.c"
-         "aos_retro_p4.c" "aos_lvmem.c" "aos_flashop_p4.c" "aos_worker_p4.c" "aos_ota_p4.c" "aos_coredump_p4.c" "aos_panel_p4.c" "aos_code_p4.c"
+         "aos_retro_p4.c" "aos_lvmem.c" "aos_flashop_p4.c" "aos_worker_p4.c" "aos_ota_p4.c" "aos_coredump_p4.c" "aos_panic_p4.c" "aos_panel_p4.c" "aos_code_p4.c"
          "aos_draw_accel_p4.c" "aos_video_p4.c" "aos_screenrec_p4.c"
     INCLUDE_DIRS "include"
     LDFRAGMENTS "psram.lf"
@@ -36,3 +36,7 @@ idf_component_register(
 # library's malloc, every one of them is small enough to land in internal RAM,
 # and on the board a home screen and Wi-Fi left 3,8 KB of it (2026-09-28).
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=lv_malloc_core" "-Wl,--wrap=lv_realloc_core")
+
+# The panic's reason and registers to the log ring before the panic handler
+# runs (aos_panic_p4.c): the UART it prints them to has nobody reading.
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")

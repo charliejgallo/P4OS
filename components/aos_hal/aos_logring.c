@@ -24,6 +24,7 @@
 #ifdef ESP_PLATFORM
 #include "esp_attr.h"
 #include "esp_cache.h"
+#include "esp32p4/rom/cache.h"
 #define RING_BYTES  (256 * 1024)
 #define PREV_BYTES  (64 * 1024)
 #define RING_MAGIC  0x50344C47u          /* "P4LG" */
@@ -86,6 +87,23 @@ void aos_logring_add(const char *text, size_t len)
 #endif
     aos_hal_mutex_unlock(s_mx);
 }
+
+#ifdef ESP_PLATFORM
+/* From the panic handler (aos_panic_p4.c), so in IRAM: no mutex (the other
+ * core is stopped, maybe holding it) and no esp_cache_msync (not made for
+ * that moment). The ROM's own write-back, L1 then L2, takes what was written
+ * out of the cache before the restart. */
+void IRAM_ATTR aos_p4_logring_panic_add(const char *text, size_t len)
+{
+    if (!s_mx) return;              /* the ring of this boot is not open yet */
+    for (size_t i = 0; i < len; i++) s_nr.data[(s_total + i) % RING_BYTES] = text[i];
+    s_total += len;
+    s_nr.total = (uint32_t)s_total;
+    s_nr.check = RING_MAGIC ^ s_nr.total;
+    Cache_WriteBack_Addr(CACHE_MAP_L1_DCACHE, (uint32_t)&s_nr, sizeof s_nr);
+    Cache_WriteBack_Addr(CACHE_MAP_L2_CACHE, (uint32_t)&s_nr, sizeof s_nr);
+}
+#endif
 
 size_t aos_hal_log_total(void) { return s_total; }
 

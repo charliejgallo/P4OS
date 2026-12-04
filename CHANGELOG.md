@@ -9,6 +9,11 @@
   now; and after an install of an app a catalogue lists, only its own state
   is read again, not the catalogue and every receipt (2.7 s more each).
   Each install leaves one line in the log with where its time went.
+- **A crash says why, even when its dump cannot**: the panic's reason, the
+  registers and the code addresses on the stack go to the log that a
+  restart keeps (the panic handler printed them only to the serial port),
+  and the next boot copies that log to the card, `/crash/`, next to the
+  core dump. `tools/coredump.sh` names each address.
 
 ## 0.37.0 — 2026-11-30
 

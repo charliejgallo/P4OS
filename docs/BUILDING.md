@@ -126,6 +126,18 @@ Two things survive a restart, and both are readable with no serial cable
   `riscv32-esp-elf-gdb` (`python ~/esp/esp-idf/tools/idf_tools.py install
   riscv32-esp-elf-gdb`). Without it, `tools/coredump_min.py` gives each
   task's PC and RA as functions and lines, with `addr2line`.
+- **The panic's own lines.** The panic handler prints its reason and the
+  registers to the UART only, so `aos_panic_p4.c` wraps it and writes them
+  to the log ring first: `E (panic) panic: <reason>, core N, task <name>`,
+  the frame's `mepc`, `ra`, `sp`, `mcause` and `mtval`, and the words above
+  `sp` that are addresses of the firmware's code. They matter most when the
+  dump has none: a crashed task whose stack pointer espcoredump does not
+  trust gets a fake stack and fake registers (`pc 0x20000000`), as the
+  "stats" task's crash of 2026-12-02 did. When a boot finds a new dump, it
+  copies the previous boot's log to the card, `/crash/<sha>-<size>.log`
+  (`GET /api/coredump` says it as `"log"`), so a second restart does not
+  lose it; `tools/coredump.sh` prints its last lines and names each address
+  in the panic's lines.
 
 And two things that restart the board on purpose:
 

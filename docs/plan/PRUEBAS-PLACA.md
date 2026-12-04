@@ -18,10 +18,23 @@ se prueba.
       de serie borroneados. Falta: logcat, la consola, archivos y apps. El
       reinicio de después fue un corte de alimentación ("power-on"), no una
       caída.
-- [ ] Una caída para mirar: core dump del 2026-12-02 10:18 en la tarea
-      "stats", pc 0x20000000, mcause 0, con el firmware c857b34d
-      (v0.37.0-13). tools/coredump.sh dijo "the dump could not be
-      downloaded": ver por qué, y la causa.
+- [ ] Una caída sin explicar: core dump del 2026-12-02 10:18 en la tarea
+      "stats" (firmware c857b34d, v0.37.0-13). El 2026-12-04 bajó bien: el
+      "could not be downloaded" del otro día era la red de la casa, lenta en
+      ese momento. El volcado no dice la causa: el puntero de pila de "stats"
+      no era de su pila, y espcoredump puso una pila y registros falsos (pc
+      0x20000000, ra 0). La notita del volcado dice que no fue en una
+      interrupción, ni un abort ni el watchdog de tareas. Tampoco un desborde
+      por profundidad: la guarda de pila del hardware lo hubiera atrapado con
+      el marco bueno (y "stats" tiene 1,3 KB libres de 3,9). Lo más probable
+      es que algo pisó su pila en PSRAM. El registro de ese arranque se
+      perdió con los reinicios de después.
+      Desde el firmware siguiente (`aos_panic_p4.c`) el pánico deja en el
+      registro su motivo, los registros verdaderos y las direcciones de
+      código de la pila, y el arranque siguiente lo copia a la tarjeta
+      (`/crash/`). Probarlo con `POST /api/coredump/test` (borra el volcado
+      de "stats", que no dice nada más) y esperar que se
+      repita.
 - [ ] Central MQTT: el explorador contra el broker de casa (lo usa el
       usuario), el broker de la placa y el puente.
 

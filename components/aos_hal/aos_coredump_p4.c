@@ -29,6 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <sys/stat.h>
 
 #include "esp_core_dump.h"
 #include "esp_flash.h"
@@ -244,6 +245,47 @@ bool aos_hal_coredump_erase(void)
     return j.ok;
 }
 
+/* ---- the log of the boot that crashed ----------------------------------------
+ * What the log ring kept of the boot before this one (aos_logring.c), with
+ * the panic's own lines at its end (aos_panic_p4.c), goes to the card next to
+ * nothing else: a dump outlives any number of restarts, that tail only one. */
+
+#define CRASH_DIR   "/crash"
+
+bool aos_hal_coredump_log_path(const aos_coredump_info_t *o, char *out, size_t n)
+{
+    if (!o || !o->present || !out || !n) return false;
+    snprintf(out, n, CRASH_DIR "/%.16s-%u.log", o->elf_sha[0] ? o->elf_sha : "unknown", (unsigned)o->size);
+    return true;
+}
+
+static void keep_log(const aos_coredump_info_t *o)
+{
+    char rel[64], path[80];
+    if (!aos_hal_coredump_log_path(o, rel, sizeof rel)) return;
+    size_t next = 0;
+    char *buf = malloc(4096);
+    if (!buf) return;
+    if (!aos_hal_log_prev_read(0, buf, 4096, &next)) {
+        ESP_LOGW(TAG, "no log of the boot that crashed (a power cut since?)");
+        free(buf);
+        return;
+    }
+    mkdir("/sdcard" CRASH_DIR, 0755);
+    snprintf(path, sizeof path, "/sdcard%s", rel);
+    FILE *f = fopen(path, "w");
+    if (f) {
+        size_t from = 0, n;
+        while ((n = aos_hal_log_prev_read(from, buf, 4096, &next)) > 0) {
+            fwrite(buf, 1, n, f);
+            from = next;
+        }
+        fclose(f);
+        ESP_LOGW(TAG, "the log of the boot that crashed: %s (on the card)", rel);
+    }
+    free(buf);
+}
+
 bool aos_hal_coredump_boot_check(void)
 {
     aos_coredump_info_t o;
@@ -260,6 +302,7 @@ bool aos_hal_coredump_boot_check(void)
         ESP_LOGW(TAG, "a new core dump: task %s, pc 0x%08lx, firmware %s%s%s", o.task[0] ? o.task : "?",
                  (unsigned long)o.pc, o.elf_sha[0] ? o.elf_sha : "?", o.version[0] ? " = " : " (not one of the two slots)",
                  o.version);
+        keep_log(&o);
     }
     /* the time it was first seen, once the clock knows it */
     time_t now = time(NULL);

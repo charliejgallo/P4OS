@@ -56,6 +56,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #ifdef ESP_PLATFORM
 #include "esp_app_desc.h"
@@ -232,6 +233,13 @@ static void api_coredump(aos_httpd_req_t *r)
         cJSON_AddStringToObject(o, "version", ci.version);
         cJSON_AddNumberToObject(o, "seen", (double)ci.seen);
         cJSON_AddBoolToObject(o, "unread", ci.unread);
+        /* the log of the boot that crashed, if the boot check kept it */
+        char rel[64], abs[80];
+        struct stat st;
+        if (aos_hal_coredump_log_path(&ci, rel, sizeof rel)) {
+            snprintf(abs, sizeof abs, "/sdcard%s", rel);
+            if (stat(abs, &st) == 0) cJSON_AddStringToObject(o, "log", rel);
+        }
     }
     send_cjson(r, 200, o);
 }

@@ -120,6 +120,9 @@ __attribute__((weak)) int aos_hal_brightness_get(void)
 __attribute__((weak)) void aos_hal_brightness_set(int percent)
 { }
 
+__attribute__((weak)) void aos_hal_brightness_hold(int percent)
+{ }
+
 __attribute__((weak)) aos_touch_gesture_t aos_hal_touch_gesture(void)
 { aos_touch_gesture_t v; memset(&v, 0, sizeof v); return v; }
 
@@ -451,6 +454,18 @@ __attribute__((weak)) bool aos_hal_spk_is_open(void)
 { bool v; memset(&v, 0, sizeof v); return v; }
 
 __attribute__((weak)) void aos_hal_spk_close(void)
+{ }
+
+__attribute__((weak)) bool aos_hal_snd_open(uint32_t rate, int queue_ms, aos_hal_snd_fill_t fill, void *arg)
+{ bool v; memset(&v, 0, sizeof v); return v; }
+
+__attribute__((weak)) void aos_hal_snd_close(void)
+{ }
+
+__attribute__((weak)) bool aos_hal_snd_is_open(void)
+{ bool v; memset(&v, 0, sizeof v); return v; }
+
+__attribute__((weak)) void aos_hal_snd_forget_code(uintptr_t lo, uintptr_t hi)
 { }
 
 __attribute__((weak)) bool aos_hal_mic_open(uint32_t sample_rate)
@@ -963,6 +978,9 @@ __attribute__((weak)) bool aos_hal_coredump_boot_check(void)
 __attribute__((weak)) void aos_hal_coredump_mark_read(void)
 { }
 
+__attribute__((weak)) bool aos_hal_coredump_log_path(const aos_coredump_info_t *o, char *out, size_t n)
+{ bool v; memset(&v, 0, sizeof v); return v; }
+
 __attribute__((weak)) void aos_hal_coredump_test_panic(uint32_t delay_ms)
 { }
 
@@ -1396,6 +1414,9 @@ __attribute__((weak)) int aos_hal_tcp_listen(int port)
 { int v; memset(&v, 0, sizeof v); return v; }
 
 __attribute__((weak)) int aos_hal_tcp_accept(int listener, int timeout_ms, char *peer, int peer_len)
+{ int v; memset(&v, 0, sizeof v); return v; }
+
+__attribute__((weak)) int aos_hal_ping(const char *host, int timeout_ms)
 { int v; memset(&v, 0, sizeof v); return v; }
 
 __attribute__((weak)) int aos_hal_udp_open(int port, const char *group)

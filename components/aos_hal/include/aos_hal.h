@@ -2038,6 +2038,11 @@ bool   aos_hal_coredump_erase(void);
  * set. */
 bool   aos_hal_coredump_boot_check(void);
 void   aos_hal_coredump_mark_read(void);
+/* Where on the card (a path from its root) the log of the boot that made
+ * this dump goes: the boot check copies it there when the dump is new, with
+ * the panic's reason and registers at its end. The file may not exist (a
+ * power cut lost that log, or an older firmware made the dump). */
+bool   aos_hal_coredump_log_path(const aos_coredump_info_t *o, char *out, size_t n);
 /* Development: a panic on purpose after delay_ms, to try the dump. */
 void   aos_hal_coredump_test_panic(uint32_t delay_ms);
 

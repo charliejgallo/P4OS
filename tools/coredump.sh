@@ -121,5 +121,28 @@ if echo "$out" | grep -q "GDB executable not found"; then
 else
     echo "$out"
 fi
+
+# The log of the boot that crashed, which the next boot copied to the card
+# (aos_coredump_p4.c), ends with the panic's own lines (aos_panic_p4.c): the
+# reason and the registers as they were, even when the dump had to make its
+# own up (a stack pointer it did not trust: pc 0x20000000), and the code
+# addresses found on the stack, by name here.
+log=$(echo "$info" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("log",""))')
+if [ -n "$log" ] && curl -4 -sf --max-time 60 -o "$tmp/crash.log" "$B/api/fs/get?path=$log"; then
+    echo
+    echo "== the log of the boot that crashed (on the card: $log), its last lines"
+    tail -n 25 "$tmp/crash.log" | grep -v '^E (panic)'
+    if grep -q '^E (panic)' "$tmp/crash.log"; then
+        echo "== the panic, as it happened"
+        grep '^E (panic)' "$tmp/crash.log"
+        for a in $(grep '^E (panic)' "$tmp/crash.log" | grep -oE '0x[0-9a-f]{8}' | grep -vE '^0x(0000|2000)' | awk '!s[$0]++'); do
+            printf '   %s: %s\n' "$a" "$("$A2L" -pfiaC -e "$elf" "$a" 2>/dev/null | sed 's/^0x[0-9a-f]*: //' | head -1)"
+        done
+    fi
+elif [ -z "$log" ]; then
+    echo
+    echo "(no log of the boot that crashed on the card: a power cut lost it, or older firmware made the dump)"
+fi
+
 [ -n "$ERASE" ] && curl -4 -s -X POST "$B/api/coredump/erase" && echo
 exit 0
