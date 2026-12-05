@@ -22,6 +22,12 @@ se prueba.
       17,1, encima y HUD 15,9 (con picos de 72 ms), presentar 11,3 al
       costado, hasta 3632 triángulos. Hacer Espora: 3,7 s. Panel sin cuadros
       tarde. **PSRAM: mínimo 576 KB libres**, poco (Gecko se colgó con 39).
+      Después de `976f2d44` (discos por fila y con tope, props en caché con
+      tres niveles de detalle, menos memoria al armar el planeta; mismo
+      día): **26,1-30,3 fps, mediana 29,0** (19 muestras, Espora), cuadro
+      de 33,9 ms: cosas 8,7, suelo y cielo 17,6, encima y HUD 6,5 (máximo
+      7,7, sin picos), ~1430 triángulos. PSRAM: 2,1 MB libres en el peor
+      momento (al armar Óxido), 5,9 MB manejando. Panel sin cuadros tarde.
 - [x] Piratas en la placa (2026-12-04, firmware B de la prueba de `-Os`,
       `docs/plan/FLASH.md`): jugado por el usuario en el mundo de hielo,
       **17-20 fps** a 426×240, por debajo de los 22-29 que estimaba su README.
