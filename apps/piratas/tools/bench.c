@@ -31,6 +31,9 @@
 #include <string.h>
 #include <time.h>
 
+extern uint32_t prr_lines_read;
+void prr_touch_reset(void);
+
 void aos_hal_log(const char *tag, const char *fmt, ...)
 {
     va_list ap;
@@ -185,7 +188,7 @@ int main(int argc, char **argv)
         prv_init(&b[2], PB_SLOOP, w.start[0] + cosf(w.start_yaw + 0.5f) * 90, w.start[1] + sinf(w.start_yaw + 0.5f) * 90,
                  w.start_yaw - 0.3f);
         float dt = 1.0f / 30.0f;
-        double sum = 0, worst = 0, ground = 0, over = 0;
+        double sum = 0, worst = 0, ground = 0, over = 0, gcpu = 0, scpu = 0, precpu = 0, lines_read = 0;
         uint32_t samples = 0, lines = 0, water = 0;
         int frames = 0, shot = 0;
         for (float t = 0; t < secs; t += dt) {
@@ -251,11 +254,16 @@ int main(int argc, char **argv)
                     ov.order[j] = ov.order[j - 1];
                     ov.order[j - 1] = tt;
                 }
+            prr_touch_reset();
             prr_frame(&w, &sea, &cam, &pr, fb, over_fn, &ov, &prof);
+            lines_read += prr_lines_read;
             double d = ms() - a;
             sum += d;
             if (d > worst) worst = d;
             ground += prof.us_ground / 1000.0;
+            gcpu += prof.us_gnd_cpu / 1000.0;
+            scpu += prof.us_sky_cpu / 1000.0;
+            precpu += prof.us_pre / 1000.0;
             over += prof.us_over / 1000.0;
             samples += prof.samples;
             lines += prof.lines;
@@ -271,6 +279,8 @@ int main(int argc, char **argv)
             }
         }
         double avg = sum / frames;
+        printf("  world %.3f ms, sky %.3f ms, sea tables + lines %.3f ms, map read %.0f KB a frame\n", gcpu / frames,
+               scpu / frames, precpu / frames, lines_read / frames * 128.0 / 1024.0);
         printf("  %dx%d: %.2f ms a frame (worst %.2f), ground+sky %.2f, over %.2f, %u samples (%u water), %u lines\n", W,
                H, avg, worst, ground / frames, over / frames, samples / (uint32_t)frames, water / (uint32_t)frames,
                lines / (uint32_t)frames);
