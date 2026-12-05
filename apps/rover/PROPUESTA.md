@@ -79,9 +79,9 @@ Con los créditos de las misiones, en el taller de la base:
   fuerte). La cruceta derecha apunta la torreta hacia donde se inclina
   (arriba es adelante del vehículo) y dispara mientras se la mantiene.
   Pausa y cámara en las esquinas de arriba; en la muestra, la pausa tiene
-  "Otro planeta". Los textos "MOVER" y
-  "APUNTAR Y DISPARAR" salen sólo los primeros segundos; después lo dice
-  la pausa, que es también la ayuda.
+  "Otro planeta". Los textos "MOVER" y "APUNTAR Y DISPARAR" salen sólo la
+  primera vez que se juega, cuatro segundos; después lo dice la pausa, que
+  es también la ayuda.
 - **Joystick** (`aos_pad.h`): palanca izquierda o cruz maneja; la palanca
   derecha apunta y dispara (ejes Z/Rz o Rx/Ry, la que tenga el mando); A
   dispara hacia donde mira la torreta; L y R la giran (para mandos sin
@@ -117,8 +117,8 @@ los hongos lejanos.
    el joystick, C en el teclado) cambia, y queda guardada.
 4. ~~Cuántos planetas~~: los cinco en la primera versión (faltan Brasa y
    Prisma).
-5. Tono: más arcade (muchos enemigos, el blindaje se recupera) o más
-   difícil.
+5. ~~Tono~~: arcade (muchos enemigos, el blindaje se recupera solo, se
+   avanza rápido).
 
 ## Las muestras y el prototipo
 

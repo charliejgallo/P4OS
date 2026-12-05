@@ -209,7 +209,9 @@ static void render(app_t *a, int slot, float dt)
         s->mv_on = a->mv_on;
         s->mv_bx = a->mv_bx;
         s->mv_by = a->mv_by;
-        s->hint_a = a->drive_t < 6.0f ? 1.0f : a->drive_t < 7.5f ? (7.5f - a->drive_t) / 1.5f : 0.0f;
+        /* the words under the controls: the very first drive only, 4 s and
+         * a fade; after that the pause is the help */
+        s->hint_a = a->hints_seen ? 0.0f : a->drive_t < 4.0f ? 1.0f : a->drive_t < 5.0f ? 5.0f - a->drive_t : 0.0f;
         s->aim_x = a->in_ax;
         s->aim_y = a->in_ay;
         s->aim_on = a->in_aim;
@@ -871,6 +873,10 @@ static void frame_cb(lv_timer_t *t)
         a->perf_t0 = 0;
     }
     hands(a);
+    if (!a->hints_seen && a->drive_t > 5.0f) {
+        a->hints_seen = true;
+        aos_hal_pref_set_i32("ex_hints", 1);
+    }
     if (!loading) present(a);
     if (!loading && !a->paused) perf_log(a);
 }
@@ -951,6 +957,7 @@ static void *rover_create(aos_app_t *self, lv_obj_t *root)
     {
         int32_t v;
         a->view = aos_hal_pref_get_i32("ex_cam", &v) && v == 1 ? 1 : 0;
+        a->hints_seen = aos_hal_pref_get_i32("ex_hints", &v) && v;
     }
     dev_read(a);
     lv_obj_set_style_bg_color(root, lv_color_hex(0x0A0814), 0);

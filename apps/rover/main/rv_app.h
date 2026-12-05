@@ -74,7 +74,8 @@ typedef struct app_s {
     float       cam_yaw;
     bool        cam_ok;
     float       banner_t;
-    float       drive_t;            /* seconds driven since the app opened: the hints go after the first few */
+    float       drive_t;            /* seconds driven since the app opened */
+    volatile bool hints_seen;       /* the words under the controls were shown once (ex_hints): never again, the pause says it */
     bool        showcase;
     int         cam_mode;           /* development: 0 behind, 1 low beside */
     volatile int view;              /* behind: 0 near and low, 1 far and high (Corsario's two) */
