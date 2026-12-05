@@ -657,12 +657,13 @@ static void perf_log(app_t *a)
     ms10(hu, a->perf_hud_us, n);
     ms10(st, a->perf_step_us, n);
     ms10(ps, a->perf_present_us, np);
-    aos_hal_log("piratas", "%u.%u fps %dx%d (drawn %u), frame %s ms (ships %s, effects %s, sea tables %s, "
-                "world+sky %s, ships+fx+hud %s, hud's state %s), step %s, waiting for a free frame %s, present %s ms "
-                "(beside the drawing), first core's share %d/%d %%, %u k samples, "
-                "%u lines, %s, mission %d, %d ships",
-                fps10 / 10, fps10 % 10, a->W, a->H, a->perf_frames, fr, sh, fx, pr, gr, ov, hu, st, wt, ps,
-                (int)(prr_share(0) * 100.0f + 0.5f), (int)(prr_share(1) * 100.0f + 0.5f),
+    /* two lines: the log cuts one at 255 characters (2026-12-05) */
+    aos_hal_log("piratas", "%u.%u fps %dx%d (drawn %u), frame %s ms: ships %s, effects %s, sea %s, world+sky %s, "
+                "over+hud %s, hud state %s, step %s",
+                fps10 / 10, fps10 % 10, a->W, a->H, a->perf_frames, fr, sh, fx, pr, gr, ov, hu, st);
+    aos_hal_log("piratas", "  present %s ms beside it, waited %s, share %d/%d %%, %u k samples, %u lines, %s, mission %d, "
+                "%d ships",
+                ps, wt, (int)(prr_share(0) * 100.0f + 0.5f), (int)(prr_share(1) * 100.0f + 0.5f),
                 (unsigned)(a->perf_samples / n / 1000), (unsigned)(a->perf_lines / n), WORLD_LOG[a->wkind % PW_WORLDS],
                 a->mission, a->nord);
 #ifdef AOS_SIM_BUILTIN

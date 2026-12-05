@@ -46,6 +46,28 @@ static uint8_t   s_damp[32];
 /* the depths at which the covered rows are kept */
 static const float SLICE_Z[PR_SLICES] = { 9, 13, 18, 24, 32, 44, 60, 90, 140, 220, 350, 600 };
 
+#ifdef PR_BENCH
+/* the bench: which 128-byte lines of each level a frame reads */
+static uint8_t s_touched[PW_LEVELS][(PW_N * PW_N * 4 / 128) / 8];
+uint32_t prr_lines_read;
+
+static void prr_touch(int lev, uint32_t idx)
+{
+    uint32_t line = idx * 4 / 128;
+    uint8_t *b = &s_touched[lev][line >> 3];
+    if (!(*b & (1u << (line & 7)))) {
+        *b |= (uint8_t)(1u << (line & 7));
+        prr_lines_read++;
+    }
+}
+
+void prr_touch_reset(void)
+{
+    memset(s_touched, 0, sizeof s_touched);
+    prr_lines_read = 0;
+}
+#endif
+
 void prr_set_split(pw_split_fn split)
 {
     s_split = split;
@@ -200,6 +222,8 @@ typedef struct {
     int               nl, l0;
     int               camh;     /* units */
     int               capthr;   /* the wave's height in units over which its crest foams */
+    int               top_u;    /* the highest anything is, units: the world's top or a crest */
+    int               wtop_u;   /* the highest a wave can be, units */
     int               tfoam;    /* the shore foam's phase */
     uint16_t          fog, sky_top, cloud_lit, cloud_dark, sun_col;
     float             sun_x, sun_y, sun_r;
@@ -209,6 +233,7 @@ typedef struct {
     uint32_t          samples[2], spans[2], water[2];
     int               xs, ys;   /* where the two halves meet: a column, a row */
     uint32_t          t_start, t_done[2];
+    uint32_t          us_gnd[2], us_sky[2];
 } job_t;
 
 static void snapshot(int k, int x0, int x1)
@@ -251,19 +276,29 @@ static void ground_half(job_t *j, int part)
         const uint16_t *pal = L->pal;
         int sw = L->short_waves;
         int hb = (sw ? 4 : 2) * PS_HBIAS, sb = (sw ? 4 : 2) * PS_SBIAS;
+        /* a column already covered above where the highest thing of the
+         * world (or the highest crest) would reach at this depth needs no
+         * sample: no map read, no waves (behind an island, mostly) */
+        int ylim = (int)(base - (float)j->top_u * kf) - 1;
+        if (ylim < 0) ylim = 0;
+        int ywave = (int)(base - (float)j->wtop_u * kf) - 1;
         uint32_t p0 = L->ph[0] + (uint32_t)(L->dph[0] * x0), p1 = L->ph[1] + (uint32_t)(L->dph[1] * x0);
         uint32_t p2 = L->ph[2] + (uint32_t)(L->dph[2] * x0), p3 = L->ph[3] + (uint32_t)(L->dph[3] * x0);
         uint32_t d0 = (uint32_t)L->dph[0], d1 = (uint32_t)L->dph[1], d2 = (uint32_t)L->dph[2], d3 = (uint32_t)L->dph[3];
         for (int x = x0; x < x1; x++, u += du, v += dv, p0 += d0, p1 += d1, p2 += d2, p3 += d3) {
             int yt = yb[x];
-            if (yt <= 0) continue;
+            if (yt <= ylim) continue;
             uint32_t t = map[prw_idx(((uint32_t)u >> 16) & mk, ((uint32_t)v >> 16) & mk, lg)];
+#ifdef PR_BENCH
+            prr_touch(L->lev, prw_idx(((uint32_t)u >> 16) & mk, ((uint32_t)v >> 16) & mk, lg));
+#endif
             int h = (int)((t >> 16) & PW_HMASK);
             int y;
             uint16_t c;
             if (t & PW_WATER) {
                 int d5 = (int)(t & 31), nz = (int)((t >> 5) & 63);
                 int si;
+                if (yt <= ywave) continue;
                 if (lut) {
                     uint32_t acc = lut[p0 >> 24] + lut[256 + (p1 >> 24)];
                     if (sw) acc += lut[512 + (p2 >> 24)] + lut[768 + (p3 >> 24)];
@@ -301,7 +336,9 @@ static void ground_half(job_t *j, int part)
                     int g = gcol[x] * gl;
                     if (g) c = prr_blend(c, sunc, g >> 5);
                 }
+#ifdef PR_BENCH
                 water++;
+#endif
             } else {
                 y = (int)(base - (float)h * kf);
                 samples++;
@@ -319,7 +356,9 @@ static void ground_half(job_t *j, int part)
             for (int n = yt - y; n > 0; n--, d += W) *d = c;
             yb[x] = (int16_t)y;
             hd[x] = (int16_t)h;
+#ifdef PR_BENCH
             spans++;
+#endif
         }
     }
     while (slice < PR_SLICES) snapshot(slice++, x0, x1);
@@ -431,9 +470,13 @@ static void sky_half(job_t *j, int part)
 static void ground_sky(void *arg, int part)
 {
     job_t *j = (job_t *)arg;
+    uint32_t a = prr_now_us();
     ground_half(j, part);
+    uint32_t b = prr_now_us();
     sky_half(j, part);
     j->t_done[part] = prr_now_us();
+    j->us_gnd[part] = b - a;
+    j->us_sky[part] = j->t_done[part] - b;
 }
 
 static void over_half(void *arg, int part)
@@ -557,6 +600,9 @@ void prr_frame(const pw_world_t *w, ps_sea_t *sea, const pr_cam_t *cam, const pr
     float maxc = 0;
     for (int i = 0; i < PS_COMP; i++) maxc += sea->amp[i] * 1.25f;
     j.capthr = (int)(maxc * PW_HU * (0.93f - 0.48f * w->whitecaps));
+    j.wtop_u = (int)((w->water + maxc) * PW_HU) + 2;
+    j.top_u = (int)(w->hmax * PW_HU) + 2;
+    if (j.top_u < j.wtop_u) j.top_u = j.wtop_u;
     j.tfoam = (int)(cam->time * 38.0f) & 255;
 
     /* the lines: from the first that can show anything to the fog's end. The
@@ -672,6 +718,8 @@ void prr_frame(const pw_world_t *w, ps_sea_t *sea, const pr_cam_t *cam, const pr
     uint32_t t3 = prr_now_us();
     if (prof) {
         prof->us_pre = t1 - t0;
+        prof->us_gnd_cpu = j.us_gnd[0] + j.us_gnd[1];
+        prof->us_sky_cpu = j.us_sky[0] + j.us_sky[1];
         prof->us_ground = t2 - t1;
         prof->us_over = t3 - t2;
         prof->us_total = t3 - t0;

@@ -52,7 +52,8 @@ typedef struct {
 } pr_proj_t;
 
 typedef struct {
-    uint32_t us_pre, us_ground, us_over, us_total;   /* pre: the sea's tables, the palette, the lines */
+    uint32_t us_pre, us_ground, us_over, us_total;
+    uint32_t us_gnd_cpu, us_sky_cpu;   /* the world's and the sky's work, both cores summed */   /* pre: the sea's tables, the palette, the lines */
     uint32_t samples, spans, lines, water;
 } pr_prof_t;
 
