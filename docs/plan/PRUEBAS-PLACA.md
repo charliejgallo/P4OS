@@ -17,6 +17,12 @@ se prueba.
       2,8-3 s. El panel, sin cuadros tarde ni vacíos (hueco máximo 18 ms);
       PSRAM libre 6,6 MB, el mínimo 2,1 MB. El dibujo es del `.so`, igual con
       `-O2` y con `-Os`.
+      Después de `605b85f7` (orden radix, tabla de senos, el HUD en los dos
+      núcleos; 2026-12-05): **22-28 fps, mediana 24,9** en 33 muestras
+      (4 min, hielo), cuadro de 39 ms (antes 52): mundo y cielo 23,6 ms,
+      barcos, efectos y HUD 5,9 ms, presentar 11,4 ms al costado. La línea
+      de fps pasa de 255 caracteres y el registro la corta sin salto de
+      línea: la siguiente queda pegada.
 - [x] ADB (ex Celulares) con la tablet Android del usuario por USB
       (2026-12-03): una Rockchip RK3566 en alta velocidad, la clave
       aceptada y conservada al cambiar de nombre, "online". La ficha
