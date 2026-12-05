@@ -115,7 +115,8 @@ los hongos lejanos.
 3. ~~La cámara~~: detrás del vehículo, con dos alturas como Corsario
    (cerca y baja, lejos y alta); el botón de arriba a la derecha (o B en
    el joystick, C en el teclado) cambia, y queda guardada.
-4. Cuántos planetas en la primera versión (tres, o los cinco).
+4. ~~Cuántos planetas~~: los cinco en la primera versión (faltan Brasa y
+   Prisma).
 5. Tono: más arcade (muchos enemigos, el blindaje se recupera) o más
    difícil.
 
