@@ -1,5 +1,5 @@
 /*
- * ROVER - the drive (the style sample's): the rover on its four springs,
+ * EXPLORADOR - the drive (the style sample's): the rover on its four springs,
  * the turret that follows the right cross, the shots, and the creatures
  * that come for it (martians in silver suits, walking robots, giant
  * spiders, a saucer). Each planet has its own: martians on Óxido, robots

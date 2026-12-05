@@ -1,5 +1,5 @@
 /*
- * ROVER - the style sample: a rover with a turret on three unknown planets,
+ * EXPLORADOR - the style sample: a rover with a turret on three unknown planets,
  * creatures coming for it, drawn live in 3D (see rv_app.h for the files).
  *
  * Corsario's threads and frames. The worker (core 0) makes the planets and
@@ -196,6 +196,9 @@ static void render(app_t *a, int slot, float dt)
         s->mv_x = -a->in_steer;
         s->mv_y = a->in_thr;
         s->mv_on = a->mv_on;
+        s->mv_bx = a->mv_bx;
+        s->mv_by = a->mv_by;
+        s->hint_a = a->drive_t < 6.0f ? 1.0f : a->drive_t < 7.5f ? (7.5f - a->drive_t) / 1.5f : 0.0f;
         s->aim_x = a->in_ax;
         s->aim_y = a->in_ay;
         s->aim_on = a->in_aim;
@@ -262,6 +265,7 @@ static void step(app_t *a, float dt)
     if (getenv("RV_SPEED")) dt *= (float)atoi(getenv("RV_SPEED"));
 #endif
     a->banner_t += dt;
+    a->drive_t += dt;
     if (a->showcase) {
         /* everyone stands; only time goes on */
         g->t += dt;
@@ -495,16 +499,43 @@ static void ask_world(app_t *a, int k)
 static void pause_set(app_t *a, bool on)
 {
     a->paused = on;
+    if (on) a->pause_ms = lv_tick_get();
     if (on && !a->pause_lbl) {
-        a->pause_lbl = lv_label_create(a->root);
-        lv_obj_set_style_text_font(a->pause_lbl, aos_font_title, 0);
-        lv_obj_set_style_text_color(a->pause_lbl, lv_color_hex(0xFFFFFF), 0);
-        lv_obj_set_style_bg_color(a->pause_lbl, lv_color_hex(0x161226), 0);
-        lv_obj_set_style_bg_opa(a->pause_lbl, LV_OPA_80, 0);
-        lv_obj_set_style_pad_all(a->pause_lbl, 24, 0);
-        lv_obj_set_style_radius(a->pause_lbl, 20, 0);
-        lv_label_set_text(a->pause_lbl, _("Pausa: tocá para seguir"));
-        lv_obj_center(a->pause_lbl);
+        /* the pause is also the help: what each control does */
+        a->pause_lbl = lv_obj_create(a->root);
+        lv_obj_t *b = a->pause_lbl;
+        lv_obj_remove_style_all(b);
+        lv_obj_set_size(b, 760, LV_SIZE_CONTENT);
+        lv_obj_center(b);
+        lv_obj_set_style_bg_color(b, lv_color_hex(0x161226), 0);
+        lv_obj_set_style_bg_opa(b, LV_OPA_90, 0);
+        lv_obj_set_style_radius(b, 26, 0);
+        lv_obj_set_style_pad_all(b, 30, 0);
+        lv_obj_set_style_pad_row(b, 14, 0);
+        lv_obj_set_flex_flow(b, LV_FLEX_FLOW_COLUMN);
+        lv_obj_set_flex_align(b, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+        lv_obj_remove_flag(b, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_t *t = lv_label_create(b);
+        lv_obj_set_style_text_font(t, aos_font_title, 0);
+        lv_obj_set_style_text_color(t, lv_color_hex(0xFFFFFF), 0);
+        lv_label_set_text(t, _("Pausa"));
+        static const char *const HELP[] = {
+            N_("Palanca izquierda: manejar. Apoyá el pulgar donde quieras y movelo."),
+            N_("Cruceta derecha: apuntar la torreta. Mientras la tocás, dispara."),
+            N_("Con joystick: una palanca maneja, la otra apunta y dispara; A dispara, L y R giran la torreta."),
+        };
+        for (size_t i = 0; i < sizeof HELP / sizeof HELP[0]; i++) {
+            lv_obj_t *l = lv_label_create(b);
+            lv_obj_set_width(l, lv_pct(100));
+            lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_WRAP);
+            lv_obj_set_style_text_font(l, aos_font_body, 0);
+            lv_obj_set_style_text_color(l, lv_color_hex(0xD8D4E8), 0);
+            lv_label_set_text(l, _(HELP[i]));
+        }
+        lv_obj_t *g = lv_label_create(b);
+        lv_obj_set_style_text_font(g, aos_font_body, 0);
+        lv_obj_set_style_text_color(g, lv_color_hex(0xFFC860), 0);
+        lv_label_set_text(g, _("Tocá la pantalla para seguir"));
     }
     if (!on && a->pause_lbl) {
         lv_obj_delete(a->pause_lbl);
@@ -557,10 +588,10 @@ static int hit_button(const rvh_layout_t *L, float fx, float fy)
     return -1;
 }
 
-/* a finger on a cross: where it leans, a unit disc (y up +) */
-static void lean(const rvh_layout_t *L, float cx, float cy, float fx, float fy, float *vx, float *vy)
+/* a finger on the stick or the cross: where it leans, a unit disc (y up +) */
+static void lean(float R, float cx, float cy, float fx, float fy, float *vx, float *vy)
 {
-    float x = (fx - cx) / L->cross_r, y = (cy - fy) / L->cross_r;
+    float x = (fx - cx) / R, y = (cy - fy) / R;
     float d = sqrtf(x * x + y * y);
     if (d > 1) {
         x /= d;
@@ -594,7 +625,7 @@ static void touch(app_t *a)
             memset(f, 0, sizeof *f);
             f->id = p->id ? p->id : 0xFF;
             if (a->paused) {
-                pause_set(a, false);
+                if (lv_tick_get() - a->pause_ms > 400) pause_set(a, false);
                 f->role = R_BTN;
                 f->btn = 0xFF;
                 continue;
@@ -609,18 +640,26 @@ static void touch(app_t *a)
                 }
             } else if (fy > (float)H * 0.35f) {
                 f->role = fx < (float)W * 0.5f ? R_MOVE : R_AIM;
+                if (f->role == R_MOVE) {
+                    /* the stick's base where the thumb lands, whole on the frame */
+                    float m = L.stick_r + 10 * L.u;
+                    float bx = fx < m ? m : fx > (float)W * 0.5f - m ? (float)W * 0.5f - m : fx;
+                    float by = fy > (float)H - m ? (float)H - m : fy;
+                    a->mv_bx = bx;
+                    a->mv_by = by;
+                }
             }
         }
         float vx, vy;
         switch (f->role) {
         case R_MOVE:
-            lean(&L, L.mv_x, L.mv_y, fx, fy, &vx, &vy);
+            lean(L.stick_r, a->mv_bx, a->mv_by, fx, fy, &vx, &vy);
             a->in_thr = vy;
             a->in_steer = -vx;
             mv = true;
             break;
         case R_AIM:
-            lean(&L, L.aim_x, L.aim_y, fx, fy, &vx, &vy);
+            lean(L.cross_r, L.aim_x, L.aim_y, fx, fy, &vx, &vy);
             a->in_ax = vx;
             a->in_ay = vy;
             aim = vx != 0 || vy != 0;
@@ -652,7 +691,7 @@ static void tap_cb(lv_event_t *e)
     uint32_t now = lv_tick_get();
     if (a->raw_btn_ms && now - a->raw_btn_ms < 400) return;
     if (a->paused) {
-        pause_set(a, false);
+        if (now - a->pause_ms > 400) pause_set(a, false);
         return;
     }
     rvh_layout_t L;
@@ -931,7 +970,9 @@ static void rover_hide(aos_app_t *self, void *inst)
     aos_hal_display_refresh_request(0);
 }
 
-/* The launcher icon: an orange rover with a turret, under a ringed planet */
+/* The launcher icon: an orange rover with a turret, under a ringed planet.
+ * The name is Explorador; the folder and the id stay "rover" (as Corsario's
+ * stay "piratas"). */
 static const uint8_t RV_ICON[] = {
     AIC_HEADER,
     AIC_RECT(AIC_CENTER,  16, -26, 30, 30, AIC_CIRCLE, AIC_C_LIT(0xE8C090), 255),
@@ -947,7 +988,7 @@ static const uint8_t RV_ICON[] = {
 static bool rover_init(aos_app_t *app)
 {
     app->desc.id       = "demo.rover";
-    app->desc.name     = "Rover";
+    app->desc.name     = "Explorador";
     app->desc.icon     = LV_SYMBOL_PLAY;
     app->desc.icon_vec = AOS_ICON_NONE;
     aos_icon_set_ops(app, RV_ICON, sizeof RV_ICON);

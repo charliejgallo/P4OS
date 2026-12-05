@@ -1,5 +1,5 @@
 /*
- * ROVER - a planet: a height map that tiles, with the ground's colours
+ * EXPLORADOR - a planet: a height map that tiles, with the ground's colours
  * already lit and the depth of its pools kept for the renderer (Corsario's
  * world, with land where Corsario had sea).
  *

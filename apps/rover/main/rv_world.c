@@ -1,5 +1,5 @@
 /*
- * ROVER - the planets (see rv_world.h)
+ * EXPLORADOR - the planets (see rv_world.h)
  *
  * Corsario's stages, each over rows and split between the two cores where
  * it can be: the heights and what each texel is, at half resolution and

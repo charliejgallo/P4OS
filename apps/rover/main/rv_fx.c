@@ -1,5 +1,5 @@
 /*
- * ROVER - shots, dust, sparks, blasts (see rv_fx.h)
+ * EXPLORADOR - shots, dust, sparks, blasts (see rv_fx.h)
  */
 #include "rv_fx.h"
 #include "rv_mesh.h"

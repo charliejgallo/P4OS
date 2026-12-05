@@ -1,5 +1,5 @@
 /*
- * ROVER - what is drawn besides the planet and the things of triangles:
+ * EXPLORADOR - what is drawn besides the planet and the things of triangles:
  * the shots (streaks of light), the dust the wheels throw, the sparks, the
  * smoke and the fire of a blast, the glows of lamps and muzzles.
  *

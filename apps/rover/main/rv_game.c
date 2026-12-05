@@ -1,5 +1,5 @@
 /*
- * ROVER - the drive (see rv_game.h)
+ * EXPLORADOR - the drive (see rv_game.h)
  */
 #include "rv_game.h"
 

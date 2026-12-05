@@ -1,5 +1,5 @@
 /*
- * ROVER - words in the frame (see rv_text.h)
+ * EXPLORADOR - words in the frame (see rv_text.h)
  */
 #include "rv_text.h"
 #include "rv_mem.h"

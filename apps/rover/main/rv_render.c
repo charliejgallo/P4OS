@@ -1,5 +1,5 @@
 /*
- * ROVER - the 3D (see rv_render.h)
+ * EXPLORADOR - the 3D (see rv_render.h)
  */
 #include "rv_render.h"
 #include "rv_mem.h"

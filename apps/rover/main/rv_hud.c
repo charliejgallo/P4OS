@@ -1,5 +1,5 @@
 /*
- * ROVER - the instruments (see rv_hud.h); the shapes are Corsario's
+ * EXPLORADOR - the instruments (see rv_hud.h); the shapes are Corsario's
  */
 #include "rv_hud.h"
 #include "rv_mesh.h"
@@ -84,6 +84,7 @@ void rvh_layout(rvh_layout_t *L, int W, int H)
     L->btn_x[RH_BTN_PAUSE] = (int)(6 * u);
     L->btn_x[RH_BTN_PLANET] = W - (int)(6 * u) - L->btn_s;
     L->cross_r = 40 * u;
+    L->stick_r = 30 * u;
     L->mv_x = 62 * u;
     L->mv_y = (float)H - 60 * u;
     L->aim_x = (float)W - 62 * u;
@@ -152,6 +153,31 @@ static void cross(const rvh_layout_t *L, uint16_t *out, int Y0, int Y1, float cx
         ring(out, W, Y0, Y1, kx, ky, 0, 11 * u, accent, 14);
         ring(out, W, Y0, Y1, kx, ky, 8.5f * u, 11 * u, 0xFFFF, 28);
     }
+}
+
+/* The round stick under the left thumb (Planeo's): a ring where the thumb
+ * landed, the knob where it is now; at rest a faint ring at home */
+static void stick(const rvh_layout_t *L, const rvh_state_t *s, uint16_t *out, int Y0, int Y1, uint16_t accent)
+{
+    int W = L->W;
+    float u = L->u, r = L->stick_r;
+    /* held by the finger: where it landed (the keys drive it at home) */
+    bool at = s->mv_on && s->mv_bx > 0;
+    float bx = at ? s->mv_bx : L->mv_x, by = at ? s->mv_by : L->mv_y;
+    if (by + r + 12 * u < (float)Y0 || by - r - 12 * u > (float)Y1) return;
+    ring(out, W, Y0, Y1, bx, by, 0, r + 9 * u, 0x10A2, s->mv_on ? 14 : 10);
+    ring(out, W, Y0, Y1, bx, by, r + 7.5f * u, r + 9 * u, 0xFFFF, s->mv_on ? 20 : 12);
+    /* four small marks: ahead, back, the turns */
+    static const float DX[4] = { 0, 0, -1, 1 }, DY[4] = { -1, 1, 0, 0 };
+    for (int k = 0; k < 4; k++) {
+        float tx = bx + DX[k] * (r + 3 * u), ty = by + DY[k] * (r + 3 * u), sz = 3.2f * u;
+        float px = -DY[k], py = DX[k];
+        tri2(out, W, Y0, Y1, tx + DX[k] * sz, ty + DY[k] * sz, tx + px * sz, ty + py * sz, tx - px * sz, ty - py * sz, 0xFFFF,
+             s->mv_on ? 20 : 12);
+    }
+    float kx = bx + s->mv_x * r, ky = by - s->mv_y * r;
+    ring(out, W, Y0, Y1, kx, ky, 0, 12 * u, s->mv_on ? accent : 0x2945, s->mv_on ? 18 : 12);
+    ring(out, W, Y0, Y1, kx, ky, 10 * u, 12 * u, 0xFFFF, s->mv_on ? 28 : 16);
 }
 
 static void button(const rvh_layout_t *L, uint16_t *out, int Y0, int Y1, int b, bool pressed)
@@ -272,16 +298,18 @@ void rvh_draw(const rvh_layout_t *L, const rvh_state_t *s, const rvt_set_t *t, u
                  RT_CENTER);
     }
     if (s->touch_ui) {
-        cross(L, out, Y0, Y1, L->mv_x, L->mv_y, s->mv_x, s->mv_y, s->mv_on, rvr_565(0x6CE8FF), false);
+        stick(L, s, out, Y0, Y1, rvr_565(0x6CE8FF));
         cross(L, out, Y0, Y1, L->aim_x, L->aim_y, s->aim_x, s->aim_y, s->aim_on, rvr_565(0xFF6A3A), true);
-        if (t && t->ok) {
-            rvt_draw(out, W, Y0, Y1, &t->word[RT_S][RT_W_MOVE], (int)L->mv_x, (int)(L->mv_y - L->cross_r - 16 * u), 0xDEFB,
+        /* what each one does, only the first seconds (the pause says it again) */
+        if (t && t->ok && s->hint_a > 0.02f) {
+            uint16_t hc = rvr_blend(0x8410, 0xFFFF, (int)(s->hint_a * 32.0f));
+            rvt_draw(out, W, Y0, Y1, &t->word[RT_S][RT_W_MOVE], (int)L->mv_x, (int)(L->mv_y - L->stick_r - 24 * u), hc,
                      RT_CENTER);
             /* kept inside the frame's right edge */
             const rvt_mask_t *m = &t->word[RT_S][RT_W_AIM];
             int x = (int)L->aim_x;
             if (x + m->w / 2 > W - (int)(4 * u)) x = W - (int)(4 * u) - m->w / 2;
-            rvt_draw(out, W, Y0, Y1, m, x, (int)(L->aim_y - L->cross_r - 16 * u), 0xDEFB, RT_CENTER);
+            rvt_draw(out, W, Y0, Y1, m, x, (int)(L->aim_y - L->cross_r - 16 * u), hc, RT_CENTER);
         }
     }
     if (s->fps10 > 0 && t && t->ok) {

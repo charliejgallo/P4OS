@@ -1,5 +1,5 @@
 /*
- * ROVER - everything made of triangles: the rover, the creatures, the
+ * EXPLORADOR - everything made of triangles: the rover, the creatures, the
  * props the height map cannot hold. Each is built by code every frame in
  * its own space (x forward, y right, z up, metres, its foot at z = 0) with
  * its animation in it (the wheels turning and steering, the turret, the

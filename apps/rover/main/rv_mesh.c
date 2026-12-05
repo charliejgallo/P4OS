@@ -1,5 +1,5 @@
 /*
- * ROVER - the things made of triangles (see rv_mesh.h)
+ * EXPLORADOR - the things made of triangles (see rv_mesh.h)
  *
  * A part is built in a frame of its own (a wheel turned by the steering and
  * by its roll, a leg by its gait, the turret by the aim) that the current

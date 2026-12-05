@@ -1,5 +1,5 @@
 /*
- * ROVER - memory (see rv_mem.h)
+ * EXPLORADOR - memory (see rv_mem.h)
  */
 #include "rv_mem.h"
 

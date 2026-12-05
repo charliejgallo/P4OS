@@ -1,5 +1,5 @@
 /*
- * ROVER - memory: everything big goes to PSRAM, and is counted so the log
+ * EXPLORADOR - memory: everything big goes to PSRAM, and is counted so the log
  * can say what the game holds.
  */
 #pragma once

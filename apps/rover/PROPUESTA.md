@@ -6,9 +6,8 @@ trabajo: quedan aunque cambie el nombre, como `piratas` con Corsario.
 
 ## Nombre
 
-- **Baqueano** (el recomendado): en el Río de la Plata, el que conoce el
-  terreno y guía por donde nadie anduvo. En inglés, *Pathfinder*.
-- Otras: **Explorador**, **Rover**.
+**Explorador** (elegido por el usuario el 2026-12-05; en inglés, *Explorer*).
+Se habían propuesto también Baqueano y Rover.
 
 ## El vehículo
 
@@ -74,11 +73,14 @@ Con los créditos de las misiones, en el taller de la base:
 
 ## Los controles
 
-- **Táctil, acostada**: la cruceta izquierda maneja (arriba acelera, abajo
-  frena y da marcha atrás, los costados doblan, cuanto más se inclina el
-  pulgar más fuerte). La cruceta derecha apunta la torreta hacia donde se
-  inclina (arriba es adelante del vehículo) y dispara mientras se la
-  mantiene. Pausa y planeta en las esquinas de arriba.
+- **Táctil, acostada**: una palanca redonda maneja, como la de Planeo: su
+  base aparece donde se apoya el pulgar izquierdo (arriba acelera, abajo
+  frena y da marcha atrás, los costados doblan, cuanto más lejos más
+  fuerte). La cruceta derecha apunta la torreta hacia donde se inclina
+  (arriba es adelante del vehículo) y dispara mientras se la mantiene.
+  Pausa y planeta en las esquinas de arriba. Los textos "MOVER" y
+  "APUNTAR Y DISPARAR" salen sólo los primeros segundos; después lo dice
+  la pausa, que es también la ayuda.
 - **Joystick** (`aos_pad.h`): palanca izquierda o cruz maneja; la palanca
   derecha apunta y dispara (ejes Z/Rz o Rx/Ry, la que tenga el mando); A
   dispara hacia donde mira la torreta; L y R la giran (para mandos sin
@@ -107,7 +109,7 @@ los hongos lejanos.
 
 ## Para decidir juntos
 
-1. El nombre.
+1. ~~El nombre~~: Explorador.
 2. La cruceta derecha: ¿dispara sola al apuntar (como ahora) o apunta y
    un botón aparte dispara?
 3. La cámara: ¿atrás del vehículo (como ahora) o siguiendo a la torreta?

@@ -1,15 +1,16 @@
 /*
- * ROVER - the app's state (rover.c: life cycle, the worker, frames, hands).
+ * EXPLORADOR - the app's state (rover.c: life cycle, the worker, frames,
+ * hands).
  *
- * The style sample of a game still to be named: a rover with a turret on
- * planets nobody has seen, drawn live in 3D by the board the way Corsario
- * draws its sea. Files:
+ * The style sample of Explorador (the folder and the id stay "rover"): a
+ * rover with a turret on planets nobody has seen, drawn live in 3D by the
+ * board the way Corsario draws its sea. Files:
  *   rv_world  the planets: the ground, the pools, the sky, the props
  *   rv_render the 3D: the ground in columns, the sky and its moons
  *   rv_mesh   the rover, the creatures and the props, of triangles
  *   rv_game   the drive: the rover, the turret, the shots, the creatures
  *   rv_fx     shots, dust, sparks, blasts, glows
- *   rv_hud    the two crosses and the instruments; rv_text its words
+ *   rv_hud    the stick, the cross and the instruments; rv_text its words
  */
 #pragma once
 
@@ -73,14 +74,17 @@ typedef struct app_s {
     float       cam_yaw;
     bool        cam_ok;
     float       banner_t;
+    float       drive_t;            /* seconds driven since the app opened: the hints go after the first few */
     bool        showcase;
     int         cam_mode;           /* development: 0 behind, 1 low beside */
     /* the hands: LVGL's thread writes, the worker reads */
     volatile float in_thr, in_steer, in_ax, in_ay, in_turn;
     volatile bool  in_aim, in_fire, mv_on;
+    volatile float mv_bx, mv_by;    /* the stick's base, frame px */
     volatile uint8_t btn_held;
     ra_finger_t    fing[AOS_TOUCH_MAX];
     uint32_t       raw_btn_ms, lv_btn_ms;
+    uint32_t       pause_ms;        /* when the pause came: the touch that brought it does not close it */
     aos_pad_t      pad;
     uint8_t        keys_prev[8];
     int            nkeys_prev;

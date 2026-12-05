@@ -1,5 +1,5 @@
 /*
- * ROVER - the 3D: the ground and its pools in columns, the sky, its moons.
+ * EXPLORADOR - the 3D: the ground and its pools in columns, the sky, its moons.
  *
  * Corsario's renderer (Planeo's, with the sea taken out again). A column of
  * the frame is a slice of the planet marched from near to far (lines of
