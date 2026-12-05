@@ -49,8 +49,9 @@ static inline int rvw_h(uint32_t t)         /* height units */
 }
 
 /* the planets: red rock desert by day, ice and methane under a ringed
- * giant, a night of giant mushrooms and acid */
-enum { RW_OXIDO = 0, RW_ESCARCHA, RW_ESPORA, RW_WORLDS };
+ * giant, a night of giant mushrooms and acid, black rock and rivers of
+ * lava, a white plain of crystals under two suns with little gravity */
+enum { RW_OXIDO = 0, RW_ESCARCHA, RW_ESPORA, RW_BRASA, RW_PRISMA, RW_WORLDS };
 
 /* something in the sky: a moon, a planet with rings */
 typedef struct {
@@ -60,6 +61,7 @@ typedef struct {
     int      bands;             /* stripes across it, 0 none */
     float    ring;              /* the ring's outer radius over r, 0 none */
     float    tilt;              /* the ring's tilt, radians */
+    bool     glow;              /* a second sun: it gives light, with a halo */
 } rw_body_t;
 
 /* the props: drawn as meshes when near */
@@ -96,6 +98,8 @@ typedef struct {
     bool     stars, nebula;
     uint32_t neb_a, neb_b;      /* the nebula's two colours */
     float    amb;               /* how much the sky lights what the sun does not */
+    float    gravity;           /* m/s2: Prisma's is light, the rover flies off the crests */
+    bool     embers;            /* sparks drifting in the air (Brasa) */
     rw_body_t body[3];
     int      nbody;
     /* where a drive starts: open ground, and a heading */

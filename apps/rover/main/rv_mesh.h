@@ -25,8 +25,17 @@ enum {
     RM_CRYSTAL,
     RM_SPIRE,
     RM_BOULDER,
+    RM_TRUCK,       /* the missions' things: the escort's six wheeled truck */
+    RM_ANTENNA,     /* the antenna to defend */
+    RM_ASTRONAUT,   /* stranded, waving */
+    RM_PICKUP,      /* var 0 a crystal, 1 a repair box */
+    RM_LANDER,      /* the ship the rescued go to, the free drive's base */
+    RM_WORM,        /* the worm under the sand (var 1: under the lava) */
     RM_KINDS
 };
+
+/* the creatures' variants (rm_pose_t.var) */
+enum { RM_V_PLAIN = 0, RM_V_BOSS = 1, RM_V_SMALL = 2 };     /* robot 2 is the forge's, not small */
 
 typedef struct {
     int      kind;
@@ -36,8 +45,12 @@ typedef struct {
     float    gait;              /* the walk's phase, radians */
     float    stride;            /* how far the steps go, 0 standing */
     float    size;              /* a prop's height */
-    int      var;               /* a prop's variant */
+    int      var;               /* a prop's or a creature's variant */
+    float    scale;             /* 0 or 1: as built; a boss is bigger, a spiderling smaller */
+    float    emerge;            /* the worm: 0 under the ground .. 1 risen */
     uint32_t paint, trim;       /* the rover's colours, 0xRRGGBB */
+    uint32_t rim, flag, glow;   /* its rims, its pennant, its guns' light */
+    bool     lightbar;
     float    aim_yaw;           /* the turret, from forward, left + */
     float    aim_pitch;         /* the barrels, up + */
     float    steer;             /* the front wheels, left + */

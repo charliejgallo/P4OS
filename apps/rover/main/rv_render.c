@@ -196,6 +196,7 @@ typedef struct {
     int   bands;
     float rr;                   /* the ring's outer radius, over r */
     int   alpha;
+    bool  glow;                 /* a sun: full bright, a halo round it */
 } body_t;
 
 typedef struct {
@@ -327,6 +328,31 @@ static void draw_body(const job_t *j, const body_t *b, int x0, int x1)
     if (ya < 0) ya = 0;
     if (yz > j->p->H) yz = j->p->H;
     float ir = 1.0f / b->r;
+    if (b->glow) {
+        /* a second sun: a disc and a glow three times as wide */
+        float R3 = b->r * 3.5f, ir3 = 1.0f / R3;
+        int ya3 = (int)(b->sy - R3), yz3 = (int)(b->sy + R3) + 1, xa3 = (int)(b->sx - R3), xz3 = (int)(b->sx + R3) + 1;
+        if (xa3 < x0) xa3 = x0;
+        if (xz3 > x1) xz3 = x1;
+        if (ya3 < 0) ya3 = 0;
+        if (yz3 > j->p->H) yz3 = j->p->H;
+        for (int y = ya3; y < yz3; y++) {
+            uint16_t *row = j->out + (size_t)y * W;
+            float dy = (float)y + 0.5f - b->sy;
+            for (int x = xa3; x < xz3; x++) {
+                if (y >= yb[x]) continue;
+                float dx = (float)x + 0.5f - b->sx;
+                float d2 = dx * dx + dy * dy;
+                if (d2 < b->r * b->r) {
+                    row[x] = rvr_blend(b->a, 0xFFFF, 12);
+                } else {
+                    float g = 1.0f - sqrtf(d2) * ir3;
+                    if (g > 0) row[x] = rvr_blend(row[x], b->a, (int)(g * g * 22.0f));
+                }
+            }
+        }
+        return;
+    }
     for (int y = ya; y < yz; y++) {
         uint16_t *row = j->out + (size_t)y * W;
         float my = ((float)y + 0.5f - b->sy) * ir;
@@ -720,7 +746,8 @@ void rvr_frame(const rw_world_t *w, const rv_cam_t *cam, const rv_proj_t *p, uin
         b->bands = wb->bands;
         b->rr = wb->ring;
         /* by day a body is pale behind the air */
-        b->alpha = w->night ? 32 : (w->kind == RW_ESCARCHA ? 30 : 20);
+        b->alpha = w->night ? 32 : (w->kind == RW_ESCARCHA || w->kind == RW_BRASA ? 30 : w->kind == RW_PRISMA ? 26 : 20);
+        b->glow = wb->glow;
         j.nbody++;
     }
 

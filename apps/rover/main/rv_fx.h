@@ -79,6 +79,8 @@ void rvf_disc(rf_list_t *l, const rv_proj_t *p, const float q[3], float radius, 
 void rvf_streak(rf_list_t *l, const rv_proj_t *p, const float a[3], const float b[3], float half, uint16_t col, int alpha);
 /* a flat ring on the ground (a target, a waypoint) */
 void rvf_ring(rf_list_t *l, const rv_proj_t *p, float x, float y, float z, float r, float w, uint16_t col, int alpha);
+/* a column of light standing on the ground, facing the eye (a beacon, the base) */
+void rvf_beam(rf_list_t *l, const rv_proj_t *p, float x, float y, float z0, float z1, float half, uint16_t col, int alpha);
 /* sorts the discs far first; after the last add */
 void rvf_finish(rf_list_t *l);
 

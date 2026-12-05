@@ -238,6 +238,124 @@ static void reticle(const rvh_layout_t *L, uint16_t *out, int Y0, int Y1, float 
     ring(out, W, Y0, Y1, x, y, 0, 1.3f * u, c, 32);
 }
 
+/* a bar under a word: the truck's, the antenna's, the boss's */
+static void bar(uint16_t *out, int W, int Y0, int Y1, int cx, int y, int w, int h, float v, uint16_t col)
+{
+    v = v < 0 ? 0 : v > 1 ? 1 : v;
+    rect(out, W, Y0, Y1, cx - w / 2, y, w, h, 0x0841, 24);
+    rect(out, W, Y0, Y1, cx - w / 2 + 1, y + 1, (int)((float)(w - 2) * v), h - 2, col, 32);
+}
+
+/* a number and a word after it, centred on cx; returns the line's height */
+static int num_word(uint16_t *out, int W, int Y0, int Y1, const rvt_set_t *t, const char *num, int word, int cx, int y,
+                    uint16_t nc, float u)
+{
+    int nw = rvt_num_w(t, RT_S, num);
+    int ww = t->word[RT_S][word].w;
+    int x0 = cx - (nw + (int)(3 * u) + ww) / 2;
+    rvt_num(out, W, Y0, Y1, t, RT_S, num, x0, y, nc, RT_LEFT);
+    rvt_draw(out, W, Y0, Y1, &t->word[RT_S][word], x0 + nw + (int)(3 * u), y, 0xDEFB, RT_LEFT);
+    return t->word[RT_S][word].h;
+}
+
+/* The mission at the top, in the middle: its name, its count or its bar,
+ * and the clock where there is a limit */
+static void mission(const rvh_layout_t *L, const rvh_state_t *s, const rvt_set_t *t, uint16_t *out, int Y0, int Y1)
+{
+    int W = L->W, cx = W / 2;
+    float u = L->u;
+    char b[24];
+    int y = (int)(4 * u);
+    if (y > Y1 || y + (int)(40 * u) < Y0) return;
+    int name = s->kind == 15 ? RT_W_K_FREE : RT_W_K_HUNT + s->kind;
+    rvt_draw(out, W, Y0, Y1, &t->word[RT_S][name], cx, y, rvr_565(0xFFC860), RT_CENTER);
+    y += t->word[RT_S][name].h;
+    uint16_t green = rvr_565(0x8CFF6A);
+    switch (s->kind) {
+    case 0: /* the hunt */
+        snprintf(b, sizeof b, "%d/%d", s->got, s->goal);
+        num_word(out, W, Y0, Y1, t, b, RT_W_ALIENS, cx, y, green, u);
+        break;
+    case 1:
+        snprintf(b, sizeof b, "%d/%d", s->got, s->goal);
+        num_word(out, W, Y0, Y1, t, b, RT_W_BEACONS, cx, y, green, u);
+        break;
+    case 5:
+        snprintf(b, sizeof b, "%d/%d", s->got, s->goal);
+        num_word(out, W, Y0, Y1, t, b, s->got >= s->goal ? RT_W_ABOARD : RT_W_ASTROS, cx, y, green, u);
+        break;
+    case 6:
+        snprintf(b, sizeof b, "%d/%d", s->got, s->goal);
+        num_word(out, W, Y0, Y1, t, b, RT_W_CRYSTALS, cx, y, green, u);
+        break;
+    case 15:
+        snprintf(b, sizeof b, "%d", s->credits);
+        num_word(out, W, Y0, Y1, t, b, RT_W_CREDITS, cx, y, rvr_565(0xFFD040), u);
+        break;
+    default:
+        break;
+    }
+    if (s->bar >= 0) {
+        /* the truck, the antenna, the boss: a word and a bar */
+        int bw = s->kind == 7 ? (int)(150 * u) : (int)(90 * u);
+        rvt_draw(out, W, Y0, Y1, &t->word[RT_S][s->bar_word], cx, y, 0xDEFB, RT_CENTER);
+        int by = y + t->word[RT_S][s->bar_word].h + (int)(1 * u);
+        uint16_t bc = s->kind == 7 ? rvr_565(0xFF5A3A) : s->bar > 0.5f ? rvr_565(0x5CE05A) : s->bar > 0.25f
+                                                                           ? rvr_565(0xF0C030)
+                                                                           : rvr_565(0xF04A3A);
+        bar(out, W, Y0, Y1, cx, by, bw, (int)(5 * u), s->bar, bc);
+        if (s->to_go >= 0) {
+            snprintf(b, sizeof b, "%d", (int)(s->to_go + 0.5f));
+            int nw = rvt_num_w(t, RT_S, b);
+            int x0 = cx + bw / 2 + (int)(5 * u);
+            rvt_num(out, W, Y0, Y1, t, RT_S, b, x0, by - (int)(6 * u), 0xFFFF, RT_LEFT);
+            rvt_draw(out, W, Y0, Y1, &t->word[RT_S][RT_W_M], x0 + nw + (int)(2 * u), by - (int)(6 * u), 0xDEFB, RT_LEFT);
+        }
+    }
+    if (s->limit > 0 && s->clock >= 0) {
+        /* the time left, on the right of the name; red at the end */
+        float left = s->limit - s->clock;
+        if (left < 0) left = 0;
+        int sec = (int)(left + 0.99f);
+        snprintf(b, sizeof b, "%d:%02d", sec / 60, sec % 60);
+        uint16_t tc = left < 15.0f ? rvr_565(0xFF5A3A) : 0xFFFF;
+        rvt_num(out, W, Y0, Y1, t, RT_M, b, cx + (int)(70 * u), (int)(3 * u), tc, RT_LEFT);
+    }
+}
+
+/* The next thing to go to: a mark over it with its distance, or an arrow
+ * at the frame's edge pointing its way */
+static void marker(const rvh_layout_t *L, const rvh_state_t *s, const rvt_set_t *t, uint16_t *out, int Y0, int Y1)
+{
+    int W = L->W, H = L->H;
+    float u = L->u;
+    uint16_t c = rvr_565(0xFFD040);
+    if (s->mark_on) {
+        float x = s->mark_x, y = s->mark_y, r = 5 * u;
+        tri2(out, W, Y0, Y1, x, y + r, x - r * 0.8f, y - r * 0.3f, x + r * 0.8f, y - r * 0.3f, c, 28);
+        if (t && t->ok && s->mark_d > 20.0f) {
+            char b[16];
+            snprintf(b, sizeof b, "%d", (int)(s->mark_d + 0.5f));
+            rvt_num(out, W, Y0, Y1, t, RT_S, b, (int)x, (int)(y - r - 14 * u), c, RT_CENTER);
+        }
+        return;
+    }
+    /* off the frame: an arrow inside its edge */
+    /* (in the band between the top's instruments and the controls) */
+    float cx = (float)W * 0.5f, cy = (float)H * 0.4f;
+    float dx = s->mark_dx, dy = s->mark_dy;
+    float l = sqrtf(dx * dx + dy * dy);
+    if (l < 1e-3f) return;
+    dx /= l;
+    dy /= l;
+    float kx = dx != 0 ? ((float)W * 0.5f - 30 * u) / fabsf(dx) : 1e9f, ky = dy != 0 ? ((float)H * 0.2f) / fabsf(dy) : 1e9f;
+    float k = kx < ky ? kx : ky;
+    float x = cx + dx * k, y = cy + dy * k, a = 9 * u;
+    float px = -dy, py = dx;
+    tri2(out, W, Y0, Y1, x + dx * a, y + dy * a, x - dx * a * 0.5f + px * a * 0.7f, y - dy * a * 0.5f + py * a * 0.7f,
+         x - dx * a * 0.5f - px * a * 0.7f, y - dy * a * 0.5f - py * a * 0.7f, c, 28);
+}
+
 /* --------------------------------------------------------------------------
  * The whole
  * -------------------------------------------------------------------------- */
@@ -258,6 +376,9 @@ void rvh_draw(const rvh_layout_t *L, const rvh_state_t *s, const rvt_set_t *t, u
         float a = s->armor < 0 ? 0 : s->armor > 1 ? 1 : s->armor;
         uint16_t ac = a > 0.5f ? rvr_565(0x5CE05A) : a > 0.25f ? rvr_565(0xF0C030) : rvr_565(0xF04A3A);
         rect(out, W, Y0, Y1, x + 1, by + 1, (int)((float)(bw - 2) * a), bh - 2, ac, 32);
+        if (s->shield > 0.01f)
+            rect(out, W, Y0, Y1, x + 1, by + 1, (int)((float)(bw - 2) * (s->shield > 1 ? 1 : s->shield)), (bh - 2) / 2,
+                 rvr_565(0x7CC8FF), 30);
         /* the guns' heat under it */
         int hy = by + bh + (int)(3 * u);
         rect(out, W, Y0, Y1, x, hy, bw, (int)(3 * u), 0x0841, 18);
@@ -268,28 +389,30 @@ void rvh_draw(const rvh_layout_t *L, const rvh_state_t *s, const rvt_set_t *t, u
             rvt_draw(out, W, Y0, Y1, &t->word[RT_S][RT_W_KMH], nx + (int)(3 * u), hy + (int)(8 * u), 0xC618, RT_LEFT);
         }
     }
-    /* the mission, small, in the middle at the top: its name and the count */
-    if (t && t->ok) {
-        int cx = W / 2, y = (int)(4 * u);
-        rvt_draw(out, W, Y0, Y1, &t->word[RT_S][RT_W_HUNT], cx, y, rvr_565(0xFFC860), RT_CENTER);
-        int y3 = y + t->word[RT_S][RT_W_HUNT].h;
-        snprintf(b, sizeof b, "%d/%d", s->kills, s->total);
-        int nw = rvt_num_w(t, RT_S, b);
-        int ww = t->word[RT_S][RT_W_ALIENS].w;
-        int x0 = cx - (nw + (int)(3 * u) + ww) / 2;
-        rvt_num(out, W, Y0, Y1, t, RT_S, b, x0, y3, rvr_565(0x8CFF6A), RT_LEFT);
-        rvt_draw(out, W, Y0, Y1, &t->word[RT_S][RT_W_ALIENS], x0 + nw + (int)(3 * u), y3, 0xDEFB, RT_LEFT);
-    }
+    if (t && t->ok) mission(L, s, t, out, Y0, Y1);
     radar(L, s, out, Y0, Y1);
-    /* the planet's name as it is entered */
-    if (t && t->ok && s->banner_t < 3.5f && s->planet >= 0) {
-        const rvt_mask_t *m = &t->word[RT_L][s->planet];
-        int a = s->banner_t < 2.5f ? 32 : (int)((3.5f - s->banner_t) * 32.0f);
-        (void)a;
-        int y = H / 2 - (int)(62 * u);
-        rvt_draw(out, W, Y0, Y1, m, W / 2, y, 0xFFFF, RT_CENTER);
-        rvt_draw(out, W, Y0, Y1, &t->word[RT_M][RT_W_HUNT_GOAL], W / 2, y + m->h + (int)(2 * u), rvr_565(0xFFC860),
-                 RT_CENTER);
+    if (s->mark) marker(L, s, t, out, Y0, Y1);
+    if (t && t->ok) {
+        int cx = W / 2;
+        if (s->clock < 0 && !s->done) {
+            /* the count: 3, 2, 1 */
+            snprintf(b, sizeof b, "%d", (int)(-s->clock) + 1);
+            rvt_num(out, W, Y0, Y1, t, RT_L, b, cx, H / 2 - (int)(20 * u), rvr_565(0xFFC860), RT_CENTER);
+        }
+        if (s->intro_t < 3.5f && s->planet >= 0 && !s->done) {
+            /* the planet and what the mission asks, as it begins */
+            const rvt_mask_t *m = &t->word[RT_L][s->planet];
+            int y = H / 2 - (int)(76 * u);
+            rvt_draw(out, W, Y0, Y1, m, cx, y, 0xFFFF, RT_CENTER);
+            int g = s->kind == 15 ? RT_W_G_FREE : RT_W_G_HUNT + s->kind;
+            rvt_draw(out, W, Y0, Y1, &t->word[RT_M][g], cx, y + m->h + (int)(2 * u), rvr_565(0xFFC860), RT_CENTER);
+        } else if (s->banner >= 0 && s->banner_t < (s->done ? 99.0f : 2.0f)) {
+            uint16_t bc = s->banner == RT_W_WRECKED || s->banner == RT_W_TIMEUP || s->banner == RT_W_TRUCK_LOST ||
+                                  s->banner == RT_W_ANT_LOST || s->banner == RT_W_HOT
+                              ? rvr_565(0xFF6A4A)
+                              : rvr_565(0xFFE070);
+            rvt_draw(out, W, Y0, Y1, &t->word[s->done ? RT_L : RT_M][s->banner], cx, H / 2 - (int)(44 * u), bc, RT_CENTER);
+        }
     }
     if (s->touch_ui) {
         stick(L, s, out, Y0, Y1, rvr_565(0x6CE8FF));

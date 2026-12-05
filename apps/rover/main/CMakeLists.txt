@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "rover.c" "rv_world.c" "rv_render.c" "rv_mesh.c" "rv_game.c" "rv_fx.c" "rv_hud.c" "rv_text.c" "rv_mem.c"
+    SRCS "rover.c" "rv_world.c" "rv_render.c" "rv_mesh.c" "rv_game.c" "rv_fx.c" "rv_hud.c" "rv_text.c" "rv_mem.c" "rv_menu.c" "rv_snd.c"
     INCLUDE_DIRS "."
     REQUIRES lvgl
 )

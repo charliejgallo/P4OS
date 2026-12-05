@@ -225,9 +225,18 @@ static void prism(int n, float r0, float r1, float z0, float z1, uint32_t side, 
     }
 }
 
+static uint32_t darker(uint32_t rgb, float k)
+{
+    int r = (int)((float)((rgb >> 16) & 255) * k), g = (int)((float)((rgb >> 8) & 255) * k), b = (int)((float)(rgb & 255) * k);
+    if (r > 255) r = 255;
+    if (g > 255) g = 255;
+    if (b > 255) b = 255;
+    return ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+}
+
 /* a wheel: an octagon in x-z, its tread along y (half width w), turned by
  * the frame; the outer face (side > 0: +y) silver */
-static void wheel(float R, float w, int side)
+static void wheel(float R, float w, int side, uint32_t rimc)
 {
     int a[8], b[8];
     float c[3];
@@ -244,7 +253,7 @@ static void wheel(float R, float w, int side)
     int ma = vtx(0, -w * 1.15f, 0), mb = vtx(0, w * 1.15f, 0);
     for (int i = 0; i < 8; i++) {
         int j = (i + 1) & 7;
-        uint32_t rim = (i & 1) ? 0xA8ACB4 : 0x7A7E88;
+        uint32_t rim = (i & 1) ? rimc : darker(rimc, 0.72f);
         tri(a[i], a[j], ma, side < 0 ? rim : 0x26262A, 0, 32, c);
         tri(b[i], b[j], mb, side > 0 ? rim : 0x26262A, 0, 32, c);
     }
@@ -312,15 +321,6 @@ static void blob(float cx, float cy, float cz, float rx, float ry, float rz, int
 #define WY 1.08f
 #define WR 0.55f
 
-static uint32_t darker(uint32_t rgb, float k)
-{
-    int r = (int)((float)((rgb >> 16) & 255) * k), g = (int)((float)((rgb >> 8) & 255) * k), b = (int)((float)(rgb & 255) * k);
-    if (r > 255) r = 255;
-    if (g > 255) g = 255;
-    if (b > 255) b = 255;
-    return ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
-}
-
 static xf_t turret_frame(const xf_t *root, const rm_pose_t *ps, float lift)
 {
     xf_t t = xf_child(root, -1.15f, 0, 1.38f + lift, ps->aim_yaw, 0);
@@ -336,7 +336,7 @@ static void build_rover(const rm_pose_t *ps)
     for (int i = 0; i < 4; i++) {
         float x = i < 2 ? WX : -WX, y = (i & 1) ? WY : -WY;
         s_xf = xf_child(&root, x, y, WR + ps->wheel_z[i], i < 2 ? ps->steer : 0, -ps->roll);
-        wheel(WR, 0.21f, (i & 1) ? 1 : -1);
+        wheel(WR, 0.21f, (i & 1) ? 1 : -1, ps->rim ? ps->rim : 0xA8ACB4);
         lift += ps->wheel_z[i] * 0.25f;
     }
     s_xf = xf_child(&root, 0, 0, lift, 0, 0);
@@ -393,17 +393,19 @@ static void build_rover(const rm_pose_t *ps)
         barv(-0.4f, 0.82f * y, 2.25f, 0.95f, 0.85f * y, 1.95f, 0.04f, 0.04f, dark, 0);
     }
     barv(-0.4f, -0.82f, 2.25f, -0.4f, 0.82f, 2.25f, 0.05f, 0.05f, dark, 0);
-    box(-0.48f, -0.62f, 2.27f, -0.32f, 0.62f, 2.4f, 0x1E1E22, 0x1E1E22, 0);
-    for (int k = 0; k < 4; k++) {
-        float y = -0.48f + (float)k * 0.32f;
-        box(-0.32f, y - 0.1f, 2.29f, -0.29f, y + 0.1f, 2.38f, lamp, lamp, lf);
+    if (ps->lightbar) {
+        box(-0.48f, -0.62f, 2.27f, -0.32f, 0.62f, 2.4f, 0x1E1E22, 0x1E1E22, 0);
+        for (int k = 0; k < 4; k++) {
+            float y = -0.48f + (float)k * 0.32f;
+            box(-0.32f, y - 0.1f, 2.29f, -0.29f, y + 0.1f, 2.38f, lamp, lamp, lf);
+        }
     }
     /* the antenna and its pennant */
     barv(-1.72f, -0.85f, 1.38f, -1.78f, -0.85f, 3.05f, 0.02f, 0.012f, 0x202024, 0);
     {
         float fl = rvr_sin(ps->t * 9.0f) * 0.12f;
         int a = vtx(-1.78f, -0.85f, 3.05f), b = vtx(-1.78f, -0.85f, 2.75f), c = vtx(-2.35f, -0.85f + fl, 2.92f);
-        tri(a, b, c, trim == paint ? 0xFF8A20 : trim, F_DS, 32, NULL);
+        tri(a, b, c, ps->flag ? ps->flag : 0xFF8A20, F_DS, 32, NULL);
     }
     /* the turret */
     xf_t body = s_xf;
@@ -415,10 +417,11 @@ static void build_rover(const rm_pose_t *ps)
     for (int s = -1; s <= 1; s += 2) {
         float y = 0.17f * (float)s;
         barv(-0.1f, y, 0, 1.6f, y, 0, 0.075f, 0.06f, 0x26282C, 0);
-        box(1.25f, y - 0.085f, -0.085f, 1.4f, y + 0.085f, 0.085f, 0x6CF0FF, 0x6CF0FF, F_EMIT);
+        uint32_t gl = ps->glow ? ps->glow : 0x6CF0FF;
+        box(1.25f, y - 0.085f, -0.085f, 1.4f, y + 0.085f, 0.085f, gl, gl, F_EMIT);
         if (ps->muzzle > 0.05f)
             blob(1.75f, y, 0, 0.3f * ps->muzzle + 0.1f, 0.2f * ps->muzzle + 0.08f, 0.2f * ps->muzzle + 0.08f, 2, 6, 0, 1,
-                 0xC8FFFF, F_EMIT, 26, 0, 0, 0, 0, 0);
+                 darker(gl, 1.25f) | 0x404040, F_EMIT, 26, 0, 0, 0, 0, 0);
     }
     s_xf = root;
 }
@@ -484,7 +487,10 @@ static void build_martian(const rm_pose_t *ps)
 static void build_robot(const rm_pose_t *ps)
 {
     xf_t root = s_xf;
-    uint32_t steel = 0x5E646E, steel2 = 0x737A84, dark = 0x2C3036;
+    uint32_t steel = 0x5E646E, steel2 = 0x737A84, dark = 0x2C3036, plate = 0xE8B820;
+    if (ps->var == RM_V_BOSS) steel = 0x6A2A28, steel2 = 0x8A3A34, dark = 0x1E1C20, plate = 0xD8D8D0;
+    else if (ps->var == 2) steel = 0x3A3634, steel2 = 0x4A4440, dark = 0x1E1A18, plate = 0xFF7A20;
+    int pflag = ps->var == 2 ? F_EMIT : 0;
     float sw = rvr_sin(ps->gait) * 0.45f * ps->stride;
     float bob = fabsf(rvr_sin(ps->gait)) * 0.08f * ps->stride;
     s_xf = xf_child(&root, 0, 0, bob, 0, 0);
@@ -503,7 +509,7 @@ static void build_robot(const rm_pose_t *ps)
     box(-0.45f, -0.6f, 1.66f, 0.45f, 0.6f, 2.66f, steel, steel2, 0);
     {
         int a = vtx(0.455f, -0.42f, 2.05f), b = vtx(0.455f, 0.42f, 2.05f), c = vtx(0.455f, 0.42f, 2.5f), d = vtx(0.455f, -0.42f, 2.5f);
-        quad(a, b, c, d, 0xE8B820, F_FRONT | F_DS, 32, NULL);
+        quad(a, b, c, d, plate, F_FRONT | F_DS | pflag, 32, NULL);
         int e = vtx(0.46f, -0.12f, 2.15f), f = vtx(0.46f, 0.12f, 2.15f), g = vtx(0.46f, 0.12f, 2.4f), h = vtx(0.46f, -0.12f, 2.4f);
         float pulse = 0.6f + 0.4f * rvr_sin(ps->t * 5.0f);
         quad(e, f, g, h, darker(0xFF3020, pulse), F_FRONT | F_EMIT | F_DS, 32, NULL);
@@ -527,6 +533,16 @@ static void build_robot(const rm_pose_t *ps)
         int a = vtx(0.305f, -0.24f, 2.84f), b = vtx(0.305f, 0.24f, 2.84f), c = vtx(0.305f, 0.24f, 2.95f), d = vtx(0.305f, -0.24f, 2.95f);
         quad(a, b, c, d, 0xFF2A1A, F_FRONT | F_EMIT | F_DS, 32, NULL);
     }
+    if (ps->var == RM_V_BOSS) {
+        /* the titan: a box of missiles on each shoulder */
+        for (int s = -1; s <= 1; s += 2) {
+            float y = 0.75f * (float)s;
+            box(-0.4f, y - 0.32f, 2.78f, 0.35f, y + 0.32f, 3.25f, dark, steel2, 0);
+            for (int k = 0; k < 4; k++)
+                box(0.35f, y - 0.22f + (float)(k & 1) * 0.3f, 2.86f + (float)(k >> 1) * 0.2f, 0.4f,
+                    y - 0.1f + (float)(k & 1) * 0.3f, 2.98f + (float)(k >> 1) * 0.2f, 0xFF4020, 0xFF4020, F_EMIT);
+        }
+    }
     barv(-0.1f, 0.18f, 3.08f, -0.12f, 0.2f, 3.55f, 0.025f, 0.015f, dark, 0);
     bool blink = rvr_sin(ps->t * 3.0f) > 0.3f;
     box(-0.16f, 0.16f, 3.53f, -0.08f, 0.24f, 3.61f, blink ? 0xFF6040 : 0x502018, blink ? 0xFF6040 : 0x502018, blink ? F_EMIT : 0);
@@ -536,11 +552,19 @@ static void build_robot(const rm_pose_t *ps)
 static void build_spider(const rm_pose_t *ps)
 {
     xf_t root = s_xf;
-    uint32_t chit = 0x2E2236, chit2 = 0x241A2A, glow = 0x56F07A;
+    uint32_t chit = 0x2E2236, chit2 = 0x241A2A, glow = 0x56F07A, belly = 0x3C2648;
+    if (ps->var == RM_V_BOSS) chit = 0x3A1E40, chit2 = 0x2A1430, glow = 0xFFC040, belly = 0x5A2470;
     float bob = rvr_sin(ps->gait * 2.0f) * 0.07f * ps->stride;
     float z = 1.3f + bob;
     blob(0.7f, 0, z, 0.75f, 0.62f, 0.45f, 4, 8, 0, 1, chit, 0, 32, 0, 0, 0, 0, 0);
-    blob(-0.95f, 0, z + 0.25f, 1.25f, 1.0f, 0.85f, 6, 10, 0, 1, 0x3C2648, 0, 32, glow, F_EMIT, 0x0A, 0, 0);
+    blob(-0.95f, 0, z + 0.25f, 1.25f, 1.0f, 0.85f, 6, 10, 0, 1, belly, 0, 32, glow, F_EMIT, 0x0A, 0, 0);
+    if (ps->var == RM_V_BOSS) {
+        /* the queen's crown */
+        for (int k = 0; k < 5; k++) {
+            float y = -0.36f + (float)k * 0.18f;
+            barv(0.5f, y, z + 0.35f, 0.35f, y * 1.3f, z + 0.95f + (k == 2 ? 0.3f : 0), 0.06f, 0.015f, 0xF050E0, F_EMIT);
+        }
+    }
     /* the eyes, the fangs */
     for (int s = -1; s <= 1; s += 2) {
         float y = (float)s;
@@ -575,16 +599,191 @@ static void build_saucer(const rm_pose_t *ps)
     s_xf = xf_child(&root, 0, 0, hz, ps->t * 0.7f, 0);
     prism(12, 2.7f, 0.95f, 0, 0.5f, 0xC0C8D4, 0xA8B0BE, 0xB0B8C4, 0);
     prism(12, 2.7f, 1.05f, 0, -0.42f, 0x5E6674, 0x6A7280, 0x404650, 0);
-    blob(0, 0, 0.5f, 0.15f, 0.15f, 0.2f, 2, 6, 0, 1, 0x62D44A, 0, 32, 0, 0, 0, 0, 0);
-    blob(0, 0, 0.5f, 0.95f, 0.95f, 0.62f, 3, 10, 0, 0.5f, 0xB8F0FF, F_DS, 10, 0xB8F0FF, F_DS, 0, 0, 0);
+    if (ps->var != RM_V_SMALL) {
+        blob(0, 0, 0.5f, 0.15f, 0.15f, 0.2f, 2, 6, 0, 1, 0x62D44A, 0, 32, 0, 0, 0, 0, 0);
+        blob(0, 0, 0.5f, 0.95f, 0.95f, 0.62f, 3, 10, 0, 0.5f, 0xB8F0FF, F_DS, 10, 0xB8F0FF, F_DS, 0, 0, 0);
+    } else {
+        blob(0, 0, 0.5f, 0.7f, 0.7f, 0.4f, 2, 8, 0, 0.5f, 0x3A3E48, 0, 32, 0x3A3E48, 0, 0, 0, 0);
+    }
     for (int i = 0; i < 10; i++) {
         float a = (float)i * 0.6283f;
         float x = rvr_cos(a) * 2.45f, y = rvr_sin(a) * 2.45f;
         bool on = ((int)(ps->t * 6.0f) + i) % 3 == 0;
-        uint32_t c = on ? 0xFFF060 : 0x50F0FF;
+        uint32_t c = ps->var == RM_V_SMALL ? (on ? 0xFF6040 : 0x802010) : on ? 0xFFF060 : 0x50F0FF;
         box(x - 0.1f, y - 0.1f, 0.0f, x + 0.1f, y + 0.1f, 0.12f, c, c, F_EMIT);
     }
+    if (ps->var == RM_V_BOSS) {
+        /* the mothership: a glowing belly and a second ring of lights */
+        prism(12, 1.0f, 0.6f, -0.42f, -0.6f, 0x60FF90, 0x40E070, 0x80FFB0, F_EMIT);
+        for (int i = 0; i < 12; i++) {
+            float a = (float)i * 0.5236f + ps->t;
+            float x = rvr_cos(a) * 1.7f, y = rvr_sin(a) * 1.7f;
+            box(x - 0.08f, y - 0.08f, -0.3f, x + 0.08f, y + 0.08f, -0.2f, 0xFF60E0, 0xFF60E0, F_EMIT);
+        }
+    }
     s_xf = root;
+}
+
+/* --------------------------------------------------------------------------
+ * The missions' things
+ * -------------------------------------------------------------------------- */
+
+static void build_truck(const rm_pose_t *ps)
+{
+    xf_t root = s_xf;
+    uint32_t white = 0xE4E4DC, stripe = 0xE87A30, dark = 0x2A2C32;
+    for (int i = 0; i < 6; i++) {
+        float x = (float)(1 - i / 2) * 1.9f, y = (i & 1) ? 1.25f : -1.25f;
+        s_xf = xf_child(&root, x, y, 0.6f, 0, -ps->roll);
+        wheel(0.6f, 0.24f, (i & 1) ? 1 : -1, 0x9A9EA8);
+    }
+    s_xf = root;
+    box(-2.9f, -1.0f, 0.55f, 2.9f, 1.0f, 1.05f, dark, dark, 0);
+    /* the cab, its windows */
+    box(1.6f, -1.1f, 1.0f, 2.95f, 1.1f, 2.5f, white, white, 0);
+    {
+        int a = vtx(2.96f, -0.9f, 1.75f), b = vtx(2.96f, 0.9f, 1.75f), cc = vtx(2.96f, 0.85f, 2.35f), d = vtx(2.96f, -0.85f, 2.35f);
+        quad(a, b, cc, d, 0x8AB8D8, F_FRONT | F_DS, 32, NULL);
+    }
+    /* the cargo */
+    box(-2.85f, -1.15f, 1.05f, 1.45f, 1.15f, 2.9f, white, 0xD0D0C8, 0);
+    box(-2.86f, -1.16f, 1.6f, 1.46f, 1.16f, 1.9f, stripe, stripe, 0);
+    bool on = rvr_sin(ps->t * 8.0f) > 0;
+    box(2.0f, -0.25f, 2.5f, 2.4f, 0.25f, 2.75f, on ? 0xFFB020 : 0x6A4010, on ? 0xFFB020 : 0x6A4010, on ? F_EMIT : 0);
+    box(2.9f, -0.9f, 1.15f, 2.98f, -0.6f, 1.35f, 0xFFF4D0, 0xFFF4D0, F_EMIT);
+    box(2.9f, 0.6f, 1.15f, 2.98f, 0.9f, 1.35f, 0xFFF4D0, 0xFFF4D0, F_EMIT);
+}
+
+static void build_antenna(const rm_pose_t *ps)
+{
+    xf_t root = s_xf;
+    uint32_t white = 0xDCDCE0, grey = 0x6A6E78;
+    box(-1.8f, -1.8f, 0, 1.8f, 1.8f, 0.45f, grey, 0x7A7E88, 0);
+    for (int k = 0; k < 3; k++) {
+        float a = (float)k * 2.094f;
+        barv(rvr_cos(a) * 1.5f, rvr_sin(a) * 1.5f, 0.45f, 0, 0, 6.0f, 0.1f, 0.07f, white, 0);
+    }
+    barv(0, 0, 5.5f, 0, 0, 8.6f, 0.14f, 0.1f, white, 0);
+    box(0.9f, -0.5f, 0.45f, 1.5f, 0.5f, 1.4f, 0x3A3E48, 0x4A4E58, 0);
+    {
+        int a = vtx(1.51f, -0.35f, 0.8f), b = vtx(1.51f, 0.35f, 0.8f), cc = vtx(1.51f, 0.35f, 1.25f), d = vtx(1.51f, -0.35f, 1.25f);
+        quad(a, b, cc, d, 0x60E0FF, F_EMIT | F_FRONT | F_DS, 32, NULL);
+    }
+    /* the dish, turning slowly */
+    s_xf = xf_child(&root, 0, 0, 8.6f, ps->t * 0.3f, -0.7f);
+    blob(0, 0, 0.9f, 2.2f, 2.2f, 0.9f, 3, 10, 0.5f, 1.0f, white, F_DS, 32, white, F_DS, 0, 0, 0);
+    barv(0, 0, 0, 0, 0, 1.8f, 0.05f, 0.03f, grey, 0);
+    s_xf = root;
+    bool on = rvr_sin(ps->t * 4.0f) > 0.2f;
+    box(-0.15f, -0.15f, 8.6f, 0.15f, 0.15f, 8.9f, on ? 0xFF3020 : 0x501810, on ? 0xFF3020 : 0x501810, on ? F_EMIT : 0);
+}
+
+static void build_astronaut(const rm_pose_t *ps)
+{
+    xf_t root = s_xf;
+    uint32_t suit = 0xF0F0EA, suit2 = 0xD0D0CA;
+    for (int s = -1; s <= 1; s += 2) {
+        s_xf = xf_child(&root, 0, 0.13f * (float)s, 0.86f, 0, 0);
+        barv(0, 0, 0, 0, 0, -0.78f, 0.09f, 0.08f, suit, 0);
+        box(-0.1f, -0.09f, -0.86f, 0.17f, 0.09f, -0.74f, 0x5A5E68, 0x6A6E78, 0);
+    }
+    s_xf = root;
+    box(-0.17f, -0.25f, 0.84f, 0.17f, 0.25f, 1.38f, suit, suit2, 0);
+    box(-0.42f, -0.2f, 0.95f, -0.17f, 0.2f, 1.42f, 0xC8C8C0, 0xD8D8D0, 0);
+    box(0.17f, -0.1f, 1.05f, 0.19f, 0.1f, 1.2f, 0xFF7A20, 0xFF7A20, F_EMIT | F_FRONT);
+    /* one arm waves for help */
+    float wave = 2.6f + rvr_sin(ps->t * 6.0f) * 0.45f;
+    s_xf = xf_child(&root, 0, 0.3f, 1.3f, 0, 0);
+    s_xf = xf_child(&s_xf, 0, 0, 0, 1.57f, 0);
+    s_xf = xf_child(&s_xf, 0, 0, 0, 0, wave);
+    barv(0, 0, 0, 0, 0, -0.55f, 0.07f, 0.06f, suit, 0);
+    s_xf = xf_child(&root, 0, -0.3f, 1.3f, 0, 0.1f);
+    barv(0, 0, 0, 0, 0, -0.55f, 0.07f, 0.06f, suit, 0);
+    s_xf = root;
+    blob(0.02f, 0, 1.62f, 0.24f, 0.24f, 0.25f, 3, 8, 0, 1, suit, 0, 32, 0, 0, 0, 0, 0);
+    {
+        int a = vtx(0.235f, -0.14f, 1.55f), b = vtx(0.235f, 0.14f, 1.55f), c = vtx(0.21f, 0.12f, 1.72f), d = vtx(0.21f, -0.12f, 1.72f);
+        quad(a, b, c, d, 0xE8A030, F_FRONT | F_DS, 32, NULL);
+    }
+}
+
+static void build_pickup(const rm_pose_t *ps)
+{
+    xf_t root = s_xf;
+    float bob = 1.0f + rvr_sin(ps->t * 2.5f) * 0.2f;
+    s_xf = xf_child(&root, 0, 0, bob, ps->t * 2.0f, 0);
+    if (ps->var == 1) {
+        /* a repair box: white, a green cross on its sides */
+        box(-0.4f, -0.4f, -0.4f, 0.4f, 0.4f, 0.4f, 0xE8E8E0, 0xE8E8E0, 0);
+        for (int s = -1; s <= 1; s += 2) {
+            float x = 0.405f * (float)s;
+            int a = vtx(x, -0.08f, -0.28f), b = vtx(x, 0.08f, -0.28f), c = vtx(x, 0.08f, 0.28f), d = vtx(x, -0.08f, 0.28f);
+            quad(a, b, c, d, 0x40E060, F_EMIT | F_FRONT | F_DS, 32, NULL);
+            a = vtx(x, -0.28f, -0.08f), b = vtx(x, 0.28f, -0.08f), c = vtx(x, 0.28f, 0.08f), d = vtx(x, -0.28f, 0.08f);
+            quad(a, b, c, d, 0x40E060, F_EMIT | F_FRONT | F_DS, 32, NULL);
+        }
+    } else {
+        /* a crystal: two points */
+        prism(4, 0.35f, 0, 0, 0.65f, 0x80F0FF, 0x50C8F0, 0x80F0FF, F_EMIT);
+        prism(4, 0.35f, 0, 0, -0.5f, 0x60D8F8, 0x40A8E0, 0x60D8F8, F_EMIT);
+    }
+    s_xf = root;
+}
+
+static void build_lander(const rm_pose_t *ps)
+{
+    uint32_t white = 0xE8E8E2, grey = 0x8A8E98, stripe = 0xE87A30;
+    for (int k = 0; k < 4; k++) {
+        float a = (float)k * 1.5708f + 0.785f;
+        float cx = rvr_cos(a), sy = rvr_sin(a);
+        barv(cx * 1.6f, sy * 1.6f, 2.0f, cx * 3.0f, sy * 3.0f, 0.15f, 0.1f, 0.08f, grey, 0);
+        box(cx * 3.0f - 0.35f, sy * 3.0f - 0.35f, 0, cx * 3.0f + 0.35f, sy * 3.0f + 0.35f, 0.15f, grey, grey, 0);
+    }
+    prism(8, 1.4f, 2.2f, 1.2f, 2.2f, 0x4A4E58, 0x3E424C, 0x4A4E58, 0);
+    prism(8, 2.2f, 2.0f, 2.2f, 4.6f, white, 0xD8D8D2, white, 0);
+    prism(8, 2.05f, 2.05f, 3.2f, 3.6f, stripe, darker(stripe, 0.85f), stripe, 0);
+    prism(8, 2.0f, 0, 4.6f, 8.0f, white, 0xD8D8D2, white, 0);
+    for (int k = 0; k < 4; k++) {
+        float a = (float)k * 1.5708f;
+        float x = rvr_cos(a) * 2.12f, y = rvr_sin(a) * 2.12f;
+        box(x - 0.2f, y - 0.2f, 4.0f, x + 0.2f, y + 0.2f, 4.35f, 0xFFE8A0, 0xFFE8A0, F_EMIT);
+    }
+    bool on = rvr_sin(ps->t * 3.0f) > 0;
+    box(-0.15f, -0.15f, 7.95f, 0.15f, 0.15f, 8.3f, on ? 0x40FF60 : 0x184020, on ? 0x40FF60 : 0x184020, on ? F_EMIT : 0);
+}
+
+/* The worm: a chain of rings in an arch out of the ground, as far out as
+ * emerge says, its mouth at the front */
+static void build_worm(const rm_pose_t *ps)
+{
+    bool lava = ps->var == 1;
+    uint32_t skin = lava ? 0x2A2220 : 0x9A7A58, ring = lava ? 0xFF7020 : 0x6A5040;
+    int ringf = lava ? F_EMIT : 0;
+    const int NS = 9;
+    float e = ps->emerge;
+    for (int i = NS - 1; i >= 0; i--) {
+        float s = (float)i / (float)(NS - 1);
+        float x = 7.0f - s * 16.0f;
+        float z = -3.5f + e * 11.0f * rvr_sin(3.14159f * (0.12f + 0.8f * s));
+        float y = 0.7f * rvr_sin(ps->t * 2.2f + s * 5.0f);
+        if (z < -2.0f) continue;
+        float r = i == 0 ? 1.9f : 1.7f - s * 0.6f;
+        bool band = i & 1;
+        blob(x, y, z, r, r, r, 3, 7, 0, 1, band ? ring : skin, band ? ringf : 0, 32, skin, 0, 0, 0, 0);
+    }
+    float hz = -3.5f + e * 11.0f * rvr_sin(3.14159f * 0.12f);
+    if (hz > -1.5f) {
+        /* the mouth: a dark disc and a ring of teeth, open to the front */
+        xf_t root = s_xf;
+        s_xf = xf_child(&root, 8.6f, 0.7f * rvr_sin(ps->t * 2.2f), hz, 0, -1.2f);
+        prism(8, 1.5f, 1.5f, 0, 0.12f, lava ? 0xFFA040 : 0x3A1E18, lava ? 0xFF8030 : 0x2A1410, 0x1A0A08, lava ? F_EMIT : 0);
+        for (int k = 0; k < 8; k++) {
+            float a = (float)k * 0.785f;
+            barv(rvr_cos(a) * 1.4f, rvr_sin(a) * 1.4f, 0.1f, rvr_cos(a) * 0.9f, rvr_sin(a) * 0.9f, 0.9f, 0.14f, 0.02f,
+                 0xE8E0C8, 0);
+        }
+        s_xf = root;
+    }
 }
 
 /* --------------------------------------------------------------------------
@@ -616,6 +815,12 @@ static void build_crystal(const rm_pose_t *ps)
     xf_t root = s_xf;
     float S = ps->size;
     uint32_t col = (ps->var & 1) ? 0xB4A4FF : 0x8ED8FF, alt = (ps->var & 1) ? 0x9484E8 : 0x6CB8F0;
+    if (ps->var >= 4) {
+        /* Prisma's: pink, mint, gold, lilac */
+        static const uint32_t PC[4] = { 0xFFB4E0, 0xA8F4D8, 0xFFE0A0, 0xD0B8FF };
+        col = PC[ps->var & 3];
+        alt = darker(col, 0.8f);
+    }
     int n = 3 + (ps->var & 1) + ((ps->var >> 1) & 1);
     for (int k = 0; k < n; k++) {
         float a = (float)k * 2.4f + (float)ps->var;
@@ -634,10 +839,17 @@ static void build_crystal(const rm_pose_t *ps)
 static void build_spire(const rm_pose_t *ps)
 {
     float H = ps->size;
-    if (ps->var == 1) {
-        /* ice: one tapering blade */
-        prism(5, 0.16f * H, 0.07f * H, 0, 0.7f * H, 0xB8E0FF, 0x98C8F0, 0xB8E0FF, 0);
-        prism(5, 0.07f * H, 0, 0.7f * H, H, 0xC8E8FF, 0xA8D4F8, 0xC8E8FF, 0);
+    if (ps->var == 1 || ps->var == 3) {
+        /* ice (or Prisma's glass): one tapering blade */
+        uint32_t c1 = ps->var == 1 ? 0xB8E0FF : 0xF0E0FF, c2 = ps->var == 1 ? 0xC8E8FF : 0xFFF0FA;
+        prism(5, 0.16f * H, 0.07f * H, 0, 0.7f * H, c1, darker(c1, 0.85f), c1, 0);
+        prism(5, 0.07f * H, 0, 0.7f * H, H, c2, darker(c2, 0.85f), c2, 0);
+        return;
+    }
+    if (ps->var == 2) {
+        /* Brasa's: a black column, glowing at its cracks */
+        prism(6, 0.2f * H, 0.12f * H, 0, 0.8f * H, 0x2A2422, 0x3A302C, 0x2A2422, 0);
+        prism(6, 0.12f * H, 0.05f * H, 0.8f * H, H, 0xFF6A20, 0xD04A10, 0xFFA040, F_EMIT);
         return;
     }
     /* a rock pillar of layers, a wider stone on its top */
@@ -655,7 +867,7 @@ static void build_spire(const rm_pose_t *ps)
 static void build_boulder(const rm_pose_t *ps)
 {
     float S = ps->size;
-    blob(0, 0, 0.3f * S, 0.6f * S, 0.48f * S, 0.48f * S, 3, 6, 0, 1, 0x5A3428, 0, 32, 0, 0, 0, 0.35f,
+    blob(0, 0, 0.3f * S, 0.6f * S, 0.48f * S, 0.48f * S, 3, 6, 0, 1, ps->var >= 4 ? 0x2A2624 : 0x5A3428, 0, 32, 0, 0, 0, 0.35f,
          (uint32_t)ps->var * 977u + 13u);
 }
 
@@ -787,6 +999,12 @@ static float reach_of(const rm_pose_t *ps)
     case RM_SAUCER: return 6.0f;
     case RM_MARTIAN: return 2.5f;
     case RM_ROBOT: return 4.0f;
+    case RM_TRUCK: return 4.0f;
+    case RM_ANTENNA: return 9.0f;
+    case RM_ASTRONAUT: return 2.0f;
+    case RM_PICKUP: return 1.5f;
+    case RM_LANDER: return 8.0f;
+    case RM_WORM: return 12.0f;
     default: return ps->size * 1.2f + 2.0f;
     }
 }
@@ -798,6 +1016,9 @@ float rvm_height(int kind)
     case RM_ROBOT: return 2.4f;
     case RM_SPIDER: return 1.5f;
     case RM_SAUCER: return 3.3f;
+    case RM_WORM: return 6.0f;
+    case RM_TRUCK: return 1.8f;
+    case RM_ANTENNA: return 4.0f;
     default: return 1.2f;
     }
 }
@@ -806,7 +1027,8 @@ bool rvm_add(rm_list_t *l, const rm_pose_t *ps, const rv_proj_t *p, const float 
 {
     float ex = rvw_d(ps->p[0] - p->cx), ey = rvw_d(ps->p[1] - p->cy);
     float depth = ex * p->fx + ey * p->fy;
-    float reach = reach_of(ps);
+    float sc = ps->scale > 0 ? ps->scale : 1.0f;
+    float reach = reach_of(ps) * sc;
     if (depth < -reach) return false;
     float lat = ex * p->rx + ey * p->ry;
     if (fabsf(lat) > depth * (float)p->W / p->f * 0.5f * 1.05f + reach) return false;
@@ -823,6 +1045,12 @@ bool rvm_add(rm_list_t *l, const rm_pose_t *ps, const rv_proj_t *p, const float 
     case RM_CRYSTAL: build_crystal(ps); break;
     case RM_SPIRE: build_spire(ps); break;
     case RM_BOULDER: build_boulder(ps); break;
+    case RM_TRUCK: build_truck(ps); break;
+    case RM_ANTENNA: build_antenna(ps); break;
+    case RM_ASTRONAUT: build_astronaut(ps); break;
+    case RM_PICKUP: build_pickup(ps); break;
+    case RM_LANDER: build_lander(ps); break;
+    case RM_WORM: build_worm(ps); break;
     default: return false;
     }
     l->objects++;
@@ -832,7 +1060,7 @@ bool rvm_add(rm_list_t *l, const rm_pose_t *ps, const rv_proj_t *p, const float 
     for (int i = 0; i < s_m.nv; i++) {
         const float *v = s_m.v[i];
         float w3[3];
-        for (int k = 0; k < 3; k++) w3[k] = ps->p[k] + ps->f[k] * v[0] + ps->r[k] * v[1] + ps->u[k] * v[2];
+        for (int k = 0; k < 3; k++) w3[k] = ps->p[k] + (ps->f[k] * v[0] + ps->r[k] * v[1] + ps->u[k] * v[2]) * sc;
         float dx = rvw_d(w3[0] - eye[0]), dy = rvw_d(w3[1] - eye[1]);
         cv[i].d = dx * p->fx + dy * p->fy;
         cv[i].lat = dx * p->rx + dy * p->ry;

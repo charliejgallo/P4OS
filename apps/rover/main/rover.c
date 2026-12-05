@@ -1,19 +1,25 @@
 /*
- * EXPLORADOR - the style sample: a rover with a turret on three unknown planets,
- * creatures coming for it, drawn live in 3D (see rv_app.h for the files).
+ * EXPLORADOR - a rover with a turret on five unknown planets, drawn live in
+ * 3D (see rv_app.h for the map of the files).
+ *
+ * Missions on each planet (hunts, beacons, escorts, waves, a defence,
+ * rescues, crystals, a boss) and a free drive with a base to put in at;
+ * stars, records, credits, the garage. Lying down only.
  *
  * Corsario's threads and frames. The worker (core 0) makes the planets and
  * drives: it steps the rover, the shots and the creatures, draws the frame
- * small (426 x 240) with both cores (rvr_frame splits every pass and
- * balances the split each frame) and leaves it in one of three slots.
- * LVGL's timer, every 8 ms, reads the fingers, the gamepad and the keyboard
- * and puts the newest finished frame on the panel: the PPA scales it into
- * the panel's free buffer, which is then flipped to, while the worker
- * already draws the next. Where there is no panel to flip (the simulator)
- * the frames go through a canvas.
+ * small (426 x 240 at the normal quality) with both cores (rvr_frame splits
+ * every pass and balances the split each frame) and leaves it in one of
+ * three slots. LVGL's timer, every 8 ms, reads the fingers, the gamepad and
+ * the keyboard, hands the sound its cues and values, and puts the newest
+ * finished frame on the panel: the PPA scales it into the panel's free
+ * buffer, which is then flipped to, while the worker already draws the
+ * next. The menus are LVGL panels over a still frame scaled into a canvas;
+ * where there is no panel to flip (the simulator) the drive goes through
+ * the canvas too.
  *
- * No menus yet: the sample opens on the first planet; the pause goes to
- * the next. The top right button changes the camera's height. The log says every 5 s what a frame costs, by parts.
+ * The log says every 5 s what a frame costs, by parts (on the board:
+ * /api/log).
  */
 #include "rv_app.h"
 #include "aos_icon_ops.h"
@@ -26,15 +32,25 @@
 #define TICK_MS      8
 #define FRAME_MIN_US 16000
 #define PERF_MS      5000
+#define RESULT_AFTER 2.6f
 #define PROP_RANGE   300.0f
 #define FOE_RANGE    700.0f
+
+/* The frame's sizes, Planeo's: each scales by a whole number of sixteenths
+ * into the 1280 x 720 screen */
+static const int RES[RA_QUALITIES][2] = { { 320, 180 }, { 426, 240 }, { 512, 288 } };
 
 uint32_t rvr_now_us(void)
 {
     return (uint32_t)aos_hal_uptime_us();
 }
 
-static const char *const WORLD_LOG[RW_WORLDS] = { "oxido", "escarcha", "espora" };
+static const char *const WORLD_LOG[RW_WORLDS] = { "oxido", "escarcha", "espora", "brasa", "prisma" };
+
+static void ups_of(const app_t *a, int up[RU_UPS])
+{
+    for (int i = 0; i < RU_UPS; i++) up[i] = a->save.up[i];
+}
 
 /* --------------------------------------------------------------------------
  * The worker
@@ -53,12 +69,14 @@ static void make_world(app_t *a, int req)
                 (unsigned)a->world.gen_ms[2], (unsigned)a->world.gen_ms[3], a->world.nprop, (int)a->world.hmax,
                 (unsigned)(rv_mem_used() / 1024));
     a->wkind = req;
-    a->game.autopilot = a->dev_auto;
-    rvg_start(&a->game, &a->world);
-    if (a->showcase) rvg_showcase(&a->game, &a->world);
-    a->cam_ok = false;
-    a->banner_t = 0;
-    a->perf_t0 = 0;
+    if (!a->driving) {
+        /* the menus' picture: the rover and the creatures in a row */
+        int up[RU_UPS];
+        ups_of(a, up);
+        rvg_start(&a->game, &a->world, -1, up);
+        rvg_showcase(&a->game, &a->world);
+        __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
+    }
     int expect = req;
     if (__atomic_compare_exchange_n(&a->gen_req, &expect, -1, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) a->world_ok = ok;
 }
@@ -75,10 +93,10 @@ static void over_fn(void *arg, uint16_t *out, int W, int H, int y0, int y1)
     app_t *a = (app_t *)arg;
     rvm_draw(&a->tris, out, W, H, y0, y1);
     rvf_draw(&a->fx, out, W, H, y0, y1);
-    if (!a->showcase) rvh_draw(&a->lay, &a->hs, &a->text, out, y0, y1);
+    if (a->hud_on) rvh_draw(&a->lay, &a->hs, &a->text, out, y0, y1);
 }
 
-static void camera(app_t *a, float dt, rv_cam_t *cam)
+static void camera(app_t *a, float dt, bool still, rv_cam_t *cam)
 {
     const rg_rover_t *r = &a->game.r;
     const rw_world_t *w = &a->world;
@@ -86,20 +104,27 @@ static void camera(app_t *a, float dt, rv_cam_t *cam)
     cam->tanfov = 0.8f;
     cam->time = a->game.t;
     cam->flash = a->game.flash;
-    if (a->showcase || a->cam_mode == 1) {
-        /* ahead and to the left of the rover, low, looking back at it and
-         * at whatever stands before it */
+    bool menu = still && !a->driving;
+    if (menu || a->showcase || a->cam_mode == 1) {
+        /* ahead and to the left of the rover, low, looking back at it (and
+         * at the creatures in a row); the garage's closer, the rover on the
+         * left of the frame */
         float fx = rvr_cos(r->yaw), fy = rvr_sin(r->yaw), rx = fy, ry = -fx;
-        float ahead = a->showcase ? 13.0f : 9.0f, side = a->showcase ? -5.0f : -6.5f;
+        bool gar = menu && a->garage_view;
+        float ahead = gar ? 7.5f : menu || a->showcase ? 13.0f : 9.0f, side = gar ? -2.5f : menu || a->showcase ? -5.0f : -6.5f;
         float ex = r->x + fx * ahead + rx * side, ey = r->y + fy * ahead + ry * side;
-        float lx = r->x + fx * (a->showcase ? -1.5f : 1.0f) + rx * (a->showcase ? -1.0f : 0.0f);
-        float ly = r->y + fy * (a->showcase ? -1.5f : 1.0f) + ry * (a->showcase ? -1.0f : 0.0f);
+        float lx = r->x + fx * (gar ? 0.0f : -1.5f) + rx * (gar ? -3.2f : -1.0f);
+        float ly = r->y + fy * (gar ? 0.0f : -1.5f) + ry * (gar ? -3.2f : -1.0f);
+        if (!menu && !a->showcase) {
+            lx = r->x + fx;
+            ly = r->y + fy;
+        }
         cam->x = rvw_wrap(ex);
         cam->y = rvw_wrap(ey);
         float g = rvw_height(w, cam->x, cam->y);
-        cam->z = (r->z > g ? r->z : g) + (a->showcase ? 2.6f : 2.4f);
+        cam->z = (r->z > g ? r->z : g) + (gar ? 2.0f : 2.6f);
         cam->yaw = atan2f(ly - ey, lx - ex);
-        cam->pitch = -0.1f;
+        cam->pitch = gar ? -0.12f : -0.1f;
         return;
     }
     /* behind and above, the heading followed a little late */
@@ -134,95 +159,179 @@ static void camera(app_t *a, float dt, rv_cam_t *cam)
     cam->pitch = atan2f(dz, dh);
 }
 
-static void render(app_t *a, int slot, float dt)
+static void pose_at(rm_pose_t *ps, int kind, float x, float y, float z, float yaw, float t)
+{
+    memset(ps, 0, sizeof *ps);
+    ps->kind = kind;
+    ps->p[0] = x;
+    ps->p[1] = y;
+    ps->p[2] = z;
+    ps->f[0] = rvr_cos(yaw);
+    ps->f[1] = rvr_sin(yaw);
+    ps->r[0] = ps->f[1];
+    ps->r[1] = -ps->f[0];
+    ps->u[2] = 1;
+    ps->t = t;
+}
+
+static bool near_cam(const rv_cam_t *cam, float x, float y, float range)
+{
+    float dx = rvw_d(x - cam->x), dy = rvw_d(y - cam->y);
+    return dx * dx + dy * dy < range * range;
+}
+
+/* A frame. still: for the menus and the pause (no instruments; in the menus
+ * the rover and the creatures in a row) */
+static void render(app_t *a, int slot, float dt, bool still)
 {
     uint32_t t0 = rvr_now_us();
     int W = a->W, H = a->H;
     rg_game_t *g = &a->game;
     rw_world_t *w = &a->world;
     rv_cam_t cam;
-    camera(a, dt, &cam);
+    camera(a, dt, still, &cam);
     rv_proj_t pr;
     rvr_setup(&cam, W, H, &pr);
     uint32_t amb = w->sky_hor;
-    /* the things of triangles: the props near, the creatures, the rover */
+    bool garage = still && !a->driving && a->garage_view;
+    /* the things of triangles: the props near, the mission's things, the
+     * creatures, the rover */
     rvm_begin(&a->tris);
+    rm_pose_t ps;
     for (int i = 0; i < w->nprop; i++) {
         const rw_prop_t *q = &w->prop[i];
-        float dx = rvw_d(q->x - cam.x), dy = rvw_d(q->y - cam.y);
-        if (dx * dx + dy * dy > PROP_RANGE * PROP_RANGE) continue;
-        rm_pose_t ps;
-        memset(&ps, 0, sizeof ps);
-        ps.kind = RM_MUSHROOM + q->kind;
-        ps.p[0] = q->x;
-        ps.p[1] = q->y;
-        ps.p[2] = q->z;
-        ps.f[0] = rvr_cos(q->yaw);
-        ps.f[1] = rvr_sin(q->yaw);
-        ps.r[0] = ps.f[1];
-        ps.r[1] = -ps.f[0];
-        ps.u[2] = 1;
+        if (!near_cam(&cam, q->x, q->y, PROP_RANGE)) continue;
+        pose_at(&ps, RM_MUSHROOM + q->kind, q->x, q->y, q->z, q->yaw, g->t);
         ps.size = q->size;
         ps.var = q->var;
-        ps.t = g->t;
         rvm_add(&a->tris, &ps, &pr, w->sun, amb, w->night);
     }
-    for (int i = 0; i < RG_FOES; i++) {
-        if (!g->foe[i].on) continue;
-        float dx = rvw_d(g->foe[i].x - cam.x), dy = rvw_d(g->foe[i].y - cam.y);
-        if (dx * dx + dy * dy > FOE_RANGE * FOE_RANGE) continue;
-        rm_pose_t ps;
+    if (g->lander && near_cam(&cam, g->lx, g->ly, FOE_RANGE)) {
+        pose_at(&ps, RM_LANDER, g->lx, g->ly, g->lz, g->lyaw, g->t);
+        rvm_add(&a->tris, &ps, &pr, w->sun, amb, w->night);
+    }
+    if (g->ant.on && near_cam(&cam, g->ant.x, g->ant.y, FOE_RANGE)) {
+        pose_at(&ps, RM_ANTENNA, g->ant.x, g->ant.y, g->ant.z, 0, g->t);
+        ps.hurt = g->ant.hurt;
+        rvm_add(&a->tris, &ps, &pr, w->sun, amb, w->night);
+    }
+    if (g->truck.on && near_cam(&cam, g->truck.x, g->truck.y, FOE_RANGE)) {
+        rvg_truck_pose(g, &ps);
+        rvm_add(&a->tris, &ps, &pr, w->sun, amb, w->night);
+    }
+    for (int i = 0; i < RG_ITEMS; i++) {
+        const rg_item_t *it = &g->item[i];
+        if (!it->on || it->kind == RI_BEACON || !near_cam(&cam, it->x, it->y, PROP_RANGE)) continue;
+        if (it->kind == RI_ASTRO) {
+            float yaw = atan2f(rvw_d(g->r.y - it->y), rvw_d(g->r.x - it->x));
+            pose_at(&ps, RM_ASTRONAUT, it->x, it->y, it->z, yaw, it->t);
+        } else {
+            pose_at(&ps, RM_PICKUP, it->x, it->y, it->z, 0, it->t);
+            ps.var = it->kind == RI_REPAIR ? 1 : 0;
+        }
+        rvm_add(&a->tris, &ps, &pr, w->sun, amb, w->night);
+    }
+    for (int i = 0; i < RG_FOES && !garage; i++) {
+        if (!g->foe[i].on || !near_cam(&cam, g->foe[i].x, g->foe[i].y, FOE_RANGE)) continue;
         rvg_foe_pose(g, i, &ps);
         rvm_add(&a->tris, &ps, &pr, w->sun, amb, w->night);
     }
-    {
-        rm_pose_t ps;
+    if (!g->r.wrecked || g->r.wreck_t < 0.15f) {
         rvg_rover_pose(g, &ps, w->night);
         rvm_add(&a->tris, &ps, &pr, w->sun, amb, w->night);
     }
     rvm_finish(&a->tris);
     uint32_t tp = rvr_now_us();
-    /* the effects: the particles, the shots, the glows */
+    /* the effects: the particles, the shots, the beacons */
     rvf_begin(&a->fx);
     rvf_parts(&a->fx, &pr, &g->parts);
     for (int i = 0; i < RG_SHOTS; i++) {
         const rg_shot_t *s = &g->shot[i];
         if (!s->on) continue;
-        float l = s->mine ? 0.035f : 0.09f;
+        bool rocket = s->home != -1;
+        float l = s->mine && !rocket ? 0.035f : 0.09f;
         float tail[3] = { s->p[0] - s->v[0] * l, s->p[1] - s->v[1] * l, s->p[2] - s->v[2] * l };
-        rvf_streak(&a->fx, &pr, tail, s->p, s->mine ? 0.09f : 0.16f, s->col, 30);
-        rvf_disc(&a->fx, &pr, s->p, s->mine ? 0.45f : 0.6f, s->col, 20, true, 1.5f);
+        rvf_streak(&a->fx, &pr, tail, s->p, s->mine ? (rocket ? 0.18f : 0.09f) : 0.16f, s->col, 30);
+        rvf_disc(&a->fx, &pr, s->p, s->mine ? (rocket ? 0.8f : 0.45f) : 0.6f, s->col, 20, true, 1.5f);
+    }
+    uint16_t gold = rvr_565(0xFFD040);
+    for (int i = 0; i < RG_ITEMS; i++) {
+        const rg_item_t *it = &g->item[i];
+        if (!it->on || !near_cam(&cam, it->x, it->y, 900.0f)) continue;
+        if (it->kind == RI_BEACON) {
+            /* the next beacon tall and bright, the others faint */
+            bool next = true;
+            for (int k = 0; k < i; k++)
+                if (g->item[k].on && g->item[k].kind == RI_BEACON) next = false;
+            rvf_beam(&a->fx, &pr, it->x, it->y, it->z, it->z + (next ? 60.0f : 25.0f), next ? 1.2f : 0.6f, next ? gold : 0xFFFF,
+                     next ? 18 : 7);
+            if (next) rvf_ring(&a->fx, &pr, it->x, it->y, it->z + 0.2f, 11.0f, 1.2f, gold, 12);
+        } else if (it->kind == RI_ASTRO) {
+            rvf_beam(&a->fx, &pr, it->x, it->y, it->z, it->z + 30.0f, 0.5f, rvr_565(0xFF9A40), 9);
+        } else if (it->kind == RI_CRYSTAL) {
+            float q[3] = { it->x, it->y, it->z + 1.0f };
+            rvf_disc(&a->fx, &pr, q, 1.4f, rvr_565(0x60E0FF), 12, true, 1.0f);
+        }
+    }
+    if (g->lander && (g->kind == RG_FREE || (g->kind == RG_RESCUE && g->aboard >= g->goal) || g->kind == RG_ESCORT))
+        rvf_beam(&a->fx, &pr, g->lx, g->ly, g->lz, g->lz + 70.0f, 1.4f, rvr_565(0x60FF90), 12);
+    if (g->r.shield > 0.01f && g->r.hurt > 0.3f) {
+        float q[3] = { g->r.x, g->r.y, g->r.z + 1.1f };
+        rvf_disc(&a->fx, &pr, q, 3.0f, rvr_565(0x7CC8FF), (int)(g->r.hurt * 12.0f), true, 2.0f);
     }
     rvf_finish(&a->fx);
     uint32_t tf = rvr_now_us();
     /* the instruments' state; they are drawn in the bands over the world */
+    a->hud_on = !still && !a->showcase;
     uint32_t th0 = rvr_now_us();
-    {
+    if (a->hud_on) {
         rvh_state_t *s = &a->hs;
         const rg_rover_t *r = &g->r;
         if (a->lay.W != W || a->lay.H != H) rvh_layout(&a->lay, W, H);
         s->armor = r->armor;
+        s->shield = r->shield;
         s->heat = r->heat;
+        s->hot = r->hot;
         s->kmh = fabsf(r->v) * 3.6f;
         s->mv_x = -a->in_steer;
         s->mv_y = a->in_thr;
         s->mv_on = a->mv_on;
         s->mv_bx = a->mv_bx;
         s->mv_by = a->mv_by;
-        /* the words under the controls: the very first drive only, 4 s and
-         * a fade; after that the pause is the help */
         s->hint_a = a->hints_seen ? 0.0f : a->drive_t < 4.0f ? 1.0f : a->drive_t < 5.0f ? 5.0f - a->drive_t : 0.0f;
         s->aim_x = a->in_ax;
         s->aim_y = a->in_ay;
         s->aim_on = a->in_aim;
         s->yaw = r->yaw;
-        s->kills = g->kills;
-        s->total = g->total;
         s->planet = RT_W_OXIDO + a->wkind % RW_WORLDS;
-        s->banner_t = a->banner_t;
+        s->intro_t = a->intro_t;
         s->pressed = a->btn_held;
-        s->fps10 = 0;
+        s->fps10 = a->cfg.fps ? a->fps10 : 0;
         s->touch_ui = !a->pad.connected;
+        s->kind = g->kind;
+        s->goal = g->goal;
+        s->got = g->kind == RG_HUNT ? g->kills : g->got;
+        s->clock = g->t;
+        s->limit = g->limit;
+        s->credits = a->save.credits + g->credits;
+        s->banner = g->banner;
+        s->banner_t = g->banner_t;
+        s->done = g->state == RG_ST_DONE;
+        s->bar = -1;
+        s->to_go = -1;
+        if (g->kind == RG_ESCORT) {
+            s->bar = g->truck.on ? g->truck.hp : 0;
+            s->bar_word = RT_W_TRUCK;
+            float dx = rvw_d(g->lx - g->truck.x), dy = rvw_d(g->ly - g->truck.y);
+            s->to_go = sqrtf(dx * dx + dy * dy);
+        } else if (g->kind == RG_DEFEND) {
+            s->bar = g->ant.on ? g->ant.hp : 0;
+            s->bar_word = RT_W_ANTENNA;
+        } else if (g->kind == RG_BOSS && g->boss >= 0) {
+            const rg_foe_t *b = &g->foe[g->boss];
+            s->bar = b->on ? b->hp / b->hp_max : 0;
+            s->bar_word = RT_W_B_OXIDO + w->kind;
+        }
         s->ndot = 0;
         for (int i = 0; i < RG_FOES && s->ndot < RH_DOTS; i++) {
             const rg_foe_t *f = &g->foe[i];
@@ -230,11 +339,30 @@ static void render(app_t *a, int slot, float dt)
             rvh_dot_t *d = &s->dot[s->ndot++];
             d->dx = rvw_d(f->x - r->x);
             d->dy = rvw_d(f->y - r->y);
-            d->col = f->kind == RM_SAUCER ? rvr_565(0xFF60E0) : rvr_565(0xFF4A3A);
+            d->col = f->boss ? rvr_565(0xFF2020) : f->kind == RM_SAUCER ? rvr_565(0xFF60E0) : rvr_565(0xFF4A3A);
         }
-        float ap[3], sx, sy;
+        float ox, oy, oz, sx, sy, sd;
+        s->mark = g->state != RG_ST_DONE && rvg_objective(g, &ox, &oy, &oz);
+        if (s->mark) {
+            if (s->ndot < RH_DOTS) {
+                rvh_dot_t *d = &s->dot[s->ndot++];
+                d->dx = rvw_d(ox - r->x);
+                d->dy = rvw_d(oy - r->y);
+                d->col = rvr_565(0xFFD040);
+            }
+            s->mark_on = rvr_project(&pr, ox, oy, oz, &sx, &sy, &sd) && sx > 0 && sx < (float)W && sy > 0 && sy < (float)H;
+            s->mark_x = sx;
+            s->mark_y = sy;
+            float cx = rvw_d(ox - cam.x), cy = rvw_d(oy - cam.y);
+            s->mark_dx = cx * pr.rx + cy * pr.ry;
+            float fwd = cx * pr.fx + cy * pr.fy;
+            s->mark_dy = fwd > 0 ? -fabsf(fwd) * 0.25f : -fwd;
+            float ddx = rvw_d(ox - r->x), ddy = rvw_d(oy - r->y);
+            s->mark_d = sqrtf(ddx * ddx + ddy * ddy);
+        }
+        float ap[3];
         rvg_aim_point(g, ap);
-        s->reticle = rvr_project(&pr, ap[0], ap[1], ap[2], &sx, &sy, NULL);
+        s->reticle = !r->wrecked && rvr_project(&pr, ap[0], ap[1], ap[2], &sx, &sy, NULL);
         s->ret_x = sx;
         s->ret_y = sy;
     }
@@ -245,20 +373,23 @@ static void render(app_t *a, int slot, float dt)
     uint32_t t2 = rvr_now_us();
     a->fw[slot] = W;
     a->fh[slot] = H;
+    a->fstill[slot] = still;
     a->fseq[slot] = ++a->seq;
     __atomic_store_n(&a->fst[slot], F_READY, __ATOMIC_RELEASE);
-    a->perf_frames++;
-    a->perf_frame_us += t2 - t0;
-    a->perf_obj_us += tp - t0;
-    a->perf_fx_us += tf - tp;
-    a->perf_pre_us += prof.us_pre;
-    a->perf_ground_us += prof.us_ground;
-    a->perf_over_us += prof.us_over;
-    a->perf_hud_us += th1 - th0;
-    a->perf_samples += prof.samples;
-    a->perf_lines += prof.lines;
-    a->perf_tris += (uint64_t)a->tris.n;
-    a->perf_objs += (uint64_t)a->tris.objects;
+    if (!still) {
+        a->perf_frames++;
+        a->perf_frame_us += t2 - t0;
+        a->perf_obj_us += tp - t0;
+        a->perf_fx_us += tf - tp;
+        a->perf_pre_us += prof.us_pre;
+        a->perf_ground_us += prof.us_ground;
+        a->perf_over_us += prof.us_over;
+        a->perf_hud_us += th1 - th0;
+        a->perf_samples += prof.samples;
+        a->perf_lines += prof.lines;
+        a->perf_tris += (uint64_t)a->tris.n;
+        a->perf_objs += (uint64_t)a->tris.objects;
+    }
 }
 
 static void step(app_t *a, float dt)
@@ -277,7 +408,7 @@ static void step(app_t *a, float dt)
     /* development: RV_SPEED=n runs the drive n times faster */
     if (getenv("RV_SPEED")) dt *= (float)atoi(getenv("RV_SPEED"));
 #endif
-    a->banner_t += dt;
+    a->intro_t += dt;
     a->drive_t += dt;
     if (a->showcase) {
         /* everyone stands; only time goes on */
@@ -290,6 +421,14 @@ static void step(app_t *a, float dt)
         float h = left > 1.0f / 60.0f ? 1.0f / 60.0f : left;
         rvg_step(g, &a->world, h);
         left -= h;
+    }
+    if (g->events) {
+        __atomic_fetch_or(&a->events, g->events, __ATOMIC_RELAXED);
+        g->events = 0;
+    }
+    if (g->at_base) {
+        g->at_base = false;
+        a->at_base = true;
     }
 }
 
@@ -305,12 +444,45 @@ static void worker_fn(void *arg)
             last = 0;
             continue;
         }
-        if (!a->world_ok || a->paused || a->hold) {
+        if (!a->world_ok) {
+            aos_hal_worker_sleep(10);
+            continue;
+        }
+        if (__atomic_load_n(&a->start_req, __ATOMIC_ACQUIRE)) {
+            int up[RU_UPS];
+            ups_of(a, up);
+            rvg_set_looks(a->save.sel);
+            a->game.autopilot = a->dev_auto;
+            a->game.staged = a->dev_stage;
+            rvg_start(&a->game, &a->world, a->mission, up);
+            if (a->showcase) rvg_showcase(&a->game, &a->world);
+            a->cam_ok = false;
+            a->intro_t = 0;
+            a->driving = true;
+            last = 0;
+            __atomic_store_n(&a->start_req, 0, __ATOMIC_RELEASE);
+        }
+        if (a->repair_req) {
+            rvg_repair(&a->game);
+            a->repair_req = false;
+        }
+        int i = free_slot(a);
+        if (__atomic_load_n(&a->still_req, __ATOMIC_ACQUIRE)) {
+            if (i < 0) {
+                aos_hal_worker_sleep(2);
+                continue;
+            }
+            __atomic_store_n(&a->fst[i], F_BUSY, __ATOMIC_RELEASE);
+            rvg_set_looks(a->save.sel);
+            render(a, i, 0, true);
+            __atomic_store_n(&a->still_req, 0, __ATOMIC_RELEASE);
+            continue;
+        }
+        if (!a->driving || a->paused || a->hold) {
             aos_hal_worker_sleep(10);
             last = 0;
             continue;
         }
-        int i = free_slot(a);
         uint32_t now = rvr_now_us();
         if (i < 0 || (last && now - last < FRAME_MIN_US)) {
             /* no slot free: the panel has not taken the frames drawn yet */
@@ -326,7 +498,7 @@ static void worker_fn(void *arg)
         uint32_t ts = rvr_now_us();
         step(a, dt);
         a->perf_step_us += rvr_now_us() - ts;
-        render(a, i, dt);
+        render(a, i, dt, false);
     }
     rvr_set_split(NULL);
 }
@@ -382,9 +554,13 @@ static void present(app_t *a)
     for (int i = 0; i < RA_NF; i++)
         if (i != best && __atomic_load_n(&a->fst[i], __ATOMIC_ACQUIRE) == F_READY)
             __atomic_store_n(&a->fst[i], F_FREE, __ATOMIC_RELEASE);
+    if (!a->fstill[best] && a->state != RA_DRIVE) {
+        __atomic_store_n(&a->fst[best], F_FREE, __ATOMIC_RELEASE);
+        return;
+    }
     uint32_t t0 = rvr_now_us();
     bool shown = false;
-    if (a->ppa != 0) {
+    if (!a->fstill[best] && a->ppa != 0) {
         shown = ppa_show(a, best);
         if (a->ppa < 0) {
             a->ppa = shown ? 1 : 0;
@@ -401,8 +577,10 @@ static void present(app_t *a)
         __atomic_store_n(&a->fst[best], F_SHOWN, __ATOMIC_RELEASE);
         a->shown = best;
     }
-    a->perf_present_us += rvr_now_us() - t0;
-    a->perf_presents++;
+    if (!a->fstill[best]) {
+        a->perf_present_us += rvr_now_us() - t0;
+        a->perf_presents++;
+    }
 }
 
 static void perf_reset(app_t *a, uint32_t now)
@@ -449,15 +627,24 @@ static void perf_log(app_t *a)
                 "over+hud %s, hud state %s, step %s",
                 fps10 / 10, fps10 % 10, a->W, a->H, a->perf_frames, fr, ob, fx, pr, gr, ov, hu, st);
     aos_hal_log("rover", "  present %s ms beside it, waited %s, share %d/%d %%, %u k samples, %u lines, %u things, "
-                "%u triangles, %s",
+                "%u triangles, %s, mission %d",
                 ps, wt, (int)(rvr_share(0) * 100.0f + 0.5f), (int)(rvr_share(1) * 100.0f + 0.5f),
                 (unsigned)(a->perf_samples / n / 1000), (unsigned)(a->perf_lines / n), (unsigned)(a->perf_objs / n),
-                (unsigned)(a->perf_tris / n), WORLD_LOG[a->wkind % RW_WORLDS]);
+                (unsigned)(a->perf_tris / n), WORLD_LOG[a->wkind % RW_WORLDS], a->mission);
+#ifdef AOS_SIM_BUILTIN
+    {
+        const rg_game_t *g = &a->game;
+        aos_hal_log("rover", "dbg kind %d state %d t %d kills %d got %d/%d alive? armor %d truck %d ant %d boss %d cr %d",
+                    g->kind, g->state, (int)g->t, g->kills, g->got, g->goal, (int)(g->r.armor * 100),
+                    (int)(g->truck.hp * 100), (int)(g->ant.hp * 100),
+                    g->boss >= 0 && g->foe[g->boss].on ? (int)g->foe[g->boss].hp : -1, g->credits);
+    }
+#endif
     perf_reset(a, now);
 }
 
 /* --------------------------------------------------------------------------
- * Loading, pausing, the planets
+ * Loading
  * -------------------------------------------------------------------------- */
 
 static void load_show(app_t *a, bool on)
@@ -489,15 +676,13 @@ static void load_show(app_t *a, bool on)
     }
 }
 
-static const char *const PLANET[RW_WORLDS] = { N_("Óxido"), N_("Escarcha"), N_("Espora") };
-
 static void load_update(app_t *a)
 {
     if (!a->load_box) return;
     int req = a->gen_req;
     int k = req >= 0 ? req : a->wkind;
     char b[96];
-    snprintf(b, sizeof b, _("Armando el planeta: %s"), _(PLANET[k % RW_WORLDS]));
+    snprintf(b, sizeof b, _("Armando el planeta: %s"), _(RN_WORLD_NAME[k % RW_WORLDS]));
     lv_label_set_text(a->load_lbl, b);
     lv_bar_set_value(a->load_bar, a->progress, LV_ANIM_OFF);
 }
@@ -505,76 +690,14 @@ static void load_update(app_t *a)
 static void ask_world(app_t *a, int k)
 {
     k %= RW_WORLDS;
+    if (a->world_ok && a->gen_req < 0 && a->wkind == k) return;
     a->world_ok = false;
     __atomic_store_n(&a->gen_req, k, __ATOMIC_RELEASE);
 }
 
-static void planet_cb(lv_event_t *e);
-
-static void pause_set(app_t *a, bool on)
-{
-    a->paused = on;
-    if (on) a->pause_ms = lv_tick_get();
-    if (on && !a->pause_lbl) {
-        /* the pause is also the help: what each control does */
-        a->pause_lbl = lv_obj_create(a->root);
-        lv_obj_t *b = a->pause_lbl;
-        lv_obj_remove_style_all(b);
-        lv_obj_set_size(b, 760, LV_SIZE_CONTENT);
-        lv_obj_center(b);
-        lv_obj_set_style_bg_color(b, lv_color_hex(0x161226), 0);
-        lv_obj_set_style_bg_opa(b, LV_OPA_90, 0);
-        lv_obj_set_style_radius(b, 26, 0);
-        lv_obj_set_style_pad_all(b, 30, 0);
-        lv_obj_set_style_pad_row(b, 14, 0);
-        lv_obj_set_flex_flow(b, LV_FLEX_FLOW_COLUMN);
-        lv_obj_set_flex_align(b, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        lv_obj_remove_flag(b, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_t *t = lv_label_create(b);
-        lv_obj_set_style_text_font(t, aos_font_title, 0);
-        lv_obj_set_style_text_color(t, lv_color_hex(0xFFFFFF), 0);
-        lv_label_set_text(t, _("Pausa"));
-        static const char *const HELP[] = {
-            N_("Palanca izquierda: manejar. Apoyá el pulgar donde quieras y movelo."),
-            N_("Cruceta derecha: apuntar la torreta. Mientras la tocás, dispara."),
-            N_("Cámara (arriba a la derecha): detrás del vehículo, cerca o alta."),
-            N_("Con joystick: una palanca maneja, la otra apunta y dispara; A dispara, L y R giran la torreta, B la cámara."),
-        };
-        for (size_t i = 0; i < sizeof HELP / sizeof HELP[0]; i++) {
-            lv_obj_t *l = lv_label_create(b);
-            lv_obj_set_width(l, lv_pct(100));
-            lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_WRAP);
-            lv_obj_set_style_text_font(l, aos_font_body, 0);
-            lv_obj_set_style_text_color(l, lv_color_hex(0xD8D4E8), 0);
-            lv_label_set_text(l, _(HELP[i]));
-        }
-        lv_obj_t *row = lv_obj_create(b);
-        lv_obj_remove_style_all(row);
-        lv_obj_set_size(row, lv_pct(100), LV_SIZE_CONTENT);
-        lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-        lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        lv_obj_set_style_pad_top(row, 8, 0);
-        lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_t *g = lv_label_create(row);
-        lv_obj_set_style_text_font(g, aos_font_body, 0);
-        lv_obj_set_style_text_color(g, lv_color_hex(0xFFC860), 0);
-        lv_label_set_text(g, _("Tocá la pantalla para seguir"));
-        lv_obj_t *pb = lv_button_create(row);
-        lv_obj_set_style_bg_color(pb, lv_color_hex(0x3A2A6E), 0);
-        lv_obj_set_style_radius(pb, 16, 0);
-        lv_obj_set_style_pad_hor(pb, 24, 0);
-        lv_obj_set_style_pad_ver(pb, 14, 0);
-        lv_obj_add_event_cb(pb, planet_cb, LV_EVENT_CLICKED, a);
-        lv_obj_t *pl = lv_label_create(pb);
-        lv_obj_set_style_text_font(pl, aos_font_body, 0);
-        lv_label_set_text(pl, _("Otro planeta"));
-    }
-    if (!on && a->pause_lbl) {
-        lv_obj_delete(a->pause_lbl);
-        a->pause_lbl = NULL;
-        a->perf_t0 = 0;
-    }
-}
+/* --------------------------------------------------------------------------
+ * The drives, for the screens
+ * -------------------------------------------------------------------------- */
 
 /* rover_dev.txt in the data folder: "auto" drives by itself (to measure) */
 static void dev_read(app_t *a)
@@ -591,12 +714,177 @@ static void dev_read(app_t *a)
     a->dev_auto = strstr(b, "auto") != NULL;
 #ifdef AOS_SIM_BUILTIN
     if (getenv("RV_AUTO")) a->dev_auto = true;
-    if (getenv("RV_STAGE")) a->game.staged = atoi(getenv("RV_STAGE"));
+    if (getenv("RV_STAGE")) a->dev_stage = atoi(getenv("RV_STAGE"));
     if (getenv("RV_SHOWCASE")) a->showcase = true;
     if (getenv("RV_CAM")) a->cam_mode = atoi(getenv("RV_CAM"));
-    if (getenv("RV_VIEW")) a->view = atoi(getenv("RV_VIEW")) & 1;
 #endif
     if (a->dev_auto) aos_hal_log("rover", "development: the rover drives by itself");
+}
+
+static void drive_begin(app_t *a)
+{
+    dev_read(a);
+    rvn_close(a);
+    a->state = RA_DRIVE;
+    a->paused = false;
+    a->result_up = false;
+    a->done_t = 0;
+    a->perf_t0 = 0;
+    a->events = 0;
+    a->at_base = false;
+    __atomic_store_n(&a->start_req, 1, __ATOMIC_RELEASE);
+    aos_hal_display_refresh_request(60);
+}
+
+void rva_start_mission(app_t *a, int mission)
+{
+    if (mission < 0 || mission >= RG_MISSIONS) return;
+    a->driving = false;
+    a->mission = mission;
+    ask_world(a, rvg_mission_world(mission));
+    drive_begin(a);
+}
+
+void rva_start_free(app_t *a, int world)
+{
+    a->driving = false;
+    a->mission = -1;
+    ask_world(a, world);
+    drive_begin(a);
+}
+
+void rva_restart(app_t *a)
+{
+    a->driving = false;
+    drive_begin(a);
+}
+
+void rva_pause(app_t *a)
+{
+    if (a->state != RA_DRIVE || !a->driving) return;
+    a->state = RA_PAUSE;
+    a->paused = true;
+    __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
+    rvn_show(a, RN_PAUSE);
+}
+
+void rva_resume(app_t *a)
+{
+    rvn_close(a);
+    a->state = RA_DRIVE;
+    a->paused = false;
+    a->perf_t0 = 0;
+}
+
+void rva_to_menu(app_t *a)
+{
+    a->driving = false;
+    a->paused = false;
+    a->state = RA_MENU;
+    a->garage_view = false;
+    /* the menus' picture again: the rover parked, the creatures in a row */
+    int up[RU_UPS];
+    ups_of(a, up);
+    rvg_start(&a->game, &a->world, -1, up);
+    rvg_showcase(&a->game, &a->world);
+    __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
+    rvn_show(a, RN_MAIN);
+}
+
+bool rva_world_open(app_t *a, int world)
+{
+    return rvg_total_stars(&a->save) >= rvg_world_needs(world);
+}
+
+void rva_show_world(app_t *a, int world)
+{
+    if (a->state == RA_MENU) ask_world(a, world);
+}
+
+void rva_menu_view(app_t *a, bool garage)
+{
+    a->garage_view = garage;
+    __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
+}
+
+void rva_buy(app_t *a, int up)
+{
+    int lv = a->save.up[up];
+    int cost = rvg_up_cost(up, lv);
+    if (!cost || a->save.credits < cost) return;
+    a->save.credits -= cost;
+    a->save.up[up] = (uint8_t)(lv + 1);
+    rvg_store(&a->save);
+    rvx_cue(RX_BUY);
+    /* at the base, the rover has it now */
+    if (a->state == RA_BASE) {
+        int ups[RU_UPS];
+        ups_of(a, ups);
+        memcpy(a->game.up, ups, sizeof ups);
+        rvg_stats(&a->game.st, ups);
+    }
+    aos_hal_log("rover", "bought upgrade %d to level %d, %d credits left", up, lv + 1, (int)a->save.credits);
+}
+
+void rva_look(app_t *a, int kind, int opt)
+{
+    if (kind < 0 || kind >= RC_KINDS || opt < 0 || opt >= RC_OPTS) return;
+    if (!((a->save.own[kind] >> opt) & 1)) {
+        int cost = rvg_look_cost(kind, opt);
+        if (a->save.credits < cost) return;
+        a->save.credits -= cost;
+        a->save.own[kind] |= (uint8_t)(1u << opt);
+        rvx_cue(RX_BUY);
+    }
+    a->save.sel[kind] = (uint8_t)opt;
+    rvg_store(&a->save);
+    rvg_set_looks(a->save.sel);
+    __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
+}
+
+void rva_repair(app_t *a)
+{
+    a->repair_req = true;
+    a->game.r.armor = 1.0f;
+    rvx_cue(RX_REPAIR);
+}
+
+void rva_leave_base(app_t *a)
+{
+    rvn_close(a);
+    a->state = RA_DRIVE;
+    a->paused = false;
+    a->perf_t0 = 0;
+}
+
+void rva_cfg_store(app_t *a)
+{
+    aos_hal_pref_set_i32("ex_snd", a->cfg.sound);
+    aos_hal_pref_set_i32("ex_q", a->cfg.quality);
+    aos_hal_pref_set_i32("ex_cam", a->view);
+    aos_hal_pref_set_i32("ex_fps", a->cfg.fps);
+    rvx_enable(a->cfg.sound);
+}
+
+void rva_quality(app_t *a, int q)
+{
+    q = q < 0 ? 0 : q >= RA_QUALITIES ? RA_QUALITIES - 1 : q;
+    a->cfg.quality = q;
+    a->W = RES[q][0];
+    a->H = RES[q][1];
+    rvt_build(&a->text, a->H);
+    rvh_layout(&a->lay, a->W, a->H);
+    __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
+}
+
+static void cfg_load(app_t *a)
+{
+    int32_t v;
+    a->cfg.sound = !aos_hal_pref_get_i32("ex_snd", &v) || v;
+    a->cfg.quality = aos_hal_pref_get_i32("ex_q", &v) && v >= 0 && v < RA_QUALITIES ? v : 1;
+    a->view = aos_hal_pref_get_i32("ex_cam", &v) && v == 1 ? 1 : 0;
+    a->cfg.fps = aos_hal_pref_get_i32("ex_fps", &v) && v;
+    a->hints_seen = aos_hal_pref_get_i32("ex_hints", &v) && v;
 }
 
 /* --------------------------------------------------------------------------
@@ -611,17 +899,9 @@ static void view_next(app_t *a)
 
 static void button(app_t *a, int b)
 {
-    if (b == RH_BTN_PAUSE) pause_set(a, !a->paused);
+    rvx_cue(RX_CLICK);
+    if (b == RH_BTN_PAUSE) rva_pause(a);
     else view_next(a);
-}
-
-/* the sample's: the next planet, from the pause */
-static void planet_cb(lv_event_t *e)
-{
-    app_t *a = (app_t *)lv_event_get_user_data(e);
-    if (a->closing || a->gen_req >= 0) return;
-    pause_set(a, false);
-    ask_world(a, a->wkind + 1);
 }
 
 static int hit_button(const rvh_layout_t *L, float fx, float fy)
@@ -668,12 +948,6 @@ static void touch(app_t *a)
         if (f->id != p->id || !f->id) {
             memset(f, 0, sizeof *f);
             f->id = p->id ? p->id : 0xFF;
-            if (a->paused) {
-                /* the pause's panel is LVGL's: a touch on it goes there */
-                f->role = R_BTN;
-                f->btn = 0xFF;
-                continue;
-            }
             int b = hit_button(&L, fx, fy);
             if (b >= 0) {
                 f->role = R_BTN;
@@ -727,17 +1001,13 @@ static void touch(app_t *a)
 static void tap_cb(lv_event_t *e)
 {
     app_t *a = (app_t *)lv_event_get_user_data(e);
-    if (a->closing) return;
+    if (a->closing || a->state != RA_DRIVE) return;
     lv_indev_t *indev = lv_indev_active();
     if (!indev) return;
     lv_point_t pt;
     lv_indev_get_point(indev, &pt);
     uint32_t now = lv_tick_get();
     if (a->raw_btn_ms && now - a->raw_btn_ms < 400) return;
-    if (a->paused) {
-        if (now - a->pause_ms > 400) pause_set(a, false);
-        return;
-    }
     rvh_layout_t L;
     rvh_layout(&L, a->W, a->H);
     float fx = (float)pt.x * (float)a->W / (float)a->SW, fy = (float)pt.y * (float)a->H / (float)a->SH;
@@ -803,14 +1073,11 @@ static void hands(app_t *a)
         if (aos_pad_held(&a->pad, AOS_PAD_A)) a->in_fire = true;
         if (aos_pad_held(&a->pad, AOS_PAD_L)) a->in_turn = 2.4f;
         if (aos_pad_held(&a->pad, AOS_PAD_R)) a->in_turn = -2.4f;
+        if (aos_pad_pressed(&a->pad, AOS_PAD_B)) button(a, RH_BTN_VIEW);
         if (aos_pad_pressed(&a->pad, AOS_PAD_START)) button(a, RH_BTN_PAUSE);
-        if (aos_pad_pressed(&a->pad, AOS_PAD_B)) {
-            if (a->paused) pause_set(a, false);
-            else button(a, RH_BTN_VIEW);
-        }
     }
     /* a keyboard: WASD drives, the arrows aim and fire, space fires ahead,
-     * C the camera, P pauses, M the next planet */
+     * C the camera, P pauses */
     uint8_t k[8], mods = 0;
     int n = aos_hal_usb_kbd_held(k, 8, &mods);
     if (n > 0 || a->nkeys_prev > 0) {
@@ -836,7 +1103,6 @@ static void hands(app_t *a)
         if (key_in(k, n, 0x2C)) a->in_fire = true;
         if (key_in(k, n, 0x13) && !key_in(a->keys_prev, a->nkeys_prev, 0x13)) button(a, RH_BTN_PAUSE);
         if (key_in(k, n, 0x06) && !key_in(a->keys_prev, a->nkeys_prev, 0x06)) button(a, RH_BTN_VIEW);
-        if (key_in(k, n, 0x10) && !key_in(a->keys_prev, a->nkeys_prev, 0x10) && a->gen_req < 0) ask_world(a, a->wkind + 1);
         memcpy(a->keys_prev, k, sizeof k);
         a->nkeys_prev = n;
     }
@@ -846,23 +1112,98 @@ static void hands(app_t *a)
  * The clock
  * -------------------------------------------------------------------------- */
 
+static void sounds(app_t *a)
+{
+    uint32_t ev = __atomic_exchange_n(&a->events, 0, __ATOMIC_ACQ_REL);
+    static const struct {
+        uint32_t ev;
+        int cue;
+    } MAP[] = {
+        { RG_EV_FIRE, RX_FIRE }, { RG_EV_ZAP, RX_ZAP }, { RG_EV_HIT, RX_HIT }, { RG_EV_HURT, RX_HURT },
+        { RG_EV_BLAST, RX_BLAST }, { RG_EV_BIG_BLAST, RX_BIG_BLAST }, { RG_EV_ROCKET, RX_ROCKET },
+        { RG_EV_SHIELD, RX_SHIELD }, { RG_EV_PICK, RX_PICK }, { RG_EV_POINT, RX_POINT }, { RG_EV_RESCUE, RX_RESCUE },
+        { RG_EV_REPAIR, RX_REPAIR }, { RG_EV_COUNT, RX_COUNT }, { RG_EV_GO, RX_GO }, { RG_EV_WIN, RX_WIN },
+        { RG_EV_LOST, RX_LOST }, { RG_EV_WAVE, RX_WAVE }, { RG_EV_BOSS, RX_BOSS }, { RG_EV_LAND, RX_LAND },
+        { RG_EV_BASE, RX_BASE }, { RG_EV_HOT, RX_HOT },
+    };
+    for (size_t i = 0; i < sizeof MAP / sizeof MAP[0]; i++)
+        if (ev & MAP[i].ev) rvx_cue(MAP[i].cue);
+    const rg_rover_t *r = &a->game.r;
+    bool on = a->state == RA_DRIVE && a->driving && !r->wrecked;
+    float thr = a->in_thr < 0 ? -a->in_thr : a->in_thr;
+    rvx_set(r->v, thr, r->air, a->world.kind == RW_BRASA || a->world.kind == RW_ESCARCHA ? 0.8f : 0.4f, on);
+}
+
+static void results(app_t *a, float dt)
+{
+    rg_game_t *g = &a->game;
+    if (a->state != RA_DRIVE || !a->driving || g->state != RG_ST_DONE || a->result_up || a->mission < 0) return;
+    a->done_t += dt;
+    if (a->done_t < RESULT_AFTER) return;
+    a->result_up = true;
+    int m = a->mission;
+    a->result_won = g->won;
+    a->result_stars = g->won ? g->stars : 0;
+    a->result_time = g->final_t;
+    a->result_record = false;
+    a->result_credits = g->credits;
+    a->save.credits += g->credits;
+    if (m >= 0 && m < RG_MISSIONS && g->won) {
+        uint32_t ms = (uint32_t)(g->final_t * 1000.0f);
+        if (!a->save.best_ms[m] || ms < a->save.best_ms[m]) {
+            a->result_record = a->save.best_ms[m] != 0;
+            a->save.best_ms[m] = ms;
+        }
+        if (g->stars > a->save.stars[m]) a->save.stars[m] = (uint8_t)g->stars;
+    }
+    rvg_store(&a->save);
+    aos_hal_log("rover", "mission %d %s (%d) in %d.%d s, %d stars, %d credits%s, %d destroyed", m,
+                g->won ? "done" : "lost", g->fail, (int)g->final_t, (int)(g->final_t * 10.0f) % 10, a->result_stars,
+                a->result_credits, a->result_record ? ", a record" : "", g->kills);
+    a->state = RA_RESULT;
+    a->paused = true;
+    __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
+    rvn_show(a, RN_RESULT);
+}
+
+/* the free drive: the base's panel when the rover stops on it; the credits
+ * found go to the purse */
+static void base_check(app_t *a)
+{
+    if (a->state != RA_DRIVE || !a->at_base) return;
+    a->at_base = false;
+    a->save.credits += a->game.credits;
+    a->game.credits = 0;
+    rvg_store(&a->save);
+    a->state = RA_BASE;
+    a->paused = true;
+    __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
+    rvn_show(a, RN_BASE);
+}
+
 static void frame_cb(lv_timer_t *t)
 {
     app_t *a = (app_t *)lv_timer_get_user_data(t);
     if (a->closing) return;
+    static uint32_t last;
     uint32_t now = lv_tick_get();
+    float dt = last ? (float)(now - last) / 1000.0f : 0.008f;
+    last = now;
+    if (dt > 0.1f) dt = 0.1f;
     uint32_t over = aos_ui_overlay() & ~(uint32_t)AOS_UI_OVER_TOAST;
     const uint32_t PAUSING = AOS_UI_OVER_PANEL | AOS_UI_OVER_SWITCHER | AOS_UI_OVER_GESTURE | AOS_UI_OVER_LOCK |
                              AOS_UI_OVER_NOT_FRONT;
     a->hold = over != 0;
     if (over) {
-        if ((over & PAUSING) && !a->paused) pause_set(a, true);
+        if ((over & PAUSING) && a->state == RA_DRIVE && a->driving) rva_pause(a);
+        rvx_set(0, 0, false, 0, false);
         return;
     }
     aos_pad_update(&a->pad, now);
     if (a->boot_press) {
         a->boot_press = false;
-        pause_set(a, !a->paused);
+        if (a->state == RA_DRIVE) rva_pause(a);
+        else if (a->state == RA_PAUSE) rva_resume(a);
     }
     bool loading = a->gen_req >= 0 || !a->world_ok;
     if (loading) {
@@ -872,13 +1213,20 @@ static void frame_cb(lv_timer_t *t)
         load_show(a, false);
         a->perf_t0 = 0;
     }
-    hands(a);
+    if (a->state == RA_DRIVE) {
+        hands(a);
+        results(a, dt);
+        base_check(a);
+    } else {
+        rvn_pad(a);
+    }
     if (!a->hints_seen && a->drive_t > 5.0f) {
         a->hints_seen = true;
         aos_hal_pref_set_i32("ex_hints", 1);
     }
+    sounds(a);
     if (!loading) present(a);
-    if (!loading && !a->paused) perf_log(a);
+    if (a->state == RA_DRIVE && a->driving && !loading) perf_log(a);
 }
 
 /* --------------------------------------------------------------------------
@@ -905,18 +1253,28 @@ static bool app_back(aos_app_t *self, void *inst)
     (void)self;
     app_t *a = (app_t *)inst;
     if (!a) return false;
-    if (!a->paused) {
-        pause_set(a, true);
+    switch (a->state) {
+    case RA_DRIVE: rva_pause(a); return true;
+    case RA_PAUSE:
+        if (a->screen == RN_HELP) rvn_show(a, RN_PAUSE);
+        else rva_resume(a);
         return true;
+    case RA_BASE: rva_leave_base(a); return true;
+    case RA_RESULT: rva_to_menu(a); return true;
+    default:
+        if (a->screen != RN_MAIN) {
+            rvn_show(a, RN_MAIN);
+            return true;
+        }
+        return false;
     }
-    return false;
 }
 
 static bool app_button(aos_app_t *self, void *inst, int action)
 {
     (void)self;
     app_t *a = (app_t *)inst;
-    if (!a) return false;
+    if (!a || (a->state != RA_DRIVE && a->state != RA_PAUSE)) return false;
     if (action == AOS_BUTTON_CLICK) a->boot_press = true;
     return action == AOS_BUTTON_CLICK || action == AOS_BUTTON_PRESS;
 }
@@ -952,14 +1310,27 @@ static void *rover_create(aos_app_t *self, lv_obj_t *root)
     a->shown = -1;
     a->ppa = -1;
     a->gen_req = -1;
-    a->W = 426;
-    a->H = 240;
-    {
-        int32_t v;
-        a->view = aos_hal_pref_get_i32("ex_cam", &v) && v == 1 ? 1 : 0;
-        a->hints_seen = aos_hal_pref_get_i32("ex_hints", &v) && v;
-    }
+    a->mission = -1;
+    a->state = RA_MENU;
+    a->screen = RN_NONE;
+    cfg_load(a);
+    rvg_load(&a->save);
+    rvg_set_looks(a->save.sel);
+    rvx_enable(a->cfg.sound);
     dev_read(a);
+#ifdef AOS_SIM_BUILTIN
+    /* development: RV_STARS=n the first n missions with three stars,
+     * RV_CREDITS=n, RV_UP=n every upgrade at level n (none kept) */
+    if (getenv("RV_STARS"))
+        for (int m = 0; m < RG_MISSIONS && m < atoi(getenv("RV_STARS")); m++) {
+            a->save.stars[m] = 3;
+            a->save.best_ms[m] = 90000u + (uint32_t)m * 17300u % 90000u;
+        }
+    if (getenv("RV_CREDITS")) a->save.credits = atoi(getenv("RV_CREDITS"));
+    if (getenv("RV_UP"))
+        for (int u = 0; u < RU_UPS; u++) a->save.up[u] = (uint8_t)(atoi(getenv("RV_UP")) % 4);
+    if (getenv("RV_VIEW")) a->view = atoi(getenv("RV_VIEW")) & 1;
+#endif
     lv_obj_set_style_bg_color(root, lv_color_hex(0x0A0814), 0);
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
     lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
@@ -974,8 +1345,7 @@ static void *rover_create(aos_app_t *self, lv_obj_t *root)
     lv_obj_add_flag(a->tap, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_remove_flag(a->tap, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_GESTURE_BUBBLE);
     lv_obj_add_event_cb(a->tap, tap_cb, LV_EVENT_PRESSED, a);
-    rvt_build(&a->text, a->H);
-    rvh_layout(&a->lay, a->W, a->H);
+    rva_quality(a, a->cfg.quality);
     a->worker_ok = aos_hal_worker_start_on("rover", worker_fn, a, 12 * 1024, 0, 3);
     if (!a->worker_ok) {
         aos_hal_log("rover", "no worker");
@@ -986,14 +1356,32 @@ static void *rover_create(aos_app_t *self, lv_obj_t *root)
     }
     int first = RW_OXIDO;
 #ifdef AOS_SIM_BUILTIN
-    /* development: RV_WORLD=0..2 the planet to open on */
+    /* development: RV_WORLD=0..4 the planet the menus open on */
     if (getenv("RV_WORLD")) first = atoi(getenv("RV_WORLD")) % RW_WORLDS;
 #endif
+    a->menu_world = first;
+    a->free_world = first;
     ask_world(a, first);
+    __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
+    rvn_show(a, RN_MAIN);
     a->timer = lv_timer_create(frame_cb, TICK_MS, a);
+    rvx_open();
     aos_hal_display_refresh_request(60);
-    aos_hal_log("rover", "ready %dx%d, frames %dx%d | psram free before %u KB, held %u KB", a->SW, a->SH, a->W, a->H,
-                (unsigned)(hp / 1024), (unsigned)(rv_mem_used() / 1024));
+    aos_hal_log("rover", "ready %dx%d, frames %dx%d | psram free before %u KB, held %u KB, %d stars, %d credits", a->SW,
+                a->SH, a->W, a->H, (unsigned)(hp / 1024), (unsigned)(rv_mem_used() / 1024),
+                rvg_total_stars(&a->save), (int)a->save.credits);
+#ifdef AOS_SIM_BUILTIN
+    /* development: RV_MISSION=0..24 straight into it, RV_FREE=planet,
+     * RV_SCREEN=n a menu screen (RN_*), RV_SHOWCASE=1 the lineup alone */
+    if (getenv("RV_MISSION")) rva_start_mission(a, atoi(getenv("RV_MISSION")) % RG_MISSIONS);
+    else if (getenv("RV_FREE")) rva_start_free(a, atoi(getenv("RV_FREE")) % RW_WORLDS);
+    else if (getenv("RV_SCREEN")) rvn_show(a, atoi(getenv("RV_SCREEN")));
+    else if (a->showcase) rvn_close(a);
+    if (getenv("RV_TAB")) {
+        a->garage_tab = atoi(getenv("RV_TAB")) % 3;
+        if (a->screen == RN_GARAGE) rvn_show(a, RN_GARAGE);
+    }
+#endif
     return a;
 }
 
@@ -1005,6 +1393,7 @@ static void rover_destroy(aos_app_t *self, void *inst)
     a->closing = true;
     if (a->worker_ok) aos_hal_worker_stop();
     if (a->timer) lv_timer_delete(a->timer);
+    rvx_close();
     aos_hal_display_refresh_request(0);
     if (a->root) lv_obj_clean(a->root);
     aos_hal_log("rover", "closing | peak %u KB", (unsigned)(rv_mem_peak() / 1024));
@@ -1017,6 +1406,7 @@ static void rover_show(aos_app_t *self, void *inst)
     (void)self;
     app_t *a = (app_t *)inst;
     if (a) a->perf_t0 = 0;
+    rvx_open();
     aos_hal_display_refresh_request(60);
 }
 
@@ -1024,7 +1414,8 @@ static void rover_hide(aos_app_t *self, void *inst)
 {
     (void)self;
     app_t *a = (app_t *)inst;
-    if (a && !a->paused) pause_set(a, true);
+    if (a && a->state == RA_DRIVE && a->driving) rva_pause(a);
+    rvx_close();
     aos_hal_display_refresh_request(0);
 }
 

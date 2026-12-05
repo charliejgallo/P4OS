@@ -262,18 +262,18 @@ static float h_oxido(gen_t *g, float x, float y, uint8_t *k)
     }
     /* mesas: flat tops, steep walls */
     float m = fbm(wx * 0.9f, wy * 0.9f, 128, 4, 0.5f, s + 5);
-    float lift = smooth(0.16f, 0.21f, m);
+    float lift = smooth(0.24f, 0.29f, m);
     if (lift > 0) {
         float top = 24.0f + 12.0f * (fbm(x, y, 128, 2, 0.5f, s + 6) * 0.5f + 0.5f);
-        float step2 = smooth(0.30f, 0.33f, m) * 9.0f;     /* a second tier */
+        float step2 = smooth(0.36f, 0.39f, m) * 9.0f;     /* a second tier */
         h += lift * top + step2;
         if (lift > 0.98f) *k = K_MESA;
     }
     /* canyons along the lines of a ridged noise */
     float r = ridged(wx, wy, 256, 3, 0.5f, s + 9);
-    float carve = smooth(0.80f, 0.94f, r);
+    float carve = smooth(0.86f, 0.96f, r);
     if (carve > 0) {
-        h -= carve * (14.0f + lift * 20.0f);
+        h -= carve * (7.0f + lift * 20.0f);
         if (carve > 0.4f) *k = K_CANYON;
     }
     bool fl;
@@ -302,6 +302,63 @@ static float h_escarcha(gen_t *g, float x, float y, uint8_t *k)
     return h < 0.5f ? 0.5f : h;
 }
 
+/* Brasa: black rock in ridges, volcanoes with lava in their craters, and
+ * rivers of lava down the valleys */
+static float h_brasa(gen_t *g, float x, float y, uint8_t *k)
+{
+    uint32_t s = g->seed;
+    float wx, wy;
+    warp_at(g, x, y, &wx, &wy);
+    *k = K_LAND;
+    float e = fbm(wx, wy, 256, 6, 0.5f, s);
+    float h = 12.0f + 14.0f * e;
+    h += 20.0f * ridged(wx, wy, 128, 5, 0.5f, s + 5) * smooth(-0.1f, 0.3f, e);
+    /* the rivers: the lines of a ridged noise, cut under the lava's level */
+    float r = ridged(wx * 0.8f, wy * 0.8f, 256, 2, 0.5f, s + 17);
+    float riv = smooth(0.86f, 0.95f, r);
+    if (riv > 0) h = h * (1.0f - riv) + (g->wl - 1.5f) * riv;
+    /* three volcanoes, each a cone with a crater of lava */
+    for (int i = 0; i < 3; i++) {
+        float cx = (float)(hash3((uint32_t)i, 1, s) & MASK), cy = (float)(hash3((uint32_t)i, 2, s) & MASK);
+        float dx = fabsf(x - cx), dy = fabsf(y - cy);
+        if (dx > N / 2) dx = N - dx;
+        if (dy > N / 2) dy = N - dy;
+        float d = sqrtf(dx * dx + dy * dy);
+        float R = 120.0f + (float)(hash3((uint32_t)i, 3, s) & 63);
+        if (d >= R) continue;
+        float q = 1.0f - d / R;
+        float cone = 12.0f + 70.0f * q * q * (0.9f + 0.2f * ridged(x, y, 32, 2, 0.5f, s + 40 + (uint32_t)i));
+        float rc = 0.16f * R;
+        if (d < rc) {
+            cone = g->wl - 1.0f;
+            *k = K_CRATER;
+        } else if (d < rc * 1.4f) {
+            cone += 4.0f;
+        }
+        if (cone > h || d < rc) h = cone;
+    }
+    return h < 0.5f ? 0.5f : h;
+}
+
+/* Prisma: a white plain, long low swells, crystal ridges */
+static float h_prisma(gen_t *g, float x, float y, uint8_t *k)
+{
+    uint32_t s = g->seed;
+    float wx, wy;
+    warp_at(g, x, y, &wx, &wy);
+    *k = K_LAND;
+    float e = fbm(wx, wy, 256, 5, 0.5f, s);
+    float h = 10.0f + 12.0f * e;
+    /* swells to jump off */
+    h += 3.5f * sinf((wx * 0.6f + wy * 0.8f) * 0.045f) * smooth(-0.2f, 0.2f, e);
+    float rg = ridged(wx, wy, 128, 4, 0.5f, s + 5);
+    h += 26.0f * rg * rg * rg * smooth(0.05f, 0.35f, e);
+    if (rg > 0.7f && e > 0.1f) *k = K_MESA;
+    bool fl;
+    h += craters(g, x, y, 0.12f, &fl) * 0.5f;
+    return h < 0.5f ? 0.5f : h;
+}
+
 /* Espora: soft hills, acid pools in the hollows */
 static float h_espora(gen_t *g, float x, float y, uint8_t *k)
 {
@@ -320,6 +377,8 @@ static float world_h(gen_t *g, float x, float y, uint8_t *k)
     switch (g->w->kind) {
     case RW_ESCARCHA: return h_escarcha(g, x, y, k);
     case RW_ESPORA: return h_espora(g, x, y, k);
+    case RW_BRASA: return h_brasa(g, x, y, k);
+    case RW_PRISMA: return h_prisma(g, x, y, k);
     default: return h_oxido(g, x, y, k);
     }
 }
@@ -420,6 +479,17 @@ static void stage_small(gen_t *g)
                 stamp_dome(g, x, y, 0.8f + (float)((hsh >> 8) & 3) * 0.4f, 1.0f + (float)((hsh >> 12) & 3) * 0.5f,
                            K_BOULDER);
                 break;
+            case RW_BRASA:
+                /* black boulders */
+                if (dens < 0.35f || sl > 0.9f) continue;
+                stamp_dome(g, x, y, 0.8f + (float)((hsh >> 8) & 3) * 0.4f, 1.0f + (float)((hsh >> 12) & 3) * 0.4f,
+                           K_BOULDER);
+                break;
+            case RW_PRISMA:
+                /* little shards that catch the light */
+                if (dens < 0.5f || sl > 0.6f || ((hsh >> 20) & 3)) continue;
+                raise(g, x, y, hm(g, x, y) + 0.4f + (float)((hsh >> 16) & 3) * 0.3f, K_STALK);
+                break;
             case RW_ESPORA:
                 /* glowing knobs, low, here and there */
                 if (dens < 0.45f || sl > 0.6f || ((hsh >> 20) & 3)) continue;
@@ -478,6 +548,19 @@ static void stage_props(gen_t *g)
                     add_prop(w, RW_P_CRYSTAL, (float)x * RW_TEXM, (float)y * RW_TEXM, z, yaw, 5.0f + r01 * 7.0f, (int)(h & 3));
                 else if (sl < 0.25f && dens > 0.85f)
                     add_prop(w, RW_P_SPIRE, (float)x * RW_TEXM, (float)y * RW_TEXM, z, yaw, 14.0f + r01 * 16.0f, 1);
+                break;
+            case RW_BRASA:
+                if (sl < 0.6f && dens > 0.8f)
+                    add_prop(w, RW_P_SPIRE, (float)x * RW_TEXM, (float)y * RW_TEXM, z, yaw, 8.0f + r01 * 10.0f, 2);
+                else if (sl < 0.7f && dens > 0.45f)
+                    add_prop(w, RW_P_BOULDER, (float)x * RW_TEXM, (float)y * RW_TEXM, z, yaw, 2.0f + r01 * 3.0f, 4 + (int)(h & 3));
+                break;
+            case RW_PRISMA:
+                if (sl < 0.9f && dens > 0.25f)
+                    add_prop(w, RW_P_CRYSTAL, (float)x * RW_TEXM, (float)y * RW_TEXM, z, yaw,
+                             dens > 0.75f ? 8.0f + r01 * 8.0f : 3.0f + r01 * 4.0f, 4 + (int)(h & 3));
+                else if (sl < 0.3f && dens > 0.0f && (h & 15) == 0)
+                    add_prop(w, RW_P_SPIRE, (float)x * RW_TEXM, (float)y * RW_TEXM, z, yaw, 14.0f + r01 * 12.0f, 3);
                 break;
             case RW_ESPORA:
                 if (sl < 0.55f && dens > 0.12f)
@@ -569,6 +652,30 @@ static rgb_t albedo(gen_t *g, int x, int y, float h, float sl, int k, bool *emit
         if (sl > 1.0f) return mixc(RGB(0x34384E), RGB(0x4A4E66), n1 + 0.5f);
         if (sl > 0.45f) return mixc(RGB(0x5E9CD6), RGB(0x8CC4F0), clampf(n2 + 0.5f, 0, 1));
         return mixc(mixc(RGB(0xD8E0F2), RGB(0xF8FAFF), n1 + 0.5f), RGB(0xC4B8E8), clampf(n2 * 0.8f, 0, 0.35f));
+    case RW_BRASA:
+        if (k == K_BOULDER) return mixc(RGB(0x1E1A1A), RGB(0x2E2826), n1 + 0.5f);
+        if (k == K_CRATER) return mixc(RGB(0x3A2420), RGB(0x4A2C24), n1 + 0.5f);
+        /* the rock: black, glowing cracks in it here and there */
+        if (n2 > 0.36f && sl < 0.7f && n1 > 0.25f) {
+            *emit = true;
+            return mixc(RGB(0xB83A10), RGB(0xFF8A2A), n1);
+        }
+        if (sl > 0.8f) return mixc(RGB(0x2A2422), RGB(0x3E3430), n1 + 0.5f);
+        if (wl > 0 && h < wl + 1.2f) return mixc(RGB(0x4A2A1E), RGB(0x5E3420), n1 + 0.5f);
+        return mixc(RGB(0x34302E), RGB(0x4E4642), clampf(n2 + 0.5f, 0, 1));
+    case RW_PRISMA: {
+        if (k == K_STALK) {
+            *emit = true;
+            static const uint32_t SH[4] = { 0xFFD8F4, 0xC8F4FF, 0xFFF4C8, 0xE0D0FF };
+            return RGB(SH[hash3((uint32_t)(x / 3), (uint32_t)(y / 3), s + 9) & 3]);
+        }
+        /* white, with pastel bands */
+        rgb_t base = mixc(RGB(0xE8E6F0), RGB(0xFFFFFF), n1 + 0.5f);
+        float band = sinf(h * 0.9f + n2 * 2.0f) * 0.5f + 0.5f;
+        rgb_t tint = n2 > 0 ? RGB(0xF4C8E8) : RGB(0xC0E8F4);
+        if (k == K_MESA || sl > 0.7f) return mixc(RGB(0xB8C8F0), RGB(0xD8C0F4), band);
+        return mixc(base, tint, band * 0.35f);
+    }
     case RW_ESPORA:
         if (k == K_STALK) {
             *emit = true;
@@ -729,6 +836,8 @@ static void set_sky(rw_world_t *w, int kind)
     w->liq_glow = false;
     w->cloud_z = 700.0f;
     w->nbody = 0;
+    w->gravity = 9.8f;
+    w->embers = false;
     memset(w->body, 0, sizeof w->body);
     switch (kind) {
     case RW_ESCARCHA:   /* a violet dusk under a ringed giant */
@@ -748,8 +857,8 @@ static void set_sky(rw_world_t *w, int kind)
         w->amb = 0.72f;
         w->stars = true;
         w->nbody = 2;
-        w->body[0] = (rw_body_t){ 0.0f, 0.13f, 0.13f, 0xE8C090, 0xB07448, 7, 2.3f, 0.38f };
-        w->body[1] = (rw_body_t){ 0.0f, 0.24f, 0.02f, 0xDCE4F0, 0xA0A8B8, 0, 0, 0 };
+        w->body[0] = (rw_body_t){ 0.0f, 0.13f, 0.13f, 0xE8C090, 0xB07448, 7, 2.3f, 0.38f, false };
+        w->body[1] = (rw_body_t){ 0.0f, 0.24f, 0.02f, 0xDCE4F0, 0xA0A8B8, 0, 0, 0, false };
         break;
     case RW_ESPORA:     /* a night of mushrooms, a green moon, a nebula */
         el = 0.42f, az = 2.2f;
@@ -773,7 +882,48 @@ static void set_sky(rw_world_t *w, int kind)
         w->liquid = 5.5f;
         w->amb = 2.6f;
         w->nbody = 1;
-        w->body[0] = (rw_body_t){ 0.0f, 0.17f, 0.06f, 0xC8F0B0, 0x7AA880, 3, 0, 0 };
+        w->body[0] = (rw_body_t){ 0.0f, 0.17f, 0.06f, 0xC8F0B0, 0x7AA880, 3, 0, 0, false };
+        break;
+    case RW_BRASA:      /* red dark sky, ash, lava */
+        el = 0.35f, az = 2.0f;
+        w->sun_col = 0xFF9A60;
+        w->sky_top = 0x2A0E0C;
+        w->sky_hor = 0x8A3A1E;
+        w->fog = 0x5A2A1A;
+        w->cloud_lit = 0x8A4A30;
+        w->cloud_dark = 0x2A1814;
+        w->liq_shallow = 0xFFC040;
+        w->liq_deep = 0xE04010;
+        w->liq_glow = true;
+        w->clouds = 0.55f;
+        w->cloud_z = 420.0f;
+        w->fog_near = 140;
+        w->fog_far = 800;
+        w->liquid = 4.0f;
+        w->amb = 1.3f;
+        w->embers = true;
+        w->nbody = 1;
+        w->body[0] = (rw_body_t){ 0.0f, 0.15f, 0.05f, 0xE87040, 0x8A2A1A, 4, 0, 0, false };
+        break;
+    case RW_PRISMA:     /* a white plain, two suns, light gravity */
+        el = 0.5f, az = 4.0f;
+        w->sun_col = 0xFFF8F0;
+        w->sky_top = 0x2A7EA8;
+        w->sky_hor = 0xF4E8FA;
+        w->fog = 0xEAE2F6;
+        w->cloud_lit = 0xFFFFFF;
+        w->cloud_dark = 0xC8C0E0;
+        w->liq_shallow = 0;
+        w->liq_deep = 0;
+        w->clouds = 0.12f;
+        w->fog_near = 300;
+        w->fog_far = 1300;
+        w->liquid = 0.0f;
+        w->amb = 0.6f;
+        w->gravity = 3.8f;
+        w->nbody = 2;
+        w->body[0] = (rw_body_t){ 0.0f, 0.12f, 0.022f, 0xFFE0A0, 0xFFC060, 0, 0, 0, true };
+        w->body[1] = (rw_body_t){ 0.0f, 0.2f, 0.035f, 0xC8D8F0, 0x8098C0, 2, 1.9f, -0.5f, false };
         break;
     default:            /* Óxido: a red desert at mid-morning, two small moons */
         el = 0.62f, az = 0.9f;
@@ -791,8 +941,8 @@ static void set_sky(rw_world_t *w, int kind)
         w->liquid = 0.0f;
         w->amb = 0.5f;
         w->nbody = 2;
-        w->body[0] = (rw_body_t){ 0.0f, 0.16f, 0.026f, 0xD8CCC0, 0x8C8078, 0, 0, 0 };
-        w->body[1] = (rw_body_t){ 0.0f, 0.23f, 0.013f, 0xC8BCB0, 0x7C706A, 0, 0, 0 };
+        w->body[0] = (rw_body_t){ 0.0f, 0.16f, 0.026f, 0xD8CCC0, 0x8C8078, 0, 0, 0, false };
+        w->body[1] = (rw_body_t){ 0.0f, 0.23f, 0.013f, 0xC8BCB0, 0x7C706A, 0, 0, 0, false };
         break;
     }
     w->sun[0] = cosf(el) * cosf(az);
@@ -971,7 +1121,7 @@ bool rvw_generate(rw_world_t *w, int kind, uint32_t seed, rw_split_fn split, vol
         for (int x = 0; x < 128; x++)
             g.detail[y * 128 + x] = perlin((float)x * 0.25f, (float)y * 0.25f, 32, g.seed + 999);
     {
-        float amp = w->kind == RW_OXIDO ? 40.0f : 55.0f;
+        float amp = w->kind == RW_OXIDO || w->kind == RW_BRASA ? 40.0f : 55.0f;
         for (int y = 0; y < WG; y++)
             for (int x = 0; x < WG; x++) {
                 float px = (float)(x * 8), py = (float)(y * 8);

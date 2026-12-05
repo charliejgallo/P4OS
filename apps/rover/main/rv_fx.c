@@ -200,6 +200,26 @@ void rvf_ring(rf_list_t *l, const rv_proj_t *p, float x, float y, float z, float
     }
 }
 
+void rvf_beam(rf_list_t *l, const rv_proj_t *p, float x, float y, float z0, float z1, float half, uint16_t col, int alpha)
+{
+    /* two strips: a bright core and a faint glow round it */
+    for (int k = 0; k < 2; k++) {
+        float h = k ? half : half * 2.6f;
+        float q[4][3] = { { x - p->rx * h, y - p->ry * h, z0 }, { x + p->rx * h, y + p->ry * h, z0 },
+                          { x + p->rx * h, y + p->ry * h, z1 }, { x - p->rx * h, y - p->ry * h, z1 } };
+        float sx[4], sy[4], d[4];
+        bool ok = true;
+        for (int i = 0; i < 4 && ok; i++) ok = rvr_project(p, q[i][0], q[i][1], q[i][2], &sx[i], &sy[i], &d[i]);
+        if (!ok) return;
+        float x1[3] = { sx[0], sx[1], sx[2] }, y1[3] = { sy[0], sy[1], sy[2] };
+        float x2[3] = { sx[0], sx[2], sx[3] }, y2[3] = { sy[0], sy[2], sy[3] };
+        int occ = rvr_occ_slice(d[0]);
+        int a = k ? alpha : alpha / 3;
+        add_tri(l, x1, y1, d[0], col, a, occ);
+        add_tri(l, x2, y2, d[0], col, a, occ);
+    }
+}
+
 void rvf_parts(rf_list_t *l, const rv_proj_t *p, const rf_parts_t *ps)
 {
     for (int i = 0; i < ps->n; i++) {

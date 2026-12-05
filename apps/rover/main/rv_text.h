@@ -17,8 +17,24 @@ enum { RT_S = 0, RT_M, RT_L, RT_SIZES };
 
 /* the words, each in every size */
 enum {
-    RT_W_OXIDO = 0, RT_W_ESCARCHA, RT_W_ESPORA,
-    RT_W_HUNT, RT_W_HUNT_GOAL, RT_W_ALIENS, RT_W_MOVE, RT_W_AIM, RT_W_KMH, RT_W_ARMOR, RT_W_FREE,
+    /* the planets, as rw_world's kinds */
+    RT_W_OXIDO = 0, RT_W_ESCARCHA, RT_W_ESPORA, RT_W_BRASA, RT_W_PRISMA,
+    /* the missions' kinds, as rv_game's RG_*, then the free drive */
+    RT_W_K_HUNT, RT_W_K_RECON, RT_W_K_ESCORT, RT_W_K_SURVIVE, RT_W_K_DEFEND, RT_W_K_RESCUE, RT_W_K_COLLECT,
+    RT_W_K_BOSS, RT_W_K_FREE,
+    /* ... and what each asks, the same order */
+    RT_W_G_HUNT, RT_W_G_RECON, RT_W_G_ESCORT, RT_W_G_SURVIVE, RT_W_G_DEFEND, RT_W_G_RESCUE, RT_W_G_COLLECT,
+    RT_W_G_BOSS, RT_W_G_FREE,
+    /* the counts */
+    RT_W_ALIENS, RT_W_BEACONS, RT_W_ASTROS, RT_W_CRYSTALS, RT_W_TRUCK, RT_W_ANTENNA, RT_W_M, RT_W_CREDITS,
+    RT_W_TO_GO, RT_W_ABOARD,
+    /* the bosses, as the planets */
+    RT_W_B_OXIDO, RT_W_B_ESCARCHA, RT_W_B_ESPORA, RT_W_B_BRASA, RT_W_B_PRISMA,
+    /* the banners */
+    RT_W_GO, RT_W_POINT, RT_W_RESCUED, RT_W_TO_SHIP, RT_W_CRYSTAL, RT_W_REPAIRED, RT_W_WAVE, RT_W_BOSS, RT_W_WIN,
+    RT_W_WRECKED, RT_W_TIMEUP, RT_W_TRUCK_LOST, RT_W_ANT_LOST, RT_W_SHIP_COMING, RT_W_HOT, RT_W_BASE,
+    /* the controls */
+    RT_W_MOVE, RT_W_AIM, RT_W_KMH, RT_W_ARMOR,
     RT_WORDS
 };
 

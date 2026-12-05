@@ -16,9 +16,19 @@
 #endif
 
 static const char *const WORD[RT_WORDS] = {
-    N_("ÓXIDO"), N_("ESCARCHA"), N_("ESPORA"),
-    N_("CACERÍA"), N_("Eliminá a los invasores"), N_("invasores"), N_("MOVER"), N_("APUNTAR Y DISPARAR"),
-    N_("km/h"), N_("BLINDAJE"), N_("MODO LIBRE"),
+    N_("ÓXIDO"), N_("ESCARCHA"), N_("ESPORA"), N_("BRASA"), N_("PRISMA"),
+    N_("CACERÍA"), N_("PATRULLA"), N_("ESCOLTA"), N_("SUPERVIVENCIA"), N_("DEFENSA"), N_("RESCATE"),
+    N_("RECOLECCIÓN"), N_("JEFE"), N_("MODO LIBRE"),
+    N_("Eliminá a los invasores"), N_("Pasá por los puntos en orden"), N_("Llevá el camión hasta la base"),
+    N_("Aguantá hasta que llegue la nave"), N_("Defendé la antena"), N_("Rescatá a los astronautas"),
+    N_("Juntá los cristales"), N_("Derrotá al jefe"), N_("Explorá: la base repara y mejora"),
+    N_("invasores"), N_("puntos"), N_("astronautas"), N_("cristales"), N_("CAMIÓN"), N_("ANTENA"), N_("m"),
+    N_("créditos"), N_("faltan"), N_("a bordo"),
+    N_("GUSANO DE ARENA"), N_("TITÁN"), N_("REINA ARAÑA"), N_("GUSANO DE LAVA"), N_("NAVE NODRIZA"),
+    N_("¡VAMOS!"), N_("¡PUNTO!"), N_("¡RESCATADO!"), N_("¡A LA NAVE!"), N_("¡CRISTAL!"), N_("¡REPARADO!"),
+    N_("¡OLEADA!"), N_("¡CUIDADO!"), N_("¡MISIÓN CUMPLIDA!"), N_("¡TE DESTRUYERON!"), N_("SE ACABÓ EL TIEMPO"),
+    N_("¡PERDISTE EL CAMIÓN!"), N_("¡PERDISTE LA ANTENA!"), N_("¡LLEGÓ LA NAVE!"), N_("¡RECALENTADO!"), N_("BASE"),
+    N_("MOVER"), N_("APUNTAR Y DISPARAR"), N_("km/h"), N_("BLINDAJE"),
 };
 
 static bool make(rvt_mask_t *m, const char *txt, const lv_font_t *font)

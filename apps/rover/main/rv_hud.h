@@ -37,9 +37,25 @@ typedef struct {
     float yaw;                  /* the rover's heading, for the radar */
     rvh_dot_t dot[RH_DOTS];
     int   ndot;
-    int   kills, total;
+    float shield;               /* 0..1 of the armour's bar, over it */
+    bool  hot;
+    /* the mission */
+    int   kind;                 /* RG_*, RG_FREE */
+    int   got, goal;            /* what is done of what is asked */
+    float bar;                  /* the truck's, the antenna's or the boss's, 0..1; < 0 none */
+    int   bar_word;             /* its name: an RT_W_ word */
+    float to_go;                /* the escort: metres left, < 0 none */
+    float clock;                /* seconds since ¡VAMOS! (negative: the count) */
+    float limit;                /* 0 none */
+    int   credits;              /* the free drive's purse */
+    int   banner;               /* an RT_W_ word, -1 none */
+    float banner_t;
+    bool  done;
+    /* the next thing to go to */
+    bool  mark, mark_on;        /* there is one; it is on the frame */
+    float mark_x, mark_y, mark_dx, mark_dy, mark_d;
     int   planet;               /* RT_W_OXIDO.. */
-    float banner_t;             /* seconds since the planet was entered */
+    float intro_t;              /* seconds since the planet was entered */
     uint8_t pressed;            /* the buttons held, a bit each */
     int   fps10;
     bool  touch_ui;             /* draw the controls (not with a gamepad) */
