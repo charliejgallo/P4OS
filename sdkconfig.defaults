@@ -32,7 +32,10 @@ CONFIG_LCD_DSI_ISR_CACHE_SAFE=y
 # each late restart 30-37 ms after a watchdog, 2026-10-16). Core 1, the
 # interface's, keeps its check; P4OS's own hang watchdog covers the UI.
 CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=n
-CONFIG_COMPILER_OPTIMIZATION_PERF=y
+# -Os, but for what the top CMakeLists.txt keeps at -O2 (the drawing, the
+# HAL, PNG and the link to the C6): 678 KB less than -O2 and nothing slower
+# that could be measured on the board (2026-12-04, docs/plan/FLASH.md).
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
 CONFIG_FREERTOS_HZ=1000
 CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y

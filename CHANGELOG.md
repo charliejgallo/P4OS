@@ -15,6 +15,10 @@
   and the next boot copies that log to the card, `/crash/`, next to the
   core dump. `tools/coredump.sh` names each address.
 
+- **The firmware is 650 KB smaller**: built for size (`-Os`) but for the
+  drawing, the HAL, PNG and the link to the radio chip, which stay at -O2.
+  Nothing measured on the board got slower (boot, redraws, the card, TLS),
+  and the flash has 17 % free instead of 9 %.
 - **The clock widget in five faces and as a strip**: digital, analogue,
   flip cards, with seconds, and a calendar's sheet, chosen in its sheet in
   the home screen's edit mode (or on the portal's Home page), in a new 4 x 1

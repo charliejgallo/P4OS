@@ -511,7 +511,7 @@ int aos_icon_scan_files(void)
         }
 
         char path[192];
-        snprintf(path, sizeof(path), "%s/%s", dir_path, name);
+        aos_fmt_cut(path, sizeof(path), "%s/%s", dir_path, name);
         FILE *f = fopen(path, "rb");
         if (!f) {
             continue;

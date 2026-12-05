@@ -126,9 +126,28 @@ Lo que se mira a mano con B puesto: los juegos (sus fps en el registro),
 la radio un rato (cortes en `/api/player`), Zigbee contestando, una
 instalación de la Tienda, deslizar el inicio y Ajustes.
 
-Para dejarlo de verdad: `CONFIG_COMPILER_OPTIMIZATION_SIZE` en
-`sdkconfig.defaults`, la lista de `-O2` fija en el `CMakeLists.txt` y los
-`format-truncation` arreglados uno por uno, no apagados.
+**Quedó así desde 2026-12-05**, con el OK del usuario tras jugar Piratas y
+usar la placa con B un día:
+
+- `CONFIG_COMPILER_OPTIMIZATION_SIZE` en `sdkconfig.defaults`.
+- La lista de `-O2` fija en el `CMakeLists.txt` de arriba: LVGL,
+  `aos_hal`, libpng, y además esp_hosted y esp_wifi_remote (el enlace con
+  el C6, que cuida sus tiempos: 27 KB). Esp_hosted es un INTERFACE sobre
+  una docena de librerías propias, así que el `CMakeLists.txt` recorre los
+  directorios del componente. `-D "P4OS_KEEP_O2=..."` da otra lista, para
+  medir.
+- Los 24 `format-truncation` que `-Os` sacó a la luz eran todos nombres de
+  archivo (`d_name`, hasta 255) o rutas en buffers del tamaño de su
+  pantalla: pasan por `aos_fmt_cut()` (`aos_hal.h`), un `vsnprintf` que
+  sigue chequeando el formato y dice que el recorte es a propósito.
+
+El firmware pesa 6,92 MB y la flash queda con **17 % libre** (antes 9 %).
+
+Una vez, con B, el C6 no contestó por SDIO en un arranque ("no slave
+credits ... slave stalled?") y el vigilante del enlace reinició la placa a
+los 38 s, como debe. No hay otro caso anotado, y la falla es del lado del
+C6. Igual, por eso el enlace quedó en `-O2`. Si se repite con el enlace en
+`-O2`, no es `-Os`.
 
 ## Las opciones, de menos a más riesgo
 

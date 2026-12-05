@@ -31,15 +31,35 @@ foreach(c espressif__tinyusb espressif__esp_tinyusb aos_hal)
     endif()
 endforeach()
 
-# The -Os measurement (docs/plan/FLASH.md, tools/os_bench.py): a build made
-# with CONFIG_COMPILER_OPTIMIZATION_SIZE keeps these components at -O2 when
-# it is configured with -D "P4OS_KEEP_O2=lvgl__lvgl;aos_hal;...". A flag
-# added here comes after the build's own, so it is the one that counts.
-if(DEFINED P4OS_KEEP_O2)
-    foreach(c ${P4OS_KEEP_O2})
-        if(c IN_LIST build_components)
-            idf_component_get_property(lib ${c} COMPONENT_LIB)
-            target_compile_options(${lib} PRIVATE -O2)
+# The firmware is built for size (CONFIG_COMPILER_OPTIMIZATION_SIZE,
+# sdkconfig.defaults) but for these, which stay at -O2: LVGL draws in part by
+# software, aos_hal has the display, the audio and the system sound, libpng
+# decodes the pictures, and esp_hosted and esp_wifi_remote are the link to
+# the C6, which minds its timing (docs/plan/FLASH.md, measured with
+# tools/os_bench.py). -D "P4OS_KEEP_O2=..." gives another list, to measure.
+# A flag added here comes after the build's own, so it is the one that
+# counts.
+if(NOT DEFINED P4OS_KEEP_O2)
+    set(P4OS_KEEP_O2 lvgl__lvgl aos_hal espressif__libpng espressif__esp_hosted espressif__esp_wifi_remote)
+endif()
+# Every library a component's directory builds, its subdirectories' too:
+# esp_hosted's component is only an INTERFACE over a dozen of its own.
+function(p4os_keep_o2 dir)
+    get_property(targets DIRECTORY ${dir} PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(t ${targets})
+        get_target_property(type ${t} TYPE)
+        if(type STREQUAL "STATIC_LIBRARY" OR type STREQUAL "OBJECT_LIBRARY")
+            target_compile_options(${t} PRIVATE -O2)
         endif()
     endforeach()
-endif()
+    get_property(subdirs DIRECTORY ${dir} PROPERTY SUBDIRECTORIES)
+    foreach(d ${subdirs})
+        p4os_keep_o2(${d})
+    endforeach()
+endfunction()
+foreach(c ${P4OS_KEEP_O2})
+    if(c IN_LIST build_components)
+        idf_component_get_property(dir ${c} COMPONENT_DIR)
+        p4os_keep_o2(${dir})
+    endif()
+endforeach()

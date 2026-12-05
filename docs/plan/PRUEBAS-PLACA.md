@@ -9,6 +9,12 @@ se prueba.
 
 - [x] Analizador USB (2026-12-03): detectó un teclado, un iPhone y un
       joystick enchufados.
+- [ ] `-Os` por defecto (2026-12-05, firmware 2483e26b, `5f87c204` y lo de
+      `docs/plan/FLASH.md`): instalado, el Wi-Fi arriba en 299 ms. Mirar
+      que no vuelva a pasar el arranque en que el C6 no contestó por SDIO
+      (una vez con la B, con el vigilante reiniciando a los 38 s); ahora
+      el enlace va en `-O2`. Y el reloj nuevo del inicio: 4×1 y sus cinco
+      estilos, desde el modo edición y desde el portal.
 - [x] Piratas en la placa (2026-12-04, firmware B de la prueba de `-Os`,
       `docs/plan/FLASH.md`): jugado por el usuario en el mundo de hielo,
       **17-20 fps** a 426×240, por debajo de los 22-29 que estimaba su README.

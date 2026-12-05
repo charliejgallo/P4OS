@@ -437,7 +437,7 @@ static bool catalog_parse(catalog_t *cat, char *blob, const char *what)
 
 static void pack_path(char *out, size_t len, const char *code, const char *file)
 {
-    snprintf(out, len, "%s/%s/%s", aos_hal_path_lang(), code, file);
+    aos_fmt_cut(out, len, "%s/%s/%s", aos_hal_path_lang(), code, file);
 }
 
 /* The embedded pack for that code, or NULL. */
@@ -717,7 +717,7 @@ static const char *native_name(const char *code)
 static void read_meta_name(const char *code, char *out, size_t len)
 {
     const char *own = native_name(code);
-    snprintf(out, len, "%s", own ? own : code);
+    aos_fmt_cut(out, len, "%s", own ? own : code);
 
     char path[192];
     pack_path(path, sizeof(path), code, META_FILE);
@@ -749,7 +749,7 @@ static void read_meta_name(const char *code, char *out, size_t len)
 static int count_app_catalogs(const char *code)
 {
     char dir[192];
-    snprintf(dir, sizeof(dir), "%s/%s", aos_hal_path_lang(), code);
+    aos_fmt_cut(dir, sizeof(dir), "%s/%s", aos_hal_path_lang(), code);
     DIR *d = opendir(dir);
     if (!d) {
         return 0;
@@ -839,7 +839,7 @@ int aos_i18n_scan(aos_lang_t *out, int max)
             continue;
         }
 
-        snprintf(out[n].code, sizeof(out[n].code), "%s", e->d_name);
+        aos_fmt_cut(out[n].code, sizeof(out[n].code), "%s", e->d_name);
         read_meta_name(e->d_name, out[n].name, sizeof(out[n].name));
         out[n].apps = count_app_catalogs(e->d_name);
 

@@ -1818,7 +1818,7 @@ int aos_dynapp_scan(void)
             aos_hal_unlock();
         }
         char full[192];
-        snprintf(full, sizeof full, "%s/%s", AOS_DYNAPP_DIR, item->d_name);
+        aos_fmt_cut(full, sizeof full, "%s/%s", AOS_DYNAPP_DIR, item->d_name);
         struct stat st;
         uint32_t size = 0, mtime = 0;
         if (stat(full, &st) == 0) {
@@ -1837,7 +1837,7 @@ int aos_dynapp_scan(void)
             loaded++;
             opened++;
             if (total > 1 && n_deferred < DEFERRED_MAX) {
-                snprintf(deferred[n_deferred++], sizeof(deferred[0]), "%s", item->d_name);
+                aos_fmt_cut(deferred[n_deferred++], sizeof(deferred[0]), "%s", item->d_name);
             }
             if (total == 1 && size && s_count == before + 1) cache_note(item->d_name, size, mtime, &s_apps[before]);
         } else if (s_oom && n_oom < OOM_MAX) {

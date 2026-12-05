@@ -24,6 +24,23 @@
 extern "C" {
 #endif
 
+/* snprintf for text meant to be cut to its box: a file's name or a path
+ * from a directory entry (d_name, up to 255) in a buffer of the size the
+ * screen or the file system needs. The firmware is built with -Os, and
+ * there GCC's -Wformat-truncation (an error here) flags every such call; it
+ * does not look into a va_list, so a call that cuts on purpose says so by
+ * going through this. The format is still checked against its arguments.
+ * Returns what snprintf returns. */
+#include <stdio.h>
+static inline int __attribute__((format(printf, 3, 4))) aos_fmt_cut(char *buf, size_t size, const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(buf, size, fmt, ap);
+    va_end(ap);
+    return n;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Display                                                                     */
 /* -------------------------------------------------------------------------- */

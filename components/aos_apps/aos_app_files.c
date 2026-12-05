@@ -2451,7 +2451,7 @@ static void sub_text(const ent_t *e, int ei, char *out, size_t n)
         if (!S.grid) fmt_date(b, sizeof b, e->mtime, false);
     }
     if (S.grid) snprintf(out, n, "%s", a);
-    else if (loc[0]) snprintf(out, n, "%s%s%s", loc, a[0] ? " · " : "", a);
+    else if (loc[0]) aos_fmt_cut(out, n, "%s%s%s", loc, a[0] ? " · " : "", a);
     else if (b[0]) snprintf(out, n, "%s · %s", b, a);
     else snprintf(out, n, "%s", a);
 }

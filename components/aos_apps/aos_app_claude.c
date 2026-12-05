@@ -230,7 +230,7 @@ static void refresh(void)
     char opus[48] = "", son[48] = "", wk[100] = "";
     if (st.seven_day_opus.valid) snprintf(opus, sizeof opus, "Opus %.0f%%", (double)st.seven_day_opus.pct);
     if (st.seven_day_sonnet.valid) snprintf(son, sizeof son, "Sonnet %.0f%%", (double)st.seven_day_sonnet.pct);
-    snprintf(wk, sizeof wk, "%s%s%s", opus, opus[0] && son[0] ? "  ·  " : "", son);
+    aos_fmt_cut(wk, sizeof wk, "%s%s%s", opus, opus[0] && son[0] ? "  ·  " : "", son);
     char ex[48] = "";
     if (st.extra_enabled && st.extra_pct >= 0) snprintf(ex, sizeof ex, _("uso extra %.0f%%"), (double)st.extra_pct);
     gauge_fill(&U.g[0], &st.five_hour, ex);
