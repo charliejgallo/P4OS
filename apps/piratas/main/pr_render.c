@@ -17,6 +17,7 @@
 #define NB          16          /* the water palette's bands of distance */
 #define NPI         20          /* its entries a depth: 16 shades, 4 foams */
 #define NDEP        8
+#define PR_MAXW_COLS 640
 
 typedef struct {
     float    kf;                /* pixels a height unit */
@@ -141,6 +142,38 @@ bool prr_project(const pr_proj_t *p, float x, float y, float z, float *sx, float
     return true;
 }
 
+void prr_order_far(const void *depth, int stride, int n, uint16_t *ord)
+{
+    static uint16_t key[PR_ORDER_MAX], tmp[PR_ORDER_MAX];
+    uint32_t cnt[256];
+    if (n > PR_ORDER_MAX) n = PR_ORDER_MAX;
+    const uint8_t *d = (const uint8_t *)depth;
+    for (int i = 0; i < n; i++) {
+        float z;
+        memcpy(&z, d + (size_t)i * (size_t)stride, sizeof z);
+        float k = z * 32.0f;
+        k = k < 0 ? 0 : k > 65535.0f ? 65535.0f : k;
+        key[i] = (uint16_t)(65535 - (int)k);      /* far: a small key, first */
+        tmp[i] = (uint16_t)i;
+    }
+    /* low byte into ord, high byte back into tmp, then copy */
+    for (int pass = 0; pass < 2; pass++) {
+        const uint16_t *src = pass ? ord : tmp;
+        uint16_t *dst = pass ? tmp : ord;
+        int sh = pass * 8;
+        memset(cnt, 0, sizeof cnt);
+        for (int i = 0; i < n; i++) cnt[(key[src[i]] >> sh) & 255]++;
+        uint32_t sum = 0;
+        for (int b = 0; b < 256; b++) {
+            uint32_t c = cnt[b];
+            cnt[b] = sum;
+            sum += c;
+        }
+        for (int i = 0; i < n; i++) dst[cnt[(key[src[i]] >> sh) & 255]++] = src[i];
+    }
+    memcpy(ord, tmp, (size_t)n * sizeof *ord);
+}
+
 int prr_occ_slice(float depth)
 {
     int k = -1;
@@ -174,6 +207,8 @@ typedef struct {
     pr_over_fn        over;
     void             *over_arg;
     uint32_t          samples[2], spans[2], water[2];
+    int               xs, ys;   /* where the two halves meet: a column, a row */
+    uint32_t          t_start, t_done[2];
 } job_t;
 
 static void snapshot(int k, int x0, int x1)
@@ -187,7 +222,7 @@ static void ground_half(job_t *j, int part)
 {
     const pr_proj_t *p = j->p;
     int W = p->W, H = p->H;
-    int x0 = part ? W / 2 : 0, x1 = part ? W : W / 2;
+    int x0 = part ? j->xs : 0, x1 = part ? W : j->xs;
     int16_t *yb = s_yb, *hd = s_hd;
     for (int x = x0; x < x1; x++) {
         yb[x] = (int16_t)H;
@@ -299,7 +334,7 @@ static void sky_half(job_t *j, int part)
     const pr_proj_t *p = j->p;
     const pw_world_t *w = j->w;
     int W = p->W;
-    int x0 = part ? W / 2 : 0, x1 = part ? W : W / 2;
+    int x0 = part ? j->xs : 0, x1 = part ? W : j->xs;
     int16_t *yb = s_yb;
     int ymax = 0;
     for (int x = x0; x < x1; x++)
@@ -398,14 +433,40 @@ static void ground_sky(void *arg, int part)
     job_t *j = (job_t *)arg;
     ground_half(j, part);
     sky_half(j, part);
+    j->t_done[part] = prr_now_us();
 }
 
 static void over_half(void *arg, int part)
 {
     job_t *j = (job_t *)arg;
     int H = j->p->H;
-    int y0 = part ? H / 2 : 0, y1 = part ? H : H / 2;
+    int y0 = part ? j->ys : 0, y1 = part ? H : j->ys;
     if (j->over) j->over(j->over_arg, j->out, j->p->W, H, y0, y1);
+    j->t_done[part] = prr_now_us();
+}
+
+/* The halves' share, moved each frame so they end together. The second
+ * half runs on LVGL's core below LVGL's priority, behind the frame LVGL
+ * presents there (11 ms through the PPA on the board): an even split left
+ * the first core idle while it waited. */
+static float s_share_g = 0.5f, s_share_o = 0.5f;
+
+static void balance(float *share, const job_t *j, int n)
+{
+    float a = (float)(j->t_done[0] - j->t_start), b = (float)(j->t_done[1] - j->t_start);
+    float n0 = (float)n * *share, n1 = (float)n - n0;
+    if (a <= 0 || b <= 0 || n0 < 1 || n1 < 1) return;
+    /* each part's time per column (or row); the share that ends both at once */
+    float ra = a / n0, rb = b / n1;
+    float want = rb / (ra + rb);
+    *share += (want - *share) * 0.25f;
+    if (*share < 0.3f) *share = 0.3f;
+    if (*share > 0.8f) *share = 0.8f;
+}
+
+float prr_share(int pass)
+{
+    return pass ? s_share_o : s_share_g;
 }
 
 /* The water's palette for the frame: a band of distance, a depth, a shade
@@ -573,26 +634,44 @@ void prr_frame(const pw_world_t *w, ps_sea_t *sea, const pr_cam_t *cam, const pr
             j.sun_on = true;
             float as = atan2f(lat, d);
             float width = 0.04f + spread * 0.35f;
-            for (int x = 0; x < p->W; x++) {
-                float ax = atan2f((float)x - p->cxo, f);
-                float g = 1.0f - fabsf(ax - as) / width;
+            /* each column's bearing, made again only when the frame or the lens change */
+            static float s_cola[PR_MAXW_COLS];
+            static int s_cola_w;
+            static float s_cola_f;
+            if (s_cola_w != p->W || s_cola_f != f) {
+                for (int x = 0; x < p->W && x < PR_MAXW_COLS; x++) s_cola[x] = atan2f((float)x - p->cxo, f);
+                s_cola_w = p->W;
+                s_cola_f = f;
+            }
+            float iw = 1.0f / width;
+            for (int x = 0; x < p->W && x < PR_MAXW_COLS; x++) {
+                float g = 1.0f - fabsf(s_cola[x] - as) * iw;
                 if (g > 0) s_gcol[x] = (uint8_t)(g * 32.0f);
             }
         }
     }
 
     uint32_t t1 = prr_now_us();
-    if (!s_split || !s_split(ground_sky, &j)) {
+    j.xs = ((int)((float)p->W * s_share_g) + 1) & ~1;
+    j.t_start = t1;
+    if (s_split && s_split(ground_sky, &j)) {
+        balance(&s_share_g, &j, p->W);
+    } else {
         ground_sky(&j, 0);
         ground_sky(&j, 1);
     }
     uint32_t t2 = prr_now_us();
-    if (!s_split || !s_split(over_half, &j)) {
+    j.ys = (int)((float)p->H * s_share_o);
+    j.t_start = t2;
+    if (s_split && s_split(over_half, &j)) {
+        balance(&s_share_o, &j, p->H);
+    } else {
         over_half(&j, 0);
         over_half(&j, 1);
     }
     uint32_t t3 = prr_now_us();
     if (prof) {
+        prof->us_pre = t1 - t0;
         prof->us_ground = t2 - t1;
         prof->us_over = t3 - t2;
         prof->us_total = t3 - t0;

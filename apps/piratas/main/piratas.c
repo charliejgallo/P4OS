@@ -85,6 +85,9 @@ static void over_fn(void *arg, uint16_t *out, int W, int H, int y0, int y1)
     prf_draw_water(&a->fx, out, W, H, y0, y1);
     for (int i = 0; i < a->nord; i++) prb_draw(&a->draw[a->order[i]], out, W, H, y0, y1);
     prf_draw_air(&a->fx, out, W, H, y0, y1);
+    /* the instruments in this band too: they were 6 ms on one core after
+     * everything else (on the board, 2026-12-04) */
+    if (a->hud_on) prh_draw(&a->lay, &a->hs, &a->text, out, y0, y1);
 }
 
 /* the marks of the mission: where they are, and the next one */
@@ -222,6 +225,7 @@ static void render(app_t *a, int slot, float dt, bool still)
     /* the effects */
     uint16_t foam = prr_565(w->foam);
     if (w->night) foam = prr_blend(foam, 0, 10);
+    uint32_t tp = prr_now_us();
     prf_begin(&a->fx);
     for (int i = 0; i < PG_SHIPS; i++) {
         pg_ship_t *s = &g->s[i];
@@ -261,10 +265,10 @@ static void render(app_t *a, int slot, float dt, bool still)
     }
     if (w->rain && !menu) prf_rain(&a->fx, a->t, prr_565(0xC8D2DC));
     prf_finish(&a->fx);
-    pr_prof_t prof;
-    uint16_t *out = a->fr[slot];
-    prr_frame(w, &a->sea, &cam, &pr, out, over_fn, a, &prof);
-    uint32_t t1 = prr_now_us();
+    uint32_t tf = prr_now_us();
+    /* the instruments' state; they are drawn in the bands over the world */
+    a->hud_on = !still;
+    uint32_t th0 = prr_now_us();
     if (!still) {
         if (a->lay.W != W || a->lay.H != H) prh_layout(&a->lay, W, H);
         prh_state_t *s = &a->hs;
@@ -350,8 +354,11 @@ static void render(app_t *a, int slot, float dt, bool still)
                 s->tdy /= n;
             }
         }
-        prh_draw(&a->lay, s, &a->text, out);
     }
+    uint32_t th1 = prr_now_us();
+    pr_prof_t prof;
+    uint16_t *out = a->fr[slot];
+    prr_frame(w, &a->sea, &cam, &pr, out, over_fn, a, &prof);
     uint32_t t2 = prr_now_us();
     a->fw[slot] = W;
     a->fh[slot] = H;
@@ -361,9 +368,12 @@ static void render(app_t *a, int slot, float dt, bool still)
     if (!still) {
         a->perf_frames++;
         a->perf_frame_us += t2 - t0;
+        a->perf_ships_us += tp - t0;
+        a->perf_fx_us += tf - tp;
+        a->perf_pre_us += prof.us_pre;
         a->perf_ground_us += prof.us_ground;
         a->perf_over_us += prof.us_over;
-        a->perf_hud_us += t2 - t1;
+        a->perf_hud_us += th1 - th0;
         a->perf_samples += prof.samples;
         a->perf_lines += prof.lines;
     }
@@ -510,14 +520,19 @@ static void worker_fn(void *arg)
         }
         uint32_t now = prr_now_us();
         if (i < 0 || (last && now - last < FRAME_MIN_US)) {
+            /* no slot free: the panel has not taken the frames drawn yet */
+            uint32_t w0 = prr_now_us();
             aos_hal_worker_sleep(1);
+            if (i < 0) a->perf_wait_us += prr_now_us() - w0;
             continue;
         }
         float dt = last ? (float)(now - last) / 1e6f : 1.0f / 60.0f;
         if (dt > 0.05f) dt = 0.05f;
         last = now;
         __atomic_store_n(&a->fst[i], F_BUSY, __ATOMIC_RELEASE);
+        uint32_t ts = prr_now_us();
         step(a, dt);
+        a->perf_step_us += prr_now_us() - ts;
         render(a, i, dt, false);
     }
     prr_set_split(NULL);
@@ -608,7 +623,15 @@ static void perf_reset(app_t *a, uint32_t now)
     a->perf_t0 = now;
     a->perf_frames = a->perf_presents = 0;
     a->perf_frame_us = a->perf_ground_us = a->perf_over_us = a->perf_hud_us = a->perf_present_us = 0;
+    a->perf_ships_us = a->perf_fx_us = a->perf_pre_us = a->perf_step_us = a->perf_wait_us = 0;
     a->perf_samples = a->perf_lines = 0;
+}
+
+/* tenths of a millisecond from a sum of microseconds over n */
+static void ms10(char *b, uint64_t us, unsigned n)
+{
+    unsigned t = (unsigned)(us / n / 100);
+    snprintf(b, 8, "%u.%u", (t / 10) % 10000, t % 10);
 }
 
 static void perf_log(app_t *a)
@@ -623,15 +646,25 @@ static void perf_log(app_t *a)
     unsigned n = a->perf_frames ? a->perf_frames : 1, np = a->perf_presents ? a->perf_presents : 1;
     unsigned fps10 = a->perf_presents * 10000u / el;
     a->fps10 = (int)fps10;
-    aos_hal_log("piratas", "%u.%u fps %dx%d (drawn %u), frame %u.%u ms (world+sky %u.%u, ships+fx %u.%u, hud %u.%u), "
-                "present %u.%u ms, %u k samples, %u lines, %s, mission %d, %d ships",
-                fps10 / 10, fps10 % 10, a->W, a->H, a->perf_frames, (unsigned)(a->perf_frame_us / n / 1000),
-                (unsigned)(a->perf_frame_us / n / 100 % 10), (unsigned)(a->perf_ground_us / n / 1000),
-                (unsigned)(a->perf_ground_us / n / 100 % 10), (unsigned)(a->perf_over_us / n / 1000),
-                (unsigned)(a->perf_over_us / n / 100 % 10), (unsigned)(a->perf_hud_us / n / 1000),
-                (unsigned)(a->perf_hud_us / n / 100 % 10), (unsigned)(a->perf_present_us / np / 1000),
-                (unsigned)(a->perf_present_us / np / 100 % 10), (unsigned)(a->perf_samples / n / 1000),
-                (unsigned)(a->perf_lines / n), WORLD_LOG[a->wkind % PW_WORLDS], a->mission, a->nord);
+    char fr[8], sh[8], fx[8], pr[8], gr[8], ov[8], hu[8], st[8], ps[8], wt[8];
+    ms10(wt, a->perf_wait_us, n);
+    ms10(fr, a->perf_frame_us, n);
+    ms10(sh, a->perf_ships_us, n);
+    ms10(fx, a->perf_fx_us, n);
+    ms10(pr, a->perf_pre_us, n);
+    ms10(gr, a->perf_ground_us, n);
+    ms10(ov, a->perf_over_us, n);
+    ms10(hu, a->perf_hud_us, n);
+    ms10(st, a->perf_step_us, n);
+    ms10(ps, a->perf_present_us, np);
+    aos_hal_log("piratas", "%u.%u fps %dx%d (drawn %u), frame %s ms (ships %s, effects %s, sea tables %s, "
+                "world+sky %s, ships+fx+hud %s, hud's state %s), step %s, waiting for a free frame %s, present %s ms "
+                "(beside the drawing), first core's share %d/%d %%, %u k samples, "
+                "%u lines, %s, mission %d, %d ships",
+                fps10 / 10, fps10 % 10, a->W, a->H, a->perf_frames, fr, sh, fx, pr, gr, ov, hu, st, wt, ps,
+                (int)(prr_share(0) * 100.0f + 0.5f), (int)(prr_share(1) * 100.0f + 0.5f),
+                (unsigned)(a->perf_samples / n / 1000), (unsigned)(a->perf_lines / n), WORLD_LOG[a->wkind % PW_WORLDS],
+                a->mission, a->nord);
 #ifdef AOS_SIM_BUILTIN
     {
         const pg_game_t *g = &a->game;

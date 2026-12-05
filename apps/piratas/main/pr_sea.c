@@ -21,6 +21,31 @@ static const float SET_K[PS_SETS][PS_COMP] = {
     { 0.55f, 0.55f, 0.0f, 0.0f },
 };
 
+/* sin over a cycle in 1024 steps, read between them: libm's sinf costs
+ * hundreds of cycles on the board, and the sea asked for thousands a frame */
+static float s_sin[1025];
+static bool  s_sin_ok;
+
+static void sin_make(void)
+{
+    if (s_sin_ok) return;
+    for (int i = 0; i <= 1024; i++) s_sin[i] = sinf((float)i * (TWO_PI / 1024.0f));
+    s_sin_ok = true;
+}
+
+/* sin of c cycles */
+static inline float sin_c(float c)
+{
+    int ic = (int)c;
+    c -= (float)ic;
+    if (c < 0) c += 1.0f;
+    float f = c * 1024.0f;
+    int i = (int)f;
+    if (i > 1023) i = 1023;
+    float t = f - (float)i;
+    return s_sin[i] + (s_sin[i + 1] - s_sin[i]) * t;
+}
+
 static void comp(ps_sea_t *s, int i, float dir, float len, float amp, float ph)
 {
     float n = PW_SIZE / len;
@@ -38,6 +63,7 @@ static void comp(ps_sea_t *s, int i, float dir, float len, float amp, float ph)
 
 void prs_setup(ps_sea_t *s, const pw_world_t *w)
 {
+    sin_make();
     memset(s, 0, sizeof *s);
     float d = w->wind_dir, L = w->wave_len, A = w->wave_amp;
     float chop = A * 0.14f + 0.05f;
@@ -57,20 +83,20 @@ float prs_height(const ps_sea_t *s, float x, float y, float t)
 {
     float h = 0;
     for (int i = 0; i < PS_COMP; i++) {
-        float th = s->kx[i] * x + s->ky[i] * y - s->omega[i] * t + s->ph0[i] * TWO_PI;
-        h += s->amp[i] * shape(sinf(th));
+        float c = (s->kx[i] * x + s->ky[i] * y - s->omega[i] * t) * (1.0f / TWO_PI) + s->ph0[i];
+        h += s->amp[i] * shape(sin_c(c));
     }
     return h;
 }
 
 void prs_frame(ps_sea_t *s, float t, float fx, float fy)
 {
+    sin_make();
     s->t = t;
     for (int i = 0; i < PS_COMP; i++) {
         float kf = s->kx[i] * fx + s->ky[i] * fy;
         for (int j = 0; j < PS_LUT; j++) {
-            float th = (float)j * (TWO_PI / PS_LUT);
-            float sn = sinf(th), cs = cosf(th);
+            float sn = s_sin[j * (1024 / PS_LUT)], cs = s_sin[(j * (1024 / PS_LUT) + 256) & 1023];
             float h = s->amp[i] * shape(sn);
             float sl = s->amp[i] * (1.0f + sn) * cs * kf;
             for (int k = 0; k < PS_SETS; k++) {

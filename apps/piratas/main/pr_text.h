@@ -30,7 +30,8 @@ enum {
 #define PT_NDIG   16
 
 typedef struct {
-    uint8_t *a;
+    uint8_t *a;                 /* the word's cover, 0..32, w x h */
+    uint8_t *e;                 /* its dark edge, 0..32, (w + 2) x (h + 2) from (-1, -1) */
     int16_t  w, h;
 } prt_mask_t;
 
@@ -48,9 +49,9 @@ void prt_free(prt_set_t *t);
 enum { PT_LEFT = 0, PT_CENTER, PT_RIGHT };
 
 /* A mask at (x, y) (its top; x as align says), colour 565, with a dark
- * edge; returns its width */
-int prt_draw(uint16_t *out, int W, int H, const prt_mask_t *m, int x, int y, uint16_t col, int align);
+ * edge, on rows Y0..Y1-1 only (each core draws its band); returns its width */
+int prt_draw(uint16_t *out, int W, int Y0, int Y1, const prt_mask_t *m, int x, int y, uint16_t col, int align);
 /* A number or a time ("1:23.4", "120"): only PT_DIGITS */
-int prt_num(uint16_t *out, int W, int H, const prt_set_t *t, int size, const char *s, int x, int y, uint16_t col,
+int prt_num(uint16_t *out, int W, int Y0, int Y1, const prt_set_t *t, int size, const char *s, int x, int y, uint16_t col,
            int align);
 int prt_num_w(const prt_set_t *t, int size, const char *s);

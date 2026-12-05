@@ -256,15 +256,7 @@ void prf_hull_foam(pf_list_t *l, const pr_proj_t *p, const ps_sea_t *sea, float 
 void prf_end_water(pf_list_t *l)
 {
     /* the water's layer far first: it blends */
-    for (int i = 1; i < l->nt; i++) {
-        pf_tri_t t = l->t[i];
-        int j = i - 1;
-        while (j >= 0 && l->t[j].depth < t.depth) {
-            l->t[j + 1] = l->t[j];
-            j--;
-        }
-        l->t[j + 1] = t;
-    }
+    prr_order_far(&l->t[0].depth, (int)sizeof l->t[0], l->nt, l->ord_t);
     l->water_t = l->nt;
 }
 
@@ -380,7 +372,7 @@ void prf_draw_water(const pf_list_t *l, uint16_t *out, int W, int H, int y0, int
 {
     if (y1 > H) y1 = H;
     for (int i = 0; i < l->water_t; i++) {
-        const pf_tri_t *t = &l->t[i];
+        const pf_tri_t *t = &l->t[l->ord_t[i]];
         prb_fill(out, W, y0, y1, t->x, t->y, t->col, t->alpha, prr_occ(t->occ));
     }
 }
@@ -392,7 +384,7 @@ void prf_draw_air(const pf_list_t *l, uint16_t *out, int W, int H, int y0, int y
         const pf_tri_t *t = &l->t[i];
         prb_fill(out, W, y0, y1, t->x, t->y, t->col, t->alpha, prr_occ(t->occ));
     }
-    for (int i = 0; i < l->nd; i++) draw_disc(&l->d[i], out, W, y0, y1);
+    for (int i = 0; i < l->nd; i++) draw_disc(&l->d[l->ord_d[i]], out, W, y0, y1);
     if (l->rain) {
         /* streaks falling aslant, each its own speed and place */
         int n = W * H / 700;
@@ -416,13 +408,5 @@ void prf_draw_air(const pf_list_t *l, uint16_t *out, int W, int H, int y0, int y
 
 void prf_finish(pf_list_t *l)
 {
-    for (int i = 1; i < l->nd; i++) {
-        pf_disc_t c = l->d[i];
-        int j = i - 1;
-        while (j >= 0 && l->d[j].depth < c.depth) {
-            l->d[j + 1] = l->d[j];
-            j--;
-        }
-        l->d[j + 1] = c;
-    }
+    prr_order_far(&l->d[0].depth, (int)sizeof l->d[0], l->nd, l->ord_d);
 }

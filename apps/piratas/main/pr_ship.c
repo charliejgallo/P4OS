@@ -435,16 +435,18 @@ static void sail(mesh_t *m, const pb_pose_t *ps, float mx, float top, float bot,
     float bset = top - (top - bot) * set;
     float belly = (ps->fill * 0.14f + 0.02f) * wb;
     int idx[NV + 1][NU + 1];
+    bool flap = ps->flutter > 0.01f;
     for (int iv = 0; iv <= NV; iv++) {
         float v = (float)iv / NV;
+        float bv = sinf(3.14159f * (0.2f + 0.8f * v));
         float z = top - (top - bset) * v;
         float w = wt + (wb - wt) * v * set;
         for (int iu = 0; iu <= NU; iu++) {
             float u = (float)iu / NU;
             float y = (u - 0.5f) * w;
             float cu = 2.0f * u - 1.0f;
-            float b = belly * (1.0f - cu * cu) * sinf(3.14159f * (0.2f + 0.8f * v));
-            b += ps->flutter * 0.4f * sinf(ps->t * 13.0f + u * 7.0f + v * 3.0f + phase) * (0.3f + v);
+            float b = belly * (1.0f - cu * cu) * bv;
+            if (flap) b += ps->flutter * 0.4f * sinf(ps->t * 13.0f + u * 7.0f + v * 3.0f + phase) * (0.3f + v);
             float xo = 0.45f + b;
             int k = vtx(m, mx + xo * ct - y * st, xo * st + y * ct, z);
             idx[iv][iu] = k;
@@ -669,16 +671,7 @@ void prb_prepare(pb_draw_t *d, const pb_pose_t *ps, const pr_proj_t *p, const fl
             emit(d, p, a, b, c, dep, c565, alpha);
         }
     }
-    /* far first */
-    for (int i = 1; i < d->n; i++) {
-        pb_tri_t t = d->t[i];
-        int j = i - 1;
-        while (j >= 0 && d->t[j].depth < t.depth) {
-            d->t[j + 1] = d->t[j];
-            j--;
-        }
-        d->t[j + 1] = t;
-    }
+    prr_order_far(&d->t[0].depth, (int)sizeof d->t[0], d->n, d->ord);
 }
 
 void prb_fill(uint16_t *out, int W, int y0, int y1, const float *xs, const float *ys, uint16_t col, int alpha,
@@ -733,7 +726,7 @@ void prb_draw(const pb_draw_t *d, uint16_t *out, int W, int H, int y0, int y1)
     if (!d->on) return;
     if (y1 > H) y1 = H;
     for (int i = 0; i < d->n; i++) {
-        const pb_tri_t *t = &d->t[i];
+        const pb_tri_t *t = &d->t[d->ord[i]];
         prb_fill(out, W, y0, y1, t->x, t->y, t->col, t->alpha, prr_occ(t->occ));
     }
 }

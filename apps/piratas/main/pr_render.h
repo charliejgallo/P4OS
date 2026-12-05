@@ -52,7 +52,7 @@ typedef struct {
 } pr_proj_t;
 
 typedef struct {
-    uint32_t us_ground, us_over, us_total;
+    uint32_t us_pre, us_ground, us_over, us_total;   /* pre: the sea's tables, the palette, the lines */
     uint32_t samples, spans, lines, water;
 } pr_prof_t;
 
@@ -76,8 +76,18 @@ void prr_frame(const pw_world_t *w, ps_sea_t *sea, const pr_cam_t *cam, const pr
 /* After prr_frame's ground pass: the rows from which down a column was
  * covered by what is nearer than slice k (prr_occ_slice of a depth: the
  * deepest slice nearer than it, -1 for none) */
+/* the first core's share of the world's pass (0) and of what goes over it
+ * (1), as balanced now */
+float          prr_share(int pass);
 int            prr_occ_slice(float depth);
 const int16_t *prr_occ(int k);
+
+/* The order of n things far first by their depth (a float every 'stride'
+ * bytes from 'depth'), stable: two passes of a radix sort over 16-bit keys
+ * (3 cm). The worker's only (its scratch is static); n <= PR_ORDER_MAX. The
+ * insertion sorts it replaced moved whole triangles and grew with n^2. */
+#define PR_ORDER_MAX 1024
+void prr_order_far(const void *depth, int stride, int n, uint16_t *ord);
 
 /* 565 helpers */
 static inline uint16_t prr_565(uint32_t rgb)
