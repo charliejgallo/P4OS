@@ -4,8 +4,8 @@
  * lands; a cross on the right turns the turret and fires while it is
  * held), the armour and the speed, the mission and its
  * count, a radar round the rover (heading up), the reticle where the guns
- * point, the planet's name when it is entered, pause and planet in the top
- * corners. Sizes are in units of the frame's height / 240.
+ * point, the planet's name when it is entered, pause and the camera in the
+ * top corners. Sizes are in units of the frame's height / 240.
  */
 #pragma once
 
@@ -14,7 +14,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { RH_BTN_PAUSE = 0, RH_BTN_PLANET, RH_BTNS };
+enum { RH_BTN_PAUSE = 0, RH_BTN_VIEW, RH_BTNS };
 
 #define RH_DOTS 24
 

@@ -12,8 +12,8 @@
  * already draws the next. Where there is no panel to flip (the simulator)
  * the frames go through a canvas.
  *
- * No menus yet: the sample opens on the first planet, the top right button
- * goes to the next. The log says every 5 s what a frame costs, by parts.
+ * No menus yet: the sample opens on the first planet; the pause goes to
+ * the next. The top right button changes the camera's height. The log says every 5 s what a frame costs, by parts.
  */
 #include "rv_app.h"
 #include "aos_icon_ops.h"
@@ -112,15 +112,26 @@ static void camera(app_t *a, float dt, rv_cam_t *cam)
     while (e < -3.14159f) e += 6.28318f;
     float k = dt * 3.0f;
     a->cam_yaw += e * (k > 1 ? 1 : k);
-    float d = 10.5f;
-    cam->x = rvw_wrap(r->x - rvr_cos(a->cam_yaw) * d);
-    cam->y = rvw_wrap(r->y - rvr_sin(a->cam_yaw) * d);
+    /* the two heights, as Corsario's: near and low, far and high; the
+     * camera glides from one to the other */
+    float want_back = a->view ? 22.0f : 10.5f, want_up = a->view ? 11.0f : 4.3f;
+    float ahead = a->view ? 22.0f : 14.0f;
+    if (a->cam_back <= 0) a->cam_back = want_back, a->cam_up = want_up;
+    float kv = dt * 3.0f;
+    kv = kv > 1 ? 1 : kv;
+    a->cam_back += (want_back - a->cam_back) * kv;
+    a->cam_up += (want_up - a->cam_up) * kv;
+    float cy = rvr_cos(a->cam_yaw), sy = rvr_sin(a->cam_yaw);
+    cam->x = rvw_wrap(r->x - cy * a->cam_back);
+    cam->y = rvw_wrap(r->y - sy * a->cam_back);
     float g = rvw_height(w, cam->x, cam->y);
-    float z = r->z + 4.3f;
+    float z = r->z + a->cam_up;
     if (z < g + 2.0f) z = g + 2.0f;
     cam->z = z;
     cam->yaw = a->cam_yaw;
-    cam->pitch = -0.16f;
+    /* looking at a point ahead of the rover, a little over the ground */
+    float dz = r->z + 1.0f - z, dh = a->cam_back + ahead;
+    cam->pitch = atan2f(dz, dh);
 }
 
 static void render(app_t *a, int slot, float dt)
@@ -496,6 +507,8 @@ static void ask_world(app_t *a, int k)
     __atomic_store_n(&a->gen_req, k, __ATOMIC_RELEASE);
 }
 
+static void planet_cb(lv_event_t *e);
+
 static void pause_set(app_t *a, bool on)
 {
     a->paused = on;
@@ -522,7 +535,8 @@ static void pause_set(app_t *a, bool on)
         static const char *const HELP[] = {
             N_("Palanca izquierda: manejar. Apoyá el pulgar donde quieras y movelo."),
             N_("Cruceta derecha: apuntar la torreta. Mientras la tocás, dispara."),
-            N_("Con joystick: una palanca maneja, la otra apunta y dispara; A dispara, L y R giran la torreta."),
+            N_("Cámara (arriba a la derecha): detrás del vehículo, cerca o alta."),
+            N_("Con joystick: una palanca maneja, la otra apunta y dispara; A dispara, L y R giran la torreta, B la cámara."),
         };
         for (size_t i = 0; i < sizeof HELP / sizeof HELP[0]; i++) {
             lv_obj_t *l = lv_label_create(b);
@@ -532,10 +546,26 @@ static void pause_set(app_t *a, bool on)
             lv_obj_set_style_text_color(l, lv_color_hex(0xD8D4E8), 0);
             lv_label_set_text(l, _(HELP[i]));
         }
-        lv_obj_t *g = lv_label_create(b);
+        lv_obj_t *row = lv_obj_create(b);
+        lv_obj_remove_style_all(row);
+        lv_obj_set_size(row, lv_pct(100), LV_SIZE_CONTENT);
+        lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+        lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+        lv_obj_set_style_pad_top(row, 8, 0);
+        lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_t *g = lv_label_create(row);
         lv_obj_set_style_text_font(g, aos_font_body, 0);
         lv_obj_set_style_text_color(g, lv_color_hex(0xFFC860), 0);
         lv_label_set_text(g, _("Tocá la pantalla para seguir"));
+        lv_obj_t *pb = lv_button_create(row);
+        lv_obj_set_style_bg_color(pb, lv_color_hex(0x3A2A6E), 0);
+        lv_obj_set_style_radius(pb, 16, 0);
+        lv_obj_set_style_pad_hor(pb, 24, 0);
+        lv_obj_set_style_pad_ver(pb, 14, 0);
+        lv_obj_add_event_cb(pb, planet_cb, LV_EVENT_CLICKED, a);
+        lv_obj_t *pl = lv_label_create(pb);
+        lv_obj_set_style_text_font(pl, aos_font_body, 0);
+        lv_label_set_text(pl, _("Otro planeta"));
     }
     if (!on && a->pause_lbl) {
         lv_obj_delete(a->pause_lbl);
@@ -562,6 +592,7 @@ static void dev_read(app_t *a)
     if (getenv("RV_STAGE")) a->game.staged = atoi(getenv("RV_STAGE"));
     if (getenv("RV_SHOWCASE")) a->showcase = true;
     if (getenv("RV_CAM")) a->cam_mode = atoi(getenv("RV_CAM"));
+    if (getenv("RV_VIEW")) a->view = atoi(getenv("RV_VIEW")) & 1;
 #endif
     if (a->dev_auto) aos_hal_log("rover", "development: the rover drives by itself");
 }
@@ -570,14 +601,25 @@ static void dev_read(app_t *a)
  * The hands: fingers, the gamepad, the keyboard
  * -------------------------------------------------------------------------- */
 
+static void view_next(app_t *a)
+{
+    a->view = (a->view + 1) % 2;
+    aos_hal_pref_set_i32("ex_cam", a->view);
+}
+
 static void button(app_t *a, int b)
 {
-    if (b == RH_BTN_PAUSE) {
-        pause_set(a, !a->paused);
-    } else if (a->gen_req < 0) {
-        pause_set(a, false);
-        ask_world(a, a->wkind + 1);
-    }
+    if (b == RH_BTN_PAUSE) pause_set(a, !a->paused);
+    else view_next(a);
+}
+
+/* the sample's: the next planet, from the pause */
+static void planet_cb(lv_event_t *e)
+{
+    app_t *a = (app_t *)lv_event_get_user_data(e);
+    if (a->closing || a->gen_req >= 0) return;
+    pause_set(a, false);
+    ask_world(a, a->wkind + 1);
 }
 
 static int hit_button(const rvh_layout_t *L, float fx, float fy)
@@ -625,7 +667,7 @@ static void touch(app_t *a)
             memset(f, 0, sizeof *f);
             f->id = p->id ? p->id : 0xFF;
             if (a->paused) {
-                if (lv_tick_get() - a->pause_ms > 400) pause_set(a, false);
+                /* the pause's panel is LVGL's: a touch on it goes there */
                 f->role = R_BTN;
                 f->btn = 0xFF;
                 continue;
@@ -734,7 +776,8 @@ static void hands(app_t *a)
     a->in_fire = false;
     a->in_turn = 0;
     /* the gamepad: the left stick or the d-pad drives, the right stick aims
-     * and fires, A fires ahead, L and R turn the turret, START pauses */
+     * and fires, A fires ahead, L and R turn the turret, B the camera,
+     * START pauses */
     if (a->pad.connected) {
         float t = 0, s = 0;
         if (a->pad.x || a->pad.y) {
@@ -759,10 +802,13 @@ static void hands(app_t *a)
         if (aos_pad_held(&a->pad, AOS_PAD_L)) a->in_turn = 2.4f;
         if (aos_pad_held(&a->pad, AOS_PAD_R)) a->in_turn = -2.4f;
         if (aos_pad_pressed(&a->pad, AOS_PAD_START)) button(a, RH_BTN_PAUSE);
-        if (aos_pad_pressed(&a->pad, AOS_PAD_B) && a->paused) pause_set(a, false);
+        if (aos_pad_pressed(&a->pad, AOS_PAD_B)) {
+            if (a->paused) pause_set(a, false);
+            else button(a, RH_BTN_VIEW);
+        }
     }
     /* a keyboard: WASD drives, the arrows aim and fire, space fires ahead,
-     * P pauses, M the next planet */
+     * C the camera, P pauses, M the next planet */
     uint8_t k[8], mods = 0;
     int n = aos_hal_usb_kbd_held(k, 8, &mods);
     if (n > 0 || a->nkeys_prev > 0) {
@@ -787,7 +833,8 @@ static void hands(app_t *a)
         }
         if (key_in(k, n, 0x2C)) a->in_fire = true;
         if (key_in(k, n, 0x13) && !key_in(a->keys_prev, a->nkeys_prev, 0x13)) button(a, RH_BTN_PAUSE);
-        if (key_in(k, n, 0x10) && !key_in(a->keys_prev, a->nkeys_prev, 0x10)) button(a, RH_BTN_PLANET);
+        if (key_in(k, n, 0x06) && !key_in(a->keys_prev, a->nkeys_prev, 0x06)) button(a, RH_BTN_VIEW);
+        if (key_in(k, n, 0x10) && !key_in(a->keys_prev, a->nkeys_prev, 0x10) && a->gen_req < 0) ask_world(a, a->wkind + 1);
         memcpy(a->keys_prev, k, sizeof k);
         a->nkeys_prev = n;
     }
@@ -901,6 +948,10 @@ static void *rover_create(aos_app_t *self, lv_obj_t *root)
     a->gen_req = -1;
     a->W = 426;
     a->H = 240;
+    {
+        int32_t v;
+        a->view = aos_hal_pref_get_i32("ex_cam", &v) && v == 1 ? 1 : 0;
+    }
     dev_read(a);
     lv_obj_set_style_bg_color(root, lv_color_hex(0x0A0814), 0);
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);

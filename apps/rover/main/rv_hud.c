@@ -82,7 +82,7 @@ void rvh_layout(rvh_layout_t *L, int W, int H)
     L->btn_s = (int)(24 * u);
     L->btn_y = (int)(6 * u);
     L->btn_x[RH_BTN_PAUSE] = (int)(6 * u);
-    L->btn_x[RH_BTN_PLANET] = W - (int)(6 * u) - L->btn_s;
+    L->btn_x[RH_BTN_VIEW] = W - (int)(6 * u) - L->btn_s;
     L->cross_r = 40 * u;
     L->stick_r = 30 * u;
     L->mv_x = 62 * u;
@@ -191,16 +191,10 @@ static void button(const rvh_layout_t *L, uint16_t *out, int Y0, int Y1, int b, 
         rect(out, W, Y0, Y1, (int)(cx - r * 0.7f), (int)(cy - r), t, (int)(r * 2), 0xFFFF, 32);
         rect(out, W, Y0, Y1, (int)(cx + r * 0.7f) - t, (int)(cy - r), t, (int)(r * 2), 0xFFFF, 32);
     } else {
-        /* a planet with its ring */
-        ring(out, W, Y0, Y1, cx, cy, 0, r * 0.75f, 0xFFFF, 30);
-        float ra = r * 1.35f;
-        for (int k = -1; k <= 1; k += 2) {
-            float x0 = cx - ra, x1 = cx + ra;
-            (void)k;
-            tri2(out, W, Y0, Y1, x0, cy + r * 0.25f, x1, cy - r * 0.35f, x1, cy - r * 0.1f, 0xFFFF, 26);
-            tri2(out, W, Y0, Y1, x0, cy + r * 0.25f, x0, cy + r * 0.5f, x1, cy - r * 0.1f, 0xFFFF, 26);
-            break;
-        }
+        /* a camera (Corsario's) */
+        rect(out, W, Y0, Y1, (int)(cx - r * 1.1f), (int)(cy - r * 0.6f), (int)(r * 2.2f), (int)(r * 1.4f), 0xFFFF, 32);
+        ring(out, W, Y0, Y1, cx, cy + r * 0.1f, 0, r * 0.45f, 0x2124, 32);
+        rect(out, W, Y0, Y1, (int)(cx - r * 0.4f), (int)(cy - r * 0.95f), (int)(r * 0.8f), (int)(r * 0.4f), 0xFFFF, 32);
     }
 }
 

@@ -78,15 +78,16 @@ Con los créditos de las misiones, en el taller de la base:
   frena y da marcha atrás, los costados doblan, cuanto más lejos más
   fuerte). La cruceta derecha apunta la torreta hacia donde se inclina
   (arriba es adelante del vehículo) y dispara mientras se la mantiene.
-  Pausa y planeta en las esquinas de arriba. Los textos "MOVER" y
+  Pausa y cámara en las esquinas de arriba; en la muestra, la pausa tiene
+  "Otro planeta". Los textos "MOVER" y
   "APUNTAR Y DISPARAR" salen sólo los primeros segundos; después lo dice
   la pausa, que es también la ayuda.
 - **Joystick** (`aos_pad.h`): palanca izquierda o cruz maneja; la palanca
   derecha apunta y dispara (ejes Z/Rz o Rx/Ry, la que tenga el mando); A
   dispara hacia donde mira la torreta; L y R la giran (para mandos sin
-  segunda palanca, y para el celular como mando); B turbo; START pausa.
+  segunda palanca, y para el celular como mando); B la cámara; START pausa.
 - **Teclado**: WASD maneja, las flechas apuntan y disparan, espacio
-  dispara, P pausa.
+  dispara, C la cámara, P pausa, M otro planeta.
 
 ## La técnica (lo de Corsario)
 
@@ -111,7 +112,9 @@ los hongos lejanos.
 
 1. ~~El nombre~~: Explorador.
 2. ~~La cruceta derecha~~: dispara sola mientras se apunta (como está).
-3. La cámara: ¿atrás del vehículo (como ahora) o siguiendo a la torreta?
+3. ~~La cámara~~: detrás del vehículo, con dos alturas como Corsario
+   (cerca y baja, lejos y alta); el botón de arriba a la derecha (o B en
+   el joystick, C en el teclado) cambia, y queda guardada.
 4. Cuántos planetas en la primera versión (tres, o los cinco).
 5. Tono: más arcade (muchos enemigos, el blindaje se recupera) o más
    difícil.
@@ -128,6 +131,7 @@ cd sim && cmake -B build-rover -DCMAKE_BUILD_TYPE=Release -DP4OS_SIM_APPS="hello
 - `RV_WORLD=0..2` abre en ese planeta; `RV_AUTO=1` maneja solo;
   `RV_STAGE=1` avanza derecho con los enemigos adelante (2: quieto);
   `RV_SHOWCASE=1` la vitrina; `RV_CAM=1` la cámara baja de costado;
+  `RV_VIEW=1` la cámara alta;
   `RV_SPEED=n` n veces más rápido.
 - En la placa, un `rover_dev.txt` con `auto` en la carpeta de datos de la
   app maneja solo, para medir.

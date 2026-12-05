@@ -77,6 +77,8 @@ typedef struct app_s {
     float       drive_t;            /* seconds driven since the app opened: the hints go after the first few */
     bool        showcase;
     int         cam_mode;           /* development: 0 behind, 1 low beside */
+    volatile int view;              /* behind: 0 near and low, 1 far and high (Corsario's two) */
+    float       cam_back, cam_up;   /* where the camera is now, going to the view's */
     /* the hands: LVGL's thread writes, the worker reads */
     volatile float in_thr, in_steer, in_ax, in_ay, in_turn;
     volatile bool  in_aim, in_fire, mv_on;
