@@ -9,6 +9,13 @@ se prueba.
 
 - [x] Analizador USB (2026-12-03): detectó un teclado, un iPhone y un
       joystick enchufados.
+- [x] Parlantes de red, AirPlay con un parlante real del usuario
+      (2026-12-06, firmware 28b486b5, `37614faa`): la búsqueda encontró 5
+      dispositivos; RTSP arriba en 130 ms y sonando enseguida; "suena bien,
+      controles de volumen responden" (el usuario). Panel sin cuadros tarde.
+      La tarea `netout` usa 24 % de un núcleo (el remuestreador y el ALAC
+      escrito bit a bit): a mejorar. Falta probar Google Cast y DLNA con
+      equipos reales.
 - [ ] `-Os` por defecto (2026-12-05, firmware 2483e26b, `5f87c204` y lo de
       `docs/plan/FLASH.md`): instalado, el Wi-Fi arriba en 299 ms. Mirar
       que no vuelva a pasar el arranque en que el C6 no contestó por SDIO
