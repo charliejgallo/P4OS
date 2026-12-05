@@ -12,17 +12,35 @@
  *                 lives: one listener at a time, a new one when it drops.
  *   the search    one round of mDNS and SSDP when the picker asks.
  *
- * The ring: the mixer's mono samples at 48 kHz (aos_netout_feed, from the
- * output task: a copy, no waiting), four seconds of them, in PSRAM, made on
- * the first session. Its reader (netout_read, from a session's thread)
- * keeps to real time on its own: what is in the ring goes out as it is;
- * when the ring is dry for longer than a block (nothing plays, the output
- * task closed the amplifier), silence takes its place at the rate the clock
- * says. So a receiver always gets a stream that neither stops nor runs
- * ahead, and a song that starts is heard where it belongs.
+ * What goes out is always stereo at 44.1 kHz, the one rate AirPlay takes and
+ * a WAV every receiver plays, made of two parts:
  *
- * The volume is applied here, on the samples, as the USB sound card's is:
- * the receiver's own stays where its owner left it.
+ *   the music   the player's and the radio's, as the decoder gives it:
+ *               stereo, at the file's own rate (aos_netout_music_put, from
+ *               the decoder's task). A file at 44.1 kHz, nearly all of them,
+ *               goes out untouched; another rate is brought to 44.1 kHz once.
+ *               The decoder runs seconds ahead, so what it put is let out
+ *               only as the mixer plays the same audio from the player's own
+ *               ring (aos_netout_music_release): a pause, a seek or a skip on
+ *               the board is one on the speaker too. A flush there is one
+ *               here (aos_netout_music_flush).
+ *   the rest    the mixer's other sources (an app's stream, the system's
+ *               sounds), mono at 48 kHz (aos_netout_feed), brought to 44.1
+ *               kHz and added to both channels.
+ *
+ * The reader (netout_read, a session's thread) keeps to the clock: it hands
+ * out frames as the time goes, LEAD_MS behind the writers so a block that is
+ * a moment late is still there, and where a part has nothing, that part is
+ * silence. So a receiver always gets a stream that neither stops nor runs
+ * ahead. Both rings are in PSRAM, made on the first session.
+ *
+ * The resamplers: windowed sinc, 16 taps and 128 phases, the taps' history
+ * kept twice in a row so every output reads one straight window (no moving
+ * of samples per input).
+ *
+ * The volume is applied here, on the samples, as the USB sound card's is
+ * (DLNA and Cast: the receiver's own stays where its owner left it); AirPlay
+ * sets the receiver's instead (netout_sample_gain(false)).
  */
 #include "aos_netout.h"
 
@@ -31,8 +49,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define RING_S          (4 * NETOUT_RATE)       /* four seconds, mono */
-#define LEAD_MS         40                      /* silence once the ring is this late */
+#include <math.h>
+
+#define RING_S          (4 * NETOUT_RATE)       /* the rest: four seconds, mono, 48 kHz */
+#define MRING_F         (10 * NETOUT_OUT_RATE)  /* the music: ten seconds of stereo frames */
+#define LEAD_MS         60
 
 static void    *s_mx;
 static bool     s_started;
@@ -49,11 +70,74 @@ static volatile bool s_stop;
 static netout_dev_t  s_cur;                     /* the one in play (or last tried) */
 static aos_netout_status_t s_st;
 
-/* the ring */
+/* the rest: the mixer's other sources, mono at 48 kHz */
 static int16_t          *s_ring;
 static volatile uint32_t s_w, s_r;               /* monotonic */
-static uint64_t          s_rt_start_us;          /* the reader's clock */
-static uint64_t          s_rt_out;               /* samples it handed out */
+/* the music: stereo frames at 44.1 kHz */
+static int16_t          *s_mring;
+static volatile uint32_t s_mw, s_mrel, s_mr;     /* written, let out, read */
+static uint32_t          s_rel_acc;              /* the mixer's 48 kHz count, as 44.1 kHz frames */
+static uint32_t          s_mrate;                /* the music's rate as it comes */
+static void             *s_mmx;                  /* the decoder, the mixer and a flush */
+/* the reader's clock */
+static uint64_t          s_rt_start_us;
+static uint64_t          s_rt_out;               /* frames handed out */
+
+/* ---- the resampler ------------------------------------------------------------ */
+
+#define RS_TAPS   16
+#define RS_PHASES 128
+
+typedef struct {
+    float  coef[RS_PHASES + 1][RS_TAPS];
+    float  buf[2 * RS_TAPS];            /* the history, twice: buf[at..at+15] is the window */
+    int    at;
+    double frac, step;                  /* where the next output falls; inputs per output */
+} rs_t;
+
+static rs_t *s_rest_rs, *s_mus_rs[2];
+
+static void rs_setup(rs_t *r, uint32_t in, uint32_t out)
+{
+    double ratio = (double)out / in;
+    double fc = 0.5 * (ratio < 1 ? ratio : 1.0) * 0.92;
+    for (int p = 0; p <= RS_PHASES; p++) {
+        double frac = (double)p / RS_PHASES, sum = 0;
+        double c[RS_TAPS];
+        for (int t = 0; t < RS_TAPS; t++) {
+            double x = (t - (RS_TAPS / 2 - 1)) - frac;
+            double sinc = fabs(x) < 1e-9 ? 2 * fc : sin(2 * M_PI * fc * x) / (M_PI * x);
+            double n = (t - frac + 1) / (RS_TAPS + 1);
+            double w = 0.42 - 0.5 * cos(2 * M_PI * n) + 0.08 * cos(4 * M_PI * n);      /* Blackman */
+            c[t] = sinc * w;
+            sum += c[t];
+        }
+        for (int t = 0; t < RS_TAPS; t++) r->coef[p][t] = (float)(c[t] / sum);
+    }
+    memset(r->buf, 0, sizeof r->buf);
+    r->at = 0;
+    r->frac = 1.0;
+    r->step = (double)in / out;
+}
+
+static inline void rs_in(rs_t *r, float x)
+{
+    r->buf[r->at] = x;
+    r->buf[r->at + RS_TAPS] = x;
+    r->at = (r->at + 1) % RS_TAPS;
+}
+
+static inline float rs_out(rs_t *r)
+{
+    const float *c = r->coef[(int)(r->frac * RS_PHASES + 0.5)];
+    const float *w = r->buf + r->at;
+    float acc = 0;
+    for (int t = 0; t < RS_TAPS; t++) acc += c[t] * w[t];
+    r->frac += r->step;
+    return acc;
+}
+
+static inline int16_t sat(float v) { return (int16_t)(v > 32767.f ? 32767 : v < -32768.f ? -32768 : v); }
 
 /* the server */
 static volatile bool s_serve;                   /* a DLNA or Cast session wants the stream */
@@ -128,45 +212,58 @@ static int32_t gain_q15(void)
     return (int32_t)(32767L * v * v / 10000);
 }
 
-bool netout_read(int16_t *out, int n)
+/* one output of the rest, its inputs from the ring (silence where it is dry) */
+static float rest_next(void)
 {
-    int got = 0;
+    rs_t *r = s_rest_rs;
+    while (r->frac >= 1.0) {
+        float x = 0;
+        if (s_r != s_w) x = s_ring[s_r++ % RING_S];
+        rs_in(r, x);
+        r->frac -= 1.0;
+    }
+    return rs_out(r);
+}
+
+bool netout_read(int16_t *out, int frames)
+{
+    int done = 0;
     int32_t g = gain_q15();
-    while (got < n) {
+    const uint64_t lead = (uint64_t)NETOUT_OUT_RATE * LEAD_MS / 1000;
+    while (done < frames) {
         if (s_stop) return false;
-        uint32_t w = s_w, r = s_r;
-        uint32_t avail = w - r;
-        if (avail > RING_S) {               /* the reader fell four seconds behind: start from now */
-            r = w - NETOUT_RATE / 2;
-            avail = w - r;
-        }
-        uint64_t now = aos_hal_uptime_us();
-        uint64_t due = (now - s_rt_start_us) * NETOUT_RATE / 1000000u;
-        if (avail) {
-            uint32_t k = avail < (uint32_t)(n - got) ? avail : (uint32_t)(n - got);
-            for (uint32_t i = 0; i < k; i++) out[got + (int)i] = (int16_t)((s_ring[(r + i) % RING_S] * g) >> 15);
-            s_r = r + k;
-            got += (int)k;
-            s_rt_out += k;
-            /* a burst after a quiet spell put the clock behind: catch it up */
-            if (s_rt_out < due) s_rt_out = due;
+        uint64_t t = (aos_hal_uptime_us() - s_rt_start_us) * NETOUT_OUT_RATE / 1000000u;
+        if (t < lead + s_rt_out + 1) {
+            aos_hal_sleep_ms(2);
             continue;
         }
-        /* dry: silence, as much as the clock says is missing */
-        if (due > s_rt_out + (uint64_t)NETOUT_RATE * LEAD_MS / 1000) {
-            uint64_t k = due - s_rt_out;
-            if (k > (uint64_t)(n - got)) k = (uint64_t)(n - got);
-            memset(out + got, 0, (size_t)k * sizeof(int16_t));
-            got += (int)k;
-            s_rt_out += k;
-            continue;
+        uint64_t due = t - lead - s_rt_out;
+        int k = frames - done;
+        if ((uint64_t)k > due) k = (int)due;
+        /* a writer far ahead of the clock (its clock runs a little faster,
+         * or the reader stalled): back to a lead's distance */
+        if (s_w - s_r > NETOUT_RATE / 2) s_r = s_w - NETOUT_RATE * LEAD_MS / 1000;
+        if (s_mrel - s_mr > NETOUT_OUT_RATE * 3 / 2) s_mr = s_mrel - (uint32_t)lead;
+        for (int i = 0; i < k; i++) {
+            float rest = rest_next();
+            float l = 0, r = 0;
+            if (s_mr != s_mrel) {
+                const int16_t *f = s_mring + (size_t)(s_mr % MRING_F) * 2;
+                l = f[0];
+                r = f[1];
+                s_mr++;
+            }
+            int16_t *o = out + 2 * (done + i);
+            o[0] = (int16_t)((sat(l + rest) * g) >> 15);
+            o[1] = (int16_t)((sat(r + rest) * g) >> 15);
         }
-        aos_hal_sleep_ms(5);
+        done += k;
+        s_rt_out += (uint64_t)k;
     }
     return true;
 }
 
-/* ---- for the mixer ------------------------------------------------------------ */
+/* ---- for the mixer and the decoder ------------------------------------------------ */
 
 bool aos_netout_active(void)
 {
@@ -174,13 +271,78 @@ bool aos_netout_active(void)
     return st == AOS_NETOUT_CONNECTING || st == AOS_NETOUT_PLAYING;
 }
 
-void aos_netout_feed(const int16_t *stereo, int frames)
+void aos_netout_feed(const int16_t *mono, int n)
 {
     if (!s_ring || !aos_netout_active()) return;
     uint32_t w = s_w;
-    for (int i = 0; i < frames; i++) s_ring[(w + (uint32_t)i) % RING_S] = stereo[2 * i];
-    s_w = w + (uint32_t)frames;
+    for (int i = 0; i < n; i++) s_ring[(w + (uint32_t)i) % RING_S] = mono[i];
+    s_w = w + (uint32_t)n;
 }
+
+void aos_netout_music_put(const int16_t *pcm, int frames, int channels, uint32_t rate)
+{
+    if (!s_mring || !aos_netout_active() || rate < 4000 || frames <= 0) return;
+    aos_hal_mutex_lock(s_mmx);
+    if (rate != s_mrate) {
+        s_mrate = rate;
+        if (rate != NETOUT_OUT_RATE)
+            for (int c = 0; c < 2; c++) rs_setup(s_mus_rs[c], rate, NETOUT_OUT_RATE);
+    }
+    uint32_t w = s_mw;
+    for (int i = 0; i < frames; i++) {
+        int16_t l = pcm[i * channels], r = channels > 1 ? pcm[i * channels + 1] : l;
+        if (rate == NETOUT_OUT_RATE) {
+            if (w - s_mr >= MRING_F) break;         /* full: the reader stalled */
+            int16_t *f = s_mring + (size_t)(w % MRING_F) * 2;
+            f[0] = l;
+            f[1] = r;
+            w++;
+            continue;
+        }
+        rs_t *rl = s_mus_rs[0], *rr = s_mus_rs[1];
+        rs_in(rl, l);
+        rs_in(rr, r);
+        rl->frac -= 1.0;
+        rr->frac -= 1.0;
+        while (rl->frac < 1.0 && w - s_mr < MRING_F) {
+            int16_t *f = s_mring + (size_t)(w % MRING_F) * 2;
+            f[0] = sat(rs_out(rl));
+            f[1] = sat(rs_out(rr));
+            w++;
+        }
+    }
+    s_mw = w;
+    aos_hal_mutex_unlock(s_mmx);
+}
+
+void aos_netout_music_release(int bus_samples)
+{
+    if (!s_mring || !aos_netout_active() || bus_samples <= 0) return;
+    aos_hal_mutex_lock(s_mmx);
+    s_rel_acc += (uint32_t)bus_samples * NETOUT_OUT_RATE;
+    uint32_t k = s_rel_acc / NETOUT_RATE;
+    s_rel_acc %= NETOUT_RATE;
+    uint32_t rel = s_mrel + k;
+    if ((int32_t)(rel - s_mw) > 0) rel = s_mw;      /* never past what was put */
+    s_mrel = rel;
+    aos_hal_mutex_unlock(s_mmx);
+}
+
+void aos_netout_music_flush(void)
+{
+    if (!s_mring) return;
+    aos_hal_mutex_lock(s_mmx);
+    s_mw = s_mrel;                                   /* what was put and not let out goes */
+    s_rel_acc = 0;
+    s_mrate = 0;                                     /* the resamplers start again */
+    aos_hal_mutex_unlock(s_mmx);
+}
+
+/* the player's half (aos_audio_p4.c): a session that starts while a song
+ * plays has the decoder seconds ahead of what is heard; it seeks back to
+ * what is heard, so both rings fill from there. Nothing to do where no
+ * player is (the simulator, the tests). */
+__attribute__((weak)) void aos_netout_music_resync(void) { }
 
 /* ---- the live WAV --------------------------------------------------------------- */
 
@@ -227,20 +389,18 @@ static void serve_one(int h, const char *peer)
     memcpy(w, "RIFF", 4); put_le32(w + 4, 0xFFFFFFF0u);
     memcpy(w + 8, "WAVEfmt ", 8); put_le32(w + 16, 16);
     put_le16(w + 20, 1); put_le16(w + 22, 2);
-    put_le32(w + 24, NETOUT_RATE); put_le32(w + 28, NETOUT_RATE * 4);
+    put_le32(w + 24, NETOUT_OUT_RATE); put_le32(w + 28, NETOUT_OUT_RATE * 4);
     put_le16(w + 32, 4); put_le16(w + 34, 16);
     memcpy(w + 36, "data", 4); put_le32(w + 40, 0xFFFFFFCCu);
     if (!send_all(h, w, sizeof w)) return;
     aos_hal_log("netout", "the stream goes to %s", peer);
     s_fetched = true;
 
-    enum { BLK = 960 };                     /* 20 ms */
-    int16_t mono[BLK];
-    int16_t st[BLK * 2];
-    while (s_serve && netout_read(mono, BLK)) {
-        for (int i = 0; i < BLK; i++) st[2 * i] = st[2 * i + 1] = mono[i];     /* little-endian on both */
+    enum { BLK = 882 };                     /* 20 ms */
+    int16_t st[BLK * 2];                    /* little-endian on both, as a WAV wants */
+    while (s_serve && netout_read(st, BLK)) {
         if (!send_all(h, st, (int)sizeof st)) break;
-        s_st.seconds = (uint32_t)(s_rt_out / NETOUT_RATE);
+        s_st.seconds = (uint32_t)(s_rt_out / NETOUT_OUT_RATE);
     }
     aos_hal_log("netout", "the stream to %s ended", peer);
 }
@@ -320,7 +480,11 @@ static void manager_main(void *arg)
             continue;
         }
         if (!s_ring) s_ring = calloc(RING_S, sizeof(int16_t));
-        if (!s_ring) {
+        if (!s_mring) s_mring = calloc((size_t)MRING_F * 2, sizeof(int16_t));
+        if (!s_rest_rs) s_rest_rs = malloc(sizeof *s_rest_rs);
+        for (int c = 0; c < 2; c++) if (!s_mus_rs[c]) s_mus_rs[c] = malloc(sizeof *s_mus_rs[c]);
+        if (!s_mmx) s_mmx = aos_hal_mutex_create();
+        if (!s_ring || !s_mring || !s_rest_rs || !s_mus_rs[0] || !s_mus_rs[1] || !s_mmx) {
             set_state(AOS_NETOUT_FAILED);
             netout_set_why("%s", "no-memory");
             continue;
@@ -333,6 +497,13 @@ static void manager_main(void *arg)
         s_st.state = AOS_NETOUT_CONNECTING;
         aos_hal_mutex_unlock(s_mx);
         s_r = s_w;
+        rs_setup(s_rest_rs, NETOUT_RATE, NETOUT_OUT_RATE);
+        aos_hal_mutex_lock(s_mmx);
+        s_mw = s_mrel = s_mr = 0;
+        s_rel_acc = 0;
+        s_mrate = 0;
+        aos_hal_mutex_unlock(s_mmx);
+        aos_netout_music_resync();      /* the player: from what is heard, into both rings */
         s_rt_start_us = aos_hal_uptime_us();
         s_rt_out = 0;
         s_fetched = false;

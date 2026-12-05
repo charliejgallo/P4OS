@@ -43,10 +43,27 @@ def log(*a):
         print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 
+class Channel:
+    """One channel's samples: zero crossings and peak."""
+
+    def __init__(self):
+        self.cross = 0
+        self.last = 0
+        self.peak = 0
+
+    def add(self, s):
+        if (self.last < 0) != (s < 0):
+            self.cross += 1
+        self.last = s
+        if abs(s) > self.peak:
+            self.peak = abs(s)
+
+
 class Meter:
-    """What a receiver heard: mono int16 samples at 'rate'."""
+    """What a receiver heard: stereo int16 frames at 'rate'."""
 
     def __init__(self, kind, rate):
+        self.l, self.r = Channel(), Channel()
         self.kind, self.rate = kind, rate
         self.n = 0
         self.t0 = None
@@ -55,26 +72,25 @@ class Meter:
         self.last = 0
         self.peak = 0
 
-    def add(self, samples):
+    def add(self, left, right):
         if self.t0 is None:
             self.t0 = time.time()
         self.t_last = time.time()
-        for s in samples:
-            if (self.last < 0) != (s < 0):
-                self.cross += 1
-            self.last = s
-            if abs(s) > self.peak:
-                self.peak = abs(s)
-        self.n += len(samples)
+        for s in left:
+            self.l.add(s)
+        for s in right:
+            self.r.add(s)
+        self.n += len(left)
 
     def line(self):
         secs = self.n / self.rate
         # the clock up to the last sample: a line after the stream stopped
         # still says how fast it came
         wall = (self.t_last - self.t0) if self.t0 else 0
-        freq = self.cross / 2 / secs if secs else 0
-        return "RESULT %s seconds=%.1f realtime=%.2f freq=%.0f peak=%d" % (
-            self.kind, secs, secs / wall if wall else 0, freq, self.peak)
+        fl = self.l.cross / 2 / secs if secs else 0
+        fr = self.r.cross / 2 / secs if secs else 0
+        return "RESULT %s seconds=%.1f realtime=%.2f rate=%d freqL=%.0f freqR=%.0f peak=%d" % (
+            self.kind, secs, secs / wall if wall else 0, self.rate, fl, fr, max(self.l.peak, self.r.peak))
 
 
 def fetch_wav(url, meter, stop):
@@ -92,7 +108,7 @@ def fetch_wav(url, meter, stop):
             if not b:
                 break
             v = struct.unpack("<%dh" % (len(b) // 2), b[: len(b) // 2 * 2])
-            meter.add(v[::ch])
+            meter.add(v[::ch], v[1::ch] if ch > 1 else v[::ch])
             if time.time() - last > 2:
                 last = time.time()
                 log(meter.line())
@@ -330,16 +346,17 @@ def alac_uncompressed(payload):
     if r.read(1) != 1:
         return None
     frames = r.read(32) if hassize else 352
-    out = []
+    left, right = [], []
     for _ in range(frames):
         smp = []
         for _c in range(ch):
             v = r.read(16)
             smp.append(v - 65536 if v >= 32768 else v)
-        out.append(smp[0])
+        left.append(smp[0])
+        right.append(smp[-1])
     if r.read(3) != 7:
         return None
-    return out
+    return left, right
 
 
 def airplay(args):
@@ -362,7 +379,7 @@ def airplay(args):
             if smp is None:
                 st["bad"] += 1
                 continue
-            meter.add(smp)
+            meter.add(*smp)
 
     def control():
         while True:

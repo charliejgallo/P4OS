@@ -11,9 +11,8 @@
  *   aos_netout_raop.c   AirPlay 1: RTSP, RTP with uncompressed ALAC, sync,
  *                       timing and resends.
  *
- * The audio: the mixer's blocks, 48 kHz, are mono on this board (the
- * speaker is mono, and the player downmixes as it decodes), so the ring
- * keeps one channel and every protocol sends it as two.
+ * The audio: always stereo at 44.1 kHz, the player's music taken from its
+ * decoder as it is, the rest of the mix added (aos_netout.c says how).
  */
 #pragma once
 
@@ -22,7 +21,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define NETOUT_RATE         48000
+#define NETOUT_RATE         48000       /* the mixer's */
+#define NETOUT_OUT_RATE     44100       /* what goes out, stereo */
 #define NETOUT_HTTP_PORT    8095        /* the live WAV for DLNA and Cast */
 #define NETOUT_MAX_DEVS     24
 
@@ -40,10 +40,10 @@ int         netout_volume(void);
  * Cast); off, it hands them as the mixer made them and the protocol sets
  * the receiver's own volume (AirPlay) */
 void        netout_sample_gain(bool on);
-/* Mono samples at 48 kHz, in order, as the mixer made them; silence where
- * nothing was played, so the count keeps to real time. Blocks until 'n' are
- * there or the session stops (false). */
-bool        netout_read(int16_t *out, int n);
+/* 'frames' stereo frames at 44.1 kHz (interleaved, host order): the music
+ * and the rest mixed, at the clock's pace, silence where nothing plays.
+ * Blocks until they are due, or the session stops (false). */
+bool        netout_read(int16_t *out, int frames);
 /* the HTTP stream has a listener: what the protocol waits for after LOAD */
 bool        netout_stream_fetched(void);
 /* a line for the status, from a session thread */
@@ -81,6 +81,14 @@ bool netout_dlna_describe(netout_dev_t *d);
 
 /* a device is chosen and its session is up or coming: the speaker is silent */
 bool aos_netout_active(void);
-/* one block of the mix, 48 kHz, 'frames' stereo pairs (left and right are
- * the same on this board); the volume is applied by the sender */
-void aos_netout_feed(const int16_t *stereo, int frames);
+/* the mixer: one block of its sources but the music, mono at 48 kHz */
+void aos_netout_feed(const int16_t *mono, int n);
+/* the decoder: what it decoded, interleaved, at its own rate */
+void aos_netout_music_put(const int16_t *pcm, int frames, int channels, uint32_t rate);
+/* the mixer: it played this many samples (48 kHz) of the player's ring */
+void aos_netout_music_release(int bus_samples);
+/* the player dropped what it had queued (a seek, a skip, a stop) */
+void aos_netout_music_flush(void);
+/* called when a session starts: the player starts again from what is heard
+ * (aos_audio_p4.c; a weak nothing elsewhere) */
+void aos_netout_music_resync(void);

@@ -10,9 +10,8 @@
  * (version 2, payload type 96, the first with the marker) carrying one ALAC
  * frame in its "not compressed" form: a 23-bit header, the 16-bit samples
  * big-endian, an end tag. No codec and no encryption: only receivers whose
- * TXT says et=0 (aos_netout_disc.c leaves the others unusable). The mixer's
- * 48 kHz becomes 44.1 kHz through a windowed-sinc resampler (16 taps, 128
- * phases).
+ * TXT says et=0 (aos_netout_disc.c leaves the others unusable). The core
+ * hands it stereo at 44.1 kHz already (aos_netout.c).
  *
  * The clock: an NTP-format time of our own (the uptime, from 1900 plus an
  * offset). Once a second a sync packet to the device's control port says
@@ -42,82 +41,26 @@
 #define TIM_PORT    6002                /* ours, for the timing answers */
 #define NTP_EPOCH   0x83AA7E80u         /* 1900 -> 1970, so the times look like times */
 
-/* ---- 48 kHz -> 44.1 kHz ------------------------------------------------------ */
-
-#define RS_TAPS   16
-#define RS_PHASES 128
-
-typedef struct {
-    float  coef[RS_PHASES + 1][RS_TAPS];
-    float  hist[RS_TAPS];               /* the last input samples, oldest first */
-    double pos;                         /* where the next output falls between hist[7] and hist[8] */
-    int16_t in[480];                    /* what netout_read gave, 10 ms at a time */
-    int     in_n, in_i;
-} rs_t;
-
-static void rs_init(rs_t *r)
-{
-    const double ratio = (double)OUT_RATE / NETOUT_RATE;    /* the cutoff, below the new Nyquist */
-    const double fc = 0.5 * ratio * 0.92;
-    for (int p = 0; p <= RS_PHASES; p++) {
-        double frac = (double)p / RS_PHASES;
-        double sum = 0;
-        for (int t = 0; t < RS_TAPS; t++) {
-            double x = (t - (RS_TAPS / 2 - 1)) - frac;          /* taps around the point */
-            double sinc = fabs(x) < 1e-9 ? 2 * fc : sin(2 * M_PI * fc * x) / (M_PI * x);
-            double w = 0.42 - 0.5 * cos(2 * M_PI * (t - frac + 1) / (RS_TAPS + 1)) +
-                       0.08 * cos(4 * M_PI * (t - frac + 1) / (RS_TAPS + 1));        /* Blackman */
-            r->coef[p][t] = (float)(sinc * w);
-            sum += sinc * w;
-        }
-        for (int t = 0; t < RS_TAPS; t++) r->coef[p][t] /= (float)sum;
-    }
-    memset(r->hist, 0, sizeof r->hist);
-    r->pos = 0;
-    r->in_n = r->in_i = 0;
-}
-
-/* n outputs from the 48 kHz stream; false when the session stops */
-static bool rs_run(rs_t *r, int16_t *out, int n)
-{
-    const double step = (double)NETOUT_RATE / OUT_RATE;
-    for (int i = 0; i < n; i++) {
-        while (r->pos >= 1.0) {
-            if (r->in_i == r->in_n) {
-                if (!netout_read(r->in, (int)(sizeof r->in / sizeof r->in[0]))) return false;
-                r->in_n = (int)(sizeof r->in / sizeof r->in[0]);
-                r->in_i = 0;
-            }
-            memmove(r->hist, r->hist + 1, (RS_TAPS - 1) * sizeof(float));
-            r->hist[RS_TAPS - 1] = r->in[r->in_i++];
-            r->pos -= 1.0;
-        }
-        int ph = (int)(r->pos * RS_PHASES + 0.5);
-        const float *c = r->coef[ph];
-        float acc = 0;
-        for (int t = 0; t < RS_TAPS; t++) acc += c[t] * r->hist[t];
-        out[i] = (int16_t)(acc > 32767 ? 32767 : acc < -32768 ? -32768 : acc);
-        r->pos += step;
-    }
-    return true;
-}
-
 /* ---- ALAC, not compressed -------------------------------------------------------- */
 
-typedef struct { uint8_t *p; int bit; } bw_t;
+/* bits, most significant first, through a 64-bit accumulator: whole bytes
+ * out as they fill (the header is 23 bits, so every sample after it is
+ * seven bits off the bytes) */
+typedef struct { uint8_t *p; uint64_t acc; int n; } bw_t;
 
-static void bits(bw_t *w, uint32_t v, int n)
+static inline void bits(bw_t *w, uint32_t v, int n)
 {
-    while (n--) {
-        if ((v >> n) & 1) w->p[w->bit >> 3] |= (uint8_t)(0x80 >> (w->bit & 7));
-        w->bit++;
+    w->acc = (w->acc << n) | (v & ((1u << n) - 1u));
+    w->n += n;
+    while (w->n >= 8) {
+        w->n -= 8;
+        *w->p++ = (uint8_t)(w->acc >> w->n);
     }
 }
 
-static int alac_frame(uint8_t *out, const int16_t *mono, int frames)
+static int alac_frame(uint8_t *out, const int16_t *stereo, int frames)
 {
-    memset(out, 0, ALAC_BYTES);
-    bw_t w = { out, 0 };
+    bw_t w = { out, 0, 0 };
     bits(&w, 1, 3);                     /* two channels */
     bits(&w, 0, 4);
     bits(&w, 0, 8);
@@ -125,12 +68,10 @@ static int alac_frame(uint8_t *out, const int16_t *mono, int frames)
     bits(&w, 0, 1);                     /* no sample count: a whole frame */
     bits(&w, 0, 2);
     bits(&w, 1, 1);                     /* not compressed */
-    for (int i = 0; i < frames; i++) {
-        bits(&w, (uint16_t)mono[i], 16);
-        bits(&w, (uint16_t)mono[i], 16);
-    }
+    for (int i = 0; i < frames * 2; i++) bits(&w, (uint16_t)stereo[i], 16);
     bits(&w, 7, 3);                     /* the end */
-    return (w.bit + 7) / 8;
+    if (w.n) *w.p++ = (uint8_t)(w.acc << (8 - w.n));
+    return (int)(w.p - out);
 }
 
 /* ---- RTSP -------------------------------------------------------------------- */
@@ -237,7 +178,6 @@ typedef struct {
     uint32_t latency;
     uint8_t *hist;                      /* HISTORY packets, PSRAM */
     uint16_t hist_len[HISTORY];
-    rs_t    *rs;
 } raop_t;
 
 static void answer_timing(raop_t *a, const char *host)
@@ -306,12 +246,10 @@ int netout_raop_session(const netout_dev_t *d)
         return -1;
     }
     a->hist = malloc((size_t)HISTORY * PKT_BYTES);
-    a->rs = malloc(sizeof *a->rs);
-    if (!a->hist || !a->rs) {
+    if (!a->hist) {
         netout_set_why("%s", "no-memory");
         goto out;
     }
-    rs_init(a->rs);
     netout_sample_gain(false);
 
     uint32_t rnd = (uint32_t)aos_hal_uptime_us() * 2654435761u;
@@ -386,7 +324,7 @@ int netout_raop_session(const netout_dev_t *d)
                 d->pub.name, a->dev_audio, a->dev_ctl, a->dev_tim, (unsigned)a->latency);
 
     /* the audio, at the pace netout_read keeps */
-    int16_t pcm[FRAMES];
+    int16_t pcm[FRAMES * 2];
     bool first = true;
     uint64_t t_sync = 0, t_alive = aos_hal_uptime_ms();
     while (!netout_should_stop()) {
@@ -400,7 +338,7 @@ int netout_raop_session(const netout_dev_t *d)
             }
             vol_sent = v;
         }
-        if (!rs_run(a->rs, pcm, FRAMES)) break;
+        if (!netout_read(pcm, FRAMES)) break;
         int slot = a->seq % HISTORY;
         uint8_t *pkt = a->hist + (size_t)slot * PKT_BYTES;
         pkt[0] = 0x80;
@@ -443,7 +381,6 @@ out:
     if (a->audio > 0) aos_hal_tcp_close(a->audio);
     netout_sample_gain(true);
     free(a->hist);
-    free(a->rs);
     free(a);
     free(resp);
     return ret;

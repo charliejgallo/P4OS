@@ -797,6 +797,17 @@ void aos_hal_audio_foreground(const char *app_id)
 
 /* ---- the writer: the music's part of the output task ------------------------ */
 
+/* ---- network speakers (aos_netout.c) --------------------------------------
+ * While one plays, the decoder hands it the music as it is (stereo, the
+ * file's rate) and the mixer lets it out as it plays the same audio from
+ * this ring; every flush of this ring is one of that one. */
+bool aos_netout_active(void);
+void aos_netout_feed(const int16_t *mono, int n);
+void aos_netout_music_put(const int16_t *pcm, int frames, int channels, uint32_t rate);
+void aos_netout_music_release(int bus_samples);
+void aos_netout_music_flush(void);
+static volatile bool s_net_resync;
+
 static void music_end(void)
 {
     portENTER_CRITICAL(&s_out_mux);
@@ -908,6 +919,7 @@ static int music_take(int16_t *mus, int want)
         s_pring_tail += n;
         got += (int)n;
     }
+    aos_netout_music_release(got);
     return got;
 }
 
@@ -994,6 +1006,7 @@ static void player_drop_queued(void)
     player_park(true);
     s_expect_empty = true;
     s_pring_tail = s_pring_head;
+    aos_netout_music_flush();
     player_park(false);
     rs_reset(&s_dec_rs);
 }
@@ -1230,8 +1243,25 @@ static void radio_ps(int want)
     }
 }
 
+/* a session starts while something plays: the decoder is seconds ahead of
+ * what is heard, so it starts again from there (a file seeks to what is
+ * heard; the radio drops what it queued) and both rings fill alike */
+void aos_netout_music_resync(void)
+{
+    if (!s_player_task) return;
+    if (s_radio_mode) {
+        s_net_resync = true;
+    } else if (s_player_state == AOS_PLAYER_PLAYING || s_player_state == AOS_PLAYER_PAUSED) {
+        s_player_seek_ms = (int32_t)ring_ms(s_pring_tail - s_track_start);
+    }
+}
+
 static int radio_step(void)
 {
+    if (s_net_resync) {
+        s_net_resync = false;
+        player_drop_queued();
+    }
     /* the title whose audio has reached the speaker */
     if (s_radio_pend && (int32_t)(s_pring_tail - s_radio_pend_at) >= 0) {
         s_radio_pend = false;
@@ -1343,6 +1373,7 @@ static int radio_step(void)
 static void ring_put_chunk(int n)
 {
     int16_t *c = s_dec_chunk;
+    aos_netout_music_put(c, n, s_dec_info.channels, s_dec_info.sample_rate);
     if (s_dec_info.channels == 2) {
         for (int i = 0; i < n; i++) {
             c[i] = (int16_t)(((int32_t)c[2 * i] + c[2 * i + 1]) / 2);
@@ -1406,6 +1437,7 @@ static int player_step(void)
         player_park(true);
         s_expect_empty = true;
         s_pring_tail = s_pring_head;
+        aos_netout_music_flush();
         s_next_pending = false;
         player_park(false);
         rs_reset(&s_dec_rs);
@@ -1417,6 +1449,7 @@ static int player_step(void)
             player_park(true);
             s_expect_empty = true;
             s_pring_tail = s_pring_head;
+            aos_netout_music_flush();
             player_back_to_heard();
             player_park(false);
             rs_reset(&s_dec_rs);
@@ -1648,6 +1681,7 @@ static bool player_start(const char *path)
     rs_reset(&s_dec_rs);
 
     s_pring_head = s_pring_tail = s_track_start = 0;
+    aos_netout_music_flush();
     s_player_abort = false;
     s_player_skip = 0;
     s_player_seek_ms = -1;
@@ -2319,8 +2353,6 @@ static bool out_open(int16_t *stereo)
 
 /* a USB sound card on the host (aos_usb_uac_p4.c): the mix goes to it and
  * the board's speaker is muted while one is there and wanted */
-bool aos_netout_active(void);                              /* aos_netout.c */
-void aos_netout_feed(const int16_t *stereo, int frames);
 bool aos_p4_usb_audio_out(void);
 void aos_p4_usb_audio_write(const int16_t *stereo, int frames, int volume);
 void aos_p4_usb_audio_idle(void);
@@ -2610,7 +2642,11 @@ static void aout_task(void *arg)
             usb_muted = usb || net;
         }
         if (usb) aos_p4_usb_audio_write(stereo, blk, s_volume);
-        if (net) aos_netout_feed(stereo, blk);
+        if (net) {
+            /* the music went from the decoder: the rest of the mix only */
+            for (int i = 0; i < blk; i++) ton[i] = sat16((int32_t)app[i] + ton[i]);
+            aos_netout_feed(ton, blk);
+        }
         if (esp_codec_dev_write(s_speaker, stereo, blk * 2 * (int)sizeof(int16_t)) !=
             ESP_CODEC_DEV_OK) {
             ESP_LOGW(TAG, "speaker: write failed, reopening");

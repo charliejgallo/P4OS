@@ -4,7 +4,12 @@
  * asked for, feed a 440 Hz tone at real time as the board's mixer would,
  * and check the session plays. The fake measures what it received.
  *
- *   t <dlna|cast|airplay> [seconds]
+ *   t <dlna|cast|airplay> [seconds] [music|rest]
+ *
+ * music (the default): the player's path, a decoder that hands stereo at
+ * 44.1 kHz (440 Hz left, 660 Hz right) half a second ahead, and a mixer that
+ * lets it out 10 ms at a time; rest: the mixer's other sources, a 440 Hz
+ * tone, mono at 48 kHz.
  */
 #include "aos_hal.h"
 #include "aos_netout.h"
@@ -33,6 +38,10 @@ int main(int argc, char **argv)
 {
     const char *kind = argc > 1 ? argv[1] : "dlna";
     int seconds = argc > 2 ? atoi(argv[2]) : 8;
+    bool music = !(argc > 3 && !strcmp(argv[3], "rest"));
+    /* music48: a file at 48 kHz, through the stereo resampler */
+    int rate = argc > 3 && !strcmp(argv[3], "music48") ? 48000 : 44100;
+    int chunk = rate / 100;
     int want = !strcmp(kind, "cast") ? AOS_NETOUT_CAST : !strcmp(kind, "airplay") ? AOS_NETOUT_AIRPLAY : AOS_NETOUT_DLNA;
     setenv("P4_SIM_NETOUT_LOCAL", "1", 1);
 
@@ -52,18 +61,38 @@ int main(int argc, char **argv)
     CHECK(d->usable, "and it is usable");
     aos_hal_netout_select(d->id);
 
-    /* the mixer: 10 ms blocks of a 440 Hz tone, at real time */
-    int16_t st[480 * 2];
-    double ph = 0;
+    /* the mixer: 10 ms blocks, at real time */
+    int16_t mono[480], dec[480 * 2];
+    double ph = 0, pl = 0, pr = 0;
+    long dec_ahead = 0;                     /* frames the "decoder" put beyond what was let out */
     uint64_t t0 = aos_hal_uptime_us();
     int playing_at = -1;
     for (int blk = 0; blk < seconds * 100; blk++) {
-        for (int i = 0; i < 480; i++) {
-            int16_t v = (int16_t)(12000 * sin(ph));
-            ph += 2 * M_PI * 440 / 48000;
-            st[2 * i] = st[2 * i + 1] = v;
+        if (aos_netout_active()) {
+            if (music) {
+                /* the decoder keeps half a second ahead, in chunks of 10 ms */
+                while (dec_ahead < rate / 2) {
+                    for (int i = 0; i < chunk; i++) {
+                        dec[2 * i] = (int16_t)(12000 * sin(pl));
+                        dec[2 * i + 1] = (int16_t)(9000 * sin(pr));
+                        pl += 2 * M_PI * 440 / rate;
+                        pr += 2 * M_PI * 660 / rate;
+                    }
+                    aos_netout_music_put(dec, chunk, 2, (uint32_t)rate);
+                    dec_ahead += chunk;
+                }
+                memset(mono, 0, sizeof mono);
+                aos_netout_feed(mono, 480);
+                aos_netout_music_release(480);
+                dec_ahead -= chunk;
+            } else {
+                for (int i = 0; i < 480; i++) {
+                    mono[i] = (int16_t)(12000 * sin(ph));
+                    ph += 2 * M_PI * 440 / 48000;
+                }
+                aos_netout_feed(mono, 480);
+            }
         }
-        if (aos_netout_active()) aos_netout_feed(st, 480);
         aos_netout_status_t s;
         aos_hal_netout_status(&s);
         if (playing_at < 0 && s.state == AOS_NETOUT_PLAYING) playing_at = blk;

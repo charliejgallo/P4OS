@@ -15,22 +15,27 @@ cc -O1 -g -Wall -Wextra -DAOS_SIM -Wno-unused-parameter -Wno-missing-field-initi
    "$H/aos_netout.c" "$H/aos_netout_disc.c" "$H/aos_netout_dlna.c" "$H/aos_netout_cast.c" "$H/aos_netout_raop.c" \
    "$H/aos_tcp.c" "$H/aos_http.c" "$H/aos_tls.c" "$HOME/esp/esp-idf/components/json/cJSON/cJSON.c" \
    -L"$MB/lib" -lmbedtls -lmbedx509 -lmbedcrypto -lpthread -Wl,-undefined,dynamic_lookup
-kinds=${*:-dlna}
+kinds=${*:-dlna cast airplay}
 rc=0
-for k in $kinds; do
+for kk in $kinds; do
+    k=${kk%:*}; mode=music
+    [ "$kk" != "$k" ] && mode=${kk#*:}
     echo "== $k"
     python3 -u "$P4/tools/fake_netaudio.py" --$k > "$out/fake-$k.log" 2>&1 &
     F=$!
     sleep 1.5
-    "$out/t" $k 8 || rc=1
+    echo "   ($mode)"
+    "$out/t" $k 8 $mode || rc=1
     sleep 1
     kill $F 2>/dev/null || true
     echo "-- the fake:"
     grep -E 'RESULT|answered|Set|Play|Stop|LOAD|LAUNCH|RECORD|SETUP|ANNOUNCE|stream' "$out/fake-$k.log" | tail -8
     last=$(grep RESULT "$out/fake-$k.log" | tail -1)
-    echo "$last" | python3 -c 'import sys,re
+    echo "$last" | MODE=$mode python3 -c 'import sys,re,os
 l=sys.stdin.read(); m=dict(re.findall(r"(\w+)=([0-9.]+)",l))
-ok = float(m.get("seconds",0))>=4 and 0.9<=float(m.get("realtime",0))<=1.1 and 400<=float(m.get("freq",0))<=480
+want_r = 660 if os.environ["MODE"].startswith("music") else 440
+ok = (float(m.get("seconds",0))>=4 and 0.9<=float(m.get("realtime",0))<=1.1 and float(m.get("rate",0))==44100
+      and abs(float(m.get("freqL",0))-440)<15 and abs(float(m.get("freqR",0))-want_r)<20)
 print(("ok   " if ok else "FAIL ")+"the fake heard: "+l.strip()); sys.exit(0 if ok else 1)' || rc=1
 done
 rm -rf "$out"
