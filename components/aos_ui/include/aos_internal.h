@@ -157,6 +157,13 @@ bool        aos_wedit_close(void);                  /* true if a sheet was open 
 bool        aos_wedit_open(void);
 const char *aos_wedit_glyph(const char *type);      /* the described glyph, or a generic one */
 
+/* aos_widget_clock.c: the home screen's clock widget in its faces (its arg:
+ * "", "analog", "cards", "seconds", "calendar"), ticked once a second, and
+ * the faces as the edit sheet's choices. */
+void aos_clock_widget_create(lv_obj_t *card, int32_t w, int32_t h, const char *arg);
+void aos_clock_widget_tick(lv_obj_t *card);
+int  aos_clock_faces(aos_widget_choice_t *out, int max);
+
 /* Standby (aos_standby.c; Settings, Display): a clock across the room
  * instead of the screen going off. */
 typedef struct {

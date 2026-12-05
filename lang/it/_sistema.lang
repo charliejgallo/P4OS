@@ -13469,3 +13469,16 @@ Sin tocarla, en lugar de apagarse la pantalla queda como un reloj grande para ve
 
 #: apps/mqttx  (nombre de app)
 Central MQTT	Centrale MQTT
+
+#: components/aos_ui/aos_widget_clock.c, aos_widget_edit.c
+Fino	Sottile
+Digital	Digitale
+La hora grande y la fecha	L'ora in grande e la data
+Estilo	Stile
+Analógico	Analogico
+Con agujas	Con le lancette
+Tarjetas	Palette
+Cada número en su tarjeta	Ogni cifra sulla sua paletta
+Con segundos	Con i secondi
+La hora y sus segundos	L'ora e i suoi secondi
+La hoja del día y la hora	Il foglio del giorno e l'ora

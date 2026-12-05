@@ -13469,3 +13469,16 @@ El reloj sobre la foto	Uhr über dem Foto
 De noche, rojo y tenue	Nachts rot und gedimmt
 Probar ahora	Jetzt ausprobieren
 Sin tocarla, en lugar de apagarse la pantalla queda como un reloj grande para verlo de lejos, acostada o parada: con los widgets de la pantalla bloqueada o sobre su foto. Llega cuando la pantalla se apagaría (con Nunca, a los dos minutos) y no sobre un juego o un video. De 22 a 7 se pone roja y tenue. Un toque la saca; con código, queda la pantalla bloqueada.	Unberührt wird der Bildschirm statt sich auszuschalten zu einer großen Uhr, die man von weitem sieht, liegend oder stehend: mit den Widgets des Sperrbildschirms oder über seinem Foto. Sie kommt, wenn sich der Bildschirm ausschalten würde (bei Nie nach zwei Minuten), und nicht über einem Spiel oder Video. Von 22 bis 7 Uhr wird sie rot und gedimmt. Eine Berührung beendet sie; mit Code bleibt der Sperrbildschirm.
+
+#: components/aos_ui/aos_widget_clock.c, aos_widget_edit.c
+Fino	Schmal
+Digital	Digital
+La hora grande y la fecha	Die Uhrzeit groß und das Datum
+Estilo	Stil
+Analógico	Analog
+Con agujas	Mit Zeigern
+Tarjetas	Klappkarten
+Cada número en su tarjeta	Jede Ziffer auf ihrer Karte
+Con segundos	Mit Sekunden
+La hora y sus segundos	Die Uhrzeit mit Sekunden
+La hoja del día y la hora	Das Kalenderblatt des Tages und die Uhrzeit

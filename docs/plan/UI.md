@@ -80,6 +80,10 @@ Vertical 720×1280                         Horizontal 1280×720
   entidades de HA (un interruptor, un sensor con gráfico), consumo de Claude,
   estado de la captura serie, cotizaciones. Los aporta el firmware o una app
   (`aos_widget_register`).
+  El reloj (desde 2026-12-05, `aos_widget_clock.c`) también va en una tira
+  de 4×1 ("Fino") y en cinco estilos que se eligen en su hoja o en la página
+  Inicio del portal: digital, analógico, tarjetas, con segundos y calendario
+  (el `arg` del widget: `""`, `analog`, `cards`, `seconds`, `calendar`).
 - **Modo edición** (mantener apretado en un ícono o en un hueco): los íconos
   tiemblan, se arrastran entre páginas y al dock, soltar un ícono sobre otro
   crea una carpeta, la ✕ quita del inicio (y ofrece borrar la `.so` si es

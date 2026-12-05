@@ -15,6 +15,11 @@
   and the next boot copies that log to the card, `/crash/`, next to the
   core dump. `tools/coredump.sh` names each address.
 
+- **The clock widget in five faces and as a strip**: digital, analogue,
+  flip cards, with seconds, and a calendar's sheet, chosen in its sheet in
+  the home screen's edit mode (or on the portal's Home page), in a new 4 x 1
+  size as well as the others.
+
 ## 0.37.0 — 2026-11-30
 
 Five new games, standby, apps' own notifications, voice messages and

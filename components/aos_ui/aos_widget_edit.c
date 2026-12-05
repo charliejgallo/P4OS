@@ -32,16 +32,25 @@ typedef struct {
     const char          *name, *about, *glyph;
     int                  max_pick;
     aos_widget_choices_t choices;
+    unsigned             sizes;         /* bits over SIZES; 0: SIZES_DEFAULT */
+    /* the clock's: its own name for "Automático", and the list's caption */
+    const char          *auto_name, *auto_about, *pick_caption;
 } desc_t;
 
 static desc_t s_desc[DESC_MAX];
 static int    s_ndesc;
-static const desc_t CLOCK = { "clock", N_("Reloj"), N_("La hora y la fecha, grandes."), AOS_SYM_CLOCK_OUTLINE, 0, NULL };
-
 static const struct { int w, h; const char *name; } SIZES[] = {
-    { 2, 2, N_("Chico") }, { 4, 2, N_("Mediano") }, { 4, 4, N_("Grande") },
+    { 4, 1, N_("Fino") }, { 2, 2, N_("Chico") }, { 4, 2, N_("Mediano") }, { 4, 4, N_("Grande") },
 };
 #define NSIZES ((int)(sizeof SIZES / sizeof SIZES[0]))
+#define SIZES_DEFAULT 0xEu              /* every widget but the clock: no strip */
+
+/* the shell's own: its faces are the choices, one at a time (aos_widget_clock.c) */
+static const desc_t CLOCK = {
+    .type = "clock", .name = N_("Reloj"), .about = N_("La hora y la fecha, grandes."),
+    .glyph = AOS_SYM_CLOCK_OUTLINE, .max_pick = 1, .choices = aos_clock_faces, .sizes = 0xFu,
+    .auto_name = N_("Digital"), .auto_about = N_("La hora grande y la fecha"), .pick_caption = N_("Estilo"),
+};
 
 void aos_ui_describe_widget(const char *type, const char *name, const char *about, const char *glyph,
                             int max_pick, aos_widget_choices_t choices)
@@ -57,6 +66,7 @@ void aos_ui_describe_widget(const char *type, const char *name, const char *abou
     d->glyph = glyph;
     d->max_pick = max_pick > PICK_MAX ? PICK_MAX : max_pick;
     d->choices = choices;
+    d->sizes = SIZES_DEFAULT;
 }
 
 static const desc_t *find(const char *type)
@@ -286,6 +296,7 @@ void aos_wedit_add(void (*picked)(const char *type))
 static void sizes_refresh(void)
 {
     for (int i = 0; i < NSIZES; i++) {
+        if (!E.size_btn[i]) continue;
         bool on = SIZES[i].w == E.w && SIZES[i].h == E.h;
         lv_obj_set_style_bg_color(E.size_btn[i], on ? AOS_C_ACCENT : AOS_C_CARD2, 0);
     }
@@ -313,7 +324,14 @@ static void marks_refresh(void)
     for (int i = 0; i < E.nch; i++) {
         int k = pick_index(E.ch[i].value);
         lv_obj_set_flag(E.mark[i], LV_OBJ_FLAG_HIDDEN, k < 0);
-        if (k >= 0) lv_label_set_text_fmt(lv_obj_get_child(E.mark[i], 0), "%d", k + 1);
+        if (k < 0) continue;
+        lv_obj_t *l = lv_obj_get_child(E.mark[i], 0);
+        if (E.d->max_pick == 1) {       /* one at a time: a tick, as on the default's row */
+            lv_obj_set_style_text_font(l, &aos_sym_28, 0);
+            lv_label_set_text(l, AOS_SYM_CHECK);
+        } else {
+            lv_label_set_text_fmt(l, "%d", k + 1);
+        }
     }
 }
 
@@ -328,6 +346,7 @@ static void choice_clicked(lv_event_t *e)
 {
     const char *v = E.ch[(int)(intptr_t)lv_event_get_user_data(e)].value;
     int k = pick_index(v);
+    if (E.d->max_pick == 1 && k < 0) E.npick = 0;      /* one at a time: the new one replaces it */
     if (k >= 0) {
         memmove(E.pick[k], E.pick[k + 1], (size_t)(E.npick - k - 1) * sizeof E.pick[0]);
         E.npick--;
@@ -441,7 +460,9 @@ void aos_wedit_config(const char *type, int w, int h, const char *arg, aos_wedit
     lv_obj_set_flex_flow(sz, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_column(sz, 12, 0);
     lv_obj_remove_flag(sz, LV_OBJ_FLAG_SCROLLABLE);
+    unsigned sizes = E.d->sizes ? E.d->sizes : SIZES_DEFAULT;
     for (int i = 0; i < NSIZES; i++) {
+        if (!(sizes & (1u << i))) continue;
         lv_obj_t *b = lv_obj_create(sz);
         lv_obj_remove_style_all(b);
         lv_obj_set_height(b, LV_SIZE_CONTENT);
@@ -465,8 +486,9 @@ void aos_wedit_config(const char *type, int w, int h, const char *arg, aos_wedit
 
     if (E.d->choices) {
         char t[160];
-        snprintf(t, sizeof t, _("Qué muestra: hasta %d, en el orden en que los tocás. Los que no entran en el tamaño quedan afuera."),
-                 E.d->max_pick);
+        if (E.d->pick_caption) snprintf(t, sizeof t, "%s", _(E.d->pick_caption));
+        else snprintf(t, sizeof t, _("Qué muestra: hasta %d, en el orden en que los tocás. Los que no entran en el tamaño quedan afuera."),
+                      E.d->max_pick);
         caption(p, t);
         lv_obj_t *list = lv_obj_create(p);
         lv_obj_remove_style_all(list);
@@ -476,7 +498,8 @@ void aos_wedit_config(const char *type, int w, int h, const char *arg, aos_wedit
         lv_obj_set_style_pad_row(list, 10, 0);
         lv_obj_set_scroll_dir(list, LV_DIR_VER);
         lv_obj_set_scrollbar_mode(list, LV_SCROLLBAR_MODE_ACTIVE);
-        lv_obj_t *r = row_create(list, NULL, _("Automático"), _("El widget elige lo que conviene mostrar"));
+        lv_obj_t *r = row_create(list, NULL, E.d->auto_name ? _(E.d->auto_name) : _("Automático"),
+                                 E.d->auto_about ? _(E.d->auto_about) : _("El widget elige lo que conviene mostrar"));
         lv_obj_add_event_cb(r, auto_clicked, LV_EVENT_CLICKED, NULL);
         E.auto_mark = aos_label(r, AOS_SYM_CHECK, &aos_sym_44, AOS_C_ACCENT);
         aos_make_decorative(E.auto_mark);

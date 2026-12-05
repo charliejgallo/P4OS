@@ -3536,3 +3536,11 @@ La autoridad HTTPS de la placa	L'autorità HTTPS della scheda
 
 #: components/aos_portal/web/app.js:4375
 , para que el navegador confíe en ella.	, perché il browser se ne fidi.
+
+#: components/aos_portal/web/app.js (the clock's faces)
+Estilo	Stile
+Digital	Digitale
+Analógico	Analogico
+Tarjetas	Palette
+Con segundos	Con i secondi
+Calendario	Calendario

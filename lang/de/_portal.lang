@@ -3536,3 +3536,11 @@ La autoridad HTTPS de la placa	Die HTTPS-Zertifizierungsstelle der Platine
 
 #: components/aos_portal/web/app.js:4375
 , para que el navegador confíe en ella.	, damit der Browser ihr vertraut.
+
+#: components/aos_portal/web/app.js (the clock's faces)
+Estilo	Stil
+Digital	Digital
+Analógico	Analog
+Tarjetas	Klappkarten
+Con segundos	Mit Sekunden
+Calendario	Kalender

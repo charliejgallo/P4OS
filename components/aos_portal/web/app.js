@@ -2874,10 +2874,15 @@ async function pageInicio() {
       m.pages.map((_, p) => h('option', { value: 'p' + p }, tr('Página %s', p + 1))), h('option', { value: 'p' + m.pages.length }, tr('Página nueva')));
     if (it.t === 'widget') {
       const known = Object.keys(IN_WIDGETS).includes(it.type) ? Object.keys(IN_WIDGETS) : [it.type, ...Object.keys(IN_WIDGETS)];
-      const sizes = IN_SIZES.includes(`${it.w}x${it.h}`) ? IN_SIZES : [`${it.w}x${it.h}`, ...IN_SIZES];
+      /* the clock also comes as a strip, and in faces (aos_widget_clock.c) */
+      const ownSizes = it.type === 'clock' ? ['4x1', ...IN_SIZES] : IN_SIZES;
+      const sizes = ownSizes.includes(`${it.w}x${it.h}`) ? ownSizes : [`${it.w}x${it.h}`, ...ownSizes];
+      const faces = [['', tr('Digital')], ['analog', tr('Analógico')], ['cards', tr('Tarjetas')], ['seconds', tr('Con segundos')], ['calendar', tr('Calendario')]];
       put(editor, h('h2', { style: 'margin-top:0' }, 'Widget'),
         field(tr('Tipo'), h('select', { onchange: e => { it.type = e.target.value; changed(); } }, known.map(k => h('option', { value: k, selected: k === it.type }, IN_WIDGETS[k] ? `${tr(IN_WIDGETS[k])} (${k})` : k)))),
         field(tr('Tamaño'), h('select', { onchange: e => { [it.w, it.h] = e.target.value.split('x').map(Number); changed(); } }, sizes.map(s => h('option', { value: s, selected: s === `${it.w}x${it.h}` }, tr('%s celdas', s.replace('x', ' × ')))))),
+        it.type === 'clock' ? field(tr('Estilo'), h('select', { onchange: e => { it.arg = e.target.value; changed(); } },
+          faces.map(([v, n]) => h('option', { value: v, selected: v === (it.arg || '') }, n)))) :
         field(tr('Dato (opcional)'), h('input', { type: 'text', value: it.arg || '', placeholder: it.type === 'sensors' ? 'max6675:temp,scd41:co2' : it.type === 'ha' ? 'light.living,sensor.patio_temperature' : tr('lo que el widget lea'), onchange: e => { it.arg = inCut(e.target.value.replace(/[\r\n]/g, ' ').trim(), IN.warg); changed(); } }),
           it.type === 'sensors' ? tr('Vacío: el widget elige solo (CO2, temperatura, humedad...). Si no, sensor:valor separados por comas, con el nombre del sensor como lo muestra Módulos. También se eligen en la placa: en el modo edición, tocá el widget.')
           : it.type === 'ha' ? tr('Vacío: los favoritos de la app (la estrella). Si no, las entidades de Home Assistant separadas por comas: controles que se tocan y sensores con su valor. 4 en un 4×2, 8 en un 4×4. También se eligen en la placa: en el modo edición, tocá el widget.')
