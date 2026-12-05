@@ -16,6 +16,12 @@ se prueba.
       La tarea `netout` usa 24 % de un núcleo (el remuestreador y el ALAC
       escrito bit a bit): a mejorar. Falta probar Google Cast y DLNA con
       equipos reales.
+      En estéreo y con la música directo del decodificador (`bf8cff5d`,
+      firmware 651b8d73): "suena bien" (el usuario), MP3 de 320 kbps a 44,1
+      kHz, sin cortes ni errores; `netout` bajó sólo a 18 %. La causa: la
+      posición del remuestreador en `double`, que el P4 hace por software;
+      pasada a punto fijo, y el resto en silencio sin cuentas (siguiente
+      firmware).
 - [ ] `-Os` por defecto (2026-12-05, firmware 2483e26b, `5f87c204` y lo de
       `docs/plan/FLASH.md`): instalado, el Wi-Fi arriba en 299 ms. Mirar
       que no vuelva a pasar el arranque en que el C6 no contestó por SDIO

@@ -36,7 +36,10 @@
  *
  * The resamplers: windowed sinc, 16 taps and 128 phases, the taps' history
  * kept twice in a row so every output reads one straight window (no moving
- * of samples per input).
+ * of samples per input), the position in fixed point (the P4 has a float
+ * unit for single precision only: a double here was done in software, 44100
+ * times a second, and cost most of a core's 18 %), and a window of nothing
+ * but silence costs nothing (the rest is silent nearly always).
  *
  * The volume is applied here, on the samples, as the USB sound card's is
  * (DLNA and Cast: the receiver's own stays where its owner left it); AirPlay
@@ -88,11 +91,14 @@ static uint64_t          s_rt_out;               /* frames handed out */
 #define RS_TAPS   16
 #define RS_PHASES 128
 
+#define RS_ONE    (1u << 24)            /* the position's fixed point: Q24 */
+
 typedef struct {
-    float  coef[RS_PHASES + 1][RS_TAPS];
-    float  buf[2 * RS_TAPS];            /* the history, twice: buf[at..at+15] is the window */
-    int    at;
-    double frac, step;                  /* where the next output falls; inputs per output */
+    float    coef[RS_PHASES + 1][RS_TAPS];
+    float    buf[2 * RS_TAPS];          /* the history, twice: buf[at..at+15] is the window */
+    int      at;
+    int      zeros;                     /* silent inputs in a row: the window is all zero past RS_TAPS */
+    uint32_t frac, step;                /* where the next output falls; inputs per output (Q24) */
 } rs_t;
 
 static rs_t *s_rest_rs, *s_mus_rs[2];
@@ -116,12 +122,14 @@ static void rs_setup(rs_t *r, uint32_t in, uint32_t out)
     }
     memset(r->buf, 0, sizeof r->buf);
     r->at = 0;
-    r->frac = 1.0;
-    r->step = (double)in / out;
+    r->zeros = RS_TAPS;
+    r->frac = RS_ONE;
+    r->step = (uint32_t)(((uint64_t)in << 24) / out);
 }
 
 static inline void rs_in(rs_t *r, float x)
 {
+    r->zeros = x == 0.f ? r->zeros + 1 : 0;
     r->buf[r->at] = x;
     r->buf[r->at + RS_TAPS] = x;
     r->at = (r->at + 1) % RS_TAPS;
@@ -129,11 +137,13 @@ static inline void rs_in(rs_t *r, float x)
 
 static inline float rs_out(rs_t *r)
 {
-    const float *c = r->coef[(int)(r->frac * RS_PHASES + 0.5)];
+    uint32_t ph = ((r->frac & (RS_ONE - 1)) + (RS_ONE / RS_PHASES / 2)) >> (24 - 7);
+    r->frac += r->step;
+    if (r->zeros >= RS_TAPS) return 0.f;
+    const float *c = r->coef[ph];
     const float *w = r->buf + r->at;
     float acc = 0;
     for (int t = 0; t < RS_TAPS; t++) acc += c[t] * w[t];
-    r->frac += r->step;
     return acc;
 }
 
@@ -216,11 +226,11 @@ static int32_t gain_q15(void)
 static float rest_next(void)
 {
     rs_t *r = s_rest_rs;
-    while (r->frac >= 1.0) {
+    while (r->frac >= RS_ONE) {
         float x = 0;
         if (s_r != s_w) x = s_ring[s_r++ % RING_S];
         rs_in(r, x);
-        r->frac -= 1.0;
+        r->frac -= RS_ONE;
     }
     return rs_out(r);
 }
@@ -302,9 +312,9 @@ void aos_netout_music_put(const int16_t *pcm, int frames, int channels, uint32_t
         rs_t *rl = s_mus_rs[0], *rr = s_mus_rs[1];
         rs_in(rl, l);
         rs_in(rr, r);
-        rl->frac -= 1.0;
-        rr->frac -= 1.0;
-        while (rl->frac < 1.0 && w - s_mr < MRING_F) {
+        rl->frac -= RS_ONE;
+        rr->frac -= RS_ONE;
+        while (rl->frac < RS_ONE && w - s_mr < MRING_F) {
             int16_t *f = s_mring + (size_t)(w % MRING_F) * 2;
             f[0] = sat(rs_out(rl));
             f[1] = sat(rs_out(rr));
