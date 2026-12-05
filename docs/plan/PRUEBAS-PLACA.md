@@ -15,6 +15,13 @@ se prueba.
       (una vez con la B, con el vigilante reiniciando a los 38 s); ahora
       el enlace va en `-O2`. Y el reloj nuevo del inicio: 4×1 y sus cinco
       estilos, desde el modo edición y desde el portal.
+- [x] Explorador (`apps/rover`, rama `claude/juego-jeep-4c71e2` sin
+      mergear) en la placa (2026-12-05, firmware 2483e26b, `-Os`): jugado
+      por el usuario en Espora ("se ve bien"). **8,7-21,5 fps, mediana 17,8**
+      (14 muestras): cuadro de 55,7 ms de mediana, cosas 19,2, suelo y cielo
+      17,1, encima y HUD 15,9 (con picos de 72 ms), presentar 11,3 al
+      costado, hasta 3632 triángulos. Hacer Espora: 3,7 s. Panel sin cuadros
+      tarde. **PSRAM: mínimo 576 KB libres**, poco (Gecko se colgó con 39).
 - [x] Piratas en la placa (2026-12-04, firmware B de la prueba de `-Os`,
       `docs/plan/FLASH.md`): jugado por el usuario en el mundo de hielo,
       **17-20 fps** a 426×240, por debajo de los 22-29 que estimaba su README.
