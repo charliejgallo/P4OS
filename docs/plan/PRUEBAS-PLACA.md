@@ -25,6 +25,10 @@ se prueba.
       `netout` 10 % de un núcleo (antes 24, después 18), `aos_player` 11 %,
       el núcleo 0 al 34 %; sin cortes (el anillo de la radio nunca bajó de
       3 s).
+      Después, 35 minutos seguidos de radio por AirPlay (dos emisoras, el
+      usuario cambió una): la sesión siguió sola, `netout` 11 %, panel sin
+      cuadros tarde, PSRAM libre mínima 5,2 MB; el reproductor contó 11
+      vacíos de la radio en ese rato (la emisora por internet, no la salida).
 - [ ] `-Os` por defecto (2026-12-05, firmware 2483e26b, `5f87c204` y lo de
       `docs/plan/FLASH.md`): instalado, el Wi-Fi arriba en 299 ms. Mirar
       que no vuelva a pasar el arranque en que el C6 no contestó por SDIO
