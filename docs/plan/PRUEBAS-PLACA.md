@@ -9,6 +9,14 @@ se prueba.
 
 - [x] Analizador USB (2026-12-03): detectó un teclado, un iPhone y un
       joystick enchufados.
+- [x] Piratas en la placa (2026-12-04, firmware B de la prueba de `-Os`,
+      `docs/plan/FLASH.md`): jugado por el usuario en el mundo de hielo,
+      **17-20 fps** a 426×240, por debajo de los 22-29 que estimaba su README.
+      Cada cuadro: mundo y cielo 23-28 ms, barcos 1-9 ms, HUD 6 ms y
+      presentar 11,2 ms por la PPA, uno detrás del otro. Hacer los mundos:
+      2,8-3 s. El panel, sin cuadros tarde ni vacíos (hueco máximo 18 ms);
+      PSRAM libre 6,6 MB, el mínimo 2,1 MB. El dibujo es del `.so`, igual con
+      `-O2` y con `-Os`.
 - [x] ADB (ex Celulares) con la tablet Android del usuario por USB
       (2026-12-03): una Rockchip RK3566 en alta velocidad, la clave
       aceptada y conservada al cambiar de nombre, "online". La ficha
