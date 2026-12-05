@@ -13505,3 +13505,6 @@ Sonando en %s (llega uno o dos segundos tarde)	Tocando em %s (um ou dois segundo
 Su parlante	O alto-falante dela
 Tocá uno para que el sonido salga por ahí.	Toque em um para o som sair por ali.
 Ya no está en la red	Não está mais na rede
+
+#: components/aos_ui/aos_panels.c (recording the screen, not writing a chip)
+pantalla\x04Grabar	Gravar

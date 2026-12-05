@@ -13505,3 +13505,6 @@ Sonando en %s (llega uno o dos segundos tarde)	Spielt auf %s (ein, zwei Sekunden
 Su parlante	Ihr Lautsprecher
 Tocá uno para que el sonido salga por ahí.	Tippe einen an, damit der Ton dort spielt.
 Ya no está en la red	Nicht mehr im Netzwerk
+
+#: components/aos_ui/aos_panels.c (recording the screen, not writing a chip)
+pantalla\x04Grabar	Aufnehmen

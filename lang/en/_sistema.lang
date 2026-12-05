@@ -13533,3 +13533,6 @@ Sonando en %s (llega uno o dos segundos tarde)	Playing on %s (a second or two la
 Su parlante	Its speaker
 Tocá uno para que el sonido salga por ahí.	Tap one for the sound to play there.
 Ya no está en la red	It is no longer on the network
+
+#: components/aos_ui/aos_panels.c (recording the screen, not writing a chip)
+pantalla\x04Grabar	Record

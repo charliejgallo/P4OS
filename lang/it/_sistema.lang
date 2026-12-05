@@ -13505,3 +13505,6 @@ Sonando en %s (llega uno o dos segundos tarde)	In riproduzione su %s (uno o due 
 Su parlante	Il suo altoparlante
 Tocá uno para que el sonido salga por ahí.	Toccane uno perché il suono esca lì.
 Ya no está en la red	Non è più in rete
+
+#: components/aos_ui/aos_panels.c (recording the screen, not writing a chip)
+pantalla\x04Grabar	Registra

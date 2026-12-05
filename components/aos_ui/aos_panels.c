@@ -317,10 +317,13 @@ static void cc_build(void)
     lv_obj_set_width(s_media_title, 2 * U + GAP - 48 - 64);
     lv_label_set_long_mode(s_media_title, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_style_text_font(s_media_title, aos_font_small, 0);
+    /* one line, cut with "...": a long title wrapped onto the artist (2026-12-06) */
+    lv_obj_set_height(s_media_title, lv_font_get_line_height(aos_font_small));
     s_media_artist = lv_label_create(media);
     lv_obj_set_width(s_media_artist, 2 * U + GAP - 48);
     lv_label_set_long_mode(s_media_artist, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_style_text_font(s_media_artist, aos_font_caption, 0);
+    lv_obj_set_height(s_media_artist, lv_font_get_line_height(aos_font_caption));
     lv_obj_set_style_text_color(s_media_artist, lv_color_hex(0xB8C0CC), 0);
     lv_obj_align(s_media_artist, LV_ALIGN_TOP_LEFT, 0, 36);
     lv_obj_t *row = lv_obj_create(media);
@@ -360,7 +363,7 @@ static void cc_build(void)
     shortcut(grid, AOS_SYM_COG, _("Ajustes"), settings_cb);
     /* "Apagar" did what "Bloquear" does (the screen off, which locks it):
      * its place is the screen recording's since 2026-10-22 */
-    s_rec_tile = shortcut(grid, AOS_SYM_RECORD_REC, aos_screenrec_on() ? _("Detener") : _("Grabar"), rec_cb);
+    s_rec_tile = shortcut(grid, AOS_SYM_RECORD_REC, aos_screenrec_on() ? _("Detener") : C_("pantalla", "Grabar"), rec_cb);
     shortcut(grid, AOS_SYM_VIEW_GRID_OUTLINE, _("Inicio"), edit_cb);
     shortcut(grid, AOS_SYM_LOCK, _("Bloquear"), lock_cb);
 
@@ -565,7 +568,7 @@ void aos_panels_tick(void)
         if (s_rec_tile && lv_obj_get_child_count(s_rec_tile) > 1) {
             bool rec = aos_screenrec_on();
             lv_obj_set_style_text_color(lv_obj_get_child(s_rec_tile, 0), rec ? lv_color_hex(0xFF3B30) : lv_color_white(), 0);
-            lv_label_set_text(lv_obj_get_child(s_rec_tile, 1), rec ? _("Detener") : _("Grabar"));
+            lv_label_set_text(lv_obj_get_child(s_rec_tile, 1), rec ? _("Detener") : C_("pantalla", "Grabar"));
         }
         bool land = aos_ui_landscape();
         bool snd = aos_ui_sounds_on();

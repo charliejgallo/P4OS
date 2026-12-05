@@ -13505,3 +13505,6 @@ Sonando en %s (llega uno o dos segundos tarde)	Lecture sur %s (une ou deux secon
 Su parlante	Son haut-parleur
 Tocá uno para que el sonido salga por ahí.	Touchez-en une pour que le son y sorte.
 Ya no está en la red	N'est plus sur le réseau
+
+#: components/aos_ui/aos_panels.c (recording the screen, not writing a chip)
+pantalla\x04Grabar	Enregistrer
