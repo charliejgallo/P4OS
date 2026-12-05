@@ -869,3 +869,59 @@ def mqttx_b(mini):
 MODELS["aos.adb"] = {"a": adb_a, "b": adb_b}
 MODELS["aos.analizador_usb"] = {"a": analizador_a, "b": analizador_b}
 MODELS["aos.mqttx"] = {"a": mqttx_a, "b": mqttx_b}
+
+
+# -- Explorador (an armed off-roader on unknown planets) -------------------
+
+RV_TOP, RV_BOT = "#5A3E9E", "#E87A40"
+
+
+def _jeep(mini, s=1.0):
+    """The off-roader seen from the side: orange body, blue stripe, the cab,
+    the turret and its cyan gun, fat black wheels (faces to the camera)."""
+    orange = glossy("#F2A030")
+    body = slab([rounded_poly([(-0.34, -0.06), (0.34, -0.06), (0.36, 0.06), (0.14, 0.08), (0.06, 0.2), (-0.22, 0.2),
+                               (-0.28, 0.08), (-0.36, 0.06)], 0.04)], 0.16, 0.04, orange)
+    parts = [body,
+             rbox((0, -0.005, 0.17), (0.66, 0.035, 0.01), 0.01, glossy("#2D5BD8")),
+             slab([rounded_poly([(-0.2, 0.1), (0.04, 0.1), (-0.02, 0.18), (-0.18, 0.18)], 0.015)], 0.02, 0.006,
+                  glossy("#5EC8FF"), z=0.16),
+             rbox((0.18, 0.13, 0.12), (0.12, 0.06, 0.08), 0.02, plastic("#5C5E66")),
+             capsule((0.18, 0.15, 0.15), (0.4, 0.24, 0.15), 0.022, glossy("#26282C"))]
+    for x in (-0.22, 0.22):
+        parts += [cyl((x, -0.1, 0.08), 0.11, 0.12, plastic("#1C1C20", 0.6), bevel=0.03, verts=48),
+                  cyl((x, -0.1, 0.15), 0.05, 0.02, metal("#B0B6C0"), verts=32)]
+    if not mini:
+        parts.append(ball((0.42, 0.25, 0.16), 0.03, glow("#5EE7FF", 3.0)))
+    return group(parts, scale=s, name="jeep")
+
+
+def rover_a(mini):
+    """The off-roader with its turret, a ringed planet in the sky."""
+    tile(RV_TOP, RV_BOT)
+    jeep = _jeep(mini, 1.0)
+    jeep.location = (-0.04, -0.12, 0.04)
+    planet = [ball((0.22, 0.28, 0.06), 0.11, glossy("#E8C090"))]
+    ring = slab([circle(0, 0, 0.2), circle(0, 0, 0.15)], 0.012, 0.004, plastic("#F4E4D0", 0.4))
+    ring.location = (0.22, 0.28, 0.06)
+    ring.rotation_euler = (math.radians(72), math.radians(-18), 0)
+    group([jeep] + planet + [ring], loc=(0, 0, 0.02), rot=(-14, 8, 0), scale=1.0)
+
+
+def rover_b(mini):
+    """The off-roader firing at a flying saucer."""
+    tile(RV_TOP, RV_BOT)
+    jeep = _jeep(mini, 0.85)
+    jeep.location = (-0.08, -0.2, 0.04)
+    ufo = [cyl((0, 0, 0), 0.18, 0.05, metal("#C9CED6", 0.25), bevel=0.02, verts=64),
+           ball((0, 0, 0.03), 0.08, glow("#9CFF5A", 0.8), scale=(1, 1, 0.7))]
+    if not mini:
+        for i in range(5):
+            a = 2 * math.pi * i / 5
+            ufo.append(ball((0.15 * math.cos(a), 0.15 * math.sin(a), 0.0), 0.02, glow("#FFD60A", 2.0)))
+    parts = [jeep, group(ufo, loc=(0.16, 0.26, 0.24), rot=(-58, 0, -8), scale=1.2, name="ufo"),
+             capsule((0.3, 0.03, 0.16), (0.16, 0.18, 0.18), 0.018, glow("#5EE7FF", 2.5))]
+    group(parts, loc=(0, 0, 0.02), rot=(-14, 8, 0), scale=1.0)
+
+
+MODELS["demo.rover"] = {"a": rover_a, "b": rover_b}

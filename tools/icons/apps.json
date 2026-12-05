@@ -1682,6 +1682,19 @@
     "a": "un centro con los aparatos de la casa enlazados",
     "b": "un broker con mensajes que entran y salen"
    }
+  },
+  {
+   "id": "demo.rover",
+   "name": "Explorador",
+   "group": "nuevas",
+   "colors": [
+    "#3A2A6E",
+    "#E87A40"
+   ],
+   "juguete": {
+    "a": "el todoterreno con su torreta y un planeta con anillo",
+    "b": "el todoterreno disparándole a un platillo"
+   }
   }
  ]
 }
