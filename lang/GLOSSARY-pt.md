@@ -147,6 +147,7 @@ Bus).
 | Video | Video | Vídeo |
 | Visor 3D | 3D Viewer | Visor 3D |
 | Vuelos | Flights | Voos |
+| Explorador | Explorer | Explorador |
 | ADB | ADB | ADB |
 | Analizador USB | USB Analyzer | Analisador USB |
 | Central MQTT | MQTT Hub | Central MQTT |
@@ -165,6 +166,25 @@ lleva el nombre de lo que hace.
 
 Metegol se traduce porque el inglés también lo traduce (Table Football):
 la regla es la del inglés.
+
+
+## Juegos de acción (Explorador, Corsario)
+
+Los nombres de planetas de Explorador (Óxido, Escarcha, Espora, Brasa,
+Prisma) quedan como nombres propios, como en inglés y alemán.
+
+| castellano | inglés | **portugués** |
+|---|---|---|
+| Jefe | Boss | Chefe |
+| Escolta | Escort | Escolta |
+| Rescate | Rescue | Resgate |
+| Supervivencia | Survival | Sobrevivência |
+| Blindaje | Armour | Blindagem |
+| Taller (de mejoras) | Garage | Oficina |
+| Modo libre | Free mode | Modo livre |
+| Cacería | Hunt | Caçada |
+| Defensa | Defence | Defesa |
+| Patrulla | Patrol | Patrulha |
 
 ## Caracteres
 

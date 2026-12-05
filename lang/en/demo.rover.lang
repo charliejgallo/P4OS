@@ -5,7 +5,7 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/rover/main/rover.c:685
+#: apps/rover/main/rover.c:732
 Armando el planeta: %s	Building the planet: %s
 
 #: apps/rover/main/rv_menu.c:15
@@ -69,7 +69,7 @@ Destruí a los invasores lo más rápido que puedas.	Destroy the invaders as fas
 Pasá por las balizas en orden antes de que se acabe el tiempo.	Drive through the beacons in order before time runs out.
 
 #: apps/rover/main/rv_menu.c:28
-Acompañá al camión hasta la base. Lo van a atacar.	Take the truck to the base. It will be attacked.
+Acompañá al camión hasta la base. Lo van a atacar.	Escort the truck to the base. It will be attacked.
 
 #: apps/rover/main/rv_menu.c:29
 Aguantá las oleadas hasta que llegue la nave.	Hold out against the waves until the ship arrives.
@@ -87,7 +87,7 @@ Juntá los cristales antes de que se acabe el tiempo.	Pick up the crystals befor
 Un gusano gigante viaja bajo la arena. Sólo se lo hiere cuando sale.	A giant worm travels under the sand. It can only be hurt when it comes out.
 
 #: apps/rover/main/rv_menu.c:37
-Un robot titán de ocho metros que tira misiles.	An eight metre titan robot that fires missiles.
+Un robot titán de ocho metros que tira misiles.	An eight-metre titan robot that fires missiles.
 
 #: apps/rover/main/rv_menu.c:38
 La reina de las arañas, con sus crías.	The queen of the spiders, with her young.
@@ -144,7 +144,7 @@ Dispara más rápido.	Fires faster.
 El cañón tarda más en recalentarse.	The gun takes longer to overheat.
 
 #: apps/rover/main/rv_menu.c:53
-Más daño. Al máximo, plasma que salpica.	More damage. At the top, splashing plasma.
+Más daño. Al máximo, plasma que salpica.	More damage. At max level, splashing plasma.
 
 #: apps/rover/main/rv_menu.c:54
 Cohetes que buscan solos al enemigo más cercano.	Rockets that seek out the nearest enemy on their own.
@@ -199,7 +199,7 @@ Ajustes	Settings
 Palanca a la izquierda para manejar; cruceta a la derecha para apuntar y disparar.	Stick on the left to drive; cross on the right to aim and fire.
 
 #: apps/rover/main/rv_menu.c:276
-Se abre con %d estrellas (tenés %d).	Opens with %d stars (you have %d).
+Se abre con %d estrellas (tenés %d).	Unlocks at %d stars (you have %d).
 
 #: apps/rover/main/rv_menu.c:298
 Récord: %s	Record: %s
@@ -211,7 +211,7 @@ Cumplida	Completed
 Sin cumplir	Not completed
 
 #: apps/rover/main/rv_menu.c:335
-Sin reloj: andá a donde quieras. Los cristales dan créditos; los invasores no dejan de llegar. En la base se repara el vehículo y se compran mejoras.	No clock: go wherever you like. Crystals give credits; the invaders keep coming. At the base the rover is repaired and upgrades are sold.
+Sin reloj: andá a donde quieras. Los cristales dan créditos; los invasores no dejan de llegar. En la base se repara el vehículo y se compran mejoras.	No time limit: go wherever you like. Crystals give credits; the invaders keep coming. At the base the rover is repaired and upgrades are sold.
 
 #: apps/rover/main/rv_menu.c:339
 Salir a explorar	Go exploring
