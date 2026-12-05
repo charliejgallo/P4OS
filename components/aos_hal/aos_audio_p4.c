@@ -2319,6 +2319,8 @@ static bool out_open(int16_t *stereo)
 
 /* a USB sound card on the host (aos_usb_uac_p4.c): the mix goes to it and
  * the board's speaker is muted while one is there and wanted */
+bool aos_netout_active(void);                              /* aos_netout.c */
+void aos_netout_feed(const int16_t *stereo, int frames);
 bool aos_p4_usb_audio_out(void);
 void aos_p4_usb_audio_write(const int16_t *stereo, int frames, int volume);
 void aos_p4_usb_audio_idle(void);
@@ -2599,12 +2601,16 @@ static void aout_task(void *arg)
         /* A USB sound card: the same block to it, and the speaker silent.
          * The codec keeps running: its clock paces this loop and the
          * board's microphones. */
+        /* A speaker of the network (aos_netout.c): the block into its
+         * ring, and the board's speaker silent the same way. */
         bool usb = aos_p4_usb_audio_out();
-        if ((int)usb != usb_muted) {
-            esp_codec_dev_set_out_mute(s_speaker, usb);
-            usb_muted = usb;
+        bool net = aos_netout_active();
+        if ((int)(usb || net) != usb_muted) {
+            esp_codec_dev_set_out_mute(s_speaker, usb || net);
+            usb_muted = usb || net;
         }
         if (usb) aos_p4_usb_audio_write(stereo, blk, s_volume);
+        if (net) aos_netout_feed(stereo, blk);
         if (esp_codec_dev_write(s_speaker, stereo, blk * 2 * (int)sizeof(int16_t)) !=
             ESP_CODEC_DEV_OK) {
             ESP_LOGW(TAG, "speaker: write failed, reopening");

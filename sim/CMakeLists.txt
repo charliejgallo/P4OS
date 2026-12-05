@@ -235,6 +235,11 @@ add_executable(p4os_sim
     ${CMAKE_CURRENT_SOURCE_DIR}/../components/aos_hal/aos_ws.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../components/aos_hal/aos_tls.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../components/aos_hal/aos_fetch.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../components/aos_hal/aos_netout.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../components/aos_hal/aos_netout_disc.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../components/aos_hal/aos_netout_dlna.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../components/aos_hal/aos_netout_cast.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../components/aos_hal/aos_netout_raop.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../components/aos_store/aos_store.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../components/aos_backup/aos_backup.c
     ${CMAKE_CURRENT_SOURCE_DIR}/../components/aos_hal/aos_crypto.c

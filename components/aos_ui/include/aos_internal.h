@@ -157,6 +157,12 @@ bool        aos_wedit_close(void);                  /* true if a sheet was open 
 bool        aos_wedit_open(void);
 const char *aos_wedit_glyph(const char *type);      /* the described glyph, or a generic one */
 
+/* aos_audio_out.c: the picker of where the sound goes (the board's speaker
+ * or a network one), over the Control Centre; close() is true if it was
+ * open. */
+void aos_audio_out_open(void);
+bool aos_audio_out_close(void);
+
 /* aos_widget_clock.c: the home screen's clock widget in its faces (its arg:
  * "", "analog", "cards", "seconds", "calendar"), ticked once a second, and
  * the faces as the edit sheet's choices. */

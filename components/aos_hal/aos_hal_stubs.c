@@ -1428,6 +1428,21 @@ __attribute__((weak)) int aos_hal_udp_recv(int handle, void *buf, int max, int t
 __attribute__((weak)) int aos_hal_udp_send(int handle, const char *host, int port, const void *data, int len)
 { int v; memset(&v, 0, sizeof v); return v; }
 
+__attribute__((weak)) void aos_hal_netout_scan(void)
+{ }
+
+__attribute__((weak)) bool aos_hal_netout_scanning(void)
+{ bool v; memset(&v, 0, sizeof v); return v; }
+
+__attribute__((weak)) int aos_hal_netout_devices(aos_netout_dev_t *out, int max)
+{ int v; memset(&v, 0, sizeof v); return v; }
+
+__attribute__((weak)) bool aos_hal_netout_select(const char *id)
+{ bool v; memset(&v, 0, sizeof v); return v; }
+
+__attribute__((weak)) void aos_hal_netout_status(aos_netout_status_t *out)
+{ }
+
 __attribute__((weak)) aos_ws_t * aos_hal_ws_open(const char *url, const char *extra_headers, int timeout_ms)
 { return NULL; }
 

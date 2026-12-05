@@ -13483,3 +13483,25 @@ Cada número en su tarjeta	Cada número no seu cartão
 Con segundos	Com segundos
 La hora y sus segundos	A hora e os segundos
 La hoja del día y la hora	A folha do dia e a hora
+
+#: components/aos_ui/aos_audio_out.c
+%s: %s. Vuelve a sonar en la placa.	%s: %s. O som volta para a placa.
+Buscando parlantes en la red…	Procurando alto-falantes na rede…
+Conectando con %s…	Conectando a %s…
+Esta placa	Esta placa
+Lo detuvieron desde el parlante	Parado pelo alto-falante
+Lo rechazó (%s)	Recusou (%s)
+No abrió su reproductor	O reprodutor não abriu
+No acepta este formato	Não aceita este formato
+No acepta que le pasen audio	Não aceita receber áudio
+No contesta	Sem resposta
+No encontré parlantes en la red.	Nenhum alto-falante encontrado na rede.
+No pudo reproducir el audio	Não conseguiu reproduzir o áudio
+No vino a buscar el audio	Não veio buscar o áudio
+Pide cifrado (sólo AirPlay 2)	Pede criptografia (só AirPlay 2)
+Salida de audio	Saída de áudio
+Sin puertos libres	Sem portas livres
+Sonando en %s (llega uno o dos segundos tarde)	Tocando em %s (um ou dois segundos de atraso)
+Su parlante	O alto-falante dela
+Tocá uno para que el sonido salga por ahí.	Toque em um para o som sair por ali.
+Ya no está en la red	Não está mais na rede

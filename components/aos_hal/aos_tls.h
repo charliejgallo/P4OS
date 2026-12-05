@@ -32,6 +32,12 @@
 /* aos_tls_open() flags */
 #define AOS_TLS_ENCRYPT  0x01u   /* negotiate TLS; without it, a bare socket */
 #define AOS_TLS_NODELAY  0x02u   /* TCP_NODELAY: small messages that each wait for an answer */
+/* No certificate check: for an appliance on the local network whose TLS is
+ * a self-signed certificate of its own and nothing to check it against (a
+ * Google Cast device on 8009). The system's Cast client only (aos_netout_cast.c),
+ * never for anything that crosses the internet. Its sessions are cached
+ * apart from verified ones. New on 2026-12-06. */
+#define AOS_TLS_UNVERIFIED 0x04u
 
 /* aos_tls_recv(): nothing arrived within the timeout. Not an error. */
 #define AOS_TLS_TIMEOUT  (-2)

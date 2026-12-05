@@ -446,7 +446,8 @@ void aos_tls_close(aos_tls_t *c)
 /* One try: the connection, and its handshake with the stored session if
  * 'resume' (*resumed says whether there was one to resume). */
 static int tls_handshake(aos_tls_t *c, const char *host, const char *ca_pem, size_t ca_len, const char *name,
-                         const char *key, bool resume, bool *resumed, int timeout_ms, char *why, size_t why_n);
+                         const char *key, bool resume, bool *resumed, bool verify, int timeout_ms, char *why,
+                         size_t why_n);
 
 static int tls_attempt(aos_tls_t *c, const char *host, int port, unsigned flags,
                        const char *ca_pem, size_t ca_len, const char *name, const char *key,
@@ -465,7 +466,8 @@ static int tls_attempt(aos_tls_t *c, const char *host, int port, unsigned flags,
      * verified against the clock: with no time there is no way to know whether
      * it is still valid, and the error coming out of the handshake does not
      * explain it (see below). */
-    if (tls && !aos_hal_time_is_valid()) {
+    bool verify = !(flags & AOS_TLS_UNVERIFIED);
+    if (tls && verify && !aos_hal_time_is_valid()) {
         WHY("no valid time yet: a certificate cannot be checked");
         return AOS_HTTP_ERR_SIN_HORA;
     }
@@ -489,13 +491,14 @@ static int tls_attempt(aos_tls_t *c, const char *host, int port, unsigned flags,
     if (!tls) {
         return 0;
     }
-    return tls_handshake(c, host, ca_pem, ca_len, name, key, resume, resumed, timeout_ms, why, why_n);
+    return tls_handshake(c, host, ca_pem, ca_len, name, key, resume, resumed, verify, timeout_ms, why, why_n);
 }
 
 /* The TLS half, on c->fd already connected: aos_tls_open's, and
  * aos_tls_starttls's on a socket that spoke in the clear first. */
 static int tls_handshake(aos_tls_t *c, const char *host, const char *ca_pem, size_t ca_len, const char *name,
-                         const char *key, bool resume, bool *resumed, int timeout_ms, char *why, size_t why_n)
+                         const char *key, bool resume, bool *resumed, bool verify, int timeout_ms, char *why,
+                         size_t why_n)
 {
     mbedtls_ssl_init(&c->ssl);
     mbedtls_ssl_config_init(&c->conf);
@@ -516,10 +519,10 @@ static int tls_handshake(aos_tls_t *c, const char *host, const char *ca_pem, siz
     /* VERIFY_REQUIRED and not OPTIONAL: if the chain cannot be verified, the
      * connection does not go out. A TLS that accepts any certificate gives the
      * same feeling of security with none of the properties. */
-    mbedtls_ssl_conf_authmode(&c->conf, MBEDTLS_SSL_VERIFY_REQUIRED);
+    mbedtls_ssl_conf_authmode(&c->conf, verify ? MBEDTLS_SSL_VERIFY_REQUIRED : MBEDTLS_SSL_VERIFY_NONE);
     mbedtls_ssl_conf_rng(&c->conf, mbedtls_ctr_drbg_random, &c->drbg);
 
-    if (ca_pem ? !trust_pem(c, ca_pem, ca_len, why, why_n) : !trust_attach(c, why, why_n)) {
+    if (verify && (ca_pem ? !trust_pem(c, ca_pem, ca_len, why, why_n) : !trust_attach(c, why, why_n))) {
         aos_tls_close(c);
         return AOS_HTTP_ERR_TLS;
     }
@@ -592,6 +595,10 @@ static int tls_open(aos_tls_t *c, const char *host, int port, unsigned flags,
         mbedtls_sha256((const unsigned char *)ca_pem, ca_len && ca_pem[ca_len - 1] == '\0' ? ca_len - 1 : ca_len, h, 0);
         snprintf(key, sizeof(key), "%.48s@%.24s#%02x%02x%02x%02x%02x%02x%02x%02x", name, host,
                  h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7]);
+    } else if (flags & AOS_TLS_UNVERIFIED) {
+        /* never the same entry as a verified session to that host: a
+         * resumed session is not verified again */
+        snprintf(key, sizeof(key), "~unverified@%s", host);
     } else {
         snprintf(key, sizeof(key), "%s", host);
     }
@@ -666,7 +673,7 @@ int aos_tls_starttls(aos_tls_t *c, const char *host, int timeout_ms, char *why, 
     }
     /* no session resumed: the server's plain greeting came first, and a
      * resumed session saves too little to be worth a second try here */
-    return tls_handshake(c, host, NULL, 0, host, host, false, NULL, timeout_ms, why, why_n);
+    return tls_handshake(c, host, NULL, 0, host, host, false, NULL, true, timeout_ms, why, why_n);
 }
 
 int aos_tls_open_trust(aos_tls_t *c, const char *host, int port, unsigned flags,

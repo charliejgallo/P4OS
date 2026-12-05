@@ -56,6 +56,8 @@ GLYPHS = [
     "play", "pause", "skip-next", "skip-previous", "stop", "music", "radio",
     "phone", "phone-hangup",
     "microphone", "speaker",
+    # network speakers (aos_netout.c): DLNA, Cast and AirPlay's shape
+    "speaker-wireless", "cast-audio", "cast-variant",
     "shuffle-variant", "music-note", "folder-music", "image-multiple", "image-broken-variant",
     # home
     "lightbulb", "lightbulb-outline", "lightbulb-group", "thermometer",

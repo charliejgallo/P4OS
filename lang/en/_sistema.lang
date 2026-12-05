@@ -13511,3 +13511,25 @@ Cada número en su tarjeta	Each digit on its own card
 Con segundos	With seconds
 La hora y sus segundos	The time and its seconds
 La hoja del día y la hora	The day's calendar sheet and the time
+
+#: components/aos_ui/aos_audio_out.c
+%s: %s. Vuelve a sonar en la placa.	%s: %s. Back on the board's speaker.
+Buscando parlantes en la red…	Looking for speakers on the network…
+Conectando con %s…	Connecting to %s…
+Esta placa	This board
+Lo detuvieron desde el parlante	It was stopped from the speaker
+Lo rechazó (%s)	It refused (%s)
+No abrió su reproductor	It did not open its player
+No acepta este formato	It does not take this format
+No acepta que le pasen audio	It cannot be sent audio
+No contesta	No answer
+No encontré parlantes en la red.	No speakers found on the network.
+No pudo reproducir el audio	It could not play the audio
+No vino a buscar el audio	It did not come for the audio
+Pide cifrado (sólo AirPlay 2)	Asks for encryption (AirPlay 2 only)
+Salida de audio	Audio output
+Sin puertos libres	No free ports
+Sonando en %s (llega uno o dos segundos tarde)	Playing on %s (a second or two late)
+Su parlante	Its speaker
+Tocá uno para que el sonido salga por ahí.	Tap one for the sound to play there.
+Ya no está en la red	It is no longer on the network

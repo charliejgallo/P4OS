@@ -13483,3 +13483,25 @@ Cada número en su tarjeta	Jede Ziffer auf ihrer Karte
 Con segundos	Mit Sekunden
 La hora y sus segundos	Die Uhrzeit mit Sekunden
 La hoja del día y la hora	Das Kalenderblatt des Tages und die Uhrzeit
+
+#: components/aos_ui/aos_audio_out.c
+%s: %s. Vuelve a sonar en la placa.	%s: %s. Wieder über den Lautsprecher der Platine.
+Buscando parlantes en la red…	Suche nach Lautsprechern im Netzwerk…
+Conectando con %s…	Verbinde mit %s…
+Esta placa	Diese Platine
+Lo detuvieron desde el parlante	Am Lautsprecher gestoppt
+Lo rechazó (%s)	Abgelehnt (%s)
+No abrió su reproductor	Der Player wurde nicht geöffnet
+No acepta este formato	Dieses Format wird nicht unterstützt
+No acepta que le pasen audio	Nimmt kein Audio von außen an
+No contesta	Keine Antwort
+No encontré parlantes en la red.	Keine Lautsprecher im Netzwerk gefunden.
+No pudo reproducir el audio	Audio konnte nicht abgespielt werden
+No vino a buscar el audio	Das Audio wurde nicht abgerufen
+Pide cifrado (sólo AirPlay 2)	Verlangt Verschlüsselung (nur AirPlay 2)
+Salida de audio	Audioausgabe
+Sin puertos libres	Keine freien Ports
+Sonando en %s (llega uno o dos segundos tarde)	Spielt auf %s (ein, zwei Sekunden verzögert)
+Su parlante	Ihr Lautsprecher
+Tocá uno para que el sonido salga por ahí.	Tippe einen an, damit der Ton dort spielt.
+Ya no está en la red	Nicht mehr im Netzwerk

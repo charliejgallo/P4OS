@@ -37,7 +37,7 @@ static aos_panel_t s_dragging;
 static lv_obj_t *s_btn_wifi, *s_btn_bt, *s_btn_dnd, *s_btn_rot;
 static lv_obj_t *s_orient_lbl, *s_orient_glyph;
 static lv_obj_t *s_bright, *s_vol;
-static lv_obj_t *s_media_title, *s_media_artist, *s_media_play;
+static lv_obj_t *s_media_title, *s_media_artist, *s_media_play, *s_media_out;
 /* notification centre */
 static lv_obj_t *s_nc_time, *s_nc_date, *s_nc_list;
 static int s_nc_count = -1;
@@ -113,6 +113,7 @@ void aos_panel_open(aos_panel_t which)
 
 bool aos_panel_close(void)
 {
+    if (aos_audio_out_close()) return true;     /* the picker over it goes first */
     if (s_open == AOS_PANEL_NONE) return false;
     lv_obj_t *o = obj_of(s_open);
     s_open = AOS_PANEL_NONE;
@@ -226,6 +227,8 @@ static void edit_cb(lv_event_t *e) { aos_panel_close(); aos_ui_edit_home(); }
 static void media_play_cb(lv_event_t *e) { aos_np_command(AOS_MEDIA_PLAY_PAUSE); aos_panels_tick(); }
 static void media_next_cb(lv_event_t *e) { aos_np_command(AOS_MEDIA_NEXT); }
 static void media_prev_cb(lv_event_t *e) { aos_np_command(AOS_MEDIA_PREV); }
+/* where the sound goes: the board's speaker or one of the network (aos_audio_out.c) */
+static void media_out_cb(lv_event_t *e) { (void)e; aos_audio_out_open(); }
 
 static lv_obj_t *vslider(lv_obj_t *parent, const char *glyph, int value, lv_event_cb_t cb)
 {
@@ -311,7 +314,7 @@ static void cc_build(void)
     lv_obj_t *media = tile(grid, 2, 2);
     lv_obj_set_style_pad_all(media, 24, 0);
     s_media_title = lv_label_create(media);
-    lv_obj_set_width(s_media_title, 2 * U + GAP - 48);
+    lv_obj_set_width(s_media_title, 2 * U + GAP - 48 - 64);
     lv_label_set_long_mode(s_media_title, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_style_text_font(s_media_title, aos_font_small, 0);
     s_media_artist = lv_label_create(media);
@@ -332,6 +335,11 @@ static void cc_build(void)
     lv_obj_set_style_bg_opa(pr, LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_opa(nx, LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_opa(s_media_play, LV_OPA_TRANSP, 0);
+    s_media_out = round_btn(media, AOS_SYM_CAST_VARIANT, media_out_cb, 56);
+    lv_obj_set_style_text_font(lv_obj_get_child(s_media_out, 0), &aos_sym_28, 0);
+    lv_obj_set_style_bg_opa(s_media_out, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_bg_opa(s_media_out, LV_OPA_COVER, LV_STATE_CHECKED);
+    lv_obj_align(s_media_out, LV_ALIGN_TOP_RIGHT, 12, -12);
 
     /* orientation: 2x1, says what it is and turns it on a tap */
     lv_obj_t *orient = tile(grid, 2, 1);
@@ -575,6 +583,10 @@ void aos_panels_tick(void)
         else aos_text_safe(safe, sizeof safe, have ? np.artist : "");
         if (strcmp(lv_label_get_text(s_media_artist), safe)) lv_label_set_text(s_media_artist, safe);
         lv_label_set_text(lv_obj_get_child(s_media_play, 0), have && np.playing ? AOS_SYM_PAUSE : AOS_SYM_PLAY);
+        aos_netout_status_t ns;
+        aos_hal_netout_status(&ns);
+        bool net = ns.state == AOS_NETOUT_CONNECTING || ns.state == AOS_NETOUT_PLAYING;
+        if (lv_obj_has_state(s_media_out, LV_STATE_CHECKED) != net) lv_obj_set_state(s_media_out, LV_STATE_CHECKED, net);
     }
     if (s_nc && !lv_obj_has_flag(s_nc, LV_OBJ_FLAG_HIDDEN) && s_nc_time) {
         struct tm t;

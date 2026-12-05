@@ -2761,6 +2761,76 @@ int  aos_hal_udp_recv(int handle, void *buf, int max, int timeout_ms, char *from
 int  aos_hal_udp_send(int handle, const char *host, int port, const void *data, int len);
 
 /* --------------------------------------------------------------------------
+ * Network speakers (aos_netout*.c, both HALs; P4OS 2026-12-06)
+ *
+ * The board's sound on a speaker of the network instead of its own: the
+ * whole mix (the player, the radio, an app's stream, the system's sounds),
+ * as the iPhone's AirPlay picker does. Three kinds, found on their own:
+ *
+ *   DLNA     a UPnP MediaRenderer (Sonos, Denon/HEOS, Yamaha, many TVs and
+ *            network amplifiers), found by SSDP. It is told the address of a
+ *            live WAV stream the board serves, and fetches it.
+ *   CAST     a Google Cast device (Nest, Chromecast audio, many TVs and
+ *            soundbars), found by mDNS; the same live stream, loaded into
+ *            its default media receiver over CASTV2.
+ *   AIRPLAY  an AirPlay (RAOP, "AirPlay 1") receiver, found by mDNS; the
+ *            board sends it the audio itself, as uncompressed ALAC over RTP.
+ *            Only the ones that accept it unencrypted (et=0 in their TXT):
+ *            most AirPlay 2 speakers do; a HomePod or an old AirPort Express
+ *            does not.
+ *
+ * All three buffer: the sound arrives a second or two late, fine for music
+ * and the radio, not for a game. While one is chosen the board's own speaker
+ * is silent, the volume slider scales what is sent, and if the session fails
+ * the sound comes back to the speaker. Nothing is remembered: a restart is
+ * back on the board's speaker.
+ *
+ *   scan      starts a search (about 3 s) in the background; scanning says
+ *             whether it is still on. devices lists what the last searches
+ *             found (the chosen one first), with an id to choose it by.
+ *   select    chooses a device by its id, or the board's speaker with NULL
+ *             or "". Returns at once: the status says how it goes.
+ * -------------------------------------------------------------------------- */
+typedef enum {
+    AOS_NETOUT_SPEAKER = 0,     /* the board's own */
+    AOS_NETOUT_DLNA,
+    AOS_NETOUT_CAST,
+    AOS_NETOUT_AIRPLAY,
+} aos_netout_kind_t;
+
+typedef struct {
+    char     id[72];            /* "dlna:<udn>", "cast:<id>", "airplay:<mac>" */
+    char     name[64];          /* as the device calls itself */
+    uint8_t  kind;              /* aos_netout_kind_t */
+    char     host[48];
+    uint16_t port;
+    bool     usable;            /* false: found, but not one this board can play on */
+    char     why[24];           /* then why, as a code for the screen to say: "encrypted"
+                                 * (AirPlay that asks for encryption), "no-udp", "no-alac",
+                                 * "no-avtransport" (a DLNA one that cannot be told a URL) */
+} aos_netout_dev_t;
+
+typedef enum {
+    AOS_NETOUT_IDLE = 0,        /* the board's speaker */
+    AOS_NETOUT_CONNECTING,
+    AOS_NETOUT_PLAYING,
+    AOS_NETOUT_FAILED,          /* why says; the sound went back to the speaker */
+} aos_netout_state_t;
+
+typedef struct {
+    aos_netout_state_t state;
+    aos_netout_dev_t   dev;     /* the one chosen (or last tried) */
+    char               why[96];
+    uint32_t           seconds; /* sent so far in this session */
+} aos_netout_status_t;
+
+void aos_hal_netout_scan(void);
+bool aos_hal_netout_scanning(void);
+int  aos_hal_netout_devices(aos_netout_dev_t *out, int max);
+bool aos_hal_netout_select(const char *id);
+void aos_hal_netout_status(aos_netout_status_t *out);
+
+/* --------------------------------------------------------------------------
  * WebSocket client (aos_ws.c, both HALs; P4OS, for Home Assistant)
  *
  * For a service's thread, never from LVGL's task; every call has a timeout.

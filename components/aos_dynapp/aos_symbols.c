@@ -4,7 +4,7 @@
  * Simbolos que el firmware le presta a las apps dinamicas.
  * Librerias: lvgl__lvgl, lvgl_port_lib, aos_hal, aos_ui, aos_apps, aos_board, aos_fonts, aos_usb, aos_io, monocypher, aos_ssh, aos_154
  * Mas 188 funciones de libc/libm agregadas a mano.
- * Total: 3810 simbolos.
+ * Total: 3837 simbolos.
  */
 
 #include <stddef.h>
@@ -111,6 +111,8 @@ extern int aos_audio_list_scan;
 extern int aos_audio_name_cmp;
 extern int aos_audio_open;
 extern int aos_audio_open_src;
+extern int aos_audio_out_close;
+extern int aos_audio_out_open;
 extern int aos_audio_p4_start;
 extern int aos_audio_p4_up;
 extern int aos_audio_p4_worker_core;
@@ -152,8 +154,11 @@ extern int aos_claude_refresh_now;
 extern int aos_claude_start;
 extern int aos_claude_status;
 extern int aos_claude_widget_register;
+extern int aos_clock_faces;
 extern int aos_clock_lock_widget_register;
 extern int aos_clock_service_tick;
+extern int aos_clock_widget_create;
+extern int aos_clock_widget_tick;
 extern int aos_day_name;
 extern int aos_dev_fps;
 extern int aos_dev_init;
@@ -507,6 +512,11 @@ extern int aos_hal_net_wired;
 extern int aos_hal_net_wired_ip;
 extern int aos_hal_net_wired_set;
 extern int aos_hal_netif_list;
+extern int aos_hal_netout_devices;
+extern int aos_hal_netout_scan;
+extern int aos_hal_netout_scanning;
+extern int aos_hal_netout_select;
+extern int aos_hal_netout_status;
 extern int aos_hal_night_info;
 extern int aos_hal_night_sleep_enable;
 extern int aos_hal_night_sleep_enabled;
@@ -1192,6 +1202,8 @@ extern int aos_net_p4_scan_done;
 extern int aos_net_p4_scan_start;
 extern int aos_net_p4_start;
 extern int aos_net_p4_up;
+extern int aos_netout_active;
+extern int aos_netout_feed;
 extern int aos_notif_act;
 extern int aos_notif_action_failed;
 extern int aos_notif_open_of;
@@ -3691,6 +3703,21 @@ extern int music_cover_request;
 extern int music_cover_take;
 extern int music_folder_cover;
 extern int namelist_has;
+extern int netout_cast_session;
+extern int netout_discover;
+extern int netout_dlna_describe;
+extern int netout_dlna_session;
+extern int netout_my_ip;
+extern int netout_playing;
+extern int netout_raop_session;
+extern int netout_read;
+extern int netout_sample_gain;
+extern int netout_set_why;
+extern int netout_should_stop;
+extern int netout_stream_fetched;
+extern int netout_stream_url;
+extern int netout_txt_get;
+extern int netout_volume;
 extern int nt_bench;
 extern int nt_bench_start;
 extern int nt_bench_stop;
@@ -3924,6 +3951,8 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_audio_name_cmp),
     ESP_ELFSYM_EXPORT(aos_audio_open),
     ESP_ELFSYM_EXPORT(aos_audio_open_src),
+    ESP_ELFSYM_EXPORT(aos_audio_out_close),
+    ESP_ELFSYM_EXPORT(aos_audio_out_open),
     ESP_ELFSYM_EXPORT(aos_audio_p4_start),
     ESP_ELFSYM_EXPORT(aos_audio_p4_up),
     ESP_ELFSYM_EXPORT(aos_audio_p4_worker_core),
@@ -3965,8 +3994,11 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_claude_start),
     ESP_ELFSYM_EXPORT(aos_claude_status),
     ESP_ELFSYM_EXPORT(aos_claude_widget_register),
+    ESP_ELFSYM_EXPORT(aos_clock_faces),
     ESP_ELFSYM_EXPORT(aos_clock_lock_widget_register),
     ESP_ELFSYM_EXPORT(aos_clock_service_tick),
+    ESP_ELFSYM_EXPORT(aos_clock_widget_create),
+    ESP_ELFSYM_EXPORT(aos_clock_widget_tick),
     ESP_ELFSYM_EXPORT(aos_day_name),
     ESP_ELFSYM_EXPORT(aos_dev_fps),
     ESP_ELFSYM_EXPORT(aos_dev_init),
@@ -4320,6 +4352,11 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_hal_net_wired_ip),
     ESP_ELFSYM_EXPORT(aos_hal_net_wired_set),
     ESP_ELFSYM_EXPORT(aos_hal_netif_list),
+    ESP_ELFSYM_EXPORT(aos_hal_netout_devices),
+    ESP_ELFSYM_EXPORT(aos_hal_netout_scan),
+    ESP_ELFSYM_EXPORT(aos_hal_netout_scanning),
+    ESP_ELFSYM_EXPORT(aos_hal_netout_select),
+    ESP_ELFSYM_EXPORT(aos_hal_netout_status),
     ESP_ELFSYM_EXPORT(aos_hal_night_info),
     ESP_ELFSYM_EXPORT(aos_hal_night_sleep_enable),
     ESP_ELFSYM_EXPORT(aos_hal_night_sleep_enabled),
@@ -5005,6 +5042,8 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_net_p4_scan_start),
     ESP_ELFSYM_EXPORT(aos_net_p4_start),
     ESP_ELFSYM_EXPORT(aos_net_p4_up),
+    ESP_ELFSYM_EXPORT(aos_netout_active),
+    ESP_ELFSYM_EXPORT(aos_netout_feed),
     ESP_ELFSYM_EXPORT(aos_notif_act),
     ESP_ELFSYM_EXPORT(aos_notif_action_failed),
     ESP_ELFSYM_EXPORT(aos_notif_open_of),
@@ -7504,6 +7543,21 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(music_cover_take),
     ESP_ELFSYM_EXPORT(music_folder_cover),
     ESP_ELFSYM_EXPORT(namelist_has),
+    ESP_ELFSYM_EXPORT(netout_cast_session),
+    ESP_ELFSYM_EXPORT(netout_discover),
+    ESP_ELFSYM_EXPORT(netout_dlna_describe),
+    ESP_ELFSYM_EXPORT(netout_dlna_session),
+    ESP_ELFSYM_EXPORT(netout_my_ip),
+    ESP_ELFSYM_EXPORT(netout_playing),
+    ESP_ELFSYM_EXPORT(netout_raop_session),
+    ESP_ELFSYM_EXPORT(netout_read),
+    ESP_ELFSYM_EXPORT(netout_sample_gain),
+    ESP_ELFSYM_EXPORT(netout_set_why),
+    ESP_ELFSYM_EXPORT(netout_should_stop),
+    ESP_ELFSYM_EXPORT(netout_stream_fetched),
+    ESP_ELFSYM_EXPORT(netout_stream_url),
+    ESP_ELFSYM_EXPORT(netout_txt_get),
+    ESP_ELFSYM_EXPORT(netout_volume),
     ESP_ELFSYM_EXPORT(nt_bench),
     ESP_ELFSYM_EXPORT(nt_bench_start),
     ESP_ELFSYM_EXPORT(nt_bench_stop),

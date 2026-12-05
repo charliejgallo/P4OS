@@ -15,6 +15,11 @@
   and the next boot copies that log to the card, `/crash/`, next to the
   core dump. `tools/coredump.sh` names each address.
 
+- **The board's sound on a network speaker**: AirPlay (the receivers that
+  take it unencrypted), Google Cast and DLNA (Sonos, Denon, Yamaha, many
+  TVs), found on their own and chosen from a picker on the Control Centre's
+  now-playing tile, like the iPhone's. The whole mix goes, a second or two
+  late; if the speaker drops it, the sound comes back to the board.
 - **The firmware is 650 KB smaller**: built for size (`-Os`) but for the
   drawing, the HAL, PNG and the link to the radio chip, which stay at -O2.
   Nothing measured on the board got slower (boot, redraws, the card, TLS),
