@@ -21,7 +21,10 @@ se prueba.
       kHz, sin cortes ni errores; `netout` bajó sólo a 18 %. La causa: la
       posición del remuestreador en `double`, que el P4 hace por software;
       pasada a punto fijo, y el resto en silencio sin cuentas (siguiente
-      firmware).
+      firmware). Con eso (`d5caebca`), una radio de 96 kbps por AirPlay:
+      `netout` 10 % de un núcleo (antes 24, después 18), `aos_player` 11 %,
+      el núcleo 0 al 34 %; sin cortes (el anillo de la radio nunca bajó de
+      3 s).
 - [ ] `-Os` por defecto (2026-12-05, firmware 2483e26b, `5f87c204` y lo de
       `docs/plan/FLASH.md`): instalado, el Wi-Fi arriba en 299 ms. Mirar
       que no vuelva a pasar el arranque en que el C6 no contestó por SDIO
