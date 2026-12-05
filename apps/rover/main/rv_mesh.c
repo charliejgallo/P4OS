@@ -792,10 +792,16 @@ static void build_worm(const rm_pose_t *ps)
 
 static const uint32_t CAP[4] = { 0xA050F0, 0x30D8C0, 0xF08A30, 0xF050B0 };
 
-static void build_mushroom(const rm_pose_t *ps, bool lod)
+static void build_mushroom(const rm_pose_t *ps, int lod)
 {
     float H = ps->size;
     uint32_t cap = CAP[ps->var & 3];
+    if (lod >= 2) {
+        /* far: a stem and a cone of a cap */
+        prism(4, 0.1f * H, 0.065f * H, 0, 0.9f * H, 0xD8CCB8, 0xC8BCA8, 0xD8CCB8, 0);
+        prism(6, 0.44f * H, 0, 0.86f * H, 1.1f * H, darker(cap, 0.85f), darker(cap, 0.75f), darker(cap, 0.55f), F_EMIT);
+        return;
+    }
     prism(lod ? 5 : 6, 0.1f * H, 0.065f * H, 0, 0.9f * H, 0xD8CCB8, 0xC8BCA8, 0xD8CCB8, 0);
     blob(0, 0, 0.88f * H, 0.44f * H, 0.44f * H, 0.24f * H, lod ? 2 : 3, lod ? 7 : 10, 0, 0.5f, darker(cap, 0.85f), F_EMIT,
          32, darker(cap, 0.55f), F_EMIT, 0, 0, 0);
@@ -810,7 +816,7 @@ static void build_mushroom(const rm_pose_t *ps, bool lod)
     }
 }
 
-static void build_crystal(const rm_pose_t *ps)
+static void build_crystal(const rm_pose_t *ps, int lod)
 {
     xf_t root = s_xf;
     float S = ps->size;
@@ -821,7 +827,7 @@ static void build_crystal(const rm_pose_t *ps)
         col = PC[ps->var & 3];
         alt = darker(col, 0.8f);
     }
-    int n = 3 + (ps->var & 1) + ((ps->var >> 1) & 1);
+    int n = lod >= 2 ? 1 : lod ? 2 : 3 + (ps->var & 1) + ((ps->var >> 1) & 1);
     for (int k = 0; k < n; k++) {
         float a = (float)k * 2.4f + (float)ps->var;
         float lean = 0.25f + 0.18f * (float)(k & 1);
@@ -864,10 +870,10 @@ static void build_spire(const rm_pose_t *ps)
     prism(6, 0.22f * H, 0.17f * H, 0.94f * H, H, 0x6A3226, 0x5A2A20, 0x9A5A40, 0);
 }
 
-static void build_boulder(const rm_pose_t *ps)
+static void build_boulder(const rm_pose_t *ps, int lod)
 {
     float S = ps->size;
-    blob(0, 0, 0.3f * S, 0.6f * S, 0.48f * S, 0.48f * S, 3, 6, 0, 1, ps->var >= 4 ? 0x2A2624 : 0x5A3428, 0, 32, 0, 0, 0, 0.35f,
+    blob(0, 0, 0.3f * S, 0.6f * S, 0.48f * S, 0.48f * S, lod ? 2 : 3, lod ? 5 : 6, 0, 1, ps->var >= 4 ? 0x2A2624 : 0x5A3428, 0, 32, 0, 0, 0, 0.35f,
          (uint32_t)ps->var * 977u + 13u);
 }
 
@@ -945,6 +951,11 @@ static void add_tri(rm_list_t *l, const float *x, const float *y, float depth, u
     t->col = col;
     t->alpha = (uint8_t)alpha;
     t->occ = (int8_t)occ;
+    float ya = y[0] < y[1] ? y[0] : y[1], yb = y[0] > y[1] ? y[0] : y[1];
+    ya = ya < y[2] ? ya : y[2];
+    yb = yb > y[2] ? yb : y[2];
+    t->ya = (int16_t)(ya < -1000 ? -1000 : ya > 4000 ? 4000 : ceilf(ya - 0.5f));
+    t->yb = (int16_t)(yb < -1000 ? -1000 : yb > 4000 ? 4000 : ceilf(yb - 0.5f));
 }
 
 /* A triangle in the eye's space: cut at the near plane, projected, kept */
@@ -1023,61 +1034,185 @@ float rvm_height(int kind)
     }
 }
 
+/* --------------------------------------------------------------------------
+ * The props' meshes, built once
+ * -------------------------------------------------------------------------- */
+
+/* A prop never moves, so its mesh is built once for each kind, variant and
+ * level of detail, at height 1, and kept; placing it scales it by its
+ * height. On the board building them each frame was most of the
+ * triangles' 19 ms. */
+#define CACHE_VAR 8
+#define CACHE_LOD 3
+#define CACHE_N   ((RM_BOULDER - RM_MUSHROOM + 1) * CACHE_VAR * CACHE_LOD)
+
+typedef struct {
+    const float (*v)[3];
+    const mtri_t *t;
+    int nv, nt;
+} mview_t;
+
+typedef struct {
+    float  (*v)[3];
+    mtri_t *t;
+    int     nv, nt;
+    bool    ok;
+} centry_t;
+
+static centry_t s_cache[CACHE_N];
+
+void rvm_cache_free(void)
+{
+    for (int i = 0; i < CACHE_N; i++) {
+        rv_free(s_cache[i].v);
+        rv_free(s_cache[i].t);
+    }
+    memset(s_cache, 0, sizeof s_cache);
+}
+
+static void build_prop(const rm_pose_t *ps, int lod)
+{
+    switch (ps->kind) {
+    case RM_MUSHROOM: build_mushroom(ps, lod); break;
+    case RM_CRYSTAL: build_crystal(ps, lod); break;
+    case RM_SPIRE: build_spire(ps); break;
+    default: build_boulder(ps, lod); break;
+    }
+}
+
+static mview_t prop_mesh(const rm_pose_t *ps, int lod)
+{
+    mview_t m;
+    int k = ((ps->kind - RM_MUSHROOM) * CACHE_VAR + (ps->var & (CACHE_VAR - 1))) * CACHE_LOD + lod;
+    centry_t *e = &s_cache[k];
+    if (!e->ok) {
+        rm_pose_t q = *ps;
+        q.size = 1.0f;
+        q.t = 0;
+        s_m.nv = s_m.nt = 0;
+        xf_root();
+        build_prop(&q, lod);
+        e->v = (float (*)[3])rv_malloc(sizeof(float) * 3 * (size_t)s_m.nv);
+        e->t = (mtri_t *)rv_malloc(sizeof(mtri_t) * (size_t)s_m.nt);
+        if (e->v && e->t) {
+            memcpy(e->v, s_m.v, sizeof(float) * 3 * (size_t)s_m.nv);
+            memcpy(e->t, s_m.t, sizeof(mtri_t) * (size_t)s_m.nt);
+            e->nv = s_m.nv;
+            e->nt = s_m.nt;
+            e->ok = true;
+        } else {
+            /* no memory: this one is built each time, from s_m */
+            rv_free(e->v);
+            rv_free(e->t);
+            e->v = NULL;
+            e->t = NULL;
+            m.v = (const float (*)[3])s_m.v;
+            m.t = s_m.t;
+            m.nv = s_m.nv;
+            m.nt = s_m.nt;
+            return m;
+        }
+    }
+    m.v = (const float (*)[3])e->v;
+    m.t = e->t;
+    m.nv = e->nv;
+    m.nt = e->nt;
+    return m;
+}
+
 bool rvm_add(rm_list_t *l, const rm_pose_t *ps, const rv_proj_t *p, const float sun[3], uint32_t amb_rgb, bool night)
 {
     float ex = rvw_d(ps->p[0] - p->cx), ey = rvw_d(ps->p[1] - p->cy);
     float depth = ex * p->fx + ey * p->fy;
-    float sc = ps->scale > 0 ? ps->scale : 1.0f;
-    float reach = reach_of(ps) * sc;
+    bool prop = ps->kind >= RM_MUSHROOM && ps->kind <= RM_BOULDER;
+    float sc = prop ? ps->size : ps->scale > 0 ? ps->scale : 1.0f;
+    float reach = prop ? reach_of(ps) : reach_of(ps) * sc;
     if (depth < -reach) return false;
     float lat = ex * p->rx + ey * p->ry;
     if (fabsf(lat) > depth * (float)p->W / p->f * 0.5f * 1.05f + reach) return false;
-    s_m.nv = s_m.nt = 0;
-    xf_root();
-    bool lod = depth > 140.0f;
-    switch (ps->kind) {
-    case RM_ROVER: build_rover(ps); break;
-    case RM_MARTIAN: build_martian(ps); break;
-    case RM_ROBOT: build_robot(ps); break;
-    case RM_SPIDER: build_spider(ps); break;
-    case RM_SAUCER: build_saucer(ps); break;
-    case RM_MUSHROOM: build_mushroom(ps, lod); break;
-    case RM_CRYSTAL: build_crystal(ps); break;
-    case RM_SPIRE: build_spire(ps); break;
-    case RM_BOULDER: build_boulder(ps); break;
-    case RM_TRUCK: build_truck(ps); break;
-    case RM_ANTENNA: build_antenna(ps); break;
-    case RM_ASTRONAUT: build_astronaut(ps); break;
-    case RM_PICKUP: build_pickup(ps); break;
-    case RM_LANDER: build_lander(ps); break;
-    case RM_WORM: build_worm(ps); break;
-    default: return false;
+    mview_t m;
+    if (prop) {
+        int lod = depth > 150.0f ? 2 : depth > 70.0f ? 1 : 0;
+        m = prop_mesh(ps, lod);
+    } else {
+        s_m.nv = s_m.nt = 0;
+        xf_root();
+        switch (ps->kind) {
+        case RM_ROVER: build_rover(ps); break;
+        case RM_MARTIAN: build_martian(ps); break;
+        case RM_ROBOT: build_robot(ps); break;
+        case RM_SPIDER: build_spider(ps); break;
+        case RM_SAUCER: build_saucer(ps); break;
+        case RM_TRUCK: build_truck(ps); break;
+        case RM_ANTENNA: build_antenna(ps); break;
+        case RM_ASTRONAUT: build_astronaut(ps); break;
+        case RM_PICKUP: build_pickup(ps); break;
+        case RM_LANDER: build_lander(ps); break;
+        case RM_WORM: build_worm(ps); break;
+        default: return false;
+        }
+        m.v = (const float (*)[3])s_m.v;
+        m.t = s_m.t;
+        m.nv = s_m.nv;
+        m.nt = s_m.nt;
     }
     l->objects++;
+    /* each vertex once: into the eye's space, and onto the frame when it is
+     * in front of the near plane (a triangle only reads its three) */
     static cv_t cv[MAXV];
-    static float wv[MAXV][3];
+    static float wv[MAXV][3], sx[MAXV], sy[MAXV];
     float eye[3] = { p->cx, p->cy, p->cz };
-    for (int i = 0; i < s_m.nv; i++) {
-        const float *v = s_m.v[i];
-        float w3[3];
-        for (int k = 0; k < 3; k++) w3[k] = ps->p[k] + (ps->f[k] * v[0] + ps->r[k] * v[1] + ps->u[k] * v[2]) * sc;
-        float dx = rvw_d(w3[0] - eye[0]), dy = rvw_d(w3[1] - eye[1]);
-        cv[i].d = dx * p->fx + dy * p->fy;
+    float fx[3], rx[3], ux[3];
+    for (int k = 0; k < 3; k++) {
+        fx[k] = ps->f[k] * sc;
+        rx[k] = ps->r[k] * sc;
+        ux[k] = ps->u[k] * sc;
+    }
+    float bx = rvw_d(ps->p[0] - eye[0]), by = rvw_d(ps->p[1] - eye[1]), bz = ps->p[2] - eye[2];
+    for (int i = 0; i < m.nv; i++) {
+        const float *v = m.v[i];
+        float dx = bx + fx[0] * v[0] + rx[0] * v[1] + ux[0] * v[2];
+        float dy = by + fx[1] * v[0] + rx[1] * v[1] + ux[1] * v[2];
+        float dz = bz + fx[2] * v[0] + rx[2] * v[1] + ux[2] * v[2];
+        float d = dx * p->fx + dy * p->fy;
+        cv[i].d = d;
         cv[i].lat = dx * p->rx + dy * p->ry;
-        cv[i].dz = w3[2] - eye[2];
+        cv[i].dz = dz;
         wv[i][0] = dx;
         wv[i][1] = dy;
-        wv[i][2] = cv[i].dz;
+        wv[i][2] = dz;
+        if (d >= NEAR) {
+            float id = p->f / d;
+            sx[i] = p->cxo + cv[i].lat * id;
+            sy[i] = p->hor - dz * id;
+        }
     }
     float ka = night ? 0.10f : 0.18f;
-    for (int i = 0; i < s_m.nt; i++) {
-        const mtri_t *t = &s_m.t[i];
+    float Wf = (float)p->W, Hf = (float)p->H;
+    for (int i = 0; i < m.nt; i++) {
+        const mtri_t *t = &m.t[i];
         const cv_t *a = &cv[t->a], *b = &cv[t->b], *c = &cv[t->c];
-        if (a->d < NEAR && b->d < NEAR && c->d < NEAR) continue;
+        bool front = a->d >= NEAR && b->d >= NEAR && c->d >= NEAR;
+        if (!front && a->d < NEAR && b->d < NEAR && c->d < NEAR) continue;
         float n[3];
         for (int k = 0; k < 3; k++) n[k] = ps->f[k] * t->n[0] + ps->r[k] * t->n[1] + ps->u[k] * t->n[2];
         float facing = n[0] * wv[t->a][0] + n[1] * wv[t->a][1] + n[2] * wv[t->a][2];
         if (!(t->flags & F_DS) && facing >= 0) continue;
+        float tx[3], ty[3];
+        if (front) {
+            /* off the frame, or smaller than a pixel: nothing to draw */
+            tx[0] = sx[t->a], tx[1] = sx[t->b], tx[2] = sx[t->c];
+            ty[0] = sy[t->a], ty[1] = sy[t->b], ty[2] = sy[t->c];
+            float xa = tx[0] < tx[1] ? tx[0] : tx[1], xb = tx[0] > tx[1] ? tx[0] : tx[1];
+            float ya = ty[0] < ty[1] ? ty[0] : ty[1], yb = ty[0] > ty[1] ? ty[0] : ty[1];
+            xa = xa < tx[2] ? xa : tx[2];
+            xb = xb > tx[2] ? xb : tx[2];
+            ya = ya < ty[2] ? ya : ty[2];
+            yb = yb > ty[2] ? yb : ty[2];
+            if (xb < 0 || xa > Wf || yb < 0 || ya > Hf) continue;
+            float area = (tx[1] - tx[0]) * (ty[2] - ty[0]) - (tx[2] - tx[0]) * (ty[1] - ty[0]);
+            if (area < 0.4f && area > -0.4f) continue;
+        }
         uint16_t c565;
         if (t->flags & F_EMIT) {
             c565 = rvr_565(t->rgb);
@@ -1100,7 +1235,13 @@ bool rvm_add(rm_list_t *l, const rm_pose_t *ps, const rv_proj_t *p, const float 
         int fa = fog_of(dep);
         if (fa) c565 = rvr_blend(c565, s_fog, fa);
         if (t->flags & F_FRONT) dep -= 0.05f;
-        emit(l, p, a, b, c, dep, c565, t->alpha);
+        if (front) {
+            float dmin = a->d < b->d ? a->d : b->d;
+            dmin = dmin < c->d ? dmin : c->d;
+            add_tri(l, tx, ty, dep, c565, t->alpha, rvr_occ_slice(dmin));
+        } else {
+            emit(l, p, a, b, c, dep, c565, t->alpha);
+        }
     }
     return true;
 }
@@ -1110,9 +1251,21 @@ void rvm_finish(rm_list_t *l)
     rvr_order_far(&l->t[0].depth, (int)sizeof l->t[0], l->n, l->ord);
 }
 
+volatile uint32_t rvm_tri_px;
+
+static uint32_t fill_px(uint16_t *out, int W, int y0, int y1, const float *xs, const float *ys, uint16_t col, int alpha,
+                        const int16_t *occ);
+
 void rvm_fill(uint16_t *out, int W, int y0, int y1, const float *xs, const float *ys, uint16_t col, int alpha,
               const int16_t *occ)
 {
+    fill_px(out, W, y0, y1, xs, ys, col, alpha, occ);
+}
+
+static uint32_t fill_px(uint16_t *out, int W, int y0, int y1, const float *xs, const float *ys, uint16_t col, int alpha,
+                        const int16_t *occ)
+{
+    uint32_t px = 0;
     float ax = xs[0], ay = ys[0], bx = xs[1], by = ys[1], cx = xs[2], cy = ys[2], t;
     if (ay > by) {
         t = ax, ax = bx, bx = t;
@@ -1126,11 +1279,11 @@ void rvm_fill(uint16_t *out, int W, int y0, int y1, const float *xs, const float
         t = ax, ax = bx, bx = t;
         t = ay, ay = by, by = t;
     }
-    if (cy - ay < 1e-4f) return;
+    if (cy - ay < 1e-4f) return 0;
     int ys0 = (int)ceilf(ay - 0.5f), ys1 = (int)ceilf(cy - 0.5f);
     if (ys0 < y0) ys0 = y0;
     if (ys1 > y1) ys1 = y1;
-    if (ys0 >= ys1) return;
+    if (ys0 >= ys1) return 0;
     float il = 1.0f / (cy - ay);
     float iu = by - ay > 1e-4f ? 1.0f / (by - ay) : 0, id = cy - by > 1e-4f ? 1.0f / (cy - by) : 0;
     for (int y = ys0; y < ys1; y++) {
@@ -1141,6 +1294,8 @@ void rvm_fill(uint16_t *out, int W, int y0, int y1, const float *xs, const float
         int xa = (int)ceilf(xl - 0.5f), xb = (int)ceilf(xr - 0.5f);
         if (xa < 0) xa = 0;
         if (xb > W) xb = W;
+        if (xa >= xb) continue;
+        px += (uint32_t)(xb - xa);
         uint16_t *o = out + (size_t)y * W;
         if (occ) {
             if (alpha >= 32) {
@@ -1156,13 +1311,18 @@ void rvm_fill(uint16_t *out, int W, int y0, int y1, const float *xs, const float
             for (int x = xa; x < xb; x++) o[x] = rvr_blend(o[x], col, alpha);
         }
     }
+    return px;
 }
 
 void rvm_draw(const rm_list_t *l, uint16_t *out, int W, int H, int y0, int y1)
 {
     if (y1 > H) y1 = H;
+    uint32_t px = 0;
     for (int i = 0; i < l->n; i++) {
         const rm_tri_t *t = &l->t[l->ord[i]];
-        rvm_fill(out, W, y0, y1, t->x, t->y, t->col, t->alpha, rvr_occ(t->occ));
+        /* not in this band: nothing to work out */
+        if (t->yb <= y0 || t->ya >= y1) continue;
+        px += fill_px(out, W, y0, y1, t->x, t->y, t->col, t->alpha, rvr_occ(t->occ));
     }
+    __atomic_fetch_add(&rvm_tri_px, px, __ATOMIC_RELAXED);
 }

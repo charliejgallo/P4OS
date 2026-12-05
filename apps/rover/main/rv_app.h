@@ -137,6 +137,10 @@ typedef struct app_s {
     uint64_t perf_obj_us, perf_fx_us, perf_pre_us, perf_step_us, perf_wait_us;
     uint64_t perf_frame_us, perf_ground_us, perf_over_us, perf_hud_us, perf_present_us, perf_samples, perf_lines;
     uint64_t perf_tris, perf_objs;
+    uint32_t ovt[2][3];             /* this frame's over pass, each core: triangles, effects, instruments (us) */
+    uint64_t perf_ov[3];
+    uint32_t perf_over_max, perf_tpx, perf_dpx, perf_tpx_max, perf_dpx_max;
+    uint32_t psram_least;           /* KB, since the app opened */
     volatile int fps10;
 } app_t;
 

@@ -76,8 +76,8 @@ void rvf_parts_step(rf_parts_t *ps, const rw_world_t *w, float dt)
         case RF_SPARK: g = 9.0f, drag = 1.0f; break;
         case RF_DEBRIS:
         case RF_GOO: g = 9.8f, drag = 0.3f; break;
-        case RF_SMOKE: g = -1.2f, drag = 1.6f; q->size += dt * 1.6f; break;
-        case RF_DUST: g = -0.25f, drag = 2.2f; q->size += dt * 0.8f; break;
+        case RF_SMOKE: g = -1.2f, drag = 1.6f; q->size += dt * 1.2f; break;
+        case RF_DUST: g = -0.25f, drag = 2.2f; q->size += dt * 0.6f; break;
         case RF_FIRE: g = -2.5f, drag = 2.0f; break;
         default: break;
         }
@@ -226,7 +226,7 @@ void rvf_parts(rf_list_t *l, const rv_proj_t *p, const rf_parts_t *ps)
         const rf_part_t *q = &ps->p[i];
         float k = q->life / q->max;
         switch (q->kind) {
-        case RF_DUST: rvf_disc(l, p, q->p, q->size, q->col, (int)(14.0f * (1.0f - k)), true, 1.0f); break;
+        case RF_DUST: rvf_disc(l, p, q->p, q->size, q->col, (int)(12.0f * (1.0f - k)), true, 1.0f); break;
         case RF_SMOKE:
             rvf_disc(l, p, q->p, q->size, rvr_blend(0x4208, 0x8C51, (int)(k * 24.0f)), (int)(28.0f * (1.0f - k * k)), true,
                      1.0f);
@@ -253,34 +253,70 @@ void rvf_finish(rf_list_t *l)
  * Drawing
  * -------------------------------------------------------------------------- */
 
+/* the pixels the discs covered, both cores (the log's) */
+volatile uint32_t rvf_disc_px;
+
+/* a glow's falloff by the distance squared over the radius squared, in 64
+ * steps: 1.5 (1 - q)^2, as 0..1 * 256 */
+static uint16_t s_soft[65];
+
+/* A disc, row by row: its span from one root a row, a glow's falloff from
+ * the table. A glow is never drawn wider than RF_GLOW_MAX pixels (dust
+ * right in front of the camera, a blast's flash: on the board a disc of a
+ * hundred pixels was most of the over pass) */
+#define RF_GLOW_MAX 30.0f
+#define RF_SOLID_MAX 14.0f
 static void draw_disc(const rf_disc_t *c, uint16_t *out, int W, int y0, int y1)
 {
+    if (!s_soft[0])
+        for (int i = 0; i <= 64; i++) {
+            float g = 1.0f - (float)i / 64.0f;
+            float a = g * g * 1.5f;
+            s_soft[i] = (uint16_t)((a > 1 ? 1 : a) * 256.0f + 0.5f);
+        }
     const int16_t *occ = rvr_occ(c->occ);
-    int ya = (int)(c->y - c->r), yb = (int)(c->y + c->r) + 1;
-    int xa = (int)(c->x - c->r), xb = (int)(c->x + c->r) + 1;
+    float r = c->r;
+    int alpha = c->alpha;
+    float rmax = c->soft ? RF_GLOW_MAX : RF_SOLID_MAX;
+    if (r > rmax) {
+        /* wider than that: as wide as allowed, fainter */
+        alpha = (int)((float)alpha * (0.5f + 0.5f * rmax / r));
+        r = rmax;
+    }
+    if (alpha <= 1) return;
+    int ya = (int)(c->y - r), yb = (int)(c->y + r) + 1;
     if (ya < y0) ya = y0;
     if (yb > y1) yb = y1;
-    if (xa < 0) xa = 0;
-    if (xb > W) xb = W;
-    float r2 = c->r * c->r, ir2 = 1.0f / r2;
+    float r2 = r * r, k64 = 64.0f / r2;
+    uint32_t px = 0;
     for (int y = ya; y < yb; y++) {
+        float dy = (float)y + 0.5f - c->y, dy2 = dy * dy;
+        if (dy2 >= r2) continue;
+        float hw = sqrtf(r2 - dy2);
+        int xa = (int)ceilf(c->x - hw - 0.5f), xb = (int)ceilf(c->x + hw - 0.5f);
+        if (xa < 0) xa = 0;
+        if (xb > W) xb = W;
+        if (xa >= xb) continue;
+        px += (uint32_t)(xb - xa);
         uint16_t *o = out + (size_t)y * W;
-        float dy = (float)y + 0.5f - c->y;
-        for (int x = xa; x < xb; x++) {
-            if (occ && y >= occ[x]) continue;
-            float dx = (float)x + 0.5f - c->x;
-            float d2 = dx * dx + dy * dy;
-            if (d2 > r2 + c->r) continue;
-            int a = c->alpha;
-            if (c->soft) {
-                float g = 1.0f - d2 * ir2;
-                if (g <= 0) continue;
-                a = (int)((float)a * g * g * 1.5f);
-                if (a > 32) a = 32;
+        if (!c->soft) {
+            for (int x = xa; x < xb; x++) {
+                if (occ && y >= occ[x]) continue;
+                o[x] = alpha >= 32 ? c->col : rvr_blend(o[x], c->col, alpha);
             }
-            o[x] = a >= 32 ? c->col : rvr_blend(o[x], c->col, a);
+            continue;
+        }
+        float dx = (float)xa + 0.5f - c->x;
+        for (int x = xa; x < xb; x++, dx += 1.0f) {
+            if (occ && y >= occ[x]) continue;
+            int q = (int)((dx * dx + dy2) * k64);
+            if (q > 64) q = 64;
+            int a = (alpha * s_soft[q]) >> 8;
+            if (a > 32) a = 32;
+            if (a) o[x] = rvr_blend(o[x], c->col, a);
         }
     }
+    __atomic_fetch_add(&rvf_disc_px, px, __ATOMIC_RELAXED);
 }
 
 void rvf_draw(const rf_list_t *l, uint16_t *out, int W, int H, int y0, int y1)

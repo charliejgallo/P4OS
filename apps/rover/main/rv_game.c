@@ -702,8 +702,8 @@ static void blast(rg_game_t *g, rg_foe_t *f)
     rf_parts_t *ps = &g->parts;
     bool big = f->boss;
     rvf_burst(ps, RF_FLASH, c, 1, 0.2f, 0, 0.35f, (4.0f + h) * (big ? 2.0f : 1.0f), 0xFFF0);
-    rvf_burst(ps, RF_FIRE, c, big ? 30 : 12, 1.2f * s, 6.0f * s, 0.9f, 1.4f * s, 0);
-    rvf_burst(ps, RF_SMOKE, c, big ? 20 : 8, 1.5f * s, 2.5f, 2.2f, 1.6f * s, 0);
+    rvf_burst(ps, RF_FIRE, c, big ? 20 : 8, 1.2f * s, 6.0f * s, 0.9f, 1.4f * s, 0);
+    rvf_burst(ps, RF_SMOKE, c, big ? 12 : 5, 1.5f * s, 2.5f, 2.0f, 1.4f * s, 0);
     rvf_burst(ps, RF_SPARK, c, 18, 0.5f, 16.0f, 0.8f, 0.12f, 0xFE60);
     uint16_t deb = f->kind == RM_MARTIAN ? rvr_565(0xC8CED8) : f->kind == RM_SPIDER ? rvr_565(0x2E2236)
                  : f->kind == RM_WORM ? rvr_565(0x9A7A58) : rvr_565(0x5E646E);
@@ -1425,12 +1425,12 @@ static void step_rover(rg_game_t *g, const rw_world_t *w, float dt)
         r->wheel_z[i] = clampf(h[i] - plane, -0.3f, 0.3f);
     }
     /* dust behind the back wheels */
-    if (fabsf(r->v) > 3.0f && rvf_rand(&g->parts) < fabsf(r->v) * dt * 3.0f) {
+    if (fabsf(r->v) > 3.0f && rvf_rand(&g->parts) < fabsf(r->v) * dt * 1.6f) {
         static const uint32_t DUST[RW_WORLDS] = { 0xC8845A, 0xE8EEFF, 0x9A6AC8, 0x5A4A44, 0xF4ECFA };
         for (int s = 0; s < 2; s++) {
             float q[3] = { r->x - fx * WX + rx * (s ? WY : -WY), r->y - fy * WX + ry * (s ? WY : -WY), r->z + 0.3f };
             float v[3] = { -fx * r->v * 0.15f, -fy * r->v * 0.15f, 1.2f };
-            rvf_add(&g->parts, RF_DUST, q, v, 1.1f, 0.45f, rvr_565(DUST[w->kind % RW_WORLDS]));
+            rvf_add(&g->parts, RF_DUST, q, v, 0.9f, 0.35f, rvr_565(DUST[w->kind % RW_WORLDS]));
         }
     }
 }

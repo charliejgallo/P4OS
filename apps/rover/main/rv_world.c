@@ -170,7 +170,7 @@ typedef struct {
     float       wl;     /* the pools' level, metres (0: none) */
     volatile int *progress;
     int         prog0, prog1;
-    float      *hh;     /* the heights at half resolution, metres */
+    uint16_t   *hh;     /* the heights at half resolution, units (16 bits: half of the floats' megabyte) */
     uint8_t    *kh;     /* ... and the kinds */
     int8_t     *pat;    /* a tiling noise of 256 x 256 for the colours' patches */
     float      *warp;   /* the slow bending of the shapes, every 8 texels: x then y */
@@ -392,7 +392,7 @@ static void stage_half(void *arg, int part)
     for (int y = y0; y < y1; y++) {
         for (int x = 0; x < NH; x++) {
             uint8_t k = K_LAND;
-            g->hh[y * NH + x] = world_h(g, (float)(x * 2), (float)(y * 2), &k);
+            g->hh[y * NH + x] = to_u(world_h(g, (float)(x * 2), (float)(y * 2), &k));
             g->kh[y * NH + x] = k;
         }
         if ((y & 7) == 0) prog(g, (y - y0) * 2, part);
@@ -409,8 +409,9 @@ static void stage_heights(void *arg, int part)
             int hx = x >> 1, hy = y >> 1;
             float fx = (float)(x & 1) * 0.5f, fy = (float)(y & 1) * 0.5f;
             int hx1 = (hx + 1) & (NH - 1), hy1 = (hy + 1) & (NH - 1);
-            float a = g->hh[hy * NH + hx], b = g->hh[hy * NH + hx1];
-            float c = g->hh[hy1 * NH + hx], d = g->hh[hy1 * NH + hx1];
+            const float iu = 1.0f / RW_HU;
+            float a = (float)g->hh[hy * NH + hx] * iu, b = (float)g->hh[hy * NH + hx1] * iu;
+            float c = (float)g->hh[hy1 * NH + hx] * iu, d = (float)g->hh[hy1 * NH + hx1] * iu;
             float ab = a + (b - a) * fx, cd = c + (d - c) * fx;
             float h = ab + (cd - ab) * fy;
             uint8_t k = g->kh[hy * NH + hx];
@@ -1006,7 +1007,7 @@ static void gen_free(rw_world_t *w)
 static bool gen_take(rw_world_t *w)
 {
     if (!w->gen_hq) w->gen_hq = rv_malloc((size_t)N * N * 2);
-    if (!w->gen_hh) w->gen_hh = rv_malloc((size_t)NH * NH * 4);
+    if (!w->gen_hh) w->gen_hh = rv_malloc((size_t)NH * NH * 2);
     if (!w->gen_kh) w->gen_kh = rv_malloc((size_t)NH * NH);
     if (!w->gen_warp) w->gen_warp = rv_malloc(sizeof(float) * WG * WG * 2);
     if (!w->gen_pat) w->gen_pat = rv_malloc(256 * 256);
@@ -1027,7 +1028,7 @@ bool rvw_alloc(rw_world_t *w)
             return false;
         }
         if (l == 0 && !w->gen_hq) w->gen_hq = rv_malloc((size_t)N * N * 2);
-        if (l == 1 && !w->gen_hh) w->gen_hh = rv_malloc((size_t)NH * NH * 4);
+        if (l == 1 && !w->gen_hh) w->gen_hh = rv_malloc((size_t)NH * NH * 2);
     }
     if (!gen_take(w)) {
         rvw_free(w);
@@ -1087,6 +1088,8 @@ static void find_start(rw_world_t *w)
     for (int i = 0; i < w->nbody; i++) w->body[i].az = yaw + (i ? 0.55f : -0.42f);
 }
 
+uint32_t (*rvw_probe)(void);
+
 bool rvw_generate(rw_world_t *w, int kind, uint32_t seed, rw_split_fn split, volatile int *progress)
 {
     if (!w->lev[0]) return false;
@@ -1101,9 +1104,10 @@ bool rvw_generate(rw_world_t *w, int kind, uint32_t seed, rw_split_fn split, vol
     g.wl = w->liquid;
     perm_make(g.seed);
     if (!gen_take(w)) return false;
+    w->gen_free_kb = rvw_probe ? rvw_probe() : 0;
     g.hq = (uint16_t *)w->gen_hq;
     g.kind = (uint8_t *)w->lev[1];          /* 1 MB: level 1 is made last */
-    g.hh = (float *)w->gen_hh;
+    g.hh = (uint16_t *)w->gen_hh;
     g.kh = (uint8_t *)w->gen_kh;
     g.pat = (int8_t *)w->gen_pat;
     g.warp = (float *)w->gen_warp;

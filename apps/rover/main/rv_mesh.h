@@ -67,6 +67,7 @@ typedef struct {
     uint16_t col;
     uint8_t  alpha;             /* 32 solid */
     int8_t   occ;               /* the occlusion slice, -1 none */
+    int16_t  ya, yb;            /* the rows it covers: a band that misses them skips it at once */
 } rm_tri_t;
 
 #define RM_LIST_MAX RV_ORDER_MAX
@@ -89,6 +90,10 @@ bool  rvm_add(rm_list_t *l, const rm_pose_t *pose, const rv_proj_t *p, const flo
 void  rvm_finish(rm_list_t *l);
 /* Rows y0..y1-1 */
 void  rvm_draw(const rm_list_t *l, uint16_t *out, int W, int H, int y0, int y1);
+/* the props' meshes are built once, at height 1, and kept (PSRAM); let go */
+void  rvm_cache_free(void);
+/* the pixels the triangles covered since the last reset (both cores) */
+extern volatile uint32_t rvm_tri_px;
 
 /* A flat triangle on rows y0..y1-1, alpha 32 solid; occ (may be NULL): a
  * pixel at or below occ[x] is covered */

@@ -85,3 +85,5 @@ void rvf_beam(rf_list_t *l, const rv_proj_t *p, float x, float y, float z0, floa
 void rvf_finish(rf_list_t *l);
 
 void rvf_draw(const rf_list_t *l, uint16_t *out, int W, int H, int y0, int y1);
+/* the pixels the discs covered since the last reset (both cores) */
+extern volatile uint32_t rvf_disc_px;

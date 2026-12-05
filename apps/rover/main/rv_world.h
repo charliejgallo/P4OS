@@ -107,7 +107,11 @@ typedef struct {
     rw_prop_t prop[RW_PROPS];
     int      nprop;
     uint32_t gen_ms[4];         /* heights, props + shadows, colours, levels */
+    uint32_t gen_free_kb;       /* the PSRAM left while it was made (rvw_probe), KB */
 } rw_world_t;
+
+/* the app's: how much PSRAM is left, KB (asked while a planet is made, at its peak) */
+extern uint32_t (*rvw_probe)(void);
 
 bool  rvw_alloc(rw_world_t *w);
 void  rvw_free(rw_world_t *w);

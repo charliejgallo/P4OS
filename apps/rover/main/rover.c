@@ -47,6 +47,13 @@ uint32_t rvr_now_us(void)
 
 static const char *const WORLD_LOG[RW_WORLDS] = { "oxido", "escarcha", "espora", "brasa", "prisma" };
 
+static uint32_t psram_free_kb(void)
+{
+    uint32_t hi = 0, hp = 0;
+    aos_hal_heap_info(&hi, &hp);
+    return hp / 1024;
+}
+
 static void ups_of(const app_t *a, int up[RU_UPS])
 {
     for (int i = 0; i < RU_UPS; i++) up[i] = a->save.up[i];
@@ -63,11 +70,14 @@ static void make_world(app_t *a, int req)
     bool ok = rvw_generate(&a->world, req, 11u + (uint32_t)req * 131u, aos_hal_worker_split, &a->progress);
     rvm_fog(a->world.fog, a->world.fog_near, a->world.fog_far);
     uint32_t ms = (rvr_now_us() - t0) / 1000;
+    uint32_t fk = psram_free_kb();
+    uint32_t least = a->world.gen_free_kb && a->world.gen_free_kb < fk ? a->world.gen_free_kb : fk;
+    if (!a->psram_least || least < a->psram_least) a->psram_least = least;
     aos_hal_log("rover", "planet %s made in %u ms (heights %u, props+shadows %u, colours %u, levels %u), %d props, "
-                "highest %d m | psram held %u KB",
+                "highest %d m | psram held %u KB, free %u KB, %u KB while making it",
                 WORLD_LOG[req % RW_WORLDS], (unsigned)ms, (unsigned)a->world.gen_ms[0], (unsigned)a->world.gen_ms[1],
                 (unsigned)a->world.gen_ms[2], (unsigned)a->world.gen_ms[3], a->world.nprop, (int)a->world.hmax,
-                (unsigned)(rv_mem_used() / 1024));
+                (unsigned)(rv_mem_used() / 1024), (unsigned)fk, (unsigned)a->world.gen_free_kb);
     a->wkind = req;
     if (!a->driving) {
         /* the menus' picture: the rover and the creatures in a row */
@@ -91,10 +101,19 @@ static int free_slot(app_t *a)
 static void over_fn(void *arg, uint16_t *out, int W, int H, int y0, int y1)
 {
     app_t *a = (app_t *)arg;
+    int part = y0 == 0 ? 0 : 1;
+    uint32_t t0 = rvr_now_us();
     rvm_draw(&a->tris, out, W, H, y0, y1);
+    uint32_t t1 = rvr_now_us();
     rvf_draw(&a->fx, out, W, H, y0, y1);
+    uint32_t t2 = rvr_now_us();
     if (a->hud_on) rvh_draw(&a->lay, &a->hs, &a->text, out, y0, y1);
+    uint32_t t3 = rvr_now_us();
+    a->ovt[part][0] = t1 - t0;
+    a->ovt[part][1] = t2 - t1;
+    a->ovt[part][2] = t3 - t2;
 }
+
 
 static void camera(app_t *a, float dt, bool still, rv_cam_t *cam)
 {
@@ -369,6 +388,9 @@ static void render(app_t *a, int slot, float dt, bool still)
     uint32_t th1 = rvr_now_us();
     rv_prof_t prof;
     uint16_t *out = a->fr[slot];
+    memset(a->ovt, 0, sizeof a->ovt);
+    __atomic_store_n(&rvm_tri_px, 0, __ATOMIC_RELAXED);
+    __atomic_store_n(&rvf_disc_px, 0, __ATOMIC_RELAXED);
     rvr_frame(w, &cam, &pr, out, over_fn, a, &prof);
     uint32_t t2 = rvr_now_us();
     a->fw[slot] = W;
@@ -389,6 +411,13 @@ static void render(app_t *a, int slot, float dt, bool still)
         a->perf_lines += prof.lines;
         a->perf_tris += (uint64_t)a->tris.n;
         a->perf_objs += (uint64_t)a->tris.objects;
+        for (int k = 0; k < 3; k++) a->perf_ov[k] += a->ovt[0][k] + a->ovt[1][k];
+        if (prof.us_over > a->perf_over_max) a->perf_over_max = prof.us_over;
+        uint32_t tp = __atomic_load_n(&rvm_tri_px, __ATOMIC_RELAXED), dp = __atomic_load_n(&rvf_disc_px, __ATOMIC_RELAXED);
+        a->perf_tpx += tp;
+        a->perf_dpx += dp;
+        if (tp > a->perf_tpx_max) a->perf_tpx_max = tp;
+        if (dp > a->perf_dpx_max) a->perf_dpx_max = dp;
     }
 }
 
@@ -590,6 +619,8 @@ static void perf_reset(app_t *a, uint32_t now)
     a->perf_frame_us = a->perf_ground_us = a->perf_over_us = a->perf_hud_us = a->perf_present_us = 0;
     a->perf_obj_us = a->perf_fx_us = a->perf_pre_us = a->perf_step_us = a->perf_wait_us = 0;
     a->perf_samples = a->perf_lines = a->perf_tris = a->perf_objs = 0;
+    a->perf_ov[0] = a->perf_ov[1] = a->perf_ov[2] = 0;
+    a->perf_over_max = a->perf_tpx = a->perf_dpx = a->perf_tpx_max = a->perf_dpx_max = 0;
 }
 
 /* tenths of a millisecond from a sum of microseconds over n */
@@ -631,6 +662,22 @@ static void perf_log(app_t *a)
                 ps, wt, (int)(rvr_share(0) * 100.0f + 0.5f), (int)(rvr_share(1) * 100.0f + 0.5f),
                 (unsigned)(a->perf_samples / n / 1000), (unsigned)(a->perf_lines / n), (unsigned)(a->perf_objs / n),
                 (unsigned)(a->perf_tris / n), WORLD_LOG[a->wkind % RW_WORLDS], a->mission);
+    {
+        /* the third: the memory, and what the pass over the ground did
+         * (both cores' time summed, the frame's worst, the pixels) */
+        uint32_t fk = psram_free_kb();
+        if (!a->psram_least || fk < a->psram_least) a->psram_least = fk;
+        char t1[8], t2[8], t3[8], om[8];
+        ms10(t1, a->perf_ov[0], n);
+        ms10(t2, a->perf_ov[1], n);
+        ms10(t3, a->perf_ov[2], n);
+        ms10(om, a->perf_over_max, 1);
+        aos_hal_log("rover", "  psram held %u KB, free %u KB, least %u KB | over cpu: tris %s, effects %s, hud %s, worst over %s ms | "
+                    "px: tris %u k (worst %u k), discs %u k (worst %u k)",
+                    (unsigned)(rv_mem_used() / 1024), (unsigned)fk, (unsigned)a->psram_least, t1, t2, t3, om,
+                    (unsigned)(a->perf_tpx / n / 1000), (unsigned)(a->perf_tpx_max / 1000),
+                    (unsigned)(a->perf_dpx / n / 1000), (unsigned)(a->perf_dpx_max / 1000));
+    }
 #ifdef AOS_SIM_BUILTIN
     {
         const rg_game_t *g = &a->game;
@@ -736,9 +783,25 @@ static void drive_begin(app_t *a)
     aos_hal_display_refresh_request(60);
 }
 
+/* The menus' canvas is the size of the screen (1.8 MB); the drive goes
+ * through the PPA on the board, so it is let go before a planet is made
+ * (the 3.4 MB a planet takes while it is made came on top of it there:
+ * 576 KB of PSRAM left at the least). The pause and the results take it
+ * again, when no planet is being made. */
+static void canvas_drop(app_t *a)
+{
+    if (a->ppa == 0 || !a->cv_buf) return;
+    lv_obj_add_flag(a->canvas, LV_OBJ_FLAG_HIDDEN);
+    rv_free(a->cv_buf);
+    a->cv_buf = NULL;
+    if (a->shown >= 0) __atomic_store_n(&a->fst[a->shown], F_FREE, __ATOMIC_RELEASE);
+    a->shown = -1;
+}
+
 void rva_start_mission(app_t *a, int mission)
 {
     if (mission < 0 || mission >= RG_MISSIONS) return;
+    canvas_drop(a);
     a->driving = false;
     a->mission = mission;
     ask_world(a, rvg_mission_world(mission));
@@ -747,6 +810,7 @@ void rva_start_mission(app_t *a, int mission)
 
 void rva_start_free(app_t *a, int world)
 {
+    canvas_drop(a);
     a->driving = false;
     a->mission = -1;
     ask_world(a, world);
@@ -755,6 +819,7 @@ void rva_start_free(app_t *a, int world)
 
 void rva_restart(app_t *a)
 {
+    canvas_drop(a);
     a->driving = false;
     drive_begin(a);
 }
@@ -796,9 +861,12 @@ bool rva_world_open(app_t *a, int world)
     return rvg_total_stars(&a->save) >= rvg_world_needs(world);
 }
 
+/* The menus keep the planet they have behind them: making another for a
+ * tab took 3.5-4.5 s and 3.4 MB more on the board */
 void rva_show_world(app_t *a, int world)
 {
-    if (a->state == RA_MENU) ask_world(a, world);
+    (void)a;
+    (void)world;
 }
 
 void rva_menu_view(app_t *a, bool garage)
@@ -1243,6 +1311,7 @@ static void free_all(app_t *a)
     a->cv_buf = NULL;
     rvt_free(&a->text);
     rvm_list_free(&a->tris);
+    rvm_cache_free();
     rvw_free(&a->world);
     rvw_clouds_free();
     rvr_free();
@@ -1294,6 +1363,7 @@ static void *rover_create(aos_app_t *self, lv_obj_t *root)
     }
     uint32_t hi = 0, hp = 0;
     aos_hal_heap_info(&hi, &hp);
+    rvw_probe = psram_free_kb;
     bool ok = rvw_alloc(&a->world) && rvr_init(RA_MAXW, RA_MAXH) && rvm_list_alloc(&a->tris);
     for (int i = 0; i < RA_NF && ok; i++) {
         /* 64-byte aligned: the PPA reads them by DMA */

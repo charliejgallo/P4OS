@@ -131,15 +131,53 @@ count, the waves, the boss, the end.
 
 ## Measured
 
-Only in the simulator on the Mac so far: 2-22 ms a frame, the most in
-Espora's mushroom forest (up to ~3000 triangles in a frame). A planet is
-made in about 1-2 s there. Not measured on the board: the log says what a
-frame costs, in two lines every 5 s:
+**On the board, 2026-12-05** (the user, Espora, firmware with `-Os`, 14
+samples): **8.7-21.5 fps, 17.8 the median**; a frame 55.7 ms (111.7 at
+the worst): things 19.2 (up to 3632 triangles, 90 things), ground+sky
+16.7-18.3, over+hud 15.9 with spikes to 72 ms (the drops to 9 fps), the
+presentation 11.3 beside it. A planet made in 3.7-4.4 s. **The least
+PSRAM free was 576 KB**: the 3.4 MB a planet takes while it is made came
+on top of the menus' canvas (1.8 MB) and the words of the frame (1.4 MB).
+
+What followed (2026-12-05):
+
+- **The discs** (dust, smoke, fire, glows): drawn a row at a time from one
+  root a row, the glow's falloff from a table, and never wider than 30
+  pixels (14 solid): a disc of a hundred pixels right in front of the
+  camera (the wheels' dust, a blast's flash) was most of the over pass.
+  Less dust, fewer and smaller puffs in a blast.
+- **The triangles**: the props (mushrooms, crystals, spires, boulders)
+  never move, so each kind, variant and level of detail is built once at
+  height 1 and kept (they were built every frame); each vertex is
+  projected once (a triangle used to divide for each of its corners); a
+  triangle off the frame or smaller than half a pixel is dropped before it
+  is lit; three levels of detail by distance (70 and 150 m). In the
+  simulator, Espora's frame went from ~2600 triangles to ~1250.
+- **The bands**: each triangle keeps the rows it covers, so the core
+  drawing the other band skips it without working it out.
+- **Memory**: the words of the frame are made only at the sizes they are
+  drawn at (1.4 MB to ~0.4); the menus' canvas is let go before a planet
+  is made (the drive goes through the PPA) and taken again by the pause and
+  the results; the menus' tabs no longer make another planet behind them;
+  the heights at half resolution are kept in 16 bits while a planet is
+  made (half a megabyte less). The planet's levels were already reused in
+  place, never two at once.
+- **The log** has a third line: the PSRAM held, free and the least seen
+  (also while a planet is made), the over pass by parts (both cores' time:
+  triangles, effects, instruments; the frame's worst), and the pixels the
+  triangles and the discs covered (the frame's worst too).
+
+Expected on the board, not measured: things ~8 ms, over+hud ~9 ms with
+no spike past ~20, a frame ~35-38 ms (26-28 fps); at the least ~3.7 MB of
+PSRAM free while a planet is made, ~6 MB while driving.
 
 ```
-rover: 43.1 fps 426x240 (drawn 238), frame 12.2 ms: things 1.4, effects 0.0, pre 0.0, ground+sky 7.2, over+hud 3.4, hud state 0.0, step 0.1
-rover:   present 0.6 ms beside it, waited 0.0, share 50/50 %, 77 k samples, 235 lines, 30 things, 612 triangles, oxido, mission 0
+rover: 59.3 fps 426x240 (drawn 297), frame 2.3 ms: things 0.2, effects 0.0, pre 0.0, ground+sky 1.4, over+hud 0.5, hud state 0.0, step 0.0
+rover:   present 0.5 ms beside it, waited 0.0, share 50/50 %, 90 k samples, 212 lines, 80 things, 1340 triangles, espora, mission 13
+rover:   psram held 9382 KB, free 13964 KB, least 11100 KB | over cpu: tris 0.2, effects 0.0, hud 0.2, worst over 2.7 ms | px: tris 19 k (worst 20 k), discs 1 k (worst 9 k)
 ```
+
+(the simulator's: the Mac does in 2 ms what the board does in 50).
 
 ## Development
 

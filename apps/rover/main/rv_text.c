@@ -31,6 +31,16 @@ static const char *const WORD[RT_WORDS] = {
     N_("MOVER"), N_("APUNTAR Y DISPARAR"), N_("km/h"), N_("BLINDAJE"),
 };
 
+/* The sizes each word is drawn at, a bit each (S 1, M 2, L 4): only those
+ * are made. All three for every word were 1.4 MB of PSRAM on the board. */
+static unsigned size_of(int w)
+{
+    if (w <= RT_W_PRISMA) return 4;                         /* the planet, as it is entered */
+    if (w >= RT_W_G_HUNT && w <= RT_W_G_FREE) return 2;     /* what the mission asks */
+    if (w >= RT_W_GO && w <= RT_W_BASE) return 2 | 4;       /* banners; at the end, large */
+    return 1;
+}
+
 static bool make(rvt_mask_t *m, const char *txt, const lv_font_t *font)
 {
     memset(m, 0, sizeof *m);
@@ -108,7 +118,8 @@ bool rvt_build(rvt_set_t *t, int H)
         f[2] = &aos_inter_48;
     }
     for (int s = 0; s < RT_SIZES; s++) {
-        for (int i = 0; i < RT_WORDS; i++) make(&t->word[s][i], _(WORD[i]), f[s]);
+        for (int i = 0; i < RT_WORDS; i++)
+            if (size_of(i) & (1u << s)) make(&t->word[s][i], _(WORD[i]), f[s]);
         for (int i = 0; i < RT_NDIG; i++) {
             char c[2] = { RT_DIGITS[i], 0 };
             make(&t->dig[s][i], c, f[s]);
