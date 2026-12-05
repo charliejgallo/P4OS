@@ -1,7 +1,9 @@
 # Propuesta: un todoterreno armado en planetas desconocidos
 
 Primera vuelta, para decidir el estilo antes de hacer el juego entero
-(2026-12-05). La carpeta y el id (`apps/rover`, `demo.rover`) son de
+(2026-12-05). Decidido todo con el usuario el mismo día y hecho el juego
+entero: lo que quedó está en `README.md`. "Reconocimiento" pasó a llamarse
+"Patrulla" (no entraba en las tarjetas). La carpeta y el id (`apps/rover`, `demo.rover`) son de
 trabajo: quedan aunque cambie el nombre, como `piratas` con Corsario.
 
 ## Nombre

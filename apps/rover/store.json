@@ -1,0 +1,18 @@
+{
+ "cat": "juegos",
+ "tags": ["3d"],
+ "about": {
+  "es": "Un todoterreno armado en cinco planetas que la placa dibuja en vivo en 3D. Marcianitos, robots, arañas gigantes y platillos; cacerías, escoltas, rescates, defensas y un jefe por planeta, y un modo libre.",
+  "en": "An armed rover on five planets the board draws live in 3D. Little martians, robots, giant spiders and saucers; hunts, escorts, rescues, defences and a boss on each planet, and a free mode."
+ },
+ "desc": {
+  "es": "Cada planeta se arma desde cero cuando entrás: Óxido, un desierto rojo de mesas y cañones; Escarcha, hielo y lagos de metano bajo un gigante con anillos; Espora, una noche de hongos gigantes que brillan; Brasa, roca negra y ríos de lava; y Prisma, cristales bajo dos soles, con tan poca gravedad que el vehículo vuela.\n\nCada uno tiene cinco misiones entre cacerías, patrullas por balizas, escoltas de un camión, oleadas que aguantar, una antena que defender, astronautas que rescatar y cristales que juntar, y su jefe: un gusano bajo la arena, un titán con misiles, la reina de las arañas, un gusano de lava y la nave nodriza. Las estrellas abren los planetas.\n\nLos créditos compran mejoras en el taller: motor, suspensión, cubiertas y blindaje; cadencia, refrigeración, plasma, cohetes que buscan solos y un escudo; y la pintura, la franja, las llantas, el color de los disparos y el banderín. En el modo libre los cristales dan créditos y la base repara el vehículo.\n\nSe juega acostada: una palanca bajo el pulgar izquierdo maneja y una cruceta bajo el derecho apunta la torreta y dispara. También anda con joystick (dos palancas), con el celular como mando y con teclado.",
+  "en": "Each planet is made from scratch when you enter it: Óxido, a red desert of mesas and canyons; Escarcha, ice and methane lakes under a ringed giant; Espora, a night of glowing giant mushrooms; Brasa, black rock and rivers of lava; and Prisma, crystals under two suns, with so little gravity that the rover flies.\n\nEach has five missions among hunts, patrols through beacons, truck escorts, waves to hold out against, an antenna to defend, astronauts to rescue and crystals to pick up, and its boss: a worm under the sand, a titan with missiles, the spider queen, a lava worm and the mothership. Stars open the planets.\n\nCredits buy upgrades in the garage: engine, suspension, tyres and armour; fire rate, cooling, plasma, homing rockets and a shield; and the paint, the stripe, the rims, the colour of the shots and the pennant. In free mode crystals give credits and the base repairs the rover.\n\nIt plays lying down: a stick under your left thumb drives and a cross under your right aims the turret and fires. It also works with a gamepad (two sticks), the phone as a gamepad and a keyboard."
+ },
+ "shots": [
+  "app-rover.jpg",
+  "app-rover-escarcha.jpg",
+  "app-rover-espora.jpg",
+  "app-rover-taller.jpg"
+ ]
+}
