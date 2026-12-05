@@ -1,0 +1,515 @@
+# amoledos-lang 1   es -> fr
+# demo.rover.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/rover/main/rover.c:732
+Armando el planeta: %s	Création de la planète : %s
+
+#: apps/rover/main/rv_menu.c:15
+Óxido	Óxido
+
+#: apps/rover/main/rv_menu.c:15
+Escarcha	Escarcha
+
+#: apps/rover/main/rv_menu.c:15
+Espora	Espora
+
+#: apps/rover/main/rv_menu.c:15
+Brasa	Brasa
+
+#: apps/rover/main/rv_menu.c:15
+Prisma	Prisma
+
+#: apps/rover/main/rv_menu.c:17
+Un desierto rojo de mesas y cañones. Lo invaden marcianitos.	Un désert rouge de mesas et de canyons, envahi par de petits martiens.
+
+#: apps/rover/main/rv_menu.c:18
+Hielo y lagos de metano bajo un gigante con anillos. Robots.	Glace et lacs de méthane sous une géante à anneaux. Robots.
+
+#: apps/rover/main/rv_menu.c:19
+Noche de hongos gigantes y charcos de ácido. Arañas.	Nuit de champignons géants et mares d'acide. Araignées.
+
+#: apps/rover/main/rv_menu.c:20
+Roca negra y ríos de lava. Robots de fundición.	Roche noire et fleuves de lave. Robots de fonderie.
+
+#: apps/rover/main/rv_menu.c:21
+Cristales bajo dos soles. Poca gravedad: el vehículo vuela.	Cristaux sous deux soleils. Gravité faible : le véhicule vole.
+
+#: apps/rover/main/rv_menu.c:23
+Cacería	Chasse
+
+#: apps/rover/main/rv_menu.c:23
+Patrulla	Patrouille
+
+#: apps/rover/main/rv_menu.c:23
+Escolta	Escorte
+
+#: apps/rover/main/rv_menu.c:23
+Supervivencia	Survie
+
+#: apps/rover/main/rv_menu.c:24
+Defensa	Défense
+
+#: apps/rover/main/rv_menu.c:24
+Rescate	Sauvetage
+
+#: apps/rover/main/rv_menu.c:24
+Recolección	Récolte
+
+#: apps/rover/main/rv_menu.c:24
+Jefe	Boss
+
+#: apps/rover/main/rv_menu.c:26
+Destruí a los invasores lo más rápido que puedas.	Détruis les envahisseurs le plus vite possible.
+
+#: apps/rover/main/rv_menu.c:27
+Pasá por las balizas en orden antes de que se acabe el tiempo.	Passe les balises dans l'ordre avant la fin du temps.
+
+#: apps/rover/main/rv_menu.c:28
+Acompañá al camión hasta la base. Lo van a atacar.	Escorte le camion jusqu'à la base. Il va être attaqué.
+
+#: apps/rover/main/rv_menu.c:29
+Aguantá las oleadas hasta que llegue la nave.	Résiste aux vagues jusqu'à l'arrivée du vaisseau.
+
+#: apps/rover/main/rv_menu.c:30
+Que no destruyan la antena hasta que termine la transmisión.	Protège l'antenne jusqu'à la fin de la transmission.
+
+#: apps/rover/main/rv_menu.c:31
+Buscá a los astronautas varados y volvé con ellos a la nave.	Trouve les astronautes échoués et ramène-les au vaisseau.
+
+#: apps/rover/main/rv_menu.c:32
+Juntá los cristales antes de que se acabe el tiempo.	Ramasse les cristaux avant la fin du temps.
+
+#: apps/rover/main/rv_menu.c:36
+Un gusano gigante viaja bajo la arena. Sólo se lo hiere cuando sale.	Un ver géant se déplace sous le sable. Il n'est vulnérable que quand il sort.
+
+#: apps/rover/main/rv_menu.c:37
+Un robot titán de ocho metros que tira misiles.	Un robot titan de huit mètres qui tire des missiles.
+
+#: apps/rover/main/rv_menu.c:38
+La reina de las arañas, con sus crías.	La reine des araignées, avec ses petits.
+
+#: apps/rover/main/rv_menu.c:39
+Un gusano que nada en la lava. Sólo se lo hiere cuando sale.	Un ver qui nage dans la lave. Il n'est vulnérable que quand il sort.
+
+#: apps/rover/main/rv_menu.c:40
+La nave nodriza de los invasores, con sus drones.	Le vaisseau mère des envahisseurs, avec ses drones.
+
+#: apps/rover/main/rv_menu.c:43
+Motor	Moteur
+
+#: apps/rover/main/rv_menu.c:43
+Suspensión	Suspension
+
+#: apps/rover/main/rv_menu.c:43
+Cubiertas	Pneus
+
+#: apps/rover/main/rv_menu.c:43
+Blindaje	Blindage
+
+#: apps/rover/main/rv_menu.c:44
+Cadencia	Cadence
+
+#: apps/rover/main/rv_menu.c:44
+Refrigeración	Refroidissement
+
+#: apps/rover/main/rv_menu.c:44
+Potencia	Puissance
+
+#: apps/rover/main/rv_menu.c:44
+Cohetes	Roquettes
+
+#: apps/rover/main/rv_menu.c:44
+Escudo	Bouclier
+
+#: apps/rover/main/rv_menu.c:47
+Más velocidad y más aceleración.	Plus de vitesse et d'accélération.
+
+#: apps/rover/main/rv_menu.c:48
+Trepa pendientes más empinadas.	Grimpe des pentes plus raides.
+
+#: apps/rover/main/rv_menu.c:49
+Dobla mejor.	Tourne mieux.
+
+#: apps/rover/main/rv_menu.c:50
+Cada golpe hace menos daño.	Chaque coup fait moins de dégâts.
+
+#: apps/rover/main/rv_menu.c:51
+Dispara más rápido.	Tire plus vite.
+
+#: apps/rover/main/rv_menu.c:52
+El cañón tarda más en recalentarse.	Le canon surchauffe moins vite.
+
+#: apps/rover/main/rv_menu.c:53
+Más daño. Al máximo, plasma que salpica.	Plus de dégâts. Au max, du plasma qui éclabousse.
+
+#: apps/rover/main/rv_menu.c:54
+Cohetes que buscan solos al enemigo más cercano.	Des roquettes qui traquent seules l'ennemi le plus proche.
+
+#: apps/rover/main/rv_menu.c:55
+Un escudo que absorbe golpes y se recarga.	Un bouclier qui absorbe les coups et se recharge.
+
+#: apps/rover/main/rv_menu.c:57
+Pintura	Peinture
+
+#: apps/rover/main/rv_menu.c:57
+Franja	Bande
+
+#: apps/rover/main/rv_menu.c:57
+Llantas	Jantes
+
+#: apps/rover/main/rv_menu.c:57
+Disparos	Tirs
+
+#: apps/rover/main/rv_menu.c:58
+Banderín	Fanion
+
+#: apps/rover/main/rv_menu.c:59
+Rápida	Rapide
+
+#: apps/rover/main/rv_menu.c:59
+Normal	Normale
+
+#: apps/rover/main/rv_menu.c:59
+Fina	Fine
+
+#: apps/rover/main/rv_menu.c:207
+Un todoterreno armado en planetas desconocidos, dibujados en vivo	Un tout-terrain armé sur des planètes inconnues, dessinées en direct
+
+#: apps/rover/main/rv_menu.c:216
+#: apps/rover/main/rv_menu.c:264
+Misiones	Missions
+
+#: apps/rover/main/rv_menu.c:218
+#: apps/rover/main/rv_menu.c:327
+Modo libre	Mode libre
+
+#: apps/rover/main/rv_menu.c:220
+#: apps/rover/main/rv_menu.c:439
+Taller	Atelier
+
+#: apps/rover/main/rv_menu.c:222
+#: apps/rover/main/rv_menu.c:505
+Ajustes	Réglages
+
+#: apps/rover/main/rv_menu.c:224
+Palanca a la izquierda para manejar; cruceta a la derecha para apuntar y disparar.	Stick à gauche pour conduire ; croix à droite pour viser et tirer.
+
+#: apps/rover/main/rv_menu.c:276
+Se abre con %d estrellas (tenés %d).	S'ouvre avec %d étoiles (tu en as %d).
+
+#: apps/rover/main/rv_menu.c:298
+Récord: %s	Record : %s
+
+#: apps/rover/main/rv_menu.c:300
+Cumplida	Accomplie
+
+#: apps/rover/main/rv_menu.c:300
+Sin cumplir	Non accomplie
+
+#: apps/rover/main/rv_menu.c:335
+Sin reloj: andá a donde quieras. Los cristales dan créditos; los invasores no dejan de llegar. En la base se repara el vehículo y se compran mejoras.	Sans chrono : va où tu veux. Les cristaux rapportent des crédits ; les envahisseurs arrivent sans cesse. À la base, on répare le véhicule et on achète des améliorations.
+
+#: apps/rover/main/rv_menu.c:339
+Salir a explorar	Partir explorer
+
+#: apps/rover/main/rv_menu.c:389
+Al máximo	Au max
+
+#: apps/rover/main/rv_menu.c:439
+Base	Base
+
+#: apps/rover/main/rv_menu.c:443
+Rendimiento	Performances
+
+#: apps/rover/main/rv_menu.c:443
+Armamento	Armement
+
+#: apps/rover/main/rv_menu.c:443
+Estética	Style
+
+#: apps/rover/main/rv_menu.c:453
+Blindaje: %d %%	Blindage : %d %%
+
+#: apps/rover/main/rv_menu.c:456
+Reparar	Réparer
+
+#: apps/rover/main/rv_menu.c:459
+Salir	Quitter
+
+#: apps/rover/main/rv_menu.c:466
+Los créditos se ganan en las misiones y juntando cristales.	Les crédits se gagnent en mission et en ramassant des cristaux.
+
+#: apps/rover/main/rv_menu.c:507
+Apagado	Désactivé
+
+#: apps/rover/main/rv_menu.c:507
+Prendido	Activé
+
+#: apps/rover/main/rv_menu.c:508
+Cerca	Proche
+
+#: apps/rover/main/rv_menu.c:508
+Alta	Haute
+
+#: apps/rover/main/rv_menu.c:509
+Sonido	Son
+
+#: apps/rover/main/rv_menu.c:510
+Calidad	Qualité
+
+#: apps/rover/main/rv_menu.c:511
+Cámara	Caméra
+
+#: apps/rover/main/rv_menu.c:512
+Cuadros por segundo	Images par seconde
+
+#: apps/rover/main/rv_menu.c:513
+La calidad fina dibuja más puntos y va más lenta. La cámara también se cambia manejando, con el botón de arriba a la derecha.	La qualité fine dessine plus de points et va plus lentement. La caméra se change aussi en conduisant, avec le bouton en haut à droite.
+
+#: apps/rover/main/rv_menu.c:539
+Pausa	Pause
+
+#: apps/rover/main/rv_menu.c:541
+Seguir	Reprendre
+
+#: apps/rover/main/rv_menu.c:544
+Empezar de nuevo	Recommencer
+
+#: apps/rover/main/rv_menu.c:547
+#: apps/rover/main/rv_menu.c:557
+Ayuda	Aide
+
+#: apps/rover/main/rv_menu.c:549
+Salir al menú	Retour au menu
+
+#: apps/rover/main/rv_menu.c:560
+Palanca izquierda: manejar. Apoyá el pulgar donde quieras y movelo: arriba acelera, abajo frena y va marcha atrás, a los costados dobla.	Stick gauche : conduire. Pose le pouce où tu veux et bouge-le : en haut accélère, en bas freine et recule, sur les côtés tourne.
+
+#: apps/rover/main/rv_menu.c:562
+Cruceta derecha: apuntar la torreta hacia ese lado. Mientras la tocás, dispara. Si dispara mucho seguido se recalienta.	Croix droite : tourner la tourelle de ce côté. Tant que tu la touches, elle tire. À trop tirer, elle surchauffe.
+
+#: apps/rover/main/rv_menu.c:564
+Cámara (arriba a la derecha): detrás del vehículo, cerca o alta.	Caméra (en haut à droite) : derrière le véhicule, proche ou haute.
+
+#: apps/rover/main/rv_menu.c:565
+La flecha amarilla marca adónde ir. El radar muestra a los invasores.	La flèche jaune indique où aller. Le radar montre les envahisseurs.
+
+#: apps/rover/main/rv_menu.c:566
+Con joystick: una palanca maneja, la otra apunta y dispara; A dispara, L y R giran la torreta, B la cámara, START la pausa.	Avec une manette : un stick conduit, l'autre vise et tire ; A tire, L et R tournent la tourelle, B la caméra, START la pause.
+
+#: apps/rover/main/rv_menu.c:589
+¡Misión cumplida!	Mission accomplie !
+
+#: apps/rover/main/rv_menu.c:592
+Se acabó el tiempo	Temps écoulé
+
+#: apps/rover/main/rv_menu.c:593
+Perdiste el camión	Camion perdu
+
+#: apps/rover/main/rv_menu.c:594
+Perdiste la antena	Antenne perdue
+
+#: apps/rover/main/rv_menu.c:595
+Te destruyeron	Tu as été détruit
+
+#: apps/rover/main/rv_menu.c:620
+¡Récord nuevo!	Record battu !
+
+#: apps/rover/main/rv_menu.c:626
+Próxima estrella: %s	Étoile suivante : %s
+
+#: apps/rover/main/rv_menu.c:628
+Más estrellas recibiendo menos daño.	Plus d'étoiles en subissant moins de dégâts.
+
+#: apps/rover/main/rv_menu.c:630
+Más estrellas con el camión más sano.	Plus d'étoiles avec le camion en meilleur état.
+
+#: apps/rover/main/rv_menu.c:631
+Más estrellas con la antena más sana.	Plus d'étoiles avec l'antenne en meilleur état.
+
+#: apps/rover/main/rv_menu.c:637
+Otra vez	Rejouer
+
+#: apps/rover/main/rv_menu.c:640
+Siguiente	Suivant
+
+#: apps/rover/main/rv_menu.c:644
+Menú	Menu
+
+#: apps/rover/main/rv_text.c:19
+ÓXIDO	ÓXIDO
+
+#: apps/rover/main/rv_text.c:19
+ESCARCHA	ESCARCHA
+
+#: apps/rover/main/rv_text.c:19
+ESPORA	ESPORA
+
+#: apps/rover/main/rv_text.c:19
+BRASA	BRASA
+
+#: apps/rover/main/rv_text.c:19
+PRISMA	PRISMA
+
+#: apps/rover/main/rv_text.c:20
+CACERÍA	CHASSE
+
+#: apps/rover/main/rv_text.c:20
+PATRULLA	PATROUILLE
+
+#: apps/rover/main/rv_text.c:20
+ESCOLTA	ESCORTE
+
+#: apps/rover/main/rv_text.c:20
+SUPERVIVENCIA	SURVIE
+
+#: apps/rover/main/rv_text.c:20
+DEFENSA	DÉFENSE
+
+#: apps/rover/main/rv_text.c:20
+RESCATE	SAUVETAGE
+
+#: apps/rover/main/rv_text.c:21
+RECOLECCIÓN	RÉCOLTE
+
+#: apps/rover/main/rv_text.c:21
+JEFE	BOSS
+
+#: apps/rover/main/rv_text.c:21
+MODO LIBRE	MODE LIBRE
+
+#: apps/rover/main/rv_text.c:22
+Eliminá a los invasores	Élimine les envahisseurs
+
+#: apps/rover/main/rv_text.c:22
+Pasá por los puntos en orden	Passe les balises dans l'ordre
+
+#: apps/rover/main/rv_text.c:22
+Llevá el camión hasta la base	Amène le camion à la base
+
+#: apps/rover/main/rv_text.c:23
+Aguantá hasta que llegue la nave	Tiens bon, le vaisseau arrive
+
+#: apps/rover/main/rv_text.c:23
+Defendé la antena	Défends l'antenne
+
+#: apps/rover/main/rv_text.c:23
+Rescatá a los astronautas	Sauve les astronautes
+
+#: apps/rover/main/rv_text.c:24
+Juntá los cristales	Ramasse les cristaux
+
+#: apps/rover/main/rv_text.c:24
+Derrotá al jefe	Bats le boss
+
+#: apps/rover/main/rv_text.c:24
+Explorá: la base repara y mejora	Explore : la base répare et améliore
+
+#: apps/rover/main/rv_text.c:25
+invasores	envahisseurs
+
+#: apps/rover/main/rv_text.c:25
+puntos	balises
+
+#: apps/rover/main/rv_text.c:25
+astronautas	astronautes
+
+#: apps/rover/main/rv_text.c:25
+cristales	cristaux
+
+#: apps/rover/main/rv_text.c:25
+CAMIÓN	CAMION
+
+#: apps/rover/main/rv_text.c:25
+ANTENA	ANTENNE
+
+#: apps/rover/main/rv_text.c:25
+m	m
+
+#: apps/rover/main/rv_text.c:26
+créditos	crédits
+
+#: apps/rover/main/rv_text.c:26
+faltan	restants
+
+#: apps/rover/main/rv_text.c:26
+a bordo	à bord
+
+#: apps/rover/main/rv_text.c:27
+GUSANO DE ARENA	VER DES SABLES
+
+#: apps/rover/main/rv_text.c:27
+TITÁN	TITAN
+
+#: apps/rover/main/rv_text.c:27
+REINA ARAÑA	REINE ARAIGNÉE
+
+#: apps/rover/main/rv_text.c:27
+GUSANO DE LAVA	VER DE LAVE
+
+#: apps/rover/main/rv_text.c:27
+NAVE NODRIZA	VAISSEAU MÈRE
+
+#: apps/rover/main/rv_text.c:28
+¡VAMOS!	EN ROUTE !
+
+#: apps/rover/main/rv_text.c:28
+¡PUNTO!	BALISE !
+
+#: apps/rover/main/rv_text.c:28
+¡RESCATADO!	SAUVÉ !
+
+#: apps/rover/main/rv_text.c:28
+¡A LA NAVE!	AU VAISSEAU !
+
+#: apps/rover/main/rv_text.c:28
+¡CRISTAL!	CRISTAL !
+
+#: apps/rover/main/rv_text.c:28
+¡REPARADO!	RÉPARÉ !
+
+#: apps/rover/main/rv_text.c:29
+¡OLEADA!	VAGUE !
+
+#: apps/rover/main/rv_text.c:29
+¡CUIDADO!	ATTENTION !
+
+#: apps/rover/main/rv_text.c:29
+¡MISIÓN CUMPLIDA!	MISSION ACCOMPLIE !
+
+#: apps/rover/main/rv_text.c:29
+¡TE DESTRUYERON!	DÉTRUIT !
+
+#: apps/rover/main/rv_text.c:29
+SE ACABÓ EL TIEMPO	TEMPS ÉCOULÉ
+
+#: apps/rover/main/rv_text.c:30
+¡PERDISTE EL CAMIÓN!	CAMION PERDU !
+
+#: apps/rover/main/rv_text.c:30
+¡PERDISTE LA ANTENA!	ANTENNE PERDUE !
+
+#: apps/rover/main/rv_text.c:30
+¡LLEGÓ LA NAVE!	LE VAISSEAU EST LÀ !
+
+#: apps/rover/main/rv_text.c:30
+¡RECALENTADO!	SURCHAUFFE !
+
+#: apps/rover/main/rv_text.c:30
+BASE	BASE
+
+#: apps/rover/main/rv_text.c:31
+MOVER	BOUGER
+
+#: apps/rover/main/rv_text.c:31
+APUNTAR Y DISPARAR	VISER ET TIRER
+
+#: apps/rover/main/rv_text.c:31
+km/h	km/h
+
+#: apps/rover/main/rv_text.c:31
+BLINDAJE	BLINDAGE

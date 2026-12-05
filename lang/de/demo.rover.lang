@@ -5,7 +5,7 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/rover/main/rover.c:685
+#: apps/rover/main/rover.c:732
 Armando el planeta: %s	Der Planet entsteht: %s
 
 #: apps/rover/main/rv_menu.c:15
@@ -24,7 +24,7 @@ Brasa	Brasa
 Prisma	Prisma
 
 #: apps/rover/main/rv_menu.c:17
-Un desierto rojo de mesas y cañones. Lo invaden marcianitos.	Eine rote Wüste aus Tafelbergen und Schluchten, von kleinen Marsmenschen überrannt.
+Un desierto rojo de mesas y cañones. Lo invaden marcianitos.	Eine rote Wüste aus Tafelbergen und Schluchten, von Marsmännchen überrannt.
 
 #: apps/rover/main/rv_menu.c:18
 Hielo y lagos de metano bajo un gigante con anillos. Robots.	Eis und Methanseen unter einem beringten Riesen. Roboter.
@@ -36,7 +36,7 @@ Noche de hongos gigantes y charcos de ácido. Arañas.	Eine Nacht der Riesenpilz
 Roca negra y ríos de lava. Robots de fundición.	Schwarzer Fels und Lavaflüsse. Gießerei-Roboter.
 
 #: apps/rover/main/rv_menu.c:21
-Cristales bajo dos soles. Poca gravedad: el vehículo vuela.	Kristalle unter zwei Sonnen. Wenig Schwerkraft: das Fahrzeug fliegt.
+Cristales bajo dos soles. Poca gravedad: el vehículo vuela.	Kristalle unter zwei Sonnen. Wenig Schwerkraft: Das Fahrzeug fliegt.
 
 #: apps/rover/main/rv_menu.c:23
 Cacería	Jagd
@@ -45,7 +45,7 @@ Cacería	Jagd
 Patrulla	Patrouille
 
 #: apps/rover/main/rv_menu.c:23
-Escolta	Geleit
+Escolta	Eskorte
 
 #: apps/rover/main/rv_menu.c:23
 Supervivencia	Überleben
@@ -63,19 +63,19 @@ Recolección	Ernte
 Jefe	Boss
 
 #: apps/rover/main/rv_menu.c:26
-Destruí a los invasores lo más rápido que puedas.	Zerstöre die Eindringlinge so schnell du kannst.
+Destruí a los invasores lo más rápido que puedas.	Zerstöre die Eindringlinge, so schnell du kannst.
 
 #: apps/rover/main/rv_menu.c:27
 Pasá por las balizas en orden antes de que se acabe el tiempo.	Fahre die Baken der Reihe nach ab, bevor die Zeit abläuft.
 
 #: apps/rover/main/rv_menu.c:28
-Acompañá al camión hasta la base. Lo van a atacar.	Bring den Lastwagen zur Basis. Er wird angegriffen.
+Acompañá al camión hasta la base. Lo van a atacar.	Begleite den Lastwagen zur Basis. Er wird angegriffen.
 
 #: apps/rover/main/rv_menu.c:29
 Aguantá las oleadas hasta que llegue la nave.	Halte den Wellen stand, bis das Schiff kommt.
 
 #: apps/rover/main/rv_menu.c:30
-Que no destruyan la antena hasta que termine la transmisión.	Lass die Antenne nicht zerstören, bevor die Übertragung endet.
+Que no destruyan la antena hasta que termine la transmisión.	Schütze die Antenne, bis die Übertragung endet.
 
 #: apps/rover/main/rv_menu.c:31
 Buscá a los astronautas varados y volvé con ellos a la nave.	Finde die gestrandeten Astronauten und bring sie zum Schiff zurück.
@@ -117,7 +117,7 @@ Cadencia	Feuerrate
 Refrigeración	Kühlung
 
 #: apps/rover/main/rv_menu.c:44
-Potencia	Durchschlag
+Potencia	Feuerkraft
 
 #: apps/rover/main/rv_menu.c:44
 Cohetes	Raketen
@@ -199,7 +199,7 @@ Ajustes	Einstellungen
 Palanca a la izquierda para manejar; cruceta a la derecha para apuntar y disparar.	Links der Stick zum Fahren; rechts das Steuerkreuz zum Zielen und Schießen.
 
 #: apps/rover/main/rv_menu.c:276
-Se abre con %d estrellas (tenés %d).	Öffnet sich mit %d Sternen (du hast %d).
+Se abre con %d estrellas (tenés %d).	Freigeschaltet ab %d Sternen (du hast %d).
 
 #: apps/rover/main/rv_menu.c:298
 Récord: %s	Rekord: %s
@@ -211,7 +211,7 @@ Cumplida	Geschafft
 Sin cumplir	Nicht geschafft
 
 #: apps/rover/main/rv_menu.c:335
-Sin reloj: andá a donde quieras. Los cristales dan créditos; los invasores no dejan de llegar. En la base se repara el vehículo y se compran mejoras.	Ohne Uhr: fahr, wohin du willst. Kristalle bringen Credits; die Eindringlinge hören nicht auf zu kommen. In der Basis wird das Fahrzeug repariert und es gibt Verbesserungen.
+Sin reloj: andá a donde quieras. Los cristales dan créditos; los invasores no dejan de llegar. En la base se repara el vehículo y se compran mejoras.	Ohne Zeitlimit: Fahr, wohin du willst. Kristalle bringen Credits; es kommen immer neue Eindringlinge. In der Basis wird das Fahrzeug repariert und es gibt Verbesserungen.
 
 #: apps/rover/main/rv_menu.c:339
 Salir a explorar	Losfahren
@@ -326,10 +326,10 @@ Próxima estrella: %s	Nächster Stern: %s
 Más estrellas recibiendo menos daño.	Mehr Sterne mit weniger Schaden.
 
 #: apps/rover/main/rv_menu.c:630
-Más estrellas con el camión más sano.	Mehr Sterne mit einem heileren Lastwagen.
+Más estrellas con el camión más sano.	Mehr Sterne mit weniger Schaden am Lastwagen.
 
 #: apps/rover/main/rv_menu.c:631
-Más estrellas con la antena más sana.	Mehr Sterne mit einer heileren Antenne.
+Más estrellas con la antena más sana.	Mehr Sterne mit weniger Schaden an der Antenne.
 
 #: apps/rover/main/rv_menu.c:637
 Otra vez	Nochmal
@@ -362,7 +362,7 @@ CACERÍA	JAGD
 PATRULLA	PATROUILLE
 
 #: apps/rover/main/rv_text.c:20
-ESCOLTA	GELEIT
+ESCOLTA	ESKORTE
 
 #: apps/rover/main/rv_text.c:20
 SUPERVIVENCIA	ÜBERLEBEN
@@ -407,7 +407,7 @@ Juntá los cristales	Sammle die Kristalle
 Derrotá al jefe	Besiege den Boss
 
 #: apps/rover/main/rv_text.c:24
-Explorá: la base repara y mejora	Erkunde: die Basis repariert und verbessert
+Explorá: la base repara y mejora	Erkunde: Die Basis repariert und verbessert
 
 #: apps/rover/main/rv_text.c:25
 invasores	Eindringlinge
