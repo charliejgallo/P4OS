@@ -18,9 +18,10 @@ loaded as shared objects:
   firmware. Other people's repositories can be added beside the official
   one.
 
-- **Games:** forty-four, among them Mila (a Sokoban with a black cat in
+- **Games:** forty-five, among them Mila (a Sokoban with a black cat in
   Blender 3D), Monster Hop, a racing game, golf, a robot RPG, a 3D pinball
-  with six tables, pool and a pirate ship in 3D, a roguelike in pixel art,
+  with six tables, pool, a pirate ship and an armed rover on five planets
+  in 3D, a roguelike in pixel art,
   mini golf in six worlds, a bridge builder with physics, a tower defense over ten worlds, a pipes game with six
   liquids, Doom at 35 fps and Duke Nukem 3D; and an emulator of
   fourteen consoles, the Game Boy Advance and the Neo Geo at full speed.
@@ -42,6 +43,10 @@ loaded as shared objects:
   H.264 when something moves and is an RTSP camera for Frigate, and as a
   camera that sees (faces, people, objects, hands, QR and barcodes) with
   Espressif's esp-dl on the board.
+- **Network speakers, since 0.38:** the board's sound on an AirPlay, Google
+  Cast or DLNA speaker (Sonos, Denon, Yamaha, many TVs), in stereo, chosen
+  from the Control Centre as on an iPhone.
+  [docs/NETWORK-AUDIO.md](docs/NETWORK-AUDIO.md).
 - **Bluetooth with the phone:** the iPhone's notifications on the board, in
   colour emoji, its music, and its calls answered or rejected from the
   board; and the board as a computer's wireless keyboard and mouse.
@@ -286,8 +291,10 @@ The home screen has icon pages, folders, a dock and widgets.
 
 - **Widgets** (on the board since 0.22.0): edit mode's **+ Widget** adds
   the clock, the sensors, Home Assistant, the system monitor or Claude's
-  usage; a tap on a widget opens its sheet, with its size (2×2, 4×2, 4×4),
-  what it shows and a way to take it off, and one held still for a moment
+  usage; a tap on a widget opens its sheet, with its size (2×2, 4×2, 4×4,
+  and 4×1 for the clock), what it shows (the clock's face: digital,
+  analogue, flip cards, with seconds or a calendar's sheet) and a way to
+  take it off, and one held still for a moment
   drags like an icon. The **sensors widget** shows up to six of the sensor
   service's values (on its own CO₂, temperature, humidity, pressure and the
   like; CO₂ and particles coloured by their level), the **Home Assistant**
@@ -295,7 +302,8 @@ The home screen has icon pages, folders, a dock and widgets.
 
 - **Swiping down** from the top opens the control centre (Wi-Fi, Bluetooth,
   do not disturb, the system sounds, orientation, brightness, volume, the
-  music playing on the board or on the iPhone, the screen recording) and the
+  music playing on the board or on the iPhone and where its sound goes, the
+  screen recording) and the
   notifications, with the phone's own actions.
 - **System sounds:** a few notes of the speaker's bell when locking and
   unlocking, for notifications and calls, screenshots and recordings, and an
@@ -897,6 +905,32 @@ The plan, what was measured on the bench and the day-by-day of how it
 came to work are in [docs/plan/ZIGBEE.md](docs/plan/ZIGBEE.md) and
 [docs/plan/ZIGBEE-EMULAR.md](docs/plan/ZIGBEE-EMULAR.md) (in Spanish).
 
+### ADB, a USB analyser and an MQTT hub
+
+| ADB | ADB: logcat | USB analyser | Central MQTT |
+|---|---|---|---|
+| <img src="docs/img/app-adb.png" width="125"> | <img src="docs/img/app-adb-logcat.png" width="125"> | <img src="docs/img/app-analizador_usb.png" width="125"> | <img src="docs/img/app-mqttx.png" width="125"> |
+
+New in 0.38, three tools for the bench:
+
+- **ADB** ([apps/adb/README.md](apps/adb/README.md)): Android phones and
+  tablets over USB or Wi-Fi, by ADB and fastboot: their details, a live
+  logcat with filters, a shell, their files and apps, a screenshot, and
+  fastboot to flash bootloader images.
+- **USB analyser** (Analizador USB,
+  [apps/analizador_usb/README.md](apps/analizador_usb/README.md)): what is
+  plugged into the board's USB host, its descriptors explained field by
+  field, a HID device's reports live, control requests by hand, and the
+  bulk speed of a test device.
+- **Central MQTT** ([apps/mqttx/README.md](apps/mqttx/README.md)): an MQTT
+  explorer with a broker of the board's own; the devices at home connect to
+  it, and a bridge carries their messages to and from Home Assistant's
+  broker or another one.
+
+<p align="center">
+  <img src="docs/img/photo-adb-tablet.jpg" width="300" alt="The board under an Android tablet joined to it by a USB cable: ADB's details of a Rockchip RK3566 with Android 11">
+</p>
+
 ### CAS, a computer algebra system
 
 [Giac](https://www-fourier.univ-grenoble-alpes.fr/~parisse/giac.html), the
@@ -1253,6 +1287,19 @@ New in 0.37:
 - **Gecko** ([apps/gecko/README.md](apps/gecko/README.md)): an endless
   runner over the jungle, a temple, the desert and a glacier, from
   AmoledOS, remade.
+
+| Explorer | Explorer: Spore | Explorer: the garage |
+|---|---|---|
+| <img src="docs/img/app-rover.jpg" width="250"> | <img src="docs/img/app-rover-espora.jpg" width="250"> | <img src="docs/img/app-rover-taller.jpg" width="250"> |
+
+New in 0.38:
+
+- **Explorer** (Explorador, [apps/rover/README.md](apps/rover/README.md)):
+  an armed rover on five planets drawn live in 3D on Corsair's engine;
+  little martians in silver suits, robots, giant spiders and saucers; 25
+  missions (hunts, patrols, escorts, rescues, defences, a boss on each
+  planet) and a free mode, and a garage for its engine, armour, weapons and
+  paint. Two sticks on the screen, or a gamepad; 26-30 fps on the board.
 
 Doom is doomgeneric, with OPL2 music, and Duke Nukem 3D is Chocolate Duke3D,
 with the Sound Blaster's FM music; both on the board, from the shareware
@@ -1989,7 +2036,7 @@ idioma de la tarjeta, la de la placa y la del portal web. Los documentos del pla
 
 | | |
 |---|---|
-| Qué hace | inicio con carpetas, pantalla de bloqueo con código, fotos de fondo para el inicio y el bloqueo, grabación de pantalla en MP4, 25 apps propias y más de 80 de la tarjeta (juegos, un pinball 3D de seis mesas, un metegol 3D de uno o dos jugadores, un hockey de mesa, tanques de juguete por turnos en 3D, un juego para aprender a programar con una tortuga, juegos de mesa en 3D (ajedrez, damas, ludo, backgammon...), sudoku, solitarios, un juego de caños con seis líquidos, Doom y Duke Nukem 3D, un emulador de catorce consolas, notas, mapas, radio, video, Lua, Python (MicroPython, con consola, red y apps propias), una calculadora algebraica con gráficos y geometría, un registrador de datos de los sensores del header, una radio definida por software con RTL-SDR, un analizador de Bluetooth LE, la bolsa con gráficos de velas, un radar de vuelos, un traductor que anda sin red con paquetes de idioma, planillas xlsx y ods, un graficador de lo que llega por serie, el estado de los servicios de la casa, Telegram con la cuenta propia, correo por IMAP y SMTP, un cliente de Meshtastic, una cámara de seguridad con una webcam USB que graba H.264 y sirve RTSP, una cámara que reconoce caras, personas, objetos y códigos, el cielo de esta noche, un marcador con siete tanteadores, una botonera de sonidos, un memotest, un roguelike en pixel art, billar en 3D, un juego de piratas en 3D, un minigolf de seis mundos, un juego de armar puentes con física, dos rompecabezas y un corredor sin fin), un bot de Telegram propio de la placa con reglas, una biblioteca de apps por categorías, un modo reposo con un reloj grande, widgets en la pantalla de bloqueo, el celular como joystick desde el portal, portal web con las páginas que trae cada app, USB como teclado, mouse, joystick, MIDI, red o disco, red Wi-Fi propia con QR (que puede compartir la salida de la placa), Ethernet optativo con un módulo W5500 y herramientas para la red por cable (probador de boca, encontrar un equipo de dirección desconocida, captura para Wireshark, vigía con Wake-on-LAN), Bluetooth con el iPhone (notificaciones con emojis en color, su música y atender o rechazar llamadas) y como teclado y mouse inalámbrico de una computadora, el firmware del C6 actualizable desde la placa, Zigbee (la placa como concentrador propio donde se prueba casi cualquier equipo, emisores IR de Tuya, y la placa haciéndose pasar por un equipo en la red de Home Assistant), íconos dibujados en dos estilos, SSH en los dos sentidos (una consola de la placa y un terminal a otras máquinas), un teclado con ñ y acentos, copiar y pegar (también desde la computadora por el portal), un buscador que se abre deslizando hacia abajo en el inicio, y taller con I2C, SPI, 1-Wire, GPIO, CAN, tiras LED direccionables y RS485: Modbus (maestro, esclavo, monitor, perfiles de equipos y pasarela TCP), DMX con RDM y nodo Art-Net/sACN, y una consola de luces que también se maneja desde el celular; y un analizador lógico (Lógica) con diez decodificadores, para las cajitas USB de 24 MHz y 8 canales o un ESP32 con su firmware propio, que se graba desde el Programador |
+| Qué hace | inicio con carpetas, pantalla de bloqueo con código, fotos de fondo para el inicio y el bloqueo, grabación de pantalla en MP4, 25 apps propias y más de 80 de la tarjeta (juegos, un pinball 3D de seis mesas, un metegol 3D de uno o dos jugadores, un hockey de mesa, tanques de juguete por turnos en 3D, un juego para aprender a programar con una tortuga, juegos de mesa en 3D (ajedrez, damas, ludo, backgammon...), sudoku, solitarios, un juego de caños con seis líquidos, Doom y Duke Nukem 3D, un emulador de catorce consolas, notas, mapas, radio, video, Lua, Python (MicroPython, con consola, red y apps propias), una calculadora algebraica con gráficos y geometría, un registrador de datos de los sensores del header, una radio definida por software con RTL-SDR, un analizador de Bluetooth LE, la bolsa con gráficos de velas, un radar de vuelos, un traductor que anda sin red con paquetes de idioma, planillas xlsx y ods, un graficador de lo que llega por serie, el estado de los servicios de la casa, Telegram con la cuenta propia, correo por IMAP y SMTP, un cliente de Meshtastic, una cámara de seguridad con una webcam USB que graba H.264 y sirve RTSP, una cámara que reconoce caras, personas, objetos y códigos, el cielo de esta noche, un marcador con siete tanteadores, una botonera de sonidos, un memotest, un roguelike en pixel art, billar en 3D, un juego de piratas en 3D, un minigolf de seis mundos, un juego de armar puentes con física, dos rompecabezas, un corredor sin fin y un todoterreno armado en cinco planetas en 3D), un bot de Telegram propio de la placa con reglas, el sonido de la placa en parlantes AirPlay, Google Cast y DLNA, un reloj del inicio con cinco estilos, ADB para teléfonos y tablets Android, un analizador USB, un explorador MQTT con broker propio y puente a Home Assistant, una biblioteca de apps por categorías, un modo reposo con un reloj grande, widgets en la pantalla de bloqueo, el celular como joystick desde el portal, portal web con las páginas que trae cada app, USB como teclado, mouse, joystick, MIDI, red o disco, red Wi-Fi propia con QR (que puede compartir la salida de la placa), Ethernet optativo con un módulo W5500 y herramientas para la red por cable (probador de boca, encontrar un equipo de dirección desconocida, captura para Wireshark, vigía con Wake-on-LAN), Bluetooth con el iPhone (notificaciones con emojis en color, su música y atender o rechazar llamadas) y como teclado y mouse inalámbrico de una computadora, el firmware del C6 actualizable desde la placa, Zigbee (la placa como concentrador propio donde se prueba casi cualquier equipo, emisores IR de Tuya, y la placa haciéndose pasar por un equipo en la red de Home Assistant), íconos dibujados en dos estilos, SSH en los dos sentidos (una consola de la placa y un terminal a otras máquinas), un teclado con ñ y acentos, copiar y pegar (también desde la computadora por el portal), un buscador que se abre deslizando hacia abajo en el inicio, y taller con I2C, SPI, 1-Wire, GPIO, CAN, tiras LED direccionables y RS485: Modbus (maestro, esclavo, monitor, perfiles de equipos y pasarela TCP), DMX con RDM y nodo Art-Net/sACN, y una consola de luces que también se maneja desde el celular; y un analizador lógico (Lógica) con diez decodificadores, para las cajitas USB de 24 MHz y 8 canales o un ESP32 con su firmware propio, que se graba desde el Programador |
 | Qué se probó | Wi-Fi y red propia, portal, OTA con vuelta atrás, USB contra una Mac, tarjeta, sonido, juegos y casi todas las herramientas, el emulador (GBA y Neo Geo a 60 cuadros, el táctil con varios dedos a la vez), el botón BOOT, un BME280 por I2C, SPI en lazo a 40 MHz, una termocupla MAX6675 y un DS18B20 registrados por Datalog en segundo plano, el C6 actualizado a esp_hosted 3.0.9 y vuelta al de fábrica sin cables, Bluetooth con un iPhone y una MacBook a la vez (notificaciones, música y llamadas), los barridos de red con las MAC, y el host USB con pendrive, teclado, mouse, joystick en los juegos, webcam, placa de sonido y adaptadores serie, RF con una RTL-SDR (2,4 Msps sin pérdidas, FM escuchada en el parlante), BLE escuchando con el iPhone y la Mac conectados y leyendo un termómetro Xiaomi cifrado con su clave, dos cámaras IP (un timbre H.264 directo a la pantalla y una MJPEG), la grabación de pantalla en MP4 por el codificador H.264 del P4, SSH desde la Mac y hacia una Raspberry Pi, un bus CAN real con un ESP32, el teclado, copiar y pegar y el buscador, y RS485 con un ESP32 y dos módulos automáticos: Modbus en las dos direcciones, DMX con una tira de pixeles, RDM y Art-Net desde la Mac, y Ethernet con un módulo W5500 (enlace a 100 Mbit/s, noches enteras sin cortes, el probador de boca, la lista de equipos, una captura de nueve minutos sin pérdidas y el vigía), y Lógica con un FX2 clonado y un ESP32-C3: hasta 24 MHz sin perder muestras, la prueba del header decodificada y una línea UART real leída entera, y Zigbee: siete equipos en la red propia de la placa, un código IR de la tele aprendido y mandado por el emisor, y la placa emulando un equipo en un Zigbee2MQTT con un Sonoff ZBDongle-E |
 | Qué falta | probar en la placa el RC522, RF con un sensor de 433 MHz y con tráfico real de AM y FM angosta, encontrar por qué se cortó la red durante dos OTA, y con una computadora por cable: la red de banco, sus servicios y compartir la conexión en los dos sentidos |
 | El conector de 40 pines | el dibujo de referencia de todos los pines, con los puertos, los pines con que arranca cada app y los sugeridos, está en [The 40-pin header](#the-40-pin-header); la carcasa impresa, en [case/](case) |

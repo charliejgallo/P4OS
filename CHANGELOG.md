@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+Three apps for the workbench, a new game, the board's sound on network
+speakers, a firmware 650 KB smaller and a clock widget in five faces.
+
+- **ADB** (new, `apps/adb`): Android phones and tablets from the board,
+  over USB or Wi-Fi, by ADB and fastboot: their details (model, Android,
+  battery, storage, screen), a live logcat with filters, a shell, their
+  files and apps, a screenshot saved to the card, and fastboot to flash
+  bootloader images. The board's ADB key is made once and kept, so a device
+  that allowed it is not asked again. Tried with an RK3566 tablet.
+- **Analizador USB** (new, `apps/analizador_usb`, "USB analyser"): what is
+  plugged into the board's USB host, hubs and all, its descriptors
+  explained field by field, a HID device's reports live, control requests
+  written by hand, and the bulk speed of a test device. Tried with a
+  keyboard, an iPhone and a gamepad.
+- **Central MQTT** (new, `apps/mqttx`, "MQTT hub"): an MQTT explorer with a
+  broker of the board's own; the devices at home connect to it, and a
+  bridge carries their messages to and from Home Assistant's broker or
+  another one. The topics as a tree, their values and history, publish by
+  hand.
+- **Explorador** (new, `apps/rover`, "Explorer"): an armed rover on five
+  planets the board draws live in 3D (Rust, Frost, Spore, Ember, Prism):
+  little martians in silver suits, robots, giant spiders and saucers; hunts,
+  patrols, escorts, rescues, defences and a boss on each planet, 25
+  missions and a free mode; a garage for its engine, armour, weapons and
+  paint. Two sticks on the screen, or a gamepad. 26-30 fps on the board.
+  No pack.
+- **Corsario** (Piratas) faster on the board: 17-20 fps became 22-28; its
+  triangles sorted by radix instead of insertion, no libm sines in a frame,
+  the instruments drawn by both cores, and samples that cannot show skipped.
+- **The icon packs** (3D toy and Line) have the four new apps: 125 in all.
+- **All four new apps** in English, German, French, Italian and Portuguese,
+  with their Store cards in the five too.
+- **More connections for the apps**: 16 TCP and UDP handles instead of 10
+  (`aos_hal_tcp_*`, `aos_hal_udp_*`), for a network speaker, the MQTT
+  broker's clients and the rest at once.
+- **The Control Centre**: a long title no longer runs into the artist on
+  the now-playing tile, and "Grabar" there says Record, not Write, in
+  English (the Programador's keeps its own).
+
 - **The Store installs several times faster**: each file of a package was
   checked against every other package's receipt, reading and parsing all of
   them (about a hundred) once per file: 5 s for Billar's 6 files, 12 s for

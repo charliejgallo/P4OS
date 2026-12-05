@@ -44,11 +44,16 @@
 
 #include "mbedtls/md5.h"
 
-/* P4OS: 10, not the watch's 4. The camera mosaic keeps one connection per
- * tile open while MQTT, Modbus TCP or the scope hold theirs; lwIP's own
- * limit (CONFIG_LWIP_MAX_SOCKETS, 32, shared with the portal's 8) still
- * applies, and a socket() that fails comes back as AOS_TCP_ERR_SLOTS too. */
-#define AOS_TCP_SLOTS 10
+/* P4OS: 16, not the watch's 4. The camera mosaic keeps one connection per
+ * tile open while MQTT, Modbus TCP or the scope hold theirs; a network
+ * speaker takes up to five (AirPlay's RTSP and its three UDP ports, or
+ * DLNA's and Cast's live stream with its listener), and Central MQTT's
+ * broker one per client: 10 could run out with all of them at once
+ * (2026-12-06). A slot is an int; what costs is the socket, and lwIP's own
+ * limit (CONFIG_LWIP_MAX_SOCKETS, 32, shared with the portal's 8; 16 TCP
+ * PCBs, 16 UDP) still applies: a socket() that fails comes back as
+ * AOS_TCP_ERR_SLOTS too. */
+#define AOS_TCP_SLOTS 16
 #define SLOT_FREE     (-1)
 #define SLOT_TAKEN    (-2)      /* reserved by a connect in progress */
 

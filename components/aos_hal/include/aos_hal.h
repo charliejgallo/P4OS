@@ -2712,8 +2712,8 @@ uint64_t aos_hal_uptime_us(void);
  * connection open for as long as it runs, which aos_hal_http_* (one request,
  * one body) cannot do. Every call has a timeout so a worker can keep polling
  * aos_hal_worker_should_stop(); none of them may be called from LVGL's task.
- * No TLS. Four handles in the whole system: close what you open, also when
- * the worker is told to stop.
+ * No TLS. Sixteen handles in the whole system, the UDP ones too (aos_tcp.c):
+ * close what you open, also when the worker is told to stop.
  *
  *   connect  handle > 0, or one of AOS_TCP_ERR_*. host is a name or an IP.
  *   send     sends everything or fails: len, or AOS_TCP_ERR_*.
