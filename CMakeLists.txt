@@ -30,3 +30,16 @@ foreach(c espressif__tinyusb espressif__esp_tinyusb aos_hal)
         target_compile_definitions(${lib} PRIVATE "CFG_TUSB_CONFIG_FILE=\"aos_tusb_config.h\"")
     endif()
 endforeach()
+
+# The -Os measurement (docs/plan/FLASH.md, tools/os_bench.py): a build made
+# with CONFIG_COMPILER_OPTIMIZATION_SIZE keeps these components at -O2 when
+# it is configured with -D "P4OS_KEEP_O2=lvgl__lvgl;aos_hal;...". A flag
+# added here comes after the build's own, so it is the one that counts.
+if(DEFINED P4OS_KEEP_O2)
+    foreach(c ${P4OS_KEEP_O2})
+        if(c IN_LIST build_components)
+            idf_component_get_property(lib ${c} COMPONENT_LIB)
+            target_compile_options(${lib} PRIVATE -O2)
+        endif()
+    endforeach()
+endif()

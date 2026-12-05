@@ -93,6 +93,43 @@ envoltorio del compilador. Para usarlo de verdad, cada uno se arregla.
 tiene el audio y la pantalla: esos dos conviene dejarlos en `-O2` (se puede
 por componente). Las apps de la tarjeta no cambian: se compilan aparte.
 
+## La prueba en la placa (2026-12-04)
+
+Mismo commit (`13ddc337` y los merges de idiomas e íconos), dos firmwares:
+
+- **A**, como siempre (`-O2`): 7 570 192 bytes, 9 % libre.
+- **B**, `-Os` en todo menos LVGL, `aos_hal` y libpng, que quedan en `-O2`
+  (`-D "P4OS_KEEP_O2=lvgl__lvgl;aos_hal;espressif__libpng"`, el
+  `CMakeLists.txt` de arriba). Los códecs de audio, JPEG y H.264 vienen
+  compilados de Espressif y no cambian. 6 892 112 bytes: **678 KB menos,
+  17 % libre**. Los `format-truncation` se apagaron con un envoltorio del
+  compilador sólo para medir.
+
+`tools/os_bench.py` midió cada uno tres veces por el portal (medianas),
+con un reinicio para el arranque:
+
+| | A (`-O2`) | B (`-Os`) | B/A |
+|---|---:|---:|---:|
+| Arranque, "P4OS up" | 6,38 s | 6,53 s | +2 % |
+| CPU en reposo (inicio, Zigbee, MQTT, bot) | 5,2 % | 3,7 % | ruido |
+| Dibujar la pantalla entera: inicio con foto | 99,2 ms | 98,7 ms | igual |
+| Ajustes / Archivos / Reloj | 50,4 / 47,2 / 41,3 ms | 50,5 / 46,6 / 41,1 ms | igual |
+| Saludo TLS del portal (HTTPS) | 323 ms | 242 ms | ruido |
+| Tarjeta por HTTP, escribir / leer | 301 / 210 KB/s | 377 / 399 KB/s | ruido |
+| Panel: cuadros tarde o vacíos | 0 / 0 | 0 / 0 | |
+
+Lo de la red varía el doble o el triple de una corrida a otra (el Wi-Fi de
+la casa a esa hora): sólo dice que B no es peor. El dibujo es estable (±2
+%) y queda igual porque LVGL sigue en `-O2`. Nada medible empeoró.
+
+Lo que se mira a mano con B puesto: los juegos (sus fps en el registro),
+la radio un rato (cortes en `/api/player`), Zigbee contestando, una
+instalación de la Tienda, deslizar el inicio y Ajustes.
+
+Para dejarlo de verdad: `CONFIG_COMPILER_OPTIMIZATION_SIZE` en
+`sdkconfig.defaults`, la lista de `-O2` fija en el `CMakeLists.txt` y los
+`format-truncation` arreglados uno por uno, no apagados.
+
 ## Las opciones, de menos a más riesgo
 
 | # | Qué | Se gana | Qué cuesta |
