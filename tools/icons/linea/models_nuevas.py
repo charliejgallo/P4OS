@@ -370,3 +370,30 @@ PAIRS.update({"aos.adb": ("#B6FFB0", "#5A6CFF"), "aos.analizador_usb": ("#9ED8FF
               "aos.mqttx": ("#E0D0FF", "#8B5CF6")})
 
 ART.update({"aos.adb": adb_a, "aos.analizador_usb": analizador_a, "aos.mqttx": mqttx_a})
+
+
+def _jeep_line(m, dx=0, dy=0):
+    body = P(f"M{14 + dx},{82 + dy} V{70 + dy} L{24 + dx},{66 + dy} L{34 + dx},{52 + dy} H{62 + dx} L{70 + dx},{66 + dy} "
+             f"H{102 + dx} V{82 + dy} Z")
+    turret = P(f"M{70 + dx},{60 + dy} L{96 + dx},{48 + dy}")
+    wheels = C(32 + dx, 84 + dy, 9, KO) + C(84 + dx, 84 + dy, 9, KO)
+    return body + turret + wheels
+
+
+def rover_a(m):
+    """The off-roader with its turret, a ringed planet."""
+    lines = C(84, 30, 11) + '<ellipse cx="84" cy="30" rx="22" ry="6" transform="rotate(-14 84 30)"/>'
+    return lines + _jeep_line(m, 0, 6), "" if m.mini else C(97, 54, 3)
+
+
+def rover_b(m):
+    """The off-roader firing at a saucer."""
+    lines = '<ellipse cx="78" cy="30" rx="24" ry="8"/>' + P("M66,26 A12,10 0 0 1 90,26") + _jeep_line(m, -6, 10)
+    lines += L(92, 56, 80, 40)
+    return lines, ""
+
+
+VARIANTS["demo.rover"] = {"a": rover_a, "b": rover_b}
+PAIRS["demo.rover"] = ("#FFC870", "#9B6BFF")
+
+ART["demo.rover"] = rover_a
