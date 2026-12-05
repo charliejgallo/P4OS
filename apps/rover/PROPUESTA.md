@@ -110,8 +110,7 @@ los hongos lejanos.
 ## Para decidir juntos
 
 1. ~~El nombre~~: Explorador.
-2. La cruceta derecha: ¿dispara sola al apuntar (como ahora) o apunta y
-   un botón aparte dispara?
+2. ~~La cruceta derecha~~: dispara sola mientras se apunta (como está).
 3. La cámara: ¿atrás del vehículo (como ahora) o siguiendo a la torreta?
 4. Cuántos planetas en la primera versión (tres, o los cinco).
 5. Tono: más arcade (muchos enemigos, el blindaje se recupera) o más
