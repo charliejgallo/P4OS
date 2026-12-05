@@ -50,6 +50,7 @@ typedef struct {
 
 typedef struct {
     pb_tri_t t[PB_MAXT];
+    uint16_t ord[PB_MAXT];      /* far first */
     int      n;
     float    depth;             /* the ship's, for the order between ships */
     bool     on;

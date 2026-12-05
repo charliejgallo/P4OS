@@ -59,8 +59,10 @@ typedef struct {
 
 typedef struct {
     pf_tri_t  t[PF_MAXT];
+    uint16_t  ord_t[PF_MAXT];   /* the water's layer far first */
     int       nt;
     pf_disc_t d[PF_MAXD];
+    uint16_t  ord_d[PF_MAXD];   /* far first */
     int       nd;
     int       water_t;          /* the first nt are the water's layer */
     /* the rain */

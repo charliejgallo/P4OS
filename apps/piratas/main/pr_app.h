@@ -97,6 +97,7 @@ typedef struct app_s {
     pf_list_t   fx;
     prh_layout_t lay;
     prh_state_t  hs;
+    bool        hud_on;
     prt_set_t   text;
     volatile uint32_t events;
     /* the hands: LVGL's thread writes, the worker reads */
@@ -131,6 +132,7 @@ typedef struct app_s {
     int         free_world;
     /* the measurement */
     uint32_t perf_t0, perf_frames, perf_presents;
+    uint64_t perf_ships_us, perf_fx_us, perf_pre_us, perf_step_us, perf_wait_us;
     uint64_t perf_frame_us, perf_ground_us, perf_over_us, perf_hud_us, perf_present_us, perf_samples, perf_lines;
     volatile int fps10;
 } app_t;

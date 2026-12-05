@@ -71,7 +71,8 @@ typedef struct {
 } prh_layout_t;
 
 void prh_layout(prh_layout_t *L, int W, int H);
-void prh_draw(const prh_layout_t *L, const prh_state_t *s, const prt_set_t *t, uint16_t *out);
+/* rows Y0..Y1-1 only: each core draws its band */
+void prh_draw(const prh_layout_t *L, const prh_state_t *s, const prt_set_t *t, uint16_t *out, int Y0, int Y1);
 /* A line of the pixel font (upper case ASCII), scale s, with an edge */
-int  prh_text(uint16_t *out, int W, int H, int x, int y, int s, const char *txt, uint16_t col);
+int  prh_text(uint16_t *out, int W, int Y0, int Y1, int x, int y, int s, const char *txt, uint16_t col);
 int  prh_text_w(const char *txt, int s);
