@@ -7,6 +7,16 @@ se prueba.
 
 ## Después de la 0.37.0 (2026-12-01)
 
+- [x] Asistente de inicio (2026-12-06, abierto desde Ajustes, Acerca de;
+      firmware con `81e874ab`), en inglés: las siete páginas, sin errores.
+      La prueba de los cinco puntos dos veces: los toques caían 15-25 px a
+      la izquierda del punto (más en los bordes; el peor, 22 y 26 px); el
+      ajuste `x*1,016+12,5, y*1,017-5,6` dejó 12 px, y quedó puesto. Los dos
+      dedos, vistos. La Tienda: 0 para instalar (las 112 ya estaban; antes
+      pedía Explorador, puesto a mano y fuera del catálogo: corregido).
+      Falta: que los toques con la corrección se sientan mejor en el uso, y
+      el asistente de verdad en una placa nueva (sin Wi-Fi guardado), con
+      la Tienda bajando los paquetes.
 - [x] Analizador USB (2026-12-03): detectó un teclado, un iPhone y un
       joystick enchufados.
 - [x] Parlantes de red, AirPlay con un parlante real del usuario
