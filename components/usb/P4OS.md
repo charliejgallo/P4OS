@@ -35,6 +35,15 @@ host").
   enumerated is locked, and `usbh_devs_open()` answers "not allowed").
 - `ext_hub.c`: the hub's change bitmap took byte i shifted by i bits, not
   8 x i, which mixed up the ports of a hub with more than 7.
+- `ext_hub.c`: a hub that goes away while its last request is being
+  handled (2026-12-06: a hub plugged into 25/27 dropped off right after its
+  configuration) had its release asked twice: `ext_hub_process()` took
+  EP0_COMPLETE and RELEASE together, the terminal stage asked RELEASE again
+  as `waiting_release` was set, the first release cleared it, and the
+  second came to `device_release()`'s assert, a panic. A second release now
+  only logs "Release asked again", and `device_error()` does not queue a hub
+  whose release is asked or done (it could put back on the pending list a
+  hub the same pass then frees).
 - The PHYs: `usb_host_install()` still sets up only one; with both
   controllers P4OS passes `skip_phy_setup` and sets up the two itself
   (`components/aos_hal/aos_usb_p4.c`).

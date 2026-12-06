@@ -403,6 +403,15 @@ static void device_error(ext_hub_dev_t *ext_hub_dev)
     bool call_proc_req_cb = false;
 
     EXT_HUB_ENTER_CRITICAL();
+    // P4OS: a hub already on its way out (gone, its release asked or done)
+    // is not queued again: ext_hub_process() may be handling it with RELEASE
+    // and FREE in the same pass, and requeueing it would put a hub about to
+    // be freed back on the pending list (see device_release).
+    if (ext_hub_dev->dynamic.flags.waiting_release || ext_hub_dev->dynamic.flags.waiting_free) {
+        EXT_HUB_EXIT_CRITICAL();
+        ext_hub_dev->single_thread.stage = EXT_HUB_STAGE_ERROR;
+        return;
+    }
     ext_hub_dev->dynamic.flags.waiting_release = 1;
     call_proc_req_cb = _device_set_actions(ext_hub_dev, DEV_ACTION_ERROR |
                                            DEV_ACTION_RELEASE);
@@ -507,7 +516,17 @@ static void device_release(ext_hub_dev_t *ext_hub_dev)
     ESP_LOGD(EXT_HUB_TAG, "[%d] Device release", ext_hub_dev->constant.dev_addr);
 
     EXT_HUB_ENTER_CRITICAL();
-    assert(ext_hub_dev->dynamic.flags.waiting_release); // Sanity check
+    // P4OS: a release can be asked twice: ext_hub_process() takes a hub's
+    // actions (say EP0_COMPLETE and RELEASE, after ext_hub_dev_gone()), and
+    // while it handles the first the failed stage calls device_error(),
+    // which asks for RELEASE again; the first release clears waiting_release
+    // and the second came to the assert below, a panic on plugging a hub
+    // (2026-12-06). The second has nothing left to do.
+    if (!ext_hub_dev->dynamic.flags.waiting_release) {
+        EXT_HUB_EXIT_CRITICAL();
+        ESP_LOGW(EXT_HUB_TAG, "[%d] Release asked again: released already", ext_hub_dev->constant.dev_addr);
+        return;
+    }
     ext_hub_dev->dynamic.flags.waiting_release = 0;
     ext_hub_dev->dynamic.flags.waiting_free = 1;
     EXT_HUB_EXIT_CRITICAL();
