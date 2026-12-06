@@ -13536,3 +13536,193 @@ Ya no está en la red	It is no longer on the network
 
 #: components/aos_ui/aos_panels.c (recording the screen, not writing a chip)
 pantalla\x04Grabar	Record
+
+#: components/aos_apps/aos_app_settings.c:2993
+Asistente de inicio	Setup assistant
+
+#: components/aos_apps/aos_setup.c:302
+#: components/aos_apps/aos_setup.c:434
+#: components/aos_apps/aos_setup.c:565
+#: components/aos_apps/aos_setup.c:617
+asistente\x04Seguir	Next
+
+#: components/aos_apps/aos_setup.c:84
+Íconos dibujados	Drawn icons
+
+#: components/aos_apps/aos_setup.c:84
+Los íconos de las apps en 3D, de juguete	The apps' icons in 3D, like toys
+
+#: components/aos_apps/aos_setup.c:85
+Una docena para empezar: Explorador, Corsario, Golfito, Lumbre, Puentes, billar, ajedrez…	A dozen to start with: Explorer, Corsair, Golfito, Lumbre, Bridges, billiards, chess…
+
+#: components/aos_apps/aos_setup.c:87
+Sensores, el banco, el Programador de chips, CAN, RS485, la lógica, el terminal…	Sensors, the bench, the chip Flasher, CAN, RS485, the logic analyser, the terminal…
+
+#: components/aos_apps/aos_setup.c:88
+Casa y red	Home and network
+
+#: components/aos_apps/aos_setup.c:88
+Home Assistant, cámaras, MQTT, la red, impresoras 3D…	Home Assistant, cameras, MQTT, the network, 3D printers…
+
+#: components/aos_apps/aos_setup.c:89
+Del día a día	Everyday
+
+#: components/aos_apps/aos_setup.c:89
+Notas, mapas, radio, video, fotos, el clima, la bolsa…	Notes, maps, radio, video, photos, the weather, stocks…
+
+#: components/aos_apps/aos_setup.c:90
+Programar y crear	Code and create
+
+#: components/aos_apps/aos_setup.c:90
+Python, Lua, la tortuga, dibujo, el estudio de música…	Python, Lua, the turtle, drawing, the music studio…
+
+#: components/aos_apps/aos_setup.c:302
+Elegí el idioma de la placa.	Choose the board's language.
+
+#: components/aos_apps/aos_setup.c:306
+Este idioma lo baja la Tienda cuando haya red: hasta entonces, en inglés.	The Store downloads this language once there is a network: until then, English.
+
+#: components/aos_apps/aos_setup.c:350
+La pantalla responde bien: el peor toque cayó a %d píxeles del punto.	The screen responds well: the worst touch landed %d pixels from the dot.
+
+#: components/aos_apps/aos_setup.c:366
+Los toques no siguen una regla: probá de nuevo, apuntando al centro de cada punto.	The touches follow no pattern: try again, aiming at the centre of each dot.
+
+#: components/aos_apps/aos_setup.c:371
+Los toques caían hasta %d píxeles corridos: quedó corregido (ahora, %d).	Touches landed up to %d pixels off: now corrected (%d now).
+
+#: components/aos_apps/aos_setup.c:387
+#: components/aos_apps/aos_setup.c:413
+Tocá el centro del punto (%d de %d)	Tap the centre of the dot (%d of %d)
+
+#: components/aos_apps/aos_setup.c:433
+La pantalla	The screen
+
+#: components/aos_apps/aos_setup.c:433
+Tocá cinco puntos para ver si los toques caen donde deben, y poné dos dedos a la vez.	Tap five dots to see whether touches land where they should, and put two fingers down at once.
+
+#: components/aos_apps/aos_setup.c:435
+Probar de nuevo	Try again
+
+#: components/aos_apps/aos_setup.c:435
+Probar los toques	Test touch
+
+#: components/aos_apps/aos_setup.c:436
+Cinco puntos: las cuatro esquinas y el centro	Five dots: the four corners and the centre
+
+#: components/aos_apps/aos_setup.c:437
+Dos dedos a la vez	Two fingers at once
+
+#: components/aos_apps/aos_setup.c:438
+Los dos dedos se ven: anda.	Both fingers show: it works.
+
+#: components/aos_apps/aos_setup.c:438
+Poné dos dedos en cualquier parte de la pantalla	Put two fingers anywhere on the screen
+
+#: components/aos_apps/aos_setup.c:536
+Contraseña de \"%s\"	Password for \"%s\"
+
+#: components/aos_apps/aos_setup.c:547
+Buscando redes…	Looking for networks…
+
+#: components/aos_apps/aos_setup.c:551
+No se pudo buscar: la radio no responde todavía.	Could not search: the radio is not answering yet.
+
+#: components/aos_apps/aos_setup.c:551
+No encontré redes.	No networks found.
+
+#: components/aos_apps/aos_setup.c:564
+Para la hora, la Tienda y las actualizaciones. Sólo redes de 2,4 GHz.	For the time, the Store and updates. 2.4 GHz networks only.
+
+#: components/aos_apps/aos_setup.c:568
+Conectada a %s (%s)	Connected to %s (%s)
+
+#: components/aos_apps/aos_setup.c:575
+Conectando a %s…	Connecting to %s…
+
+#: components/aos_apps/aos_setup.c:616
+La hora y el nombre	Time and name
+
+#: components/aos_apps/aos_setup.c:616
+La hora llega por la red; elegí dónde estás. El nombre es como la encontrás en la red.	The time comes over the network; choose where you are. The name is how you find the board on the network.
+
+#: components/aos_apps/aos_setup.c:633
+Cómo se usa	How to use it
+
+#: components/aos_apps/aos_setup.c:633
+Lo mismo que un teléfono, con alguna cosa más.	Just like a phone, with a few extras.
+
+#: components/aos_apps/aos_setup.c:635
+Volver al inicio	Back to home
+
+#: components/aos_apps/aos_setup.c:635
+Deslizá hacia arriba desde el borde de abajo. Lento y sosteniendo: las apps abiertas.	Swipe up from the bottom edge. Slowly and holding: the open apps.
+
+#: components/aos_apps/aos_setup.c:636
+Avisos y centro de control	Notifications and control centre
+
+#: components/aos_apps/aos_setup.c:636
+Desde arriba hacia abajo: a la izquierda los avisos, a la derecha el centro de control (Wi-Fi, brillo, volumen, la música y por dónde suena).	Swipe down from the top: on the left the notifications, on the right the control centre (Wi-Fi, brightness, volume, the music and where it plays).
+
+#: components/aos_apps/aos_setup.c:637
+En el inicio, deslizá hacia abajo desde el medio de la pantalla.	On the home screen, swipe down from the middle of the screen.
+
+#: components/aos_apps/aos_setup.c:638
+Ordenar el inicio	Arrange the home screen
+
+#: components/aos_apps/aos_setup.c:638
+Mantené apretado un ícono: se mueven, se arman carpetas y se agregan widgets con \"+ Widget\".	Hold an icon: they move, folders form and widgets are added with \"+ Widget\".
+
+#: components/aos_apps/aos_setup.c:639
+Desde la computadora	From the computer
+
+#: components/aos_apps/aos_setup.c:639
+El portal: abrí el nombre de la placa con .local en el navegador (por ejemplo p4os.local). Archivos, registro, actualizaciones y una página por app.	The portal: open the board's name with .local in the browser (for example p4os.local). Files, log, updates and a page for each app.
+
+#: components/aos_apps/aos_setup.c:640
+Reposo	Standby
+
+#: components/aos_apps/aos_setup.c:640
+Si la dejás quieta, en vez de apagarse muestra un reloj grande (Ajustes, Pantalla).	Left alone, instead of switching off it shows a big clock (Settings, Display).
+
+#: components/aos_apps/aos_setup.c:694
+%d para instalar: siguen en segundo plano	%d to install: they carry on in the background
+
+#: components/aos_apps/aos_setup.c:702
+La placa trae lo básico; el resto se instala desde la Tienda, en la tarjeta.	The board comes with the basics; the rest installs from the Store, onto the card.
+
+#: components/aos_apps/aos_setup.c:704
+Sin red no hay Tienda: cuando la tengas, abrí la Tienda desde el inicio.	No network, no Store: once you have one, open the Store from the home screen.
+
+#: components/aos_apps/aos_setup.c:712
+Leyendo el catálogo…	Reading the catalogue…
+
+#: components/aos_apps/aos_setup.c:720
+Y el idioma que elegiste, que se pone solo cuando llega.	And the language you chose, which switches on by itself when it arrives.
+
+#: components/aos_apps/aos_setup.c:721
+Se bajan de a una mientras usás la placa; la Tienda muestra cómo van.	They download one at a time while you use the board; the Store shows how they're going.
+
+#: components/aos_apps/aos_setup.c:726
+Instalar	Install
+
+#: components/aos_apps/aos_setup.c:744
+La placa es tuya. Todo esto se cambia después en Ajustes.	The board is yours. All of this can be changed later in Settings.
+
+#: components/aos_apps/aos_setup.c:745
+Idioma, Wi-Fi, pantalla, sonido, el portal y más	Language, Wi-Fi, display, sound, the portal and more
+
+#: components/aos_apps/aos_setup.c:746
+La Tienda	The Store
+
+#: components/aos_apps/aos_setup.c:746
+Juegos y herramientas para la tarjeta, y las actualizaciones	Games and tools for the card, and the updates
+
+#: components/aos_apps/aos_setup.c:748
+Falta una app por bajar: sigue sola.	One app still to download: it carries on by itself.
+
+#: components/aos_apps/aos_setup.c:751
+Faltan %d apps por bajar: siguen solas.	%d apps still to download: they carry on by themselves.
+
+#: components/aos_apps/aos_setup.c:783
+No se pudo conectar: revisá la contraseña	Could not connect: check the password

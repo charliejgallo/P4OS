@@ -13508,3 +13508,193 @@ Ya no está en la red	Nicht mehr im Netzwerk
 
 #: components/aos_ui/aos_panels.c (recording the screen, not writing a chip)
 pantalla\x04Grabar	Aufnehmen
+
+#: components/aos_apps/aos_app_settings.c:2993
+Asistente de inicio	Ersteinrichtung
+
+#: components/aos_apps/aos_setup.c:302
+#: components/aos_apps/aos_setup.c:434
+#: components/aos_apps/aos_setup.c:565
+#: components/aos_apps/aos_setup.c:617
+asistente\x04Seguir	Weiter
+
+#: components/aos_apps/aos_setup.c:84
+Íconos dibujados	Gemalte Icons
+
+#: components/aos_apps/aos_setup.c:84
+Los íconos de las apps en 3D, de juguete	Die App-Icons in 3D, wie Spielzeug
+
+#: components/aos_apps/aos_setup.c:85
+Una docena para empezar: Explorador, Corsario, Golfito, Lumbre, Puentes, billar, ajedrez…	Ein Dutzend zum Start: Entdecker, Korsar, Golfito, Lumbre, Brücken, Billard, Schach…
+
+#: components/aos_apps/aos_setup.c:87
+Sensores, el banco, el Programador de chips, CAN, RS485, la lógica, el terminal…	Sensoren, der Messplatz, der Chip-Flasher, CAN, RS485, der Logikanalysator, das Terminal…
+
+#: components/aos_apps/aos_setup.c:88
+Casa y red	Haus und Netz
+
+#: components/aos_apps/aos_setup.c:88
+Home Assistant, cámaras, MQTT, la red, impresoras 3D…	Home Assistant, Kameras, MQTT, das Netzwerk, 3D-Drucker…
+
+#: components/aos_apps/aos_setup.c:89
+Del día a día	Alltag
+
+#: components/aos_apps/aos_setup.c:89
+Notas, mapas, radio, video, fotos, el clima, la bolsa…	Notizen, Karten, Radio, Video, Fotos, das Wetter, die Börse…
+
+#: components/aos_apps/aos_setup.c:90
+Programar y crear	Coden & Gestalten
+
+#: components/aos_apps/aos_setup.c:90
+Python, Lua, la tortuga, dibujo, el estudio de música…	Python, Lua, die Schildkröte, Zeichnen, das Musikstudio…
+
+#: components/aos_apps/aos_setup.c:302
+Elegí el idioma de la placa.	Wähle die Sprache der Platine.
+
+#: components/aos_apps/aos_setup.c:306
+Este idioma lo baja la Tienda cuando haya red: hasta entonces, en inglés.	Diese Sprache lädt der Store, sobald es Netz gibt: bis dahin Englisch.
+
+#: components/aos_apps/aos_setup.c:350
+La pantalla responde bien: el peor toque cayó a %d píxeles del punto.	Der Bildschirm reagiert gut: die ungenaueste Berührung lag %d Pixel daneben.
+
+#: components/aos_apps/aos_setup.c:366
+Los toques no siguen una regla: probá de nuevo, apuntando al centro de cada punto.	Die Berührungen folgen keinem Muster: probier es nochmal, genau auf die Punktmitte.
+
+#: components/aos_apps/aos_setup.c:371
+Los toques caían hasta %d píxeles corridos: quedó corregido (ahora, %d).	Die Berührungen lagen bis zu %d Pixel daneben: korrigiert (jetzt %d).
+
+#: components/aos_apps/aos_setup.c:387
+#: components/aos_apps/aos_setup.c:413
+Tocá el centro del punto (%d de %d)	Tippe die Punktmitte an (%d von %d)
+
+#: components/aos_apps/aos_setup.c:433
+La pantalla	Bildschirm
+
+#: components/aos_apps/aos_setup.c:433
+Tocá cinco puntos para ver si los toques caen donde deben, y poné dos dedos a la vez.	Tippe fünf Punkte an, um zu sehen, ob die Berührungen richtig landen, und lege zwei Finger gleichzeitig auf.
+
+#: components/aos_apps/aos_setup.c:435
+Probar de nuevo	Erneut testen
+
+#: components/aos_apps/aos_setup.c:435
+Probar los toques	Touch testen
+
+#: components/aos_apps/aos_setup.c:436
+Cinco puntos: las cuatro esquinas y el centro	Fünf Punkte: die vier Ecken und die Mitte
+
+#: components/aos_apps/aos_setup.c:437
+Dos dedos a la vez	Zwei Finger zugleich
+
+#: components/aos_apps/aos_setup.c:438
+Los dos dedos se ven: anda.	Beide Finger erkannt: es klappt.
+
+#: components/aos_apps/aos_setup.c:438
+Poné dos dedos en cualquier parte de la pantalla	Lege zwei Finger irgendwo auf den Bildschirm
+
+#: components/aos_apps/aos_setup.c:536
+Contraseña de \"%s\"	Passwort für \"%s\"
+
+#: components/aos_apps/aos_setup.c:547
+Buscando redes…	Suche Netzwerke…
+
+#: components/aos_apps/aos_setup.c:551
+No se pudo buscar: la radio no responde todavía.	Suche nicht möglich: das Funkmodul antwortet noch nicht.
+
+#: components/aos_apps/aos_setup.c:551
+No encontré redes.	Keine Netze gefunden
+
+#: components/aos_apps/aos_setup.c:564
+Para la hora, la Tienda y las actualizaciones. Sólo redes de 2,4 GHz.	Für Uhrzeit, Store und Aktualisierungen. Nur 2,4-GHz-Netze.
+
+#: components/aos_apps/aos_setup.c:568
+Conectada a %s (%s)	Verbunden mit %s (%s)
+
+#: components/aos_apps/aos_setup.c:575
+Conectando a %s…	Verbinde mit %s…
+
+#: components/aos_apps/aos_setup.c:616
+La hora y el nombre	Uhrzeit und Name
+
+#: components/aos_apps/aos_setup.c:616
+La hora llega por la red; elegí dónde estás. El nombre es como la encontrás en la red.	Die Uhrzeit kommt über das Netz; wähle, wo du bist. Unter dem Namen findest du die Platine im Netz.
+
+#: components/aos_apps/aos_setup.c:633
+Cómo se usa	So geht's
+
+#: components/aos_apps/aos_setup.c:633
+Lo mismo que un teléfono, con alguna cosa más.	Wie ein Telefon, mit ein paar Extras.
+
+#: components/aos_apps/aos_setup.c:635
+Volver al inicio	Zurück zu Home
+
+#: components/aos_apps/aos_setup.c:635
+Deslizá hacia arriba desde el borde de abajo. Lento y sosteniendo: las apps abiertas.	Wische vom unteren Rand nach oben. Langsam und gehalten: die offenen Apps.
+
+#: components/aos_apps/aos_setup.c:636
+Avisos y centro de control	Mitteilungen und Kontrollzentrum
+
+#: components/aos_apps/aos_setup.c:636
+Desde arriba hacia abajo: a la izquierda los avisos, a la derecha el centro de control (Wi-Fi, brillo, volumen, la música y por dónde suena).	Von oben nach unten wischen: links die Mitteilungen, rechts das Kontrollzentrum (WLAN, Helligkeit, Lautstärke, die Musik und wo sie spielt).
+
+#: components/aos_apps/aos_setup.c:637
+En el inicio, deslizá hacia abajo desde el medio de la pantalla.	Wische auf dem Home-Bildschirm von der Mitte nach unten.
+
+#: components/aos_apps/aos_setup.c:638
+Ordenar el inicio	Home-Bildschirm ordnen
+
+#: components/aos_apps/aos_setup.c:638
+Mantené apretado un ícono: se mueven, se arman carpetas y se agregan widgets con \"+ Widget\".	Ein Icon gedrückt halten: verschieben, Ordner bilden und Widgets mit \"+ Widget\" hinzufügen.
+
+#: components/aos_apps/aos_setup.c:639
+Desde la computadora	Vom Computer
+
+#: components/aos_apps/aos_setup.c:639
+El portal: abrí el nombre de la placa con .local en el navegador (por ejemplo p4os.local). Archivos, registro, actualizaciones y una página por app.	Das Portal: öffne den Namen der Platine mit .local im Browser (zum Beispiel p4os.local). Dateien, Protokoll, Aktualisierungen und eine Seite pro App.
+
+#: components/aos_apps/aos_setup.c:640
+Reposo	Standby
+
+#: components/aos_apps/aos_setup.c:640
+Si la dejás quieta, en vez de apagarse muestra un reloj grande (Ajustes, Pantalla).	Bleibt sie unberührt, zeigt sie statt Schwarz eine große Uhr (Einstellungen, Bildschirm).
+
+#: components/aos_apps/aos_setup.c:694
+%d para instalar: siguen en segundo plano	%d zur Installation: geht im Hintergrund weiter
+
+#: components/aos_apps/aos_setup.c:702
+La placa trae lo básico; el resto se instala desde la Tienda, en la tarjeta.	Die Platine bringt das Nötigste mit; der Rest kommt aus dem Store auf die Karte.
+
+#: components/aos_apps/aos_setup.c:704
+Sin red no hay Tienda: cuando la tengas, abrí la Tienda desde el inicio.	Ohne Netz kein Store: sobald du eins hast, öffne den Store vom Home-Bildschirm.
+
+#: components/aos_apps/aos_setup.c:712
+Leyendo el catálogo…	Katalog wird gelesen…
+
+#: components/aos_apps/aos_setup.c:720
+Y el idioma que elegiste, que se pone solo cuando llega.	Und die gewählte Sprache, die sich von selbst einschaltet, sobald sie da ist.
+
+#: components/aos_apps/aos_setup.c:721
+Se bajan de a una mientras usás la placa; la Tienda muestra cómo van.	Sie laden nacheinander, während du die Platine nutzt; der Store zeigt den Fortschritt.
+
+#: components/aos_apps/aos_setup.c:726
+Instalar	Installieren
+
+#: components/aos_apps/aos_setup.c:744
+La placa es tuya. Todo esto se cambia después en Ajustes.	Die Platine gehört dir. All das änderst du später in den Einstellungen.
+
+#: components/aos_apps/aos_setup.c:745
+Idioma, Wi-Fi, pantalla, sonido, el portal y más	Sprache, WLAN, Bildschirm, Ton, das Portal und mehr
+
+#: components/aos_apps/aos_setup.c:746
+La Tienda	Der Store
+
+#: components/aos_apps/aos_setup.c:746
+Juegos y herramientas para la tarjeta, y las actualizaciones	Spiele und Werkzeuge für die Karte, dazu Aktualisierungen
+
+#: components/aos_apps/aos_setup.c:748
+Falta una app por bajar: sigue sola.	Eine App muss noch laden: das läuft von selbst.
+
+#: components/aos_apps/aos_setup.c:751
+Faltan %d apps por bajar: siguen solas.	Noch %d Apps zu laden: das läuft von selbst.
+
+#: components/aos_apps/aos_setup.c:783
+No se pudo conectar: revisá la contraseña	Keine Verbindung: prüfe das Passwort
