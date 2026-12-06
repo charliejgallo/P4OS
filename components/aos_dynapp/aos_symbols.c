@@ -4,7 +4,7 @@
  * Simbolos que el firmware le presta a las apps dinamicas.
  * Librerias: lvgl__lvgl, lvgl_port_lib, aos_hal, aos_ui, aos_apps, aos_board, aos_fonts, aos_usb, aos_io, monocypher, aos_ssh, aos_154
  * Mas 188 funciones de libc/libm agregadas a mano.
- * Total: 3837 simbolos.
+ * Total: 3846 simbolos.
  */
 
 #include <stddef.h>
@@ -693,6 +693,8 @@ extern int aos_hal_time_now;
 extern int aos_hal_time_set;
 extern int aos_hal_timezone_get;
 extern int aos_hal_timezone_set;
+extern int aos_hal_touch_cal_get;
+extern int aos_hal_touch_cal_set;
 extern int aos_hal_touch_counters;
 extern int aos_hal_touch_frame;
 extern int aos_hal_touch_frame_n;
@@ -1204,6 +1206,10 @@ extern int aos_net_p4_start;
 extern int aos_net_p4_up;
 extern int aos_netout_active;
 extern int aos_netout_feed;
+extern int aos_netout_music_flush;
+extern int aos_netout_music_put;
+extern int aos_netout_music_release;
+extern int aos_netout_music_resync;
 extern int aos_notif_act;
 extern int aos_notif_action_failed;
 extern int aos_notif_open_of;
@@ -1319,6 +1325,9 @@ extern int aos_serial_trigger_remove;
 extern int aos_serial_trigger_rename;
 extern int aos_serial_trigger_set;
 extern int aos_settings_font;
+extern int aos_setup_check;
+extern int aos_setup_open;
+extern int aos_setup_start;
 extern int aos_sshkey_ui_cancel;
 extern int aos_sshkey_ui_layout;
 extern int aos_sshkey_ui_tick;
@@ -4533,6 +4542,8 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_hal_time_set),
     ESP_ELFSYM_EXPORT(aos_hal_timezone_get),
     ESP_ELFSYM_EXPORT(aos_hal_timezone_set),
+    ESP_ELFSYM_EXPORT(aos_hal_touch_cal_get),
+    ESP_ELFSYM_EXPORT(aos_hal_touch_cal_set),
     ESP_ELFSYM_EXPORT(aos_hal_touch_counters),
     ESP_ELFSYM_EXPORT(aos_hal_touch_frame),
     ESP_ELFSYM_EXPORT(aos_hal_touch_frame_n),
@@ -5044,6 +5055,10 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_net_p4_up),
     ESP_ELFSYM_EXPORT(aos_netout_active),
     ESP_ELFSYM_EXPORT(aos_netout_feed),
+    ESP_ELFSYM_EXPORT(aos_netout_music_flush),
+    ESP_ELFSYM_EXPORT(aos_netout_music_put),
+    ESP_ELFSYM_EXPORT(aos_netout_music_release),
+    ESP_ELFSYM_EXPORT(aos_netout_music_resync),
     ESP_ELFSYM_EXPORT(aos_notif_act),
     ESP_ELFSYM_EXPORT(aos_notif_action_failed),
     ESP_ELFSYM_EXPORT(aos_notif_open_of),
@@ -5159,6 +5174,9 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_serial_trigger_rename),
     ESP_ELFSYM_EXPORT(aos_serial_trigger_set),
     ESP_ELFSYM_EXPORT(aos_settings_font),
+    ESP_ELFSYM_EXPORT(aos_setup_check),
+    ESP_ELFSYM_EXPORT(aos_setup_open),
+    ESP_ELFSYM_EXPORT(aos_setup_start),
     ESP_ELFSYM_EXPORT(aos_sshkey_ui_cancel),
     ESP_ELFSYM_EXPORT(aos_sshkey_ui_layout),
     ESP_ELFSYM_EXPORT(aos_sshkey_ui_tick),
