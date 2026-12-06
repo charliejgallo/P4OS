@@ -299,7 +299,7 @@ static void page_lang(void)
 {
     char hello[96];
     snprintf(hello, sizeof hello, "Hola · Hello · Hallo · Bonjour · Ciao · Olá");
-    frame(hello, _("Elegí el idioma de la placa."), _("Seguir"));
+    frame(hello, _("Elegí el idioma de la placa."), C_("asistente", "Seguir"));
     const char *cur = S.want_lang[0] ? S.want_lang : aos_i18n_current();
     for (size_t i = 0; i < sizeof LANGS / sizeof LANGS[0]; i++)
         row(S.body, NULL, LANGS[i].name, LANGS[i].hello, !strcmp(cur, LANGS[i].code), lang_cb, (void *)(intptr_t)i);
@@ -431,7 +431,7 @@ static void cal_start_cb(lv_event_t *e)
 static void page_screen(void)
 {
     frame(_("La pantalla"), _("Tocá cinco puntos para ver si los toques caen donde deben, y poné dos dedos a la vez."),
-          _("Seguir"));
+          C_("asistente", "Seguir"));
     row(S.body, AOS_SYM_GESTURE_TAP_BUTTON, S.cal_done ? _("Probar de nuevo") : _("Probar los toques"),
         S.cal_done ? S.cal_msg : _("Cinco puntos: las cuatro esquinas y el centro"), S.cal_done, cal_start_cb, NULL);
     row(S.body, AOS_SYM_DRAG, _("Dos dedos a la vez"),
@@ -562,7 +562,7 @@ static void page_wifi(void)
 {
     bool conn = aos_hal_net_wifi_state() == AOS_NET_CONNECTED;
     frame(_("Wi-Fi"), _("Para la hora, la Tienda y las actualizaciones. Sólo redes de 2,4 GHz."),
-          conn ? _("Seguir") : _("Saltar"));
+          conn ? C_("asistente", "Seguir") : _("Saltar"));
     if (conn) {
         char v[96];
         snprintf(v, sizeof v, _("Conectada a %s (%s)"), aos_hal_net_ssid(), aos_hal_net_ip());
@@ -614,7 +614,7 @@ static void name_cb(lv_event_t *e)
 static void page_time(void)
 {
     frame(_("La hora y el nombre"), _("La hora llega por la red; elegí dónde estás. El nombre es como la encontrás en la red."),
-          _("Seguir"));
+          C_("asistente", "Seguir"));
     char v[64];
     snprintf(v, sizeof v, "%s.local", aos_hal_device_name());
     row(S.body, AOS_SYM_PENCIL, _("Nombre en la red"), v, false, name_cb, NULL);
@@ -630,7 +630,7 @@ static void page_time(void)
 
 static void page_guide(void)
 {
-    frame(_("Cómo se usa"), _("Lo mismo que un teléfono, con alguna cosa más."), _("Seguir"));
+    frame(_("Cómo se usa"), _("Lo mismo que un teléfono, con alguna cosa más."), C_("asistente", "Seguir"));
     static const struct { const char *glyph, *what, *how; } G[] = {
         { AOS_SYM_CHEVRON_UP, N_("Volver al inicio"), N_("Deslizá hacia arriba desde el borde de abajo. Lento y sosteniendo: las apps abiertas.") },
         { AOS_SYM_BELL, N_("Avisos y centro de control"), N_("Desde arriba hacia abajo: a la izquierda los avisos, a la derecha el centro de control (Wi-Fi, brillo, volumen, la música y por dónde suena).") },
