@@ -345,6 +345,11 @@ static void cal_finish(void)
         if (e > worst) worst = e;
     }
     S.cal_done = true;
+    /* each touch against its dot, for the log: what a board test reads back */
+    char d[TARGETS * 16] = "";
+    for (int i = 0, o = 0; i < TARGETS && o < (int)sizeof d; i++)
+        o += snprintf(d + o, sizeof d - o, " %+d,%+d", mx[i] - wx[i], my[i] - wy[i]);
+    aos_hal_log("setup", "touch test: worst %d px; each dot, x,y:%s", worst, d);
     if (worst <= 16) {
         aos_hal_touch_cal_set(&S.old_cal);      /* what it had: nothing to correct */
         snprintf(S.cal_msg, sizeof S.cal_msg, _("La pantalla responde bien: el peor toque cayó a %d píxeles del punto."), worst);
@@ -361,6 +366,8 @@ static void cal_finish(void)
         if (abs(ex) > after) after = abs(ex);
         if (abs(ey) > after) after = abs(ey);
     }
+    aos_hal_log("setup", "touch fit: x*%.3f%+.1f, y*%.3f%+.1f; %s, %d px after", ax, bx, ay, by,
+                sane && after <= 20 ? "kept" : "refused", after);
     if (!sane || after > 20) {
         aos_hal_touch_cal_set(&S.old_cal);
         snprintf(S.cal_msg, sizeof S.cal_msg, "%s", _("Los toques no siguen una regla: probá de nuevo, apuntando al centro de cada punto."));
@@ -659,7 +666,9 @@ static int collect(void)
     for (int i = 0; i < n; i++) {
         aos_store_app_t a;
         if (!aos_store_app(i, &a)) continue;
-        if (a.have[0]) { have++; continue; }
+        /* src < 0: on the card already and listed by no source (put there by
+         * hand), so there is nothing to bring - and nowhere to bring it from */
+        if (a.have[0] || a.src < 0) { have++; continue; }
         if (!a.fits) { unfit++; continue; }
         for (int b = 0; b < NBUNDLES; b++) {
             if (!S.pick[b]) continue;
@@ -765,6 +774,7 @@ static void tick(lv_timer_t *t)
         aos_touch_frame_n_t f;
         if (aos_hal_touch_frame_n(&f) && f.count >= 2) {
             S.two_ok = true;
+            aos_hal_log("setup", "two fingers: %d at once", f.count);
             show(ST_SCREEN);
         }
     } else if (S.step == ST_WIFI && !S.entry) {
