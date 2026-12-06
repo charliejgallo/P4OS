@@ -1833,6 +1833,44 @@ void aos_hal_touch_stats(uint32_t *reads, uint32_t *samples)
     if (samples) *samples = s_touch_samples;
 }
 
+/* The touch's correction (aos_hal.h): read from the preferences once, set
+ * by the setup assistant. Identity until then. */
+static aos_touch_cal_t s_tcal = { 1024, 1024, 0, 0 };
+static bool s_tcal_loaded;
+
+static void tcal_load(void)
+{
+    s_tcal_loaded = true;
+    int32_t v;
+    if (aos_hal_pref_get_i32("tc_sx", &v) && v >= 820 && v <= 1230) s_tcal.sx = (int16_t)v;
+    if (aos_hal_pref_get_i32("tc_sy", &v) && v >= 820 && v <= 1230) s_tcal.sy = (int16_t)v;
+    if (aos_hal_pref_get_i32("tc_dx", &v) && v >= -120 && v <= 120) s_tcal.dx = (int16_t)v;
+    if (aos_hal_pref_get_i32("tc_dy", &v) && v >= -120 && v <= 120) s_tcal.dy = (int16_t)v;
+}
+
+void aos_hal_touch_cal_get(aos_touch_cal_t *out)
+{
+    if (!s_tcal_loaded) tcal_load();
+    *out = s_tcal;
+}
+
+void aos_hal_touch_cal_set(const aos_touch_cal_t *cal)
+{
+    static const aos_touch_cal_t id = { 1024, 1024, 0, 0 };
+    s_tcal = cal ? *cal : id;
+    s_tcal_loaded = true;
+    aos_hal_pref_set_i32("tc_sx", s_tcal.sx);
+    aos_hal_pref_set_i32("tc_sy", s_tcal.sy);
+    aos_hal_pref_set_i32("tc_dx", s_tcal.dx);
+    aos_hal_pref_set_i32("tc_dy", s_tcal.dy);
+}
+
+static inline int tcal_apply(int v, int s, int d, int max)
+{
+    v = v * s / 1024 + d;
+    return v < 0 ? 0 : v >= max ? max - 1 : v;
+}
+
 static void touch_cb(lv_indev_t *indev, lv_indev_data_t *data)
 {
     data->state = LV_INDEV_STATE_RELEASED;
@@ -1844,7 +1882,16 @@ static void touch_cb(lv_indev_t *indev, lv_indev_data_t *data)
     esp_lcd_touch_get_data(s_touch, pt, &n, AOS_TOUCH_MAX);
     if (n > AOS_TOUCH_MAX) n = AOS_TOUCH_MAX;
     int16_t x[AOS_TOUCH_MAX], y[AOS_TOUCH_MAX];
-    for (int i = 0; i < n; i++) touch_rotate(pt[i].x, pt[i].y, &x[i], &y[i]);
+    if (!s_tcal_loaded) tcal_load();
+    bool cal = s_tcal.sx != 1024 || s_tcal.sy != 1024 || s_tcal.dx || s_tcal.dy;
+    for (int i = 0; i < n; i++) {
+        int px = pt[i].x, py = pt[i].y;
+        if (cal) {
+            px = tcal_apply(px, s_tcal.sx, s_tcal.dx, AOS_PANEL_W);
+            py = tcal_apply(py, s_tcal.sy, s_tcal.dy, AOS_PANEL_H);
+        }
+        touch_rotate(px, py, &x[i], &y[i]);
+    }
     touch_publish(n, x, y);
     if (!n) return;
     data->point.x = x[0];

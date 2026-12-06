@@ -20,6 +20,7 @@
 #endif
 
 #include "aos_zigbee.h"
+void aos_setup_check(void);     /* aos_apps/aos_setup.c */
 #include "aos_hal.h"
 #include "aos_ui.h"
 #include "aos_apps.h"
@@ -218,6 +219,7 @@ void app_main(void)
     if (aos_hal_lock(2000)) {
         aos_ui_boot_done();
         aos_ui_boot_start_run();    /* the apps that start with the board, hidden (not in safe mode) */
+        aos_setup_check();          /* a new board: the setup assistant (aos_setup.c) */
         aos_hal_unlock();
     }
     aos_hal_boot_stage("usb");

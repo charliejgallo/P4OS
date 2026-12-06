@@ -375,6 +375,7 @@ static void script_step(void)
             aos_ui_notify(id, AOS_NOTIF_OTHER, NULL, c + 7 + off, "", strcmp(arg, "-") ? arg : NULL);
     }
     else if (!strcmp(c, "standby")) aos_standby_enter();     /* standby now, as Settings' "Try it" */
+    else if (!strcmp(c, "setup")) aos_setup_start();         /* the setup assistant, as Settings' row */
     else if (!strcmp(c, "boot")) aos_ui_boot_show();
     else if (!strcmp(c, "bootdone")) aos_ui_boot_done();
     else if (!strcmp(c, "pad off")) { s_pad_scripted = false; aos_hal_sim_pad(false, 0, 0, 0, -1); }

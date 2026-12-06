@@ -157,6 +157,13 @@ bool        aos_wedit_close(void);                  /* true if a sheet was open 
 bool        aos_wedit_open(void);
 const char *aos_wedit_glyph(const char *type);      /* the described glyph, or a generic one */
 
+/* aos_apps/aos_setup.c: the setup assistant. check() at boot opens it on a new
+ * board (no "setup" preference and no Wi-Fi saved) and marks an old one as
+ * set up; start() opens it from Settings. */
+void aos_setup_check(void);
+void aos_setup_start(void);
+bool aos_setup_open(void);
+
 /* aos_audio_out.c: the picker of where the sound goes (the board's speaker
  * or a network one), over the Control Centre; close() is true if it was
  * open. */

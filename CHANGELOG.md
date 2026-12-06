@@ -37,6 +37,15 @@ speakers, a firmware 650 KB smaller and a clock widget in five faces.
 - **More connections for the apps**: 16 TCP and UDP handles instead of 10
   (`aos_hal_tcp_*`, `aos_hal_udp_*`), for a network speaker, the MQTT
   broker's clients and the rest at once.
+- **A setup assistant** for a new board: the language (the six, a pack the
+  card lacks fetched from the Store once there is network), a test of the
+  touch on five targets that works out a correction when touches land off,
+  and two fingers at once, the Wi-Fi, the time zone and the board's name, a
+  short guide to the gestures and the portal, and the apps by theme from
+  the Store (icons, a dozen games, the workshop, the house and the network,
+  everyday things, making things), installed in the background. A board
+  that is updated never sees it; Settings, About, "Asistente de inicio"
+  opens it again.
 - **The Control Centre**: a long title no longer runs into the artist on
   the now-playing tile, and "Grabar" there says Record, not Write, in
   English (the Programador's keeps its own).

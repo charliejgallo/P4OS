@@ -416,6 +416,15 @@ uint32_t aos_hal_touch_frames_n(uint32_t after_seq, aos_touch_frame_n_t *out,
     return n;
 }
 
+/* The touch's correction: kept and given back; a mouse needs none */
+static aos_touch_cal_t s_tcal_sim = { 1024, 1024, 0, 0 };
+void aos_hal_touch_cal_get(aos_touch_cal_t *out) { *out = s_tcal_sim; }
+void aos_hal_touch_cal_set(const aos_touch_cal_t *cal)
+{
+    static const aos_touch_cal_t id = { 1024, 1024, 0, 0 };
+    s_tcal_sim = cal ? *cal : id;
+}
+
 bool aos_hal_touch_frame_n(aos_touch_frame_n_t *out)
 {
     *out = s_frame_n;

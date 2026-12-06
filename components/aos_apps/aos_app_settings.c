@@ -2980,6 +2980,9 @@ static void build_time(lv_obj_t *p)
     note(p, _("La hora llega por la red (SNTP). La placa no tiene reloj con pila todavía."));
 }
 
+/* the setup assistant again (aos_setup.c): idioma, pantalla, Wi-Fi, hora, Tienda */
+static void setup_cb(lv_event_t *e) { (void)e; aos_setup_start(); }
+
 static void build_about(lv_obj_t *p)
 {
     char v[64];
@@ -2987,6 +2990,7 @@ static void build_about(lv_obj_t *p)
     row(g, NULL, 0, _("Placa"), aos_hal_board_name(), false, NULL, NULL);
     row(g, NULL, 0, _("Firmware"), aos_hal_firmware_version(), false, NULL, NULL);
     row(g, NULL, 0, _("Nombre en la red"), aos_hal_device_name(), true, name_cb, NULL);
+    row(g, NULL, 0, _("Asistente de inicio"), NULL, true, setup_cb, NULL);
     build_portal(p);
     g = group(p, _("MEMORIA"));
     uint32_t fi = 0, fp = 0;

@@ -362,6 +362,16 @@ typedef struct {
 bool     aos_hal_touch_frame_n(aos_touch_frame_n_t *out);
 uint32_t aos_hal_touch_frames_n(uint32_t after_seq, aos_touch_frame_n_t *out, uint32_t max);
 
+/* P4OS (2026-12-06): a correction of the touch, for a panel whose touches
+ * land a little off: x' = x * sx / 1024 + dx, the same for y, on the
+ * panel's own pixels (upright) before they are turned for the orientation.
+ * The setup assistant's screen test measures it (aos_setup.c); kept in the
+ * preferences (tc_sx, tc_sy, tc_dx, tc_dy) and applied from the next touch.
+ * Identity: sx = sy = 1024, dx = dy = 0; set NULL to go back to it. */
+typedef struct { int16_t sx, sy, dx, dy; } aos_touch_cal_t;
+void     aos_hal_touch_cal_get(aos_touch_cal_t *out);
+void     aos_hal_touch_cal_set(const aos_touch_cal_t *cal);
+
 /* The CST820's registers 0x00..0x0E as of the last read, for the raw view
  * (Settings -> Touch -> Raw view). Returns the sample counter, 0 = not a
  * CST820 (the v1 board, the simulator). */

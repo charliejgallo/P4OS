@@ -144,6 +144,12 @@ __attribute__((weak)) bool aos_hal_touch_frame_n(aos_touch_frame_n_t *out)
 __attribute__((weak)) uint32_t aos_hal_touch_frames_n(uint32_t after_seq, aos_touch_frame_n_t *out, uint32_t max)
 { uint32_t v; memset(&v, 0, sizeof v); return v; }
 
+__attribute__((weak)) void aos_hal_touch_cal_get(aos_touch_cal_t *out)
+{ }
+
+__attribute__((weak)) void aos_hal_touch_cal_set(const aos_touch_cal_t *cal)
+{ }
+
 __attribute__((weak)) uint32_t aos_hal_touch_regs(uint8_t regs[AOS_TOUCH_REGS])
 { uint32_t v; memset(&v, 0, sizeof v); return v; }
 
