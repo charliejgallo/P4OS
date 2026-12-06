@@ -351,7 +351,9 @@ static void cal_finish(void)
         o += snprintf(d + o, sizeof d - o, " %+d,%+d", mx[i] - wx[i], my[i] - wy[i]);
     aos_hal_log("setup", "touch test: worst %d px; each dot, x,y:%s", worst, d);
     if (worst <= 16) {
-        aos_hal_touch_cal_set(&S.old_cal);      /* what it had: nothing to correct */
+        /* measured with no correction and good as they come: none is needed,
+         * whatever an earlier test left (the way back from a correction) */
+        aos_hal_touch_cal_set(NULL);
         snprintf(S.cal_msg, sizeof S.cal_msg, _("La pantalla responde bien: el peor toque cayó a %d píxeles del punto."), worst);
         return;
     }
