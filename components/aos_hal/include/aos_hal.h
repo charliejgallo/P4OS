@@ -2208,6 +2208,30 @@ typedef struct {
 } aos_usb_dev_t;
 int aos_hal_usb_devices(aos_usb_dev_t *out, int max);
 
+/* What the host read from a device when it came, without opening it: no
+ * request reaches the device, so it works as well for one the board's
+ * drivers hold (a keyboard, a pendrive). The device descriptor (18 bytes)
+ * and, after it, its active configuration's whole descriptor (interfaces,
+ * endpoints, class descriptors); answers the bytes written, cut to max,
+ * 0 if there is no such device. */
+int aos_hal_usb_descriptors(uint8_t addr, void *out, int max);
+
+/* ...and the rest the host knows of it, and of the hub it hangs from. The
+ * hub's part asks the hub (GET_STATUS, its hub descriptor): never the
+ * device's own thread, an app's. The current a port gives cannot be
+ * measured on this board: max_power_ma is what the device declares. */
+typedef struct {
+    char     serial[40];        /* its serial number string, "" none */
+    uint16_t max_power_ma;      /* what its configuration says it draws from the bus */
+    bool     self_powered;      /* its configuration says it has a supply of its own */
+    uint8_t  hub_addr;          /* the hub it hangs from; 0 on a root port (and the rest is 0) */
+    uint8_t  hub_ports;         /* that hub's downstream ports, 0 not known */
+    int8_t   hub_power;         /* 1 the hub runs on its own supply, 0 on the bus, -1 not known */
+    uint16_t hub_vid, hub_pid;
+    char     hub_product[48];
+} aos_usb_dev_detail_t;
+bool aos_hal_usb_device_detail(uint8_t addr, aos_usb_dev_detail_t *out);   /* false: no such device */
+
 /* P4OS: HID on the host (aos_usb_hid_p4.c): keyboards, mice, gamepads and
  * media keys, any number of each on one or several interfaces (a wireless
  * receiver), read from their report descriptors.
@@ -2286,6 +2310,26 @@ uint8_t aos_hal_hid_gamepad_dpad(const aos_gamepad_t *pad);
 int  aos_hal_pad_virtual_open(const char *name);
 void aos_hal_pad_virtual_set(int slot, uint32_t buttons, int8_t hat, int16_t x, int16_t y);
 void aos_hal_pad_virtual_close(int slot);
+
+/* A copy of the input reports the HID driver receives from one device, to
+ * watch a keyboard, mouse or gamepad the board holds without asking it
+ * anything (GET_REPORT, which many refuse). One device at a time; a new
+ * watch replaces the last one and empties the queue (128 reports). Only
+ * the interfaces the driver reads (those with a report descriptor, or a
+ * boot keyboard or mouse). */
+typedef struct {
+    uint32_t ms;                /* aos_hal_uptime_ms() when it came, cut to 32 bits */
+    uint8_t  intf;              /* the interface it came on */
+    uint8_t  len;               /* the bytes in data: with its report ID first, if the device uses them */
+    uint16_t full;              /* its length as it came; more than len when cut */
+    uint8_t  data[64];
+} aos_usb_hid_report_t;
+bool     aos_hal_usb_hid_watch(uint8_t addr);       /* 0 stops; false: the driver reads nothing at addr */
+int      aos_hal_usb_hid_watch_read(aos_usb_hid_report_t *out, int max);   /* oldest first; 0 none */
+uint32_t aos_hal_usb_hid_watch_dropped(void);       /* lost since the watch began: the queue was full */
+/* the report descriptor the driver read from one of the device's interfaces:
+ * the bytes written (cut to max, and at 1024), 0 none */
+int      aos_hal_usb_hid_report_desc(uint8_t addr, uint8_t intf, void *out, int max);
 
 /* P4OS: USB MIDI devices on the host (aos_usb_midi_p4.c): keyboards, pads,
  * controllers. Messages in a queue (the oldest dropped when nobody reads

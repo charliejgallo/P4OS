@@ -4,7 +4,7 @@
  * Simbolos que el firmware le presta a las apps dinamicas.
  * Librerias: lvgl__lvgl, lvgl_port_lib, aos_hal, aos_ui, aos_apps, aos_board, aos_fonts, aos_usb, aos_io, monocypher, aos_ssh, aos_154
  * Mas 188 funciones de libc/libm agregadas a mano.
- * Total: 3846 simbolos.
+ * Total: 3852 simbolos.
  */
 
 #include <stddef.h>
@@ -722,8 +722,14 @@ extern int aos_hal_usb_busy;
 extern int aos_hal_usb_card_away;
 extern int aos_hal_usb_click;
 extern int aos_hal_usb_connected;
+extern int aos_hal_usb_descriptors;
+extern int aos_hal_usb_device_detail;
 extern int aos_hal_usb_devices;
 extern int aos_hal_usb_gamepad;
+extern int aos_hal_usb_hid_report_desc;
+extern int aos_hal_usb_hid_watch;
+extern int aos_hal_usb_hid_watch_dropped;
+extern int aos_hal_usb_hid_watch_read;
 extern int aos_hal_usb_host_devices;
 extern int aos_hal_usb_host_info;
 extern int aos_hal_usb_host_on;
@@ -4571,8 +4577,14 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_hal_usb_card_away),
     ESP_ELFSYM_EXPORT(aos_hal_usb_click),
     ESP_ELFSYM_EXPORT(aos_hal_usb_connected),
+    ESP_ELFSYM_EXPORT(aos_hal_usb_descriptors),
+    ESP_ELFSYM_EXPORT(aos_hal_usb_device_detail),
     ESP_ELFSYM_EXPORT(aos_hal_usb_devices),
     ESP_ELFSYM_EXPORT(aos_hal_usb_gamepad),
+    ESP_ELFSYM_EXPORT(aos_hal_usb_hid_report_desc),
+    ESP_ELFSYM_EXPORT(aos_hal_usb_hid_watch),
+    ESP_ELFSYM_EXPORT(aos_hal_usb_hid_watch_dropped),
+    ESP_ELFSYM_EXPORT(aos_hal_usb_hid_watch_read),
     ESP_ELFSYM_EXPORT(aos_hal_usb_host_devices),
     ESP_ELFSYM_EXPORT(aos_hal_usb_host_info),
     ESP_ELFSYM_EXPORT(aos_hal_usb_host_on),

@@ -537,6 +537,40 @@ itself when the box is the only device on it. Never send a vendor request
 the bare FX2 does not know: the host keeps it out and the device cannot be
 opened again until it is plugged anew.
 
+### Looking without opening
+
+Since 2026-12-06, for the USB analyser (`apps/analizador_usb`), three things
+an app can see of any device without opening it, so also of one the board's
+drivers hold (a keyboard, a pendrive, a webcam), and without a single
+request reaching it:
+
+- `aos_hal_usb_descriptors(addr, buf, max)`: the device descriptor and the
+  active configuration's whole descriptor, as the host library read them
+  when the device came (`aos_usb_devs_p4.c` keeps every device open, so
+  they stay there).
+- `aos_hal_usb_device_detail(addr, &d)`: the serial number string, what the
+  configuration declares it draws (`bMaxPower`) and whether it says it has
+  a supply of its own; and the hub it hangs from: its address, name and
+  IDs, its downstream ports and whether it runs on its own supply. That part
+  does ask the hub (a `GET_STATUS`, whose bit 0 is the supply in use, and
+  its hub descriptor), on the calling app's thread; the hub's configuration
+  answers first (bus-powered, self-powered, or either). The current a port
+  actually gives cannot be measured on this board: there is no sensor on
+  VBUS.
+- From the HID driver (`aos_usb_hid_p4.c`): `aos_hal_usb_hid_watch(addr)`
+  copies every input report it receives from that device into a queue of
+  128 in PSRAM, which `aos_hal_usb_hid_watch_read()` empties (with the time,
+  the interface, the bytes as they came, cut at 64), counting what did not
+  fit; one device at a time. A keyboard or mouse the system holds is then
+  seen live without `GET_REPORT`, which many refuse and the driver does not
+  use. `aos_hal_usb_hid_report_desc(addr, intf, ...)` gives the report
+  descriptor the driver read, to decode them.
+
+In the simulator `P4_SIM_USB=fake` answers all four for its seven made-up
+devices (the keyboard's and the knob's reports made up as they would come;
+one hub on the bus, one with a supply); with the Mac's libusb they answer
+nothing for the Mac's devices.
+
 In the simulator the same functions run on the Mac's libusb
 (`sim/usb_raw_sim.c`) with `P4_SIM_USB=1`: an app then drives the real
 device plugged into the Mac. The Mac numbers its devices per bus, so the

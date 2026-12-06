@@ -118,6 +118,20 @@ static struct {
     aos_gamepad_t pad[AOS_GAMEPAD_MAX];
 } K;
 
+/* each interface's report descriptor, as read (aos_hal_usb_hid_report_desc),
+ * by its slot in K.h: in PSRAM, made on the first use and kept */
+static uint8_t *s_rd[IF_MAX];
+static uint16_t s_rd_len[IF_MAX];
+
+/* the input reports of one device, copied for an app (aos_hal_usb_hid_watch):
+ * a queue in PSRAM, written by in_done in this driver's task */
+#define WATCH_Q 128
+static struct {
+    volatile uint8_t addr;      /* 0: nobody watches */
+    QueueHandle_t q;
+    volatile uint32_t dropped;
+} W;
+
 /* ---- layouts ---------------------------------------------------------- */
 
 /* HID usages 0x04..0x38 and 0x64: plain, with Shift, with AltGr (0: none) */
@@ -633,6 +647,15 @@ static void in_done(usb_transfer_t *t)
         const uint8_t *r = t->data_buffer;
         int len = t->actual_num_bytes;
         uint8_t id = 0;
+        if (W.addr && W.addr == h->addr && W.q) {
+            aos_usb_hid_report_t c;
+            c.ms = (uint32_t)aos_hal_uptime_ms();
+            c.intf = h->intf;
+            c.full = (uint16_t)len;
+            c.len = (uint8_t)(len > (int)sizeof c.data ? (int)sizeof c.data : len);
+            memcpy(c.data, r, c.len);
+            if (xQueueSend(W.q, &c, 0) != pdTRUE) W.dropped++;
+        }
         if (h->ids) {
             id = r[0];
             r++;
@@ -736,7 +759,15 @@ static void ctrl_done(usb_transfer_t *t)
     bool ok = t->status == USB_TRANSFER_STATUS_COMPLETED;
     if (h->step == 0) {
         int got = t->actual_num_bytes - 8;
-        if (ok && got > 0) parse(h, t->data_buffer + 8, got);
+        if (ok && got > 0) {
+            parse(h, t->data_buffer + 8, got);
+            int k = (int)(h - K.h);
+            if (!s_rd[k]) s_rd[k] = heap_caps_malloc(DESC_MAX, MALLOC_CAP_SPIRAM);
+            if (s_rd[k]) {
+                memcpy(s_rd[k], t->data_buffer + 8, got > DESC_MAX ? DESC_MAX : got);
+                s_rd_len[k] = (uint16_t)(got > DESC_MAX ? DESC_MAX : got);
+            }
+        }
         if (!h->nf && h->sub == 1 && (h->proto == 1 || h->proto == 2)) {
             /* no descriptor to go by: the boot protocol's fixed reports */
             h->boot = true;
@@ -815,6 +846,7 @@ static void hid_free(hid_t *h)
     field_t *f = h->f;
     xSemaphoreTake(K.mx, portMAX_DELAY);
     if (h->pad >= 0) K.pad[h->pad].connected = false;
+    s_rd_len[h - K.h] = 0;
     memset(h, 0, sizeof *h);
     h->f = f;
     h->pad = -1;
@@ -902,6 +934,7 @@ static void client_event(const usb_host_client_event_msg_t *msg, void *arg)
         for (int i = 0; i < IF_MAX; i++)
             if (K.h[i].dev == msg->dev_gone.dev_hdl && !K.h[i].gone) {
                 ESP_LOGI(TAG, "HID \"%s\" interface %u gone", K.h[i].name, K.h[i].intf);
+                if (W.addr == K.h[i].addr) W.addr = 0;  /* the address may go to another device */
                 K.h[i].gone = true;
                 K.h[i].nkeys = 0;               /* its keys are not held any more */
                 K.h[i].mods = 0;
@@ -999,6 +1032,47 @@ void aos_p4_usb_hid_stop(void)
 }
 
 /* ---- the API ---------------------------------------------------------- */
+
+bool aos_hal_usb_hid_watch(uint8_t addr)
+{
+    if (!addr) {
+        W.addr = 0;
+        return true;
+    }
+    bool there = false;
+    for (int i = 0; i < IF_MAX; i++) there |= K.h[i].dev && !K.h[i].gone && K.h[i].addr == addr;
+    if (!there) return false;
+    if (!W.q) W.q = xQueueCreateWithCaps(WATCH_Q, sizeof(aos_usb_hid_report_t), MALLOC_CAP_SPIRAM);
+    if (!W.q) return false;
+    W.addr = 0;
+    xQueueReset(W.q);
+    W.dropped = 0;
+    W.addr = addr;
+    return true;
+}
+
+int aos_hal_usb_hid_watch_read(aos_usb_hid_report_t *out, int max)
+{
+    int n = 0;
+    while (W.q && n < max && xQueueReceive(W.q, &out[n], 0) == pdTRUE) n++;
+    return n;
+}
+
+uint32_t aos_hal_usb_hid_watch_dropped(void) { return W.dropped; }
+
+int aos_hal_usb_hid_report_desc(uint8_t addr, uint8_t intf, void *out, int max)
+{
+    if (!K.mx || !out || max <= 0) return 0;
+    int n = 0;
+    xSemaphoreTake(K.mx, portMAX_DELAY);
+    for (int i = 0; i < IF_MAX && !n; i++)
+        if (K.h[i].dev && !K.h[i].gone && K.h[i].addr == addr && K.h[i].intf == intf && s_rd[i] && s_rd_len[i]) {
+            n = s_rd_len[i] < max ? s_rd_len[i] : max;
+            memcpy(out, s_rd[i], n);
+        }
+    xSemaphoreGive(K.mx);
+    return n;
+}
 
 bool aos_hal_usb_kbd_read(aos_kbd_event_t *ev) { return K.q && xQueueReceive(K.q, ev, 0) == pdTRUE; }
 

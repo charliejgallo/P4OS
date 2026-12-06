@@ -478,10 +478,10 @@ static int string_desc(const fdev_t *f, uint8_t index, uint16_t lang, void *data
 }
 
 /* the keyboard types "hola usb " over and over, a key every 250 ms */
-static void kbd_report(uint8_t r[8])
+static void kbd_report_at(uint8_t r[8], uint64_t us)
 {
     static const uint8_t K[] = { 0x0B, 0x12, 0x0F, 0x04, 0x2C, 0x18, 0x16, 0x05, 0x2C };
-    uint64_t t = now_us() / 125000;     /* 125 ms halves: down, up */
+    uint64_t t = us / 125000;           /* 125 ms halves: down, up */
     memset(r, 0, 8);
     if (t & 1) return;
     int k = (int)((t / 2) % (sizeof K + 3));
@@ -489,10 +489,11 @@ static void kbd_report(uint8_t r[8])
     if (k == 0) r[0] = 0x02;            /* left shift on the first one */
 }
 
+static void kbd_report(uint8_t r[8]) { kbd_report_at(r, now_us()); }
+
 /* the knob: X and Y go round, the dial ticks, the buttons take turns */
-static int knob_report(uint8_t *r)
+static int knob_report_at(uint8_t *r, uint64_t ms)
 {
-    uint64_t ms = now_us() / 1000;
     float a = (float)(ms % 4000) / 4000.0f * 6.2831853f;
     int x = 2048 + (int)(1500.0f * cosf(a)), y = 2048 + (int)(1500.0f * sinf(a));
     r[0] = 1;
@@ -504,6 +505,8 @@ static int knob_report(uint8_t *r)
     r[6] = (uint8_t)(1 << ((ms / 1000) % 4)) & 0x07;
     return 7;
 }
+
+static int knob_report(uint8_t *r) { return knob_report_at(r, now_us() / 1000); }
 
 int sim_usbfake_control(void *p, uint8_t type, uint8_t req, uint16_t value, uint16_t index, void *data, uint16_t len,
                         int timeout_ms)
@@ -693,6 +696,107 @@ void sim_usbfake_close(void *p)
     if (F[h->dev].addr == 4) s_gz_fill = 0;
     memset(h, 0, sizeof *h);
     pthread_mutex_unlock(&s_mx);
+}
+
+/* ---- without opening: descriptors, the detail, the HID driver's copy ---- */
+
+static const fdev_t *fdev(uint8_t addr)
+{
+    for (int i = 0; i < NF; i++) if (F[i].addr == addr) return &F[i];
+    return NULL;
+}
+
+int aos_hal_usb_descriptors(uint8_t addr, void *out, int max)
+{
+    const fdev_t *f = sim_usbfake_on() ? fdev(addr) : NULL;
+    if (!f || !out || max <= 0) return 0;
+    int n = max < 18 ? max : 18;
+    memcpy(out, f->dev, n);
+    if (n == 18) {
+        int k = (int)f->cfg_len[0] < max - n ? (int)f->cfg_len[0] : max - n;
+        memcpy((uint8_t *)out + n, f->cfg[0], k);
+        n += k;
+    }
+    return n;
+}
+
+bool aos_hal_usb_device_detail(uint8_t addr, aos_usb_dev_detail_t *out)
+{
+    if (!out) return false;
+    memset(out, 0, sizeof *out);
+    out->hub_power = -1;
+    const fdev_t *f = sim_usbfake_on() ? fdev(addr) : NULL;
+    if (!f) return false;
+    for (const fstr_t *s = f->str; s->index; s++)
+        if (s->index == f->dev[16] && f->dev[16] && s->lang == 0x0409) snprintf(out->serial, sizeof out->serial, "%s", s->text);
+    out->self_powered = f->cfg[0][7] & 0x40;
+    out->max_power_ma = (uint16_t)(f->cfg[0][8] * 2);
+    /* the two made-up hubs: the Full-Speed one on the bus, the High-Speed
+     * one with a supply of its own */
+    bool hs = f->port == AOS_HAL_USB_HOST_OTG;
+    out->hub_addr = hs ? 9 : 8;
+    out->hub_ports = 4;
+    out->hub_power = hs ? 1 : 0;
+    out->hub_vid = 0x1209;
+    out->hub_pid = hs ? 0x4802 : 0x4801;
+    snprintf(out->hub_product, sizeof out->hub_product, "%s", hs ? "Test Hub (powered)" : "Test Hub");
+    return true;
+}
+
+/* the driver's copy: the keyboard's two interfaces and the knob, made up at
+ * read time from where each was since the last read (the keyboard changes
+ * every 125 ms, the knob sends every 10 ms) */
+static uint8_t s_watch;
+static uint64_t s_watch_ms;
+static uint32_t s_watch_drop;
+
+bool aos_hal_usb_hid_watch(uint8_t addr)
+{
+    if (!addr) {
+        s_watch = 0;
+        return true;
+    }
+    if (!sim_usbfake_on() || (addr != 1 && addr != 7)) return false;
+    s_watch = addr;
+    s_watch_ms = now_us() / 1000;
+    s_watch_drop = 0;
+    return true;
+}
+
+int aos_hal_usb_hid_watch_read(aos_usb_hid_report_t *out, int max)
+{
+    if (!s_watch || max <= 0) return 0;
+    uint64_t now = now_us() / 1000, step = s_watch == 1 ? 125 : 10;
+    /* the driver's queue holds 128: what came before that was lost */
+    if ((now - s_watch_ms) / step > 128) {
+        s_watch_drop += (uint32_t)((now - s_watch_ms) / step - 128);
+        s_watch_ms = now - 128 * step;
+    }
+    int n = 0;
+    while (n < max && s_watch_ms + step <= now) {
+        s_watch_ms += step;
+        aos_usb_hid_report_t *r = &out[n++];
+        memset(r, 0, sizeof *r);
+        r->ms = (uint32_t)s_watch_ms;
+        if (s_watch == 1) {
+            kbd_report_at(r->data, s_watch_ms * 1000);
+            r->len = r->full = 8;
+        } else {
+            r->len = r->full = (uint8_t)knob_report_at(r->data, s_watch_ms);
+        }
+    }
+    return n;
+}
+
+uint32_t aos_hal_usb_hid_watch_dropped(void) { return s_watch_drop; }
+
+int aos_hal_usb_hid_report_desc(uint8_t addr, uint8_t intf, void *out, int max)
+{
+    const fdev_t *f = sim_usbfake_on() ? fdev(addr) : NULL;
+    if (!f || intf > 1 || !f->hid[intf] || !out || max <= 0) return 0;
+    int n = (int)f->hid_len[intf] < max ? (int)f->hid_len[intf] : max;
+    memcpy(out, f->hid[intf], n);
+    return n;
 }
 
 #ifndef SIM_HAVE_LIBUSB

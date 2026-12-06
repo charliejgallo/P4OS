@@ -1083,6 +1083,12 @@ __attribute__((weak)) const char * aos_hal_path_usb(void)
 __attribute__((weak)) int aos_hal_usb_devices(aos_usb_dev_t *out, int max)
 { int v; memset(&v, 0, sizeof v); return v; }
 
+__attribute__((weak)) int aos_hal_usb_descriptors(uint8_t addr, void *out, int max)
+{ int v; memset(&v, 0, sizeof v); return v; }
+
+__attribute__((weak)) bool aos_hal_usb_device_detail(uint8_t addr, aos_usb_dev_detail_t *out)
+{ bool v; memset(&v, 0, sizeof v); return v; }
+
 __attribute__((weak)) bool aos_hal_usb_kbd_read(aos_kbd_event_t *ev)
 { bool v; memset(&v, 0, sizeof v); return v; }
 
@@ -1121,6 +1127,18 @@ __attribute__((weak)) void aos_hal_pad_virtual_set(int slot, uint32_t buttons, i
 
 __attribute__((weak)) void aos_hal_pad_virtual_close(int slot)
 { }
+
+__attribute__((weak)) bool aos_hal_usb_hid_watch(uint8_t addr)
+{ bool v; memset(&v, 0, sizeof v); return v; }
+
+__attribute__((weak)) int aos_hal_usb_hid_watch_read(aos_usb_hid_report_t *out, int max)
+{ int v; memset(&v, 0, sizeof v); return v; }
+
+__attribute__((weak)) uint32_t aos_hal_usb_hid_watch_dropped(void)
+{ uint32_t v; memset(&v, 0, sizeof v); return v; }
+
+__attribute__((weak)) int aos_hal_usb_hid_report_desc(uint8_t addr, uint8_t intf, void *out, int max)
+{ int v; memset(&v, 0, sizeof v); return v; }
 
 __attribute__((weak)) bool aos_hal_midi_read(aos_midi_msg_t *m)
 { bool v; memset(&v, 0, sizeof v); return v; }
