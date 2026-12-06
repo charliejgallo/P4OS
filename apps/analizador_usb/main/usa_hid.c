@@ -566,9 +566,11 @@ int usa_hid_decode(const usa_hparse_t *p, const uint8_t *r, int len, char *out, 
         if (f->kind != 0 || f->report_id != id || (f->flags & 1) || !f->size) continue;
         bool sgn = f->lmin < 0;
         if ((f->flags & 2) && f->size == 1) {
-            /* one-bit variables (buttons, modifiers): the ones that are on */
-            const char *pn = usa_hid_page_name(f->page);
-            w += snprintf(out + w, (size_t)(cap - w), "%s%s:", w ? "\n" : "", pn ? pn : "Bits");
+            /* one-bit variables (buttons, modifiers): the ones that are on,
+             * after the range they come from ("Left Control .. Right GUI") */
+            char rn[96];
+            field_usages(f, rn, sizeof rn);
+            w += snprintf(out + w, (size_t)(cap - w), "%s%s:", w ? "\n" : "", rn);
             int on = 0;
             for (int k = 0; k < f->count && w < cap - 1; k++) {
                 int bit = f->bit_off + k;

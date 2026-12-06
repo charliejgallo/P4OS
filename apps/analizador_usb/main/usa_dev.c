@@ -77,7 +77,8 @@ static void back_cb(lv_event_t *e) { (void)e; usa_show_list(); }
 static void reload_cb(lv_event_t *e)
 {
     (void)e;
-    usa_io_select(usa_ui.sel_addr, usa_ui.sel_key);
+    /* asking the device itself this time, also one the system holds */
+    usa_io_reread();
     drop_detail();
     usa_dev_set_tab(usa_dev_tab_ok(usa_ui.tab) ? usa_ui.tab : USA_TAB_DESC);
     usa_dev_refresh(true);
@@ -221,7 +222,17 @@ static void summary(lv_obj_t *col)
     if (v.d.hub_port)
         n += snprintf(buf + n, sizeof buf - (size_t)n, _("\nPuerto %d del hub en los %s · dirección %d"), v.d.hub_port,
                       usa_port_name(v.d.port), v.d.addr);
-    else n += snprintf(buf + n, sizeof buf - (size_t)n, _("\nDirecto en los %s · dirección %d"), usa_port_name(v.d.port), v.d.addr);
+    if (v.d.hub_port && v.hub_addr) {
+        char hn[64];
+        usa_safe(hn, sizeof hn, v.hub_product[0] ? v.hub_product : "-");
+        const char *pw = v.hub_power == 1 ? _("con fuente propia") : v.hub_power == 0 ? _("alimentado por el USB")
+                                                                                     : _("no se sabe de dónde se alimenta");
+        if (v.hub_ports)
+            n += snprintf(buf + n, sizeof buf - (size_t)n, _("\nEl hub: «%s», %04X:%04X, %d puertos, %s"), hn, v.hub_vid, v.hub_pid,
+                          v.hub_ports, pw);
+        else n += snprintf(buf + n, sizeof buf - (size_t)n, _("\nEl hub: «%s», %04X:%04X, %s"), hn, v.hub_vid, v.hub_pid, pw);
+    }
+    if (!v.d.hub_port) n += snprintf(buf + n, sizeof buf - (size_t)n, _("\nDirecto en los %s · dirección %d"), usa_port_name(v.d.port), v.d.addr);
     if (usa_ui.det && usa_ui.det->qual_len >= 10 && v.d.speed == 2)
         n += snprintf(buf + n, sizeof buf - (size_t)n, "%s", _("\nTambién anda a Full Speed (tiene calificador)"));
     else if (usa_ui.det && usa_ui.det->dev_len && v.d.speed == 1 && usa_ui.det->qual_len >= 10)
@@ -232,8 +243,12 @@ static void summary(lv_obj_t *col)
     usa_text(c, buf, aos_font_caption, pc);
     if (v.system) {
         usa_uses_text(v.uses, a, sizeof a);
-        snprintf(buf, sizeof buf, _("Lo usa el sistema (%s): se lee, no se toca. Nada se reclama ni se escribe, y los pedidos a mano son "
-                                    "sólo de lectura."), a);
+        if (usa_ui.det && usa_ui.det->light)
+            snprintf(buf, sizeof buf, _("Lo usa el sistema (%s): se muestra lo que leyó el host al conectarlo, sin pedirle nada. Releer "
+                                        "(arriba) se lo pregunta a él, sólo para leer; nada se reclama ni se escribe."), a);
+        else
+            snprintf(buf, sizeof buf, _("Lo usa el sistema (%s): se lee, no se toca. Nada se reclama ni se escribe, y los pedidos a mano son "
+                                        "sólo de lectura."), a);
         usa_text(c, buf, aos_font_caption, AOS_C_ORANGE);
     } else usa_text(c, _("Libre: se puede reclamar, mandarle pedidos y probarlo."), aos_font_caption, AOS_C_GREEN);
 }
@@ -406,10 +421,16 @@ static void str_build(lv_obj_t *c)
     const usa_detail_t *d = usa_ui.det;
     char buf[400], t[200];
     lv_obj_t *card = usa_card(col);
-    if (!d->nlangs) {
-        usa_text(card, _("No tiene textos: sólo números."), aos_font_small, AOS_C_TEXT);
+    if (!d->nlangs && d->light && d->nstr)
+        usa_text(card, _("Los textos que leyó el host al conectarlo, en el idioma que eligió. Releer (arriba) le pide al dispositivo todos "
+                         "sus idiomas."),
+                 aos_font_small, AOS_C_TEXT);
+    else if (!d->nlangs) {
+        usa_text(card, d->light ? _("El host no guardó textos de él. Releer (arriba) se los pide.") : _("No tiene textos: sólo números."),
+                 aos_font_small, AOS_C_TEXT);
         return;
     }
+    if (d->nlangs) {
     int n = snprintf(buf, sizeof buf, d->nlangs == 1 ? _("Sus textos vienen en %d idioma:") : _("Sus textos vienen en %d idiomas:"),
                      d->nlangs);
     for (int i = 0; i < d->nlangs; i++)
@@ -418,6 +439,7 @@ static void str_build(lv_obj_t *c)
     usa_text(card, _("El texto 0 es la lista de idiomas; cada descriptor nombra los suyos por número, y el host los pide en el idioma "
                      "que quiere."),
              aos_font_caption, AOS_C_DIM);
+    }
     uint8_t idx[USA_STR_MAX];
     int ni = 0;
     for (int i = 0; i < d->nstr; i++) {
@@ -440,7 +462,7 @@ static void str_build(lv_obj_t *c)
     int missing = 0;
     for (int k = 0; k < want; k++)
         if (!usa_string(d, idx[k])) missing++;
-    if (missing) {
+    if (missing && !d->light) {
         snprintf(buf, sizeof buf, _("%d textos que nombran los descriptores no se pudieron leer."), missing);
         usa_text(col, buf, aos_font_caption, AOS_C_ORANGE);
     }
@@ -546,8 +568,12 @@ void usa_dev_refresh(bool force)
         default:
             if (have && v.system) {
                 usa_uses_text(v.uses, a, sizeof a);
-                snprintf(buf, sizeof buf, _("Sólo lectura: lo usa el sistema (%s)"), a);
+                if (usa_ui.det && usa_ui.det->light) snprintf(buf, sizeof buf, _("Lo usa el sistema (%s): visto sin abrirlo"), a);
+                else snprintf(buf, sizeof buf, _("Sólo lectura: lo usa el sistema (%s)"), a);
                 col = AOS_C_ORANGE;
+            } else if (usa_ui.det && usa_ui.det->light) {
+                snprintf(buf, sizeof buf, "%s", _("Otra app lo tiene abierto: se ve lo que leyó el host"));
+                col = AOS_C_YELLOW;
             } else {
                 snprintf(buf, sizeof buf, "%s", _("Libre: abierto para la app"));
                 col = AOS_C_GREEN;

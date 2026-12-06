@@ -74,6 +74,7 @@ static void hid_request(usa_hidreq_t *q)
     q->intf = h->intf;
     q->ep_in = h->ep_in;
     q->in_mps = h->in_mps;
+    q->addr = usa_ui.det->addr;
     q->by_control = dev_system() || !h->ep_in;
     if (usa_ui.hp) {
         for (int id = 0; id < 256 && q->nids < 16; id++)
@@ -134,8 +135,12 @@ void usa_hid_build(lv_obj_t *c)
         }
     }
     if (!h->rd) {
-        snprintf(buf, sizeof buf, _("No se pudo leer el descriptor de reporte de la interfaz %d (%s)."), h->intf,
-                 usa_result_text(h->rd_err));
+        if (d->light)
+            snprintf(buf, sizeof buf, _("El driver del sistema no leyó el descriptor de reporte de la interfaz %d. Releer (arriba) se lo pide "
+                                        "al dispositivo."), h->intf);
+        else
+            snprintf(buf, sizeof buf, _("No se pudo leer el descriptor de reporte de la interfaz %d (%s)."), h->intf,
+                     usa_result_text(h->rd_err));
         usa_text(col, buf, aos_font_small, AOS_C_ORANGE);
         return;
     }
@@ -201,7 +206,7 @@ void usa_hid_refresh(bool force)
     usa_ui.hid_gen_shown = gen;
     bool on = usa_sh.hid_on;
     int st = usa_sh.hid_state, n = usa_sh.nhlog;
-    uint32_t reports = usa_sh.hid_reports, errors = usa_sh.hid_errors, t0 = usa_sh.hid_t0;
+    uint32_t reports = usa_sh.hid_reports, errors = usa_sh.hid_errors, t0 = usa_sh.hid_t0, lost = usa_sh.hid_dropped;
     static uint8_t log[USA_HLOG][USA_RPT_MAX];
     static uint8_t loglen[USA_HLOG];
     static uint32_t logms[USA_HLOG];
@@ -227,18 +232,23 @@ void usa_hid_refresh(bool force)
     case USA_HID_CTRL_CLAIM_FAILED:
         w = snprintf(buf, sizeof buf, "%s", _("No se pudo reclamar la interfaz: se lee por GET_REPORT en el control."));
         break;
+    case USA_HID_WATCH:
+        w = snprintf(buf, sizeof buf, "%s", _("Una copia de lo que recibe el driver del sistema: al dispositivo no se le pide nada."));
+        break;
     case USA_HID_GONE: w = snprintf(buf, sizeof buf, "%s", _("Se desenchufó.")); break;
     case USA_HID_NOHANDLE: w = snprintf(buf, sizeof buf, "%s", _("El dispositivo no está abierto.")); break;
     default:
-        w = snprintf(buf, sizeof buf, "%s", dev_system() ? _("Tocá Leer. El sistema usa esta interfaz: se pregunta por el control, sin quitársela.")
+        w = snprintf(buf, sizeof buf, "%s", dev_system() ? _("Tocá Leer. El sistema usa esta interfaz: se copian los reportes que recibe su driver, sin pedirle nada al dispositivo.")
                                                           : _("Tocá Leer: se reclama la interfaz y se lee su endpoint."));
         break;
     }
     if (on || reports) {
         uint32_t el = usa_ms() - t0;
         float rate = el ? (float)reports * 1000.0f / (float)el : 0.0f;
-        snprintf(buf + w, sizeof buf - (size_t)w, _("\n%u reportes · %u errores · %.1f por segundo"), (unsigned)reports,
-                 (unsigned)errors, (double)rate);
+        w += snprintf(buf + w, sizeof buf - (size_t)w, _("\n%u reportes · %u errores · %.1f por segundo"), (unsigned)reports,
+                      (unsigned)errors, (double)rate);
+        if (lost && w < (int)sizeof buf)
+            snprintf(buf + w, sizeof buf - (size_t)w, _(" · %u perdidos"), (unsigned)lost);
     }
     lv_label_set_text(usa_ui.hid_stat, buf);
     if (!n) {

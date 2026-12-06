@@ -194,6 +194,7 @@ static bool write_txt(const usa_detail_t *d, const char *path, const usa_node_t 
     char t[32], title[200];
     when(t, sizeof t);
     wprintf(&w, "%s%s%s\n\n", _("Analizador USB de P4OS"), t[0] ? " · " : "", t);
+    if (d->light) wprintf(&w, "%s\n\n", _("Lo que leyó el host al conectarlo, sin pedirle nada al dispositivo: la configuración en uso y los textos que guardó."));
     char lines[12][200];
     const char *names[12];
     int n;
@@ -287,7 +288,7 @@ static bool write_json(const usa_detail_t *d, const char *path, const usa_node_t
         whex(&w, d->cfg[i], d->cfg_len[i]);
         wputs(&w, "\"");
     }
-    wprintf(&w, "],\n    \"active\": %d\n  },\n  \"languages\": [", d->active);
+    wprintf(&w, "],\n    \"active\": %d\n  },\n  \"light\": %s,\n  \"languages\": [", d->active, d->light ? "true" : "false");
     for (int i = 0; i < d->nlangs; i++) {
         wprintf(&w, "%s{\"id\": \"%04X\", \"name\": ", i ? ", " : "", d->langs[i]);
         wjs(&w, usa_lang_name(d->langs[i]));

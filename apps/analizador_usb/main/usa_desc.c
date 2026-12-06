@@ -99,6 +99,7 @@ void usa_class_text(uint8_t cls, uint8_t sub, uint8_t proto, char *out, size_t c
 const char *usa_lang_name(uint16_t lang)
 {
     switch (lang) {
+    case 0x0000: return _("El que eligió el host");
     case 0x0409: return _("Inglés (EE. UU.)");
     case 0x0809: return _("Inglés (Reino Unido)");
     case 0x040A: return _("Castellano (España, tradicional)");
@@ -182,6 +183,16 @@ void usa_power_text(const usa_dev_t *v, char *out, size_t cap, lv_color_t *color
         snprintf(out, cap, _("Pide %u mA de los 500 mA que da el puerto%s"), (unsigned)v->max_ma,
                  v->self_powered ? _(" (y tiene fuente propia)") : "");
         if (color) *color = v->max_ma > 500 ? AOS_C_RED : AOS_C_GREEN;
+    } else if (v->hub_power == 1) {
+        /* the hub said it runs on its own supply: 500 mA a port */
+        snprintf(out, cap, _("Pide %u mA de los 500 mA que da el hub, que tiene fuente propia%s"), (unsigned)v->max_ma,
+                 v->self_powered ? _(" (y tiene fuente propia)") : "");
+        if (color) *color = v->max_ma > 500 ? AOS_C_RED : AOS_C_GREEN;
+    } else if (v->hub_power == 0) {
+        /* a hub on the bus gives 100 mA a port */
+        snprintf(out, cap, _("Pide %u mA de los 100 mA que da el hub, que se alimenta del USB%s"), (unsigned)v->max_ma,
+                 v->self_powered ? _(" (y tiene fuente propia)") : "");
+        if (color) *color = v->max_ma > 100 && !v->self_powered ? AOS_C_RED : AOS_C_GREEN;
     } else {
         snprintf(out, cap, _("Pide %u mA; el hub da 500 mA si tiene fuente, 100 mA si no%s"), (unsigned)v->max_ma,
                  v->self_powered ? _(" (y tiene fuente propia)") : "");

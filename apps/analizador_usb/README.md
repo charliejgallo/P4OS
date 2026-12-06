@@ -7,11 +7,14 @@ firmware's raw access (`aos_hal_usb_raw_*` and `aos_hal_usb_devices` in
 
 - **The list:** every device on the host, grouped by the port it hangs from
   (21/23 Full Speed, 25/27 High Speed) and behind a hub or not: VID:PID,
-  manufacturer, product, serial number, speed, class, the current its first
+  manufacturer, product, serial number, speed, class, the current its active
   configuration asks for against what the port gives (500 mA on a root port;
-  500 or 100 mA behind a hub, as it has a supply or not), and what the
-  system does with it. Hubs themselves are not announced to the host's
-  clients, so they are not listed, only what hangs from them.
+  behind a hub, 500 mA if the hub says it has its own supply and 100 mA if
+  it runs on the bus), the hub's name, and what the system does with it.
+  Hubs themselves are not announced to the host's clients, so they are not
+  listed, only what hangs from them. All of it comes from what the host read
+  when the device came (`aos_hal_usb_descriptors`,
+  `aos_hal_usb_device_detail`): no device is opened for the list.
 - **Tree:** the device descriptor, the device qualifier, BOS and its
   capabilities, every configuration (also the ones not in use), interface
   associations, interfaces with their alternates, endpoints, and each
@@ -28,7 +31,8 @@ firmware's raw access (`aos_hal_usb_raw_*` and `aos_hal_usb_devices` in
 - **HID:** the report descriptor item by item, the fields it defines
   (report ID, bits, usages, logical range, unit, flags), and the reports
   live, decoded with it. From the interrupt endpoint when the interface is
-  free; by GET_REPORT on the control pipe when the system holds it.
+  free; from the system's HID driver (a copy of what it receives) when the
+  system holds it; by GET_REPORT on the control pipe only when neither can.
 - **Control:** a request by hand: the three parts of bmRequestType,
   bRequest, wValue, wIndex and wLength on a hex pad, the data for an OUT
   request, shortcuts for the usual ones (GET_STATUS, descriptors, the
@@ -46,21 +50,29 @@ firmware's raw access (`aos_hal_usb_raw_*` and `aos_hal_usb_devices` in
 ## Devices the system holds
 
 A keyboard, mouse, gamepad, pendrive, webcam, sound card, serial port or
-MIDI device is shown all the same, read-only: nothing is claimed, the
-control requests by hand are IN only (standard or class, never vendor),
-there is no bulk test, and HID reports come by GET_REPORT, which the
-driver does not use. SET_ADDRESS and SET_CONFIGURATION are never sent to
-any device: they are the host's.
+MIDI device is shown all the same, without opening it and without a single
+request reaching it: its tree is the active configuration as the host read
+it (`aos_hal_usb_descriptors`), its strings the ones the host kept, its HID
+report descriptors the ones the system's driver read
+(`aos_hal_usb_hid_report_desc`), and its live reports a copy of what that
+driver receives (`aos_hal_usb_hid_watch`). It is opened only when the user
+asks for what only the device can answer: the reread button (every
+configuration, the qualifier, BOS, the strings in every language) or a
+control request by hand; and then read-only: nothing is claimed, requests
+are IN only (standard or class, never vendor), and there is no bulk test.
+SET_ADDRESS and SET_CONFIGURATION are never sent to any device: they are
+the host's. A free device another app has open is shown the same way.
 
 ## The thread
 
 All USB goes through one thread (`usa_io.c`), with short timeouts, so
 `destroy()` can wait for it before the `.so` is unloaded. It follows the
-host's list every 700 ms and reads a little of each new device (its device
-descriptor, its first configuration's header, three strings); opens the
-device on screen and reads it whole; and runs a control request, a step of
-the HID reader or a step of the bulk test, one at a time. It never calls
-`_()`; the screens say its states.
+host's list every 700 ms and takes what the host knows of each new device
+(and asks its hub for its supply, which is why that is the thread's job);
+reads the device on screen (from the host for one the system holds, whole
+and opened for a free one); and runs a control request, a step of the HID
+reader or a step of the bulk test, one at a time. It never calls `_()`; the
+screens say its states.
 
 ## The portal page
 
@@ -83,13 +95,11 @@ cd sim && cmake -B build-analizador_usb -DP4OS_SIM_APPS="hello_app;analizador_us
 P4_SIM_USB=fake P4_SIM_PREFS=/tmp/usa_prefs.txt ./build-analizador_usb/p4os_sim
 ```
 
-## What it would like from the firmware
+## From the firmware
 
-- `aos_hal_usb_raw_open` adds its owner to the device's `uses` for good,
-  and `uses` is 40 bytes: a read-only open that does not mark it, or the
-  mark taken off on close.
-- The descriptors the host library already keeps, without opening the
-  device; and a copy of the HID reports the board's driver receives, to see
-  a system-held keyboard or mouse live without GET_REPORT.
-- Whether a hub has its own supply. The real current of a port cannot be
-  measured on this board.
+What it asked for is there since 2026-12-06 (`docs/USB.md`, "Looking
+without opening"): the descriptors and the hub's supply without opening a
+device, the HID driver's copy of a device's reports, and the raw access
+taking its mark off the device's `uses` when it closes. The current a port
+actually gives cannot be measured on this board: there is no sensor on
+VBUS.

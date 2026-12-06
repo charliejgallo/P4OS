@@ -38,9 +38,13 @@ usa_shared_t usa_sh;
 
 static void *s_mx;
 static volatile bool s_done = true;
-static aos_usb_raw_t *s_h;          /* the device on screen */
+static aos_usb_raw_t *s_h;          /* the device on screen, while it is open */
 static uint8_t s_h_addr;
 static uint32_t s_h_key;
+static uint8_t s_cur_addr;          /* the device on screen, open or not */
+static uint32_t s_cur_key;
+static uint32_t s_read_key;         /* the device whose detail went out last */
+static bool s_watching;             /* the HID driver copies us a device's reports */
 
 void usa_lock(void) { aos_hal_mutex_lock(s_mx); }
 void usa_unlock(void) { aos_hal_mutex_unlock(s_mx); }
@@ -188,11 +192,11 @@ static void split_uses(usa_dev_t *v)
     }
 }
 
-static void probe(usa_dev_t *v)
+/* The old way, opening the device: for one the host keeps nothing of (the
+ * simulator on the Mac's libusb). */
+static void probe_open(usa_dev_t *v)
 {
-    bool own = !(s_h && s_h_addr == v->d.addr);
-    aos_usb_raw_t *h = own ? aos_hal_usb_raw_open(v->d.addr, USA_OWNER) : s_h;
-    v->probed = true;
+    aos_usb_raw_t *h = aos_hal_usb_raw_open(v->d.addr, USA_OWNER);
     if (!h) {
         v->probe_failed = true;
         return;
@@ -225,7 +229,46 @@ static void probe(usa_dev_t *v)
         if (ise) get_string(h, ise, lang[0], v->serial, sizeof v->serial);
     }
     if (r == AOS_USB_RAW_GONE) v->probe_failed = true;
-    if (own) aos_hal_usb_raw_close(h);
+    aos_hal_usb_raw_close(h);
+}
+
+/* What the list shows of a new device, from what the host read when it came
+ * (no request reaches the device: it may be the system's), and the hub it
+ * hangs from (that part does ask the hub, so it is this thread's). */
+static void probe(usa_dev_t *v)
+{
+    v->probed = true;
+    v->hub_power = -1;
+    uint8_t b[64];
+    int n = aos_hal_usb_descriptors(v->d.addr, b, sizeof b);
+    if (n >= 18) {
+        v->bcd_usb = (uint16_t)(b[2] | b[3] << 8);
+        v->dclass = b[4];
+        v->dsub = b[5];
+        v->dproto = b[6];
+        v->nconf = b[17];
+        if (n >= 27 && b[19] == 2) {
+            v->max_ma = (uint16_t)(b[26] * 2);
+            v->self_powered = b[25] & 0x40;
+            v->has_power = true;
+        }
+    }
+    aos_usb_dev_detail_t dt;
+    if (aos_hal_usb_device_detail(v->d.addr, &dt)) {
+        snprintf(v->serial, sizeof v->serial, "%s", dt.serial);
+        if (!v->has_power) {
+            v->max_ma = dt.max_power_ma;
+            v->self_powered = dt.self_powered;
+            v->has_power = true;
+        }
+        v->hub_addr = dt.hub_addr;
+        v->hub_ports = dt.hub_ports;
+        v->hub_power = dt.hub_addr ? dt.hub_power : -1;
+        v->hub_vid = dt.hub_vid;
+        v->hub_pid = dt.hub_pid;
+        snprintf(v->hub_product, sizeof v->hub_product, "%s", dt.hub_product);
+    }
+    if (n < 18 && !v->system) probe_open(v);
 }
 
 static void list_round(void)
@@ -335,10 +378,12 @@ static void read_hid(aos_usb_raw_t *h, usa_detail_t *d, const uint8_t *c, int le
         int want = f->rd_want > 0 && f->rd_want <= 4096 ? f->rd_want : 1024;
         f->rd = usa_alloc((size_t)want);
         if (!f->rd) continue;
-        int r = aos_hal_usb_raw_control(h, 0x81, 0x06, 0x2200, f->intf, f->rd, (uint16_t)want, 1000);
+        /* without a handle, the one the system's HID driver read */
+        int r = h ? aos_hal_usb_raw_control(h, 0x81, 0x06, 0x2200, f->intf, f->rd, (uint16_t)want, 1000)
+                  : aos_hal_usb_hid_report_desc(d->addr, f->intf, f->rd, want);
         if (r > 0) f->rd_len = r;
         else {
-            f->rd_err = r;
+            f->rd_err = h ? r : 0;
             usa_free(f->rd);
             f->rd = NULL;
         }
@@ -416,6 +461,69 @@ static bool read_detail(aos_usb_raw_t *h, usa_detail_t *d)
     return !aos_hal_usb_raw_gone(h);
 }
 
+/* What the host read when the device came, nothing asked of the device:
+ * its device descriptor, its active configuration, the strings the host
+ * keeps (in the language it chose) and, for HID, the report descriptors
+ * the system's driver read. */
+static bool read_light(usa_detail_t *d)
+{
+    int cap = 18 + CFG_MAX_B;
+    uint8_t *b = usa_alloc((size_t)cap);
+    if (!b) return false;
+    int n = aos_hal_usb_descriptors(d->addr, b, cap);
+    if (n < 18) {
+        usa_free(b);
+        return false;
+    }
+    memcpy(d->dev, b, 18);
+    d->dev_len = 18;
+    d->active = -1;
+    if (n >= 18 + 9 && b[19] == 2) {
+        int cl = n - 18;
+        d->cfg[0] = usa_alloc((size_t)cl);
+        if (d->cfg[0]) {
+            memcpy(d->cfg[0], b + 18, (size_t)cl);
+            d->cfg_len[0] = cl;
+            d->ncfg = 1;
+            d->active = d->cfg[0][5];
+        }
+    }
+    usa_free(b);
+    d->light = true;
+    d->str = usa_alloc(sizeof(usa_str_t) * USA_STR_MAX);
+    if (d->str) {
+        const char *t[3] = { d->info.d.vendor, d->info.d.product, d->info.serial };
+        for (int i = 0; i < 3; i++)
+            if (d->dev[14 + i] && t[i][0]) {
+                usa_str_t *s = &d->str[d->nstr++];
+                s->index = d->dev[14 + i];
+                s->lang = 0;                /* the host's choice */
+                snprintf(s->text, sizeof s->text, "%s", t[i]);
+            }
+    }
+    if (d->ncfg) read_hid(NULL, d, d->cfg[0], d->cfg_len[0]);
+    return true;
+}
+
+static void watch_stop(void)
+{
+    if (s_watching) aos_hal_usb_hid_watch(0);
+    s_watching = false;
+}
+
+/* open the device on screen if it is not: the user asked for something
+ * only the device itself can answer */
+static bool ensure_open(void)
+{
+    if (s_h) return true;
+    if (!s_cur_addr) return false;
+    s_h = aos_hal_usb_raw_open(s_cur_addr, USA_OWNER);
+    if (!s_h) return false;
+    s_h_addr = s_cur_addr;
+    s_h_key = s_cur_key;
+    return true;
+}
+
 static void stop_jobs_locked(void)
 {
     usa_sh.hid_on = false;
@@ -440,8 +548,9 @@ static void detail_round(void)
     usa_lock();
     uint8_t want = usa_sh.want_addr;
     uint32_t key = usa_sh.want_key;
-    bool reload = usa_sh.want_reload;
-    usa_sh.want_reload = false;
+    bool reload = usa_sh.want_reload, full = usa_sh.want_full;
+    usa_sh.want_reload = usa_sh.want_full = false;
+    int st_now = usa_sh.det_state;
     usa_dev_t info = { 0 };
     bool listed = false;
     for (int i = 0; i < usa_sh.ndevs; i++)
@@ -451,14 +560,21 @@ static void detail_round(void)
         }
     usa_unlock();
 
-    if (s_h && (s_h_key != key || !want)) {
+    if (!want || key != s_cur_key) {
+        /* another device, or none: let go of this one */
         usa_lock();
         stop_jobs_locked();
         usa_unlock();
+        watch_stop();
         close_handle();
+        s_read_key = 0;
+        s_cur_addr = want;
+        s_cur_key = want ? key : 0;
     }
-    if (s_h && aos_hal_usb_raw_gone(s_h)) {
+    if (!want) return;
+    if ((s_h && aos_hal_usb_raw_gone(s_h)) || (s_read_key == key && !listed && st_now != USA_DET_GONE)) {
         close_handle();
+        watch_stop();
         usa_lock();
         stop_jobs_locked();
         usa_sh.det_state = USA_DET_GONE;
@@ -466,28 +582,12 @@ static void detail_round(void)
         usa_unlock();
         return;
     }
-    if (!want) return;
-    if (s_h && !reload) return;
-    if (!s_h) {
-        usa_lock();
-        int st = usa_sh.det_state;
-        usa_unlock();
-        /* tried and failed, or unplugged: until the UI asks again */
-        if (!reload && (st == USA_DET_OPEN_FAILED || st == USA_DET_GONE || st == USA_DET_NOMEM)) return;
-        if (!listed) {
-            set_det_state(USA_DET_GONE);
-            return;
-        }
-        set_det_state(USA_DET_OPENING);
-        s_h = aos_hal_usb_raw_open(want, USA_OWNER);
-        if (!s_h) {
-            set_det_state(USA_DET_OPEN_FAILED);
-            return;
-        }
-        s_h_addr = want;
-        s_h_key = key;
+    if (s_read_key == key && !reload) return;
+    s_read_key = key;
+    if (!listed) {
+        set_det_state(USA_DET_GONE);
+        return;
     }
-    set_det_state(USA_DET_READING);
     usa_detail_t *d = usa_alloc(sizeof *d);
     if (!d) {
         set_det_state(USA_DET_NOMEM);
@@ -495,7 +595,33 @@ static void detail_round(void)
     }
     d->addr = want;
     d->info = info;
-    bool ok = read_detail(s_h, d);
+    bool ok;
+    int st = USA_DET_READY;
+    if (info.system && !full) {
+        /* the system's: never opened unless the user asks */
+        set_det_state(USA_DET_READING);
+        ok = read_light(d);
+        if (!ok) st = USA_DET_OPEN_FAILED;
+    } else {
+        if (!s_h) {
+            set_det_state(USA_DET_OPENING);
+            ensure_open();
+        }
+        if (s_h) {
+            set_det_state(USA_DET_READING);
+            ok = read_detail(s_h, d);
+            if (!ok && aos_hal_usb_raw_gone(s_h)) st = USA_DET_GONE;
+        } else {
+            /* another app has it: what the host read, if it kept it */
+            ok = read_light(d);
+            if (!ok) st = USA_DET_OPEN_FAILED;
+        }
+    }
+    if (!d->dev_len) {
+        free_detail(d);
+        set_det_state(st == USA_DET_READY ? USA_DET_OPEN_FAILED : st);
+        return;
+    }
     usa_lock();
     if (usa_sh.want_key != key || usa_sh.quit) {
         usa_unlock();
@@ -504,11 +630,11 @@ static void detail_round(void)
     }
     usa_detail_t *old = usa_sh.det_new;
     usa_sh.det_new = d;
-    usa_sh.det_state = ok ? USA_DET_READY : (aos_hal_usb_raw_gone(s_h) ? USA_DET_GONE : USA_DET_READY);
+    usa_sh.det_state = st;
     usa_sh.det_gen++;
     usa_unlock();
     free_detail(old);
-    if (!ok && aos_hal_usb_raw_gone(s_h)) close_handle();
+    if (st == USA_DET_GONE) close_handle();
 }
 
 /* ---- control by hand ---- */
@@ -529,7 +655,7 @@ static void control_round(void)
     bool in = s.type & 0x80;
     uint8_t *buf = usa_alloc(s.length ? s.length : 1);
     if (!buf) rec.result = AOS_USB_RAW_ERROR;
-    else if (!s_h) rec.result = AOS_USB_RAW_GONE;
+    else if (!ensure_open()) rec.result = AOS_USB_RAW_GONE;
     else {
         if (!in) memcpy(buf, s.out, s.out_len < s.length ? (size_t)s.out_len : s.length);
         uint64_t t0 = aos_hal_uptime_us();
@@ -577,7 +703,46 @@ static bool hid_round(void)
     usa_hidreq_t q = usa_sh.hreq;
     usa_sh.hid_restart = false;
     usa_unlock();
-    if (!on) return false;
+    if (!on) {
+        watch_stop();
+        return false;
+    }
+    if (restart) {
+        memset(last_len, 0, sizeof last_len);
+        watch_stop();
+        int st;
+        if (q.by_control && aos_hal_usb_hid_watch(q.addr)) {
+            /* the system's driver reads it: a copy of what it gets */
+            s_watching = true;
+            st = USA_HID_WATCH;
+        } else if (!ensure_open()) st = USA_HID_NOHANDLE;
+        else if (q.by_control || !q.ep_in) st = USA_HID_CTRL;
+        else st = aos_hal_usb_raw_claim(s_h, q.intf, 0) ? USA_HID_INTR : USA_HID_CTRL_CLAIM_FAILED;
+        usa_lock();
+        usa_sh.hid_state = st;
+        if (st == USA_HID_NOHANDLE) usa_sh.hid_on = false;
+        usa_sh.hid_gen++;
+        usa_unlock();
+        if (st == USA_HID_NOHANDLE) return false;
+    }
+    usa_lock();
+    int st = usa_sh.hid_state;
+    usa_unlock();
+    if (st == USA_HID_WATCH) {
+        static aos_usb_hid_report_t rp[16];
+        int n = aos_hal_usb_hid_watch_read(rp, 16);
+        for (int i = 0; i < n; i++)
+            if (rp[i].intf == q.intf) hid_log(rp[i].data, rp[i].len);
+        uint32_t lost = aos_hal_usb_hid_watch_dropped();
+        usa_lock();
+        if (lost != usa_sh.hid_dropped) {
+            usa_sh.hid_dropped = lost;
+            usa_sh.hid_gen++;
+        }
+        usa_unlock();
+        if (n < 16) aos_hal_sleep_ms(20);
+        return true;
+    }
     if (!s_h) {
         usa_lock();
         usa_sh.hid_on = false;
@@ -586,21 +751,6 @@ static bool hid_round(void)
         usa_unlock();
         return false;
     }
-    if (restart) {
-        memset(last_len, 0, sizeof last_len);
-        int st = USA_HID_CTRL;
-        if (!q.by_control && q.ep_in) {
-            if (aos_hal_usb_raw_claim(s_h, q.intf, 0)) st = USA_HID_INTR;
-            else st = USA_HID_CTRL_CLAIM_FAILED;
-        }
-        usa_lock();
-        usa_sh.hid_state = st;
-        usa_sh.hid_gen++;
-        usa_unlock();
-    }
-    usa_lock();
-    int st = usa_sh.hid_state;
-    usa_unlock();
     uint8_t r[USA_RPT_MAX + 8];
     if (st == USA_HID_INTR) {
         int len = q.in_mps ? q.in_mps : 64;
@@ -677,7 +827,7 @@ static bool bulk_round(void)
         return false;
     }
     int fail = 0;
-    if (!s_h) fail = USA_BULK_NOHANDLE;
+    if (!ensure_open()) fail = USA_BULK_NOHANDLE;
     else if (st != USA_BULK_RUNNING) {
         /* starting */
         if (!aos_hal_usb_raw_claim(s_h, intf, alt)) fail = USA_BULK_CLAIM_FAILED;
@@ -773,7 +923,10 @@ static void io_main(void *arg)
         busy |= bulk_round();
         if (!busy) aos_hal_sleep_ms(30);
     }
+    watch_stop();
     close_handle();
+    s_cur_addr = 0;
+    s_cur_key = s_read_key = 0;
     s_done = true;
 }
 
@@ -813,6 +966,7 @@ void usa_io_select(uint8_t addr, uint32_t key)
     usa_sh.want_addr = addr;
     usa_sh.want_key = key;
     usa_sh.want_reload = addr != 0;
+    usa_sh.want_full = false;
     usa_sh.det_state = addr ? USA_DET_OPENING : USA_DET_NONE;
     stop_jobs_locked();
     for (int i = 0; i < usa_sh.nhist; i++) usa_free(usa_sh.hist[i].data);
@@ -822,6 +976,19 @@ void usa_io_select(uint8_t addr, uint32_t key)
     usa_sh.bulk_state = USA_BULK_IDLE;
     usa_sh.det_gen++;
     usa_sh.hist_gen++;
+    usa_unlock();
+    free_detail(d);
+}
+
+void usa_io_reread(void)
+{
+    usa_lock();
+    usa_detail_t *d = usa_sh.det_new;
+    usa_sh.det_new = NULL;
+    usa_sh.want_reload = usa_sh.want_full = usa_sh.want_addr != 0;
+    usa_sh.det_state = USA_DET_OPENING;
+    stop_jobs_locked();
+    usa_sh.det_gen++;
     usa_unlock();
     free_detail(d);
 }
@@ -853,7 +1020,7 @@ void usa_io_hid(const usa_hidreq_t *r)
         usa_sh.hid_on = true;
         usa_sh.hid_restart = true;
         usa_sh.nhlog = 0;
-        usa_sh.hid_reports = usa_sh.hid_errors = 0;
+        usa_sh.hid_reports = usa_sh.hid_errors = usa_sh.hid_dropped = 0;
         usa_sh.hid_t0 = usa_ms();
     } else {
         usa_sh.hid_on = false;

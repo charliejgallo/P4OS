@@ -10,10 +10,12 @@
  * requests and copies results, under usa_lock().
  *
  * A device a system driver holds (keyboard, pendrive, webcam...) is shown
- * all the same, read-only: only requests that read (device to host,
- * standard or class), nothing claimed, nothing written. Its live HID
- * reports come by GET_REPORT on the control pipe, which the driver does not
- * use.
+ * all the same, read-only and without opening it: what the host read when
+ * it came (aos_hal_usb_descriptors, aos_hal_usb_device_detail) and the
+ * reports the HID driver receives (aos_hal_usb_hid_watch), with no request
+ * reaching the device. Only when the user asks for more (reread, a control
+ * request by hand) is it opened, and then only requests that read go out
+ * (device to host, standard or class), nothing claimed, nothing written.
  */
 #pragma once
 
@@ -47,8 +49,13 @@ typedef struct {
     char     other[24];             /* another app's mark, "" none */
     uint16_t bcd_usb;
     uint8_t  dclass, dsub, dproto;  /* the device descriptor's */
-    uint16_t max_ma;                /* what its first configuration says it draws */
+    uint16_t max_ma;                /* what its active configuration says it draws */
     bool     self_powered, has_power;
+    /* the hub it hangs from (aos_hal_usb_device_detail) */
+    uint8_t  hub_addr, hub_ports;
+    int8_t   hub_power;              /* 1 own supply, 0 bus-powered, -1 not known */
+    uint16_t hub_vid, hub_pid;
+    char     hub_product[48];
     uint8_t  nconf;
     char     vendor[48], product[64], serial[64];
 } usa_dev_t;
@@ -91,6 +98,7 @@ typedef struct {
     int      nstr;
     usa_hidif_t hid[USA_HID_MAX];
     int      nhid;
+    bool     light;                 /* what the host read when it came, nothing asked of the device */
     char     error[96];             /* "" all read */
 } usa_detail_t;
 
@@ -199,14 +207,15 @@ typedef struct {
 /* what the thread is doing with the device on screen */
 enum { USA_DET_NONE = 0, USA_DET_OPENING, USA_DET_READING, USA_DET_READY, USA_DET_OPEN_FAILED, USA_DET_GONE,
        USA_DET_NOMEM };
-enum { USA_HID_OFF = 0, USA_HID_INTR, USA_HID_CTRL, USA_HID_CTRL_CLAIM_FAILED, USA_HID_GONE, USA_HID_NOHANDLE };
+enum { USA_HID_OFF = 0, USA_HID_INTR, USA_HID_CTRL, USA_HID_CTRL_CLAIM_FAILED, USA_HID_GONE, USA_HID_NOHANDLE,
+       USA_HID_WATCH };
 enum { USA_BULK_IDLE = 0, USA_BULK_RUNNING, USA_BULK_DONE, USA_BULK_CLAIM_FAILED, USA_BULK_GONE, USA_BULK_NOMEM,
        USA_BULK_NOHANDLE, USA_BULK_STOPPED };
 
 typedef struct {
-    uint8_t  intf, ep_in;
+    uint8_t  addr, intf, ep_in;
     uint16_t in_mps;
-    bool     by_control;            /* the system holds it: GET_REPORT */
+    bool     by_control;            /* the system holds it: the driver's copy, else GET_REPORT */
     uint8_t  ids[16], lens[16];     /* the input reports to ask for, and their lengths */
     int      nids;
 } usa_hidreq_t;
@@ -223,6 +232,7 @@ typedef struct {
     uint8_t  want_addr;
     uint32_t want_key;
     bool     want_reload;
+    bool     want_full;             /* reread asking the device itself, also one the system holds */
     usa_detail_t *det_new;
     int      det_state;
     uint32_t det_gen;
@@ -242,7 +252,7 @@ typedef struct {
     uint8_t  hlog_len[USA_HLOG];
     uint32_t hlog_ms[USA_HLOG];
     int      nhlog;
-    uint32_t hid_reports, hid_errors, hid_t0;
+    uint32_t hid_reports, hid_errors, hid_dropped, hid_t0;
     uint32_t hid_gen;
 
     /* bulk speed test */
@@ -264,6 +274,7 @@ void usa_unlock(void);
 bool usa_io_start(void);
 void usa_io_stop(void);                 /* waits for the thread */
 void usa_io_select(uint8_t addr, uint32_t key);     /* 0: none */
+void usa_io_reread(void);                           /* the device on screen, asking it everything */
 void usa_io_control(const usa_setup_t *s);
 void usa_io_hid(const usa_hidreq_t *r);     /* NULL: stop */
 void usa_io_bulk(bool on, int mode, int size, int secs, uint8_t intf, uint8_t alt, uint8_t out, uint8_t in);

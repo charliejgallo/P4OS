@@ -78,7 +78,11 @@ static void add_card(lv_obj_t *parent, const usa_dev_t *v, int32_t w)
         usa_safe(b, sizeof b, v->serial);
         n += snprintf(buf + n, sizeof buf - (size_t)n, _("\nN.º de serie: %s"), b);
     }
-    if (v->d.hub_port)
+    if (v->d.hub_port && v->hub_product[0]) {
+        usa_safe(b, sizeof b, v->hub_product);
+        snprintf(buf + n, sizeof buf - (size_t)n, _("\nPuerto %d del hub «%s» en los %s · dirección %d"), v->d.hub_port, b,
+                 usa_port_name(v->d.port), v->d.addr);
+    } else if (v->d.hub_port)
         snprintf(buf + n, sizeof buf - (size_t)n, _("\nPuerto %d del hub en los %s · dirección %d"), v->d.hub_port,
                  usa_port_name(v->d.port), v->d.addr);
     else snprintf(buf + n, sizeof buf - (size_t)n, _("\nDirecto en los %s · dirección %d"), usa_port_name(v->d.port), v->d.addr);
