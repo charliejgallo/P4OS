@@ -43,6 +43,7 @@ Impresora	Printer
 Almacenamiento masivo	Mass storage
 
 #: apps/analizador_usb/main/usa_desc.c:39
+#: apps/analizador_usb/main/usa_list.c:158
 Hub	Hub
 
 #: apps/analizador_usb/main/usa_desc.c:40
@@ -1708,78 +1709,98 @@ no se sabe de dónde se alimenta	its power source is not known
 #: apps/analizador_usb/main/usa_dev.c:239
 \nTambién anda a High Speed, con un puerto que lo dé	\nAlso works at High Speed, on a port that offers it
 
+#: apps/analizador_usb/main/usa_dev.c:245
+#: apps/analizador_usb/main/usa_list.c:166
+con fuente propia: da 500 mA por puerto	with its own supply: 500 mA a port
+
+#: apps/analizador_usb/main/usa_dev.c:246
+#: apps/analizador_usb/main/usa_list.c:167
+alimentado por el USB: da 100 mA por puerto	powered from USB: 100 mA a port
+
 #: apps/analizador_usb/main/usa_dev.c:247
+#: apps/analizador_usb/main/usa_list.c:168
+todavía no se sabe de dónde se alimenta	its power source is not known yet
+
+#: apps/analizador_usb/main/usa_dev.c:248
+#: apps/analizador_usb/main/usa_list.c:169
+Hub de %d puertos, %s	%d-port hub, %s
+
+#: apps/analizador_usb/main/usa_dev.c:249
+#: apps/analizador_usb/main/usa_list.c:170
+Hub, %s	Hub, %s
+
+#: apps/analizador_usb/main/usa_dev.c:255
 Lo usa el sistema (%s): se muestra lo que leyó el host al conectarlo, sin pedirle nada. Releer (arriba) se lo pregunta a él, sólo para leer; nada se reclama ni se escribe.	The system uses it (%s): shown is what the host read when it was plugged in, without asking it anything. Reread (above) asks the device itself, only to read; nothing is claimed or written.
 
-#: apps/analizador_usb/main/usa_dev.c:250
+#: apps/analizador_usb/main/usa_dev.c:258
 Lo usa el sistema (%s): se lee, no se toca. Nada se reclama ni se escribe, y los pedidos a mano son sólo de lectura.	The system uses it (%s): read, not touched. Nothing is claimed or written, and requests by hand only read.
 
-#: apps/analizador_usb/main/usa_dev.c:253
+#: apps/analizador_usb/main/usa_dev.c:261
 Libre: se puede reclamar, mandarle pedidos y probarlo.	Free: it can be claimed, sent requests and tested.
 
-#: apps/analizador_usb/main/usa_dev.c:399
+#: apps/analizador_usb/main/usa_dev.c:407
 Abrir todo	Expand all
 
-#: apps/analizador_usb/main/usa_dev.c:400
+#: apps/analizador_usb/main/usa_dev.c:408
 Cerrar todo	Collapse all
 
-#: apps/analizador_usb/main/usa_dev.c:406
-#: apps/analizador_usb/main/usa_dev.c:418
-#: apps/analizador_usb/main/usa_dev.c:558
+#: apps/analizador_usb/main/usa_dev.c:414
+#: apps/analizador_usb/main/usa_dev.c:426
+#: apps/analizador_usb/main/usa_dev.c:566
 #: apps/analizador_usb/main/usa_tools.c:111
 Leyendo los descriptores...	Reading the descriptors...
 
-#: apps/analizador_usb/main/usa_dev.c:425
+#: apps/analizador_usb/main/usa_dev.c:433
 Los textos que leyó el host al conectarlo, en el idioma que eligió. Releer (arriba) le pide al dispositivo todos sus idiomas.	The strings the host read when it was plugged in, in the language it chose. Reread (above) asks the device for all its languages.
 
-#: apps/analizador_usb/main/usa_dev.c:429
+#: apps/analizador_usb/main/usa_dev.c:437
 El host no guardó textos de él. Releer (arriba) se los pide.	The host kept no strings of it. Reread (above) asks for them.
 
-#: apps/analizador_usb/main/usa_dev.c:429
+#: apps/analizador_usb/main/usa_dev.c:437
 No tiene textos: sólo números.	It has no strings: numbers only.
 
-#: apps/analizador_usb/main/usa_dev.c:434
+#: apps/analizador_usb/main/usa_dev.c:442
 Sus textos vienen en %d idioma:	Its strings come in %d language:
 
-#: apps/analizador_usb/main/usa_dev.c:434
+#: apps/analizador_usb/main/usa_dev.c:442
 Sus textos vienen en %d idiomas:	Its strings come in %d languages:
 
-#: apps/analizador_usb/main/usa_dev.c:439
+#: apps/analizador_usb/main/usa_dev.c:447
 El texto 0 es la lista de idiomas; cada descriptor nombra los suyos por número, y el host los pide en el idioma que quiere.	String 0 is the list of languages; each descriptor names its strings by number, and the host asks for them in the language it wants.
 
-#: apps/analizador_usb/main/usa_dev.c:452
+#: apps/analizador_usb/main/usa_dev.c:460
 Texto %u	String %u
 
-#: apps/analizador_usb/main/usa_dev.c:466
+#: apps/analizador_usb/main/usa_dev.c:474
 %d textos que nombran los descriptores no se pudieron leer.	%d strings the descriptors name could not be read.
 
-#: apps/analizador_usb/main/usa_dev.c:557
+#: apps/analizador_usb/main/usa_dev.c:565
 Abriendo...	Opening...
 
-#: apps/analizador_usb/main/usa_dev.c:560
+#: apps/analizador_usb/main/usa_dev.c:568
 No se pudo abrir: otra app lo tiene abierto, o se desenchufó. Tocá releer.	Could not open it: another app has it open, or it was unplugged. Tap reread.
 
-#: apps/analizador_usb/main/usa_dev.c:564
+#: apps/analizador_usb/main/usa_dev.c:572
 Se desenchufó. Queda lo que se leyó.	Unplugged. What was read stays.
 
-#: apps/analizador_usb/main/usa_dev.c:564
+#: apps/analizador_usb/main/usa_dev.c:572
 #: apps/analizador_usb/main/usa_tools.c:238
 Se desenchufó.	Unplugged.
 
-#: apps/analizador_usb/main/usa_dev.c:567
+#: apps/analizador_usb/main/usa_dev.c:575
 #: apps/analizador_usb/main/usa_tools.c:908
 No hay memoria	Out of memory
 
-#: apps/analizador_usb/main/usa_dev.c:571
+#: apps/analizador_usb/main/usa_dev.c:579
 Lo usa el sistema (%s): visto sin abrirlo	The system uses it (%s): seen without opening it
 
-#: apps/analizador_usb/main/usa_dev.c:572
+#: apps/analizador_usb/main/usa_dev.c:580
 Sólo lectura: lo usa el sistema (%s)	Read-only: the system uses it (%s)
 
-#: apps/analizador_usb/main/usa_dev.c:575
+#: apps/analizador_usb/main/usa_dev.c:583
 Otra app lo tiene abierto: se ve lo que leyó el host	Another app has it open: shown is what the host read
 
-#: apps/analizador_usb/main/usa_dev.c:578
+#: apps/analizador_usb/main/usa_dev.c:586
 Libre: abierto para la app	Free: open for the app
 
 #: apps/analizador_usb/main/usa_hid.c:382
@@ -1868,37 +1889,61 @@ Un dispositivo %s en el puerto %d de un hub (%s), que la placa rechaza.	A %s dev
 Detrás de un hub de alta velocidad, un dispositivo lento necesita un traductor (TT) que la placa no tiene. Pasá el hub a los pines 21/23 o enchufalo directo.	Behind a high-speed hub, a slow device needs a transaction translator (TT) the board does not have. Move the hub to pins 21/23 or plug the device in directly.
 
 #: apps/analizador_usb/main/usa_list.c:185
+Vacío: no tiene nada enchufado	Empty: nothing plugged in
+
+#: apps/analizador_usb/main/usa_list.c:187
+%d de %d puertos con algo enchufado (%d rechazado)	%d of %d ports with something plugged in (%d refused)
+
+#: apps/analizador_usb/main/usa_list.c:188
+%d de %d puertos con algo enchufado	%d of %d ports with something plugged in
+
+#: apps/analizador_usb/main/usa_list.c:189
+%d puertos con algo enchufado	%d ports with something plugged in
+
+#: apps/analizador_usb/main/usa_list.c:193
+Puerto %d de otro hub en los %s · dirección %d	Port %d of another hub on %s · address %d
+
+#: apps/analizador_usb/main/usa_list.c:194
+Directo en los %s · dirección %d	Directly on %s · address %d
+
+#: apps/analizador_usb/main/usa_list.c:258
 El host USB está apagado. Se prende en Ajustes, USB, \"Host USB\".	The USB host is off. It is turned on in Settings, USB, \"USB host\".
 
-#: apps/analizador_usb/main/usa_list.c:190
+#: apps/analizador_usb/main/usa_list.c:263
 %d dispositivo en el host, %d en uso por el sistema.	%d device on the host, %d in use by the system.
 
-#: apps/analizador_usb/main/usa_list.c:191
+#: apps/analizador_usb/main/usa_list.c:264
 %d dispositivos en el host, %d en uso por el sistema.	%d devices on the host, %d in use by the system.
 
-#: apps/analizador_usb/main/usa_list.c:193
+#: apps/analizador_usb/main/usa_list.c:266
+ %d hub.	 %d hub.
+
+#: apps/analizador_usb/main/usa_list.c:266
+ %d hubs.	 %d hubs.
+
+#: apps/analizador_usb/main/usa_list.c:268
  %d rechazado detrás de un hub.	 %d refused behind a hub.
 
-#: apps/analizador_usb/main/usa_list.c:193
+#: apps/analizador_usb/main/usa_list.c:268
  %d rechazados detrás de un hub.	 %d refused behind a hub.
 
-#: apps/analizador_usb/main/usa_list.c:195
+#: apps/analizador_usb/main/usa_list.c:270
  Tocá uno para ver todo.	 Tap one to see it all.
 
-#: apps/analizador_usb/main/usa_list.c:204
+#: apps/analizador_usb/main/usa_list.c:279
 No hay nada enchufado	Nothing plugged in
 
-#: apps/analizador_usb/main/usa_list.c:205
+#: apps/analizador_usb/main/usa_list.c:280
 Los dispositivos van al conector de 40 pines: 5 V en el pin 1 o 3, GND en el 5, y D- y D+ en los pines 21 y 23 (Full Speed) o 25 y 27 (High Speed). Con un hub entran varios.	Devices go on the 40-pin header: 5 V on pin 1 or 3, GND on 5, and D- and D+ on pins 21 and 23 (Full Speed) or 25 and 27 (High Speed). A hub takes several.
 
-#: apps/analizador_usb/main/usa_list.c:222
+#: apps/analizador_usb/main/usa_list.c:298
 controlador Full Speed	Full-Speed controller
 
-#: apps/analizador_usb/main/usa_list.c:222
+#: apps/analizador_usb/main/usa_list.c:298
 controlador High Speed	High-Speed controller
 
-#: apps/analizador_usb/main/usa_list.c:223
- · detrás de un hub	 · behind a hub
+#: apps/analizador_usb/main/usa_list.c:307
+detrás de un hub	behind a hub
 
 #: apps/analizador_usb/main/usa_report.c:154
 Fabricante	Manufacturer

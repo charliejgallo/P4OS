@@ -139,19 +139,82 @@ static void add_refused(lv_obj_t *parent, const aos_usb_refused_t *r, const usa_
     aos_make_decorative(c);
 }
 
-/* the list's entries, the devices and the refused ones, in the order shown:
- * by root port, straight on it first, then by hub port */
+/* A hub: its ports and its supply, and how many of its ports have
+ * something (the devices hanging from it, and the refused ones). A hub
+ * with nothing says it is empty. Tap it for its descriptors. */
+static void add_hub(lv_obj_t *parent, const usa_dev_t *v, const usa_dev_t *devs, int n, const aos_usb_refused_t *rf, int nr,
+                    int32_t w)
+{
+    char buf[300], a[96], b[96];
+    lv_obj_t *c = usa_card(parent);
+    lv_obj_set_width(c, w);
+    lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_bg_color(c, lv_color_hex(0x15202E), 0);
+    lv_obj_set_style_bg_color(c, AOS_C_CARD2, LV_STATE_PRESSED);
+    lv_obj_add_event_cb(c, dev_cb, LV_EVENT_CLICKED, (void *)(uintptr_t)v->key);
+
+    const char *prod = v->product[0] ? v->product : v->d.product;
+    if (prod[0]) usa_safe(a, sizeof a, prod);
+    else snprintf(a, sizeof a, "%s", _("Hub"));
+    lv_obj_t *l = aos_label(c, a, aos_font_body, AOS_C_TEXT);
+    lv_obj_set_size(l, LV_PCT(100), lv_font_get_line_height(aos_font_body));
+    lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_DOTS);
+    usa_safe(b, sizeof b, v->vendor[0] ? v->vendor : v->d.vendor);
+    snprintf(buf, sizeof buf, "%04X:%04X%s%s · %s", v->d.vid, v->d.pid, b[0] ? " · " : "", b, usa_speed_name(v->d.speed));
+    usa_text(c, buf, aos_font_small, AOS_C_ACCENT);
+
+    const char *pw = v->own_power == 1 ? _("con fuente propia: da 500 mA por puerto")
+                   : v->own_power == 0 ? _("alimentado por el USB: da 100 mA por puerto")
+                                       : _("todavía no se sabe de dónde se alimenta");
+    if (v->own_ports) snprintf(buf, sizeof buf, _("Hub de %d puertos, %s"), v->own_ports, pw);
+    else snprintf(buf, sizeof buf, _("Hub, %s"), pw);
+    usa_text(c, buf, aos_font_small, v->own_power == 0 ? AOS_C_ORANGE : AOS_C_TEXT);
+
+    /* which of its ports have something */
+    uint32_t used = 0;
+    int nrf = 0;
+    for (int i = 0; i < n; i++)
+        if (devs[i].hub_addr == v->d.addr && devs[i].d.hub_port && devs[i].d.hub_port < 32) used |= 1u << devs[i].d.hub_port;
+    for (int i = 0; i < nr; i++)
+        if (rf[i].hub_addr == v->d.addr && rf[i].hub_port < 32) {
+            used |= 1u << rf[i].hub_port;
+            nrf++;
+        }
+    int k = 0;
+    for (int i = 0; i < 32; i++) k += (used >> i) & 1;
+    if (!k) snprintf(buf, sizeof buf, "%s", _("Vacío: no tiene nada enchufado"));
+    else if (v->own_ports && nrf)
+        snprintf(buf, sizeof buf, _("%d de %d puertos con algo enchufado (%d rechazado)"), k, v->own_ports, nrf);
+    else if (v->own_ports) snprintf(buf, sizeof buf, _("%d de %d puertos con algo enchufado"), k, v->own_ports);
+    else snprintf(buf, sizeof buf, _("%d puertos con algo enchufado"), k);
+    usa_text(c, buf, aos_font_caption, k ? AOS_C_GREEN : AOS_C_DIM);
+
+    if (v->d.hub_port)
+        snprintf(buf, sizeof buf, _("Puerto %d de otro hub en los %s · dirección %d"), v->d.hub_port, usa_port_name(v->d.port), v->d.addr);
+    else snprintf(buf, sizeof buf, _("Directo en los %s · dirección %d"), usa_port_name(v->d.port), v->d.addr);
+    usa_text(c, buf, aos_font_caption, AOS_C_DIM);
+    aos_make_decorative(c);
+    lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);
+}
+
+/* the list's entries in the order shown: by root port; the devices
+ * straight on it first, then each hub followed by what hangs from it (the
+ * refused ones too), by hub port */
 typedef struct {
     const usa_dev_t *v;
     const aos_usb_refused_t *r;
-    uint8_t port, hub_port, addr;
+    uint8_t port;
+    uint16_t group;                 /* 0 straight on the root port; else the hub's address + 1 */
+    uint8_t pos;                    /* 0 the hub itself; else the hub port */
+    uint8_t addr;
 } item_t;
 
 static int by_port(const void *x, const void *y)
 {
     const item_t *a = x, *b = y;
     if (a->port != b->port) return a->port == AOS_HAL_USB_HOST_HEADER ? -1 : 1;
-    if (a->hub_port != b->hub_port) return a->hub_port - b->hub_port;
+    if (a->group != b->group) return a->group - b->group;
+    if (a->pos != b->pos) return a->pos - b->pos;
     return a->addr - b->addr;
 }
 
@@ -173,11 +236,21 @@ void usa_list_refresh(bool force)
     memcpy(devs, usa_sh.devs, sizeof(usa_dev_t) * (size_t)n);
     memcpy(refused, usa_sh.refused, sizeof refused[0] * (size_t)nr);
     usa_unlock();
-    int ni = 0;
-    for (int i = 0; i < n; i++)
-        items[ni++] = (item_t){ &devs[i], NULL, devs[i].d.port, devs[i].d.hub_port, devs[i].d.addr };
+    int ni = 0, nhubs = 0;
+    for (int i = 0; i < n; i++) {
+        const usa_dev_t *v = &devs[i];
+        bool hub = v->d.cls == 0x09;
+        nhubs += hub;
+        item_t it = { v, NULL, v->d.port, 0, v->d.hub_port, v->d.addr };
+        if (hub) {
+            it.group = (uint16_t)(v->d.addr + 1);
+            it.pos = 0;
+        } else if (v->d.hub_port) it.group = v->hub_addr ? (uint16_t)(v->hub_addr + 1) : 300;
+        items[ni++] = it;
+    }
     for (int i = 0; i < nr; i++)
-        items[ni++] = (item_t){ NULL, &refused[i], refused[i].port, refused[i].hub_port ? refused[i].hub_port : 1, 255 };
+        items[ni++] = (item_t){ NULL, &refused[i], refused[i].port, (uint16_t)(refused[i].hub_addr + 1),
+                                refused[i].hub_port ? refused[i].hub_port : 1, 255 };
     qsort(items, (size_t)ni, sizeof items[0], by_port);
 
     char buf[300];
@@ -185,10 +258,12 @@ void usa_list_refresh(bool force)
         lv_label_set_text(usa_ui.list_status, _("El host USB está apagado. Se prende en Ajustes, USB, \"Host USB\"."));
         lv_obj_set_style_text_color(usa_ui.list_status, AOS_C_ORANGE, 0);
     } else {
-        int sys = 0;
-        for (int i = 0; i < n; i++) sys += devs[i].system;
-        int o = snprintf(buf, sizeof buf, n == 1 ? _("%d dispositivo en el host, %d en uso por el sistema.")
-                                                 : _("%d dispositivos en el host, %d en uso por el sistema."), n, sys);
+        int sys = 0, nd = n - nhubs;
+        for (int i = 0; i < n; i++) sys += devs[i].system && devs[i].d.cls != 0x09;
+        int o = snprintf(buf, sizeof buf, nd == 1 ? _("%d dispositivo en el host, %d en uso por el sistema.")
+                                                  : _("%d dispositivos en el host, %d en uso por el sistema."), nd, sys);
+        if (nhubs)
+            o += snprintf(buf + o, sizeof buf - (size_t)o, nhubs == 1 ? _(" %d hub.") : _(" %d hubs."), nhubs);
         if (nr)
             o += snprintf(buf + o, sizeof buf - (size_t)o, nr == 1 ? _(" %d rechazado detrás de un hub.") : _(" %d rechazados detrás de un hub."),
                           nr);
@@ -209,30 +284,47 @@ void usa_list_refresh(bool force)
     }
     lv_obj_update_layout(usa_ui.list);
     int32_t w = lv_obj_get_content_width(usa_ui.list);
-    int32_t cw = usa_ui.land ? (w - 12) / 2 : w;
+    /* what hangs from a hub goes in a little, under it */
+    const int32_t indent = 28;
     lv_obj_t *row = NULL;
-    int last_port = -1, last_hub = -1;
+    int last_port = -1, last_group = -1;
+    bool group_has_hub = false;
     for (int i = 0; i < ni; i++) {
         const item_t *it = &items[i];
-        int hub = it->hub_port ? 1 : 0;
-        if (it->port != last_port || hub != last_hub) {
+        if (it->port != last_port) {
             last_port = it->port;
-            last_hub = hub;
-            snprintf(buf, sizeof buf, "%s · %s%s", usa_port_name(it->port),
-                     it->port == AOS_HAL_USB_HOST_HEADER ? _("controlador Full Speed") : _("controlador High Speed"),
-                     hub ? _(" · detrás de un hub") : "");
+            last_group = -1;
+            snprintf(buf, sizeof buf, "%s · %s", usa_port_name(it->port),
+                     it->port == AOS_HAL_USB_HOST_HEADER ? _("controlador Full Speed") : _("controlador High Speed"));
             lv_obj_t *h = usa_text(usa_ui.list, buf, aos_font_small, AOS_C_DIM);
             lv_obj_set_style_pad_top(h, 8, 0);
-            row = NULL;
         }
+        if (it->group != last_group) {
+            last_group = it->group;
+            row = NULL;
+            group_has_hub = it->group && it->v && it->v->d.cls == 0x09 && it->pos == 0;
+            if (it->group && !group_has_hub) {
+                lv_obj_t *h = usa_text(usa_ui.list, _("detrás de un hub"), aos_font_caption, AOS_C_DIM);
+                lv_obj_set_style_pad_top(h, 4, 0);
+            }
+        }
+        bool is_hub = it->v && it->v->d.cls == 0x09 && it->pos == 0;
+        if (is_hub) {
+            add_hub(usa_ui.list, it->v, devs, n, refused, nr, w);
+            row = NULL;
+            continue;
+        }
+        int32_t in = it->group && group_has_hub ? indent : 0;
+        int32_t cw = usa_ui.land ? (w - in - 12) / 2 : w - in;
         lv_obj_t *parent = usa_ui.list;
-        if (usa_ui.land) {
-            if (!row || lv_obj_get_child_count(row) == 2) {
+        if (usa_ui.land || in) {
+            if (!row || lv_obj_get_child_count(row) == (usa_ui.land ? 2u : 1u)) {
                 row = lv_obj_create(usa_ui.list);
                 lv_obj_remove_style_all(row);
                 lv_obj_set_size(row, LV_PCT(100), LV_SIZE_CONTENT);
                 lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
                 lv_obj_set_style_pad_column(row, 12, 0);
+                lv_obj_set_style_pad_left(row, in, 0);
                 lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
             }
             parent = row;

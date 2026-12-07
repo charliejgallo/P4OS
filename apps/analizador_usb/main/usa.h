@@ -58,6 +58,10 @@ typedef struct {
     char     hub_product[48];
     uint8_t  nconf;
     char     vendor[48], product[64], serial[64];
+    /* when it is a hub itself (the host lists them, class 0x09) */
+    bool     is_hub;
+    uint8_t  own_ports;              /* its downstream ports, 0 not known yet */
+    int8_t   own_power;              /* 1 own supply, 0 bus-powered, -1 not known */
 } usa_dev_t;
 
 /* ---- one device, read whole ---- */

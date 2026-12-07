@@ -267,7 +267,10 @@ static void probe(usa_dev_t *v)
         v->hub_vid = dt.hub_vid;
         v->hub_pid = dt.hub_pid;
         snprintf(v->hub_product, sizeof v->hub_product, "%s", dt.hub_product);
-    }
+        v->own_ports = dt.ports;
+        v->own_power = dt.power;
+    } else v->own_power = -1;
+    v->is_hub = v->d.cls == 0x09;
     if (n < 18 && !v->system) probe_open(v);
 }
 
@@ -304,6 +307,18 @@ static void list_round(void)
         usa_sh.nrefused = nr;
         usa_sh.list_gen++;
     }
+    /* a hub's ports come a moment after it does, and its supply is asked
+     * again every 5 s: the stored values, read again (nothing is asked) */
+    for (int i = 0; i < n; i++)
+        if (next[i].probed && next[i].d.cls == 0x09) {
+            aos_usb_dev_detail_t dt;
+            if (aos_hal_usb_device_detail(next[i].d.addr, &dt) &&
+                (dt.ports != next[i].own_ports || dt.power != next[i].own_power)) {
+                next[i].own_ports = dt.ports;
+                next[i].own_power = dt.power;
+                changed = true;
+            }
+        }
     if (changed) {
         memcpy(usa_sh.devs, next, sizeof(usa_dev_t) * (size_t)n);
         usa_sh.ndevs = n;

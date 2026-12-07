@@ -11,8 +11,10 @@ firmware's raw access (`aos_hal_usb_raw_*` and `aos_hal_usb_devices` in
   configuration asks for against what the port gives (500 mA on a root port;
   behind a hub, 500 mA if the hub says it has its own supply and 100 mA if
   it runs on the bus), the hub's name, and what the system does with it.
-  Hubs themselves are not announced to the host's clients, so they are not
-  listed, only what hangs from them. All of it comes from what the host read
+  Each hub comes first in its group with a card of its own: its ports, its
+  supply (its own, 500 mA a port, or the bus, 100 mA) and how many of its
+  ports have something, "empty" when none; what hangs from it goes under
+  it. All of it comes from what the host read
   when the device came (`aos_hal_usb_descriptors`,
   `aos_hal_usb_device_detail`): no device is opened for the list.
   A device a hub has and the host could not take (a low- or full-speed one

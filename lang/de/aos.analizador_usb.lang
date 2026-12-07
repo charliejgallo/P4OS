@@ -43,6 +43,7 @@ Impresora	Drucker
 Almacenamiento masivo	Massenspeicher
 
 #: apps/analizador_usb/main/usa_desc.c:39
+#: apps/analizador_usb/main/usa_list.c:158
 Hub	Hub
 
 #: apps/analizador_usb/main/usa_desc.c:40
@@ -1708,78 +1709,98 @@ no se sabe de dónde se alimenta	Stromversorgung unbekannt
 #: apps/analizador_usb/main/usa_dev.c:239
 \nTambién anda a High Speed, con un puerto que lo dé	\nLäuft auch mit High Speed, an einem Port, der es bietet
 
+#: apps/analizador_usb/main/usa_dev.c:245
+#: apps/analizador_usb/main/usa_list.c:166
+con fuente propia: da 500 mA por puerto	mit eigenem Netzteil: 500 mA pro Port
+
+#: apps/analizador_usb/main/usa_dev.c:246
+#: apps/analizador_usb/main/usa_list.c:167
+alimentado por el USB: da 100 mA por puerto	über USB versorgt: 100 mA pro Port
+
 #: apps/analizador_usb/main/usa_dev.c:247
+#: apps/analizador_usb/main/usa_list.c:168
+todavía no se sabe de dónde se alimenta	Stromversorgung noch unbekannt
+
+#: apps/analizador_usb/main/usa_dev.c:248
+#: apps/analizador_usb/main/usa_list.c:169
+Hub de %d puertos, %s	Hub mit %d Ports, %s
+
+#: apps/analizador_usb/main/usa_dev.c:249
+#: apps/analizador_usb/main/usa_list.c:170
+Hub, %s	Hub, %s
+
+#: apps/analizador_usb/main/usa_dev.c:255
 Lo usa el sistema (%s): se muestra lo que leyó el host al conectarlo, sin pedirle nada. Releer (arriba) se lo pregunta a él, sólo para leer; nada se reclama ni se escribe.	Das System nutzt es (%s): gezeigt wird, was der Host beim Anstecken gelesen hat, ohne es zu fragen. Neu lesen (oben) fragt das Gerät selbst, nur lesend; nichts wird belegt oder geschrieben.
 
-#: apps/analizador_usb/main/usa_dev.c:250
+#: apps/analizador_usb/main/usa_dev.c:258
 Lo usa el sistema (%s): se lee, no se toca. Nada se reclama ni se escribe, y los pedidos a mano son sólo de lectura.	Das System nutzt es (%s): nur lesen, nicht anfassen. Nichts wird belegt oder geschrieben, Anfragen von Hand lesen nur.
 
-#: apps/analizador_usb/main/usa_dev.c:253
+#: apps/analizador_usb/main/usa_dev.c:261
 Libre: se puede reclamar, mandarle pedidos y probarlo.	Frei: kann belegt, angefragt und getestet werden.
 
-#: apps/analizador_usb/main/usa_dev.c:399
+#: apps/analizador_usb/main/usa_dev.c:407
 Abrir todo	Alle öffnen
 
-#: apps/analizador_usb/main/usa_dev.c:400
+#: apps/analizador_usb/main/usa_dev.c:408
 Cerrar todo	Alle schließen
 
-#: apps/analizador_usb/main/usa_dev.c:406
-#: apps/analizador_usb/main/usa_dev.c:418
-#: apps/analizador_usb/main/usa_dev.c:558
+#: apps/analizador_usb/main/usa_dev.c:414
+#: apps/analizador_usb/main/usa_dev.c:426
+#: apps/analizador_usb/main/usa_dev.c:566
 #: apps/analizador_usb/main/usa_tools.c:111
 Leyendo los descriptores...	Deskriptoren werden gelesen...
 
-#: apps/analizador_usb/main/usa_dev.c:425
+#: apps/analizador_usb/main/usa_dev.c:433
 Los textos que leyó el host al conectarlo, en el idioma que eligió. Releer (arriba) le pide al dispositivo todos sus idiomas.	Die Texte, die der Host beim Anstecken gelesen hat, in der gewählten Sprache. Neu lesen (oben) fragt das Gerät nach allen Sprachen.
 
-#: apps/analizador_usb/main/usa_dev.c:429
+#: apps/analizador_usb/main/usa_dev.c:437
 El host no guardó textos de él. Releer (arriba) se los pide.	Der Host hat keine Texte davon. Neu lesen (oben) fragt sie ab.
 
-#: apps/analizador_usb/main/usa_dev.c:429
+#: apps/analizador_usb/main/usa_dev.c:437
 No tiene textos: sólo números.	Es hat keine Texte: nur Zahlen.
 
-#: apps/analizador_usb/main/usa_dev.c:434
+#: apps/analizador_usb/main/usa_dev.c:442
 Sus textos vienen en %d idioma:	Seine Texte gibt es in %d Sprache:
 
-#: apps/analizador_usb/main/usa_dev.c:434
+#: apps/analizador_usb/main/usa_dev.c:442
 Sus textos vienen en %d idiomas:	Seine Texte gibt es in %d Sprachen:
 
-#: apps/analizador_usb/main/usa_dev.c:439
+#: apps/analizador_usb/main/usa_dev.c:447
 El texto 0 es la lista de idiomas; cada descriptor nombra los suyos por número, y el host los pide en el idioma que quiere.	Text 0 ist die Sprachliste; jeder Deskriptor nennt seine Texte per Nummer, und der Host fragt sie in der gewünschten Sprache ab.
 
-#: apps/analizador_usb/main/usa_dev.c:452
+#: apps/analizador_usb/main/usa_dev.c:460
 Texto %u	Text %u
 
-#: apps/analizador_usb/main/usa_dev.c:466
+#: apps/analizador_usb/main/usa_dev.c:474
 %d textos que nombran los descriptores no se pudieron leer.	%d Texte, die die Deskriptoren nennen, waren nicht lesbar.
 
-#: apps/analizador_usb/main/usa_dev.c:557
+#: apps/analizador_usb/main/usa_dev.c:565
 Abriendo...	Wird geöffnet...
 
-#: apps/analizador_usb/main/usa_dev.c:560
+#: apps/analizador_usb/main/usa_dev.c:568
 No se pudo abrir: otra app lo tiene abierto, o se desenchufó. Tocá releer.	Öffnen fehlgeschlagen: eine andere App hat es offen, oder es wurde abgezogen. Neu lesen tippen.
 
-#: apps/analizador_usb/main/usa_dev.c:564
+#: apps/analizador_usb/main/usa_dev.c:572
 Se desenchufó. Queda lo que se leyó.	Abgezogen. Das Gelesene bleibt.
 
-#: apps/analizador_usb/main/usa_dev.c:564
+#: apps/analizador_usb/main/usa_dev.c:572
 #: apps/analizador_usb/main/usa_tools.c:238
 Se desenchufó.	Abgezogen.
 
-#: apps/analizador_usb/main/usa_dev.c:567
+#: apps/analizador_usb/main/usa_dev.c:575
 #: apps/analizador_usb/main/usa_tools.c:908
 No hay memoria	Kein Speicher
 
-#: apps/analizador_usb/main/usa_dev.c:571
+#: apps/analizador_usb/main/usa_dev.c:579
 Lo usa el sistema (%s): visto sin abrirlo	Das System nutzt es (%s): ohne Öffnen angesehen
 
-#: apps/analizador_usb/main/usa_dev.c:572
+#: apps/analizador_usb/main/usa_dev.c:580
 Sólo lectura: lo usa el sistema (%s)	Nur lesen: das System nutzt es (%s)
 
-#: apps/analizador_usb/main/usa_dev.c:575
+#: apps/analizador_usb/main/usa_dev.c:583
 Otra app lo tiene abierto: se ve lo que leyó el host	Eine andere App hat es offen: gezeigt wird, was der Host las
 
-#: apps/analizador_usb/main/usa_dev.c:578
+#: apps/analizador_usb/main/usa_dev.c:586
 Libre: abierto para la app	Frei: für die App geöffnet
 
 #: apps/analizador_usb/main/usa_hid.c:382
@@ -1868,37 +1889,61 @@ Un dispositivo %s en el puerto %d de un hub (%s), que la placa rechaza.	Ein %s-G
 Detrás de un hub de alta velocidad, un dispositivo lento necesita un traductor (TT) que la placa no tiene. Pasá el hub a los pines 21/23 o enchufalo directo.	Hinter einem High-Speed-Hub braucht ein langsames Gerät einen Transaction Translator (TT), den die Platine nicht hat. Den Hub an die Pins 21/23 hängen oder das Gerät direkt anstecken.
 
 #: apps/analizador_usb/main/usa_list.c:185
+Vacío: no tiene nada enchufado	Leer: nichts angeschlossen
+
+#: apps/analizador_usb/main/usa_list.c:187
+%d de %d puertos con algo enchufado (%d rechazado)	%d von %d Ports belegt (%d abgelehnt)
+
+#: apps/analizador_usb/main/usa_list.c:188
+%d de %d puertos con algo enchufado	%d von %d Ports belegt
+
+#: apps/analizador_usb/main/usa_list.c:189
+%d puertos con algo enchufado	%d Ports belegt
+
+#: apps/analizador_usb/main/usa_list.c:193
+Puerto %d de otro hub en los %s · dirección %d	Port %d eines anderen Hubs an %s · Adresse %d
+
+#: apps/analizador_usb/main/usa_list.c:194
+Directo en los %s · dirección %d	Direkt an %s · Adresse %d
+
+#: apps/analizador_usb/main/usa_list.c:258
 El host USB está apagado. Se prende en Ajustes, USB, \"Host USB\".	Der USB-Host ist aus. Einschalten unter Einstellungen, USB, \"USB-Host\".
 
-#: apps/analizador_usb/main/usa_list.c:190
+#: apps/analizador_usb/main/usa_list.c:263
 %d dispositivo en el host, %d en uso por el sistema.	%d Gerät am Host, %d vom System genutzt.
 
-#: apps/analizador_usb/main/usa_list.c:191
+#: apps/analizador_usb/main/usa_list.c:264
 %d dispositivos en el host, %d en uso por el sistema.	%d Geräte am Host, %d vom System genutzt.
 
-#: apps/analizador_usb/main/usa_list.c:193
+#: apps/analizador_usb/main/usa_list.c:266
+ %d hub.	 %d Hub.
+
+#: apps/analizador_usb/main/usa_list.c:266
+ %d hubs.	 %d Hubs.
+
+#: apps/analizador_usb/main/usa_list.c:268
  %d rechazado detrás de un hub.	 %d hinter einem Hub abgelehnt.
 
-#: apps/analizador_usb/main/usa_list.c:193
+#: apps/analizador_usb/main/usa_list.c:268
  %d rechazados detrás de un hub.	 %d hinter einem Hub abgelehnt.
 
-#: apps/analizador_usb/main/usa_list.c:195
+#: apps/analizador_usb/main/usa_list.c:270
  Tocá uno para ver todo.	 Eines antippen für alles.
 
-#: apps/analizador_usb/main/usa_list.c:204
+#: apps/analizador_usb/main/usa_list.c:279
 No hay nada enchufado	Nichts angeschlossen
 
-#: apps/analizador_usb/main/usa_list.c:205
+#: apps/analizador_usb/main/usa_list.c:280
 Los dispositivos van al conector de 40 pines: 5 V en el pin 1 o 3, GND en el 5, y D- y D+ en los pines 21 y 23 (Full Speed) o 25 y 27 (High Speed). Con un hub entran varios.	Geräte kommen an die 40-polige Leiste: 5 V an Pin 1 oder 3, GND an 5, D- und D+ an Pins 21 und 23 (Full Speed) oder 25 und 27 (High Speed). Mit einem Hub passen mehrere.
 
-#: apps/analizador_usb/main/usa_list.c:222
+#: apps/analizador_usb/main/usa_list.c:298
 controlador Full Speed	Full-Speed-Controller
 
-#: apps/analizador_usb/main/usa_list.c:222
+#: apps/analizador_usb/main/usa_list.c:298
 controlador High Speed	High-Speed-Controller
 
-#: apps/analizador_usb/main/usa_list.c:223
- · detrás de un hub	 · hinter einem Hub
+#: apps/analizador_usb/main/usa_list.c:307
+detrás de un hub	hinter einem Hub
 
 #: apps/analizador_usb/main/usa_report.c:154
 Fabricante	Hersteller

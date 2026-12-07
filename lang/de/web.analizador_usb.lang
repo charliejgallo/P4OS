@@ -5,103 +5,122 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/analizador_usb/web/analizador_usb.js:58
-pines %s, puerto %d del hub	Pins %s, Hub-Port %d
+#: apps/analizador_usb/web/analizador_usb.js:61
+pines %s, puerto %d de otro hub	Pins %s, Port %d eines anderen Hubs
 
-#: apps/analizador_usb/web/analizador_usb.js:58
+#: apps/analizador_usb/web/analizador_usb.js:61
+#: apps/analizador_usb/web/analizador_usb.js:69
 pines %s, directo	Pins %s, direkt
 
-#: apps/analizador_usb/web/analizador_usb.js:66
+#: apps/analizador_usb/web/analizador_usb.js:63
+Hub	Hub
+
+#: apps/analizador_usb/web/analizador_usb.js:65
+Hub USB	USB-Hub
+
+#: apps/analizador_usb/web/analizador_usb.js:69
+pines %s, puerto %d del hub	Pins %s, Hub-Port %d
+
+#: apps/analizador_usb/web/analizador_usb.js:77
 Lo usa: %s	Genutzt von: %s
 
-#: apps/analizador_usb/web/analizador_usb.js:66
+#: apps/analizador_usb/web/analizador_usb.js:77
 Libre	Frei
 
-#: apps/analizador_usb/web/analizador_usb.js:73
+#: apps/analizador_usb/web/analizador_usb.js:84
 No anda acá: puerto %d del hub	Geht hier nicht: Hub-Port %d
 
-#: apps/analizador_usb/web/analizador_usb.js:74
+#: apps/analizador_usb/web/analizador_usb.js:85
 Un dispositivo %s en un hub de los pines %s, que la placa rechaza.	Ein %s-Gerät an einem Hub an den Pins %s, das die Platine ablehnt.
 
-#: apps/analizador_usb/web/analizador_usb.js:76
+#: apps/analizador_usb/web/analizador_usb.js:87
 Detrás de un hub de alta velocidad, un dispositivo lento necesita un traductor (TT) que la placa no tiene. Pasá el hub a los pines 21/23 o enchufalo directo.	Hinter einem High-Speed-Hub braucht ein langsames Gerät einen Transaction Translator (TT), den die Platine nicht hat. Den Hub an die Pins 21/23 hängen oder das Gerät direkt anstecken.
 
-#: apps/analizador_usb/web/analizador_usb.js:102
-#: apps/analizador_usb/web/analizador_usb.js:149
+#: apps/analizador_usb/web/analizador_usb.js:113
+#: apps/analizador_usb/web/analizador_usb.js:160
 Cargando…	Wird geladen…
 
-#: apps/analizador_usb/web/analizador_usb.js:104
+#: apps/analizador_usb/web/analizador_usb.js:115
 El archivo no está	Die Datei fehlt
 
-#: apps/analizador_usb/web/analizador_usb.js:113
+#: apps/analizador_usb/web/analizador_usb.js:124
 ¿Borrar el informe %s?	Bericht %s löschen?
 
-#: apps/analizador_usb/web/analizador_usb.js:115
+#: apps/analizador_usb/web/analizador_usb.js:126
 Borrado	Gelöscht
 
-#: apps/analizador_usb/web/analizador_usb.js:124
+#: apps/analizador_usb/web/analizador_usb.js:135
 Guardado el %s	Gespeichert am %s
 
-#: apps/analizador_usb/web/analizador_usb.js:127
+#: apps/analizador_usb/web/analizador_usb.js:138
 Bajar JSON	JSON herunterladen
 
-#: apps/analizador_usb/web/analizador_usb.js:128
+#: apps/analizador_usb/web/analizador_usb.js:139
 Bajar texto	Text herunterladen
 
-#: apps/analizador_usb/web/analizador_usb.js:129
+#: apps/analizador_usb/web/analizador_usb.js:140
 Borrar	Löschen
 
-#: apps/analizador_usb/web/analizador_usb.js:131
+#: apps/analizador_usb/web/analizador_usb.js:142
 Descriptores	Deskriptoren
 
-#: apps/analizador_usb/web/analizador_usb.js:132
+#: apps/analizador_usb/web/analizador_usb.js:143
 Abrir o cerrar todo	Alle öffnen oder schließen
 
-#: apps/analizador_usb/web/analizador_usb.js:134
+#: apps/analizador_usb/web/analizador_usb.js:145
 Textos	Texte
 
-#: apps/analizador_usb/web/analizador_usb.js:137
+#: apps/analizador_usb/web/analizador_usb.js:148
 HID, interfaz %d	HID, Interface %d
 
-#: apps/analizador_usb/web/analizador_usb.js:138
+#: apps/analizador_usb/web/analizador_usb.js:149
 Campos	Felder
 
-#: apps/analizador_usb/web/analizador_usb.js:139
+#: apps/analizador_usb/web/analizador_usb.js:150
 Descriptor de reporte	Report-Deskriptor
 
-#: apps/analizador_usb/web/analizador_usb.js:140
+#: apps/analizador_usb/web/analizador_usb.js:151
 No se pudo leer el informe: %s	Der Bericht war nicht lesbar: %s
 
-#: apps/analizador_usb/web/analizador_usb.js:145
-#: apps/analizador_usb/web/analizador_usb.js:178
+#: apps/analizador_usb/web/analizador_usb.js:156
+#: apps/analizador_usb/web/analizador_usb.js:195
 Analizador USB	USB-Analysator
 
-#: apps/analizador_usb/web/analizador_usb.js:159
+#: apps/analizador_usb/web/analizador_usb.js:172
 El host USB está apagado: se prende en Ajustes, USB.	Der USB-Host ist aus: Einschalten unter Einstellungen, USB.
 
-#: apps/analizador_usb/web/analizador_usb.js:160
-%d dispositivos. Los hubs no se listan: sí lo que cuelga de ellos.	%d Geräte. Hubs werden nicht gelistet, nur was daran hängt.
+#: apps/analizador_usb/web/analizador_usb.js:173
+%d dispositivo.	%d Gerät.
 
-#: apps/analizador_usb/web/analizador_usb.js:161
+#: apps/analizador_usb/web/analizador_usb.js:173
+%d dispositivos.	%d Geräte.
+
+#: apps/analizador_usb/web/analizador_usb.js:174
 %d rechazado detrás de un hub.	%d hinter einem Hub abgelehnt.
 
-#: apps/analizador_usb/web/analizador_usb.js:161
+#: apps/analizador_usb/web/analizador_usb.js:174
 %d rechazados detrás de un hub.	%d hinter einem Hub abgelehnt.
 
-#: apps/analizador_usb/web/analizador_usb.js:163
-No hay nada enchufado.	Nichts angeschlossen.
+#: apps/analizador_usb/web/analizador_usb.js:175
+%d hub.	%d Hub.
 
-#: apps/analizador_usb/web/analizador_usb.js:169
-Todavía no hay informes. En la placa, en un dispositivo, tocá el botón de guardar.	Noch keine Berichte. Auf der Platine bei einem Gerät die Speichertaste tippen.
+#: apps/analizador_usb/web/analizador_usb.js:175
+%d hubs.	%d Hubs.
 
 #: apps/analizador_usb/web/analizador_usb.js:180
+No hay nada enchufado.	Nichts angeschlossen.
+
+#: apps/analizador_usb/web/analizador_usb.js:186
+Todavía no hay informes. En la placa, en un dispositivo, tocá el botón de guardar.	Noch keine Berichte. Auf der Platine bei einem Gerät die Speichertaste tippen.
+
+#: apps/analizador_usb/web/analizador_usb.js:197
 En el host ahora	Jetzt am Host
 
-#: apps/analizador_usb/web/analizador_usb.js:181
+#: apps/analizador_usb/web/analizador_usb.js:198
 Abierta en la placa	Auf der Platine geöffnet
 
-#: apps/analizador_usb/web/analizador_usb.js:182
+#: apps/analizador_usb/web/analizador_usb.js:199
 Abrir en la placa	Auf der Platine öffnen
 
-#: apps/analizador_usb/web/analizador_usb.js:184
+#: apps/analizador_usb/web/analizador_usb.js:201
 Informes guardados	Gespeicherte Berichte

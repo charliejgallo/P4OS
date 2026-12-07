@@ -241,6 +241,14 @@ static void summary(lv_obj_t *col)
     lv_color_t pc;
     usa_power_text(&v, buf, sizeof buf, &pc);
     usa_text(c, buf, aos_font_caption, pc);
+    if (v.d.cls == 0x09) {
+        const char *pw = v.own_power == 1 ? _("con fuente propia: da 500 mA por puerto")
+                       : v.own_power == 0 ? _("alimentado por el USB: da 100 mA por puerto")
+                                          : _("todavía no se sabe de dónde se alimenta");
+        if (v.own_ports) snprintf(buf, sizeof buf, _("Hub de %d puertos, %s"), v.own_ports, pw);
+        else snprintf(buf, sizeof buf, _("Hub, %s"), pw);
+        usa_text(c, buf, aos_font_caption, v.own_power == 0 ? AOS_C_ORANGE : AOS_C_TEXT);
+    }
     if (v.system) {
         usa_uses_text(v.uses, a, sizeof a);
         if (usa_ui.det && usa_ui.det->light)

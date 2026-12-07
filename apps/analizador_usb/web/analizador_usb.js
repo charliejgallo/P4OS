@@ -25,6 +25,7 @@ const CSS = `
 .uasys{color:var(--orange)}
 .uafree{color:var(--green)}
 .uaref{border:2px solid var(--orange)}
+.uahub{border:2px solid var(--accent)}
 .uaref b{color:var(--orange)}
 .uarep{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 .uarep:first-child{border-top:none}
@@ -53,6 +54,16 @@ function css() {
 }
 
 const SPEED = { low: 'Low Speed', full: 'Full Speed', high: 'High Speed' };
+
+/* a hub (the host lists them, class 9): the portal's list says neither its
+ * ports nor its supply, the app on the board does */
+function hubCard(d) {
+  const where = d.hub_port ? tr('pines %s, puerto %d de otro hub', d.pins, d.hub_port) : tr('pines %s, directo', d.pins);
+  return h('div', { class: 'uadev uahub' },
+    h('b', {}, d.product || tr('Hub')), h('br'),
+    h('span', { class: 'uaid' }, d.id.toUpperCase()), ' · ', d.vendor || '', h('br'),
+    h('span', { class: 'muted small' }, tr('Hub USB') + ' · ' + (SPEED[d.speed] || d.speed) + ' · ' + where));
+}
 
 function devCard(d) {
   const where = d.hub_port ? tr('pines %s, puerto %d del hub', d.pins, d.hub_port) : tr('pines %s, directo', d.pins);
@@ -154,12 +165,18 @@ P.registerPage({
 
     const poll = () => P.api('usb').then(u => {
       if (gone) return;
-      const ds = u.devices || [];
+      const all = u.devices || [];
+      const ds = all.filter(d => d.class !== 9);
+      const hubs = all.filter(d => d.class === 9);
       const rf = u.refused || [];
       liveNote.textContent = u.host_on === false ? tr('El host USB está apagado: se prende en Ajustes, USB.')
-        : tr('%d dispositivos. Los hubs no se listan: sí lo que cuelga de ellos.', ds.length)
-          + (rf.length === 1 ? ' ' + tr('%d rechazado detrás de un hub.', 1) : rf.length ? ' ' + tr('%d rechazados detrás de un hub.', rf.length) : '');
-      const cards = ds.map(devCard).concat(rf.map(refusedCard));
+        : (ds.length === 1 ? tr('%d dispositivo.', 1) : tr('%d dispositivos.', ds.length))
+          + (rf.length === 1 ? ' ' + tr('%d rechazado detrás de un hub.', 1) : rf.length ? ' ' + tr('%d rechazados detrás de un hub.', rf.length) : '')
+          + (hubs.length === 1 ? ' ' + tr('%d hub.', 1) : hubs.length ? ' ' + tr('%d hubs.', hubs.length) : '');
+      /* by pins; on each, the hubs first, then the devices, then the refused ones */
+      const order = (x) => (x.pins === '21/23' ? 0 : 1000) + (x.why ? 900 : x.class === 9 ? 0 : 100) + (x.hub_port || 0);
+      const cards = all.concat(rf).sort((a, b) => order(a) - order(b))
+        .map(x => x.why ? refusedCard(x) : x.class === 9 ? hubCard(x) : devCard(x));
       P.put(live, ...(cards.length ? cards : [h('p', { class: 'muted' }, tr('No hay nada enchufado.'))]));
     }).catch(e => P.put(live, h('p', { class: 'note' }, e.message)));
 
