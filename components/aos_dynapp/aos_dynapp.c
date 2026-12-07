@@ -1603,6 +1603,13 @@ static int s_cache_old_n, s_cache_new_n;
 static bool s_cache_dirty;
 static bool s_cache_stale;      /* s_cache_old is another firmware's */
 
+/* aos_net_p4.c on the board; nothing to wait for elsewhere (the simulator) */
+__attribute__((weak)) bool aos_p4_net_radio_wait(uint32_t ms)
+{
+    (void)ms;
+    return true;
+}
+
 static void cache_path(char *out, size_t n)
 {
     snprintf(out, n, "%s/apps.cache", aos_hal_path_data());
@@ -1647,6 +1654,41 @@ static void cache_load(void)
 }
 
 static const cache_rec_t *cache_find_any(const char *file, uint32_t size, uint32_t mtime);
+
+/* A firmware installed over the network (aos_ota_p4.c), before the restart
+ * into it: this firmware's cache is made the new one's, so its first boot
+ * lists the card's apps from it like any other boot. What the cache keeps
+ * (an app's id, name, icon, colours) comes from the .so, not from the
+ * firmware.
+ *
+ * Why: that first boot, with the cache another firmware's, lost the C6's
+ * link every time - its first Wi-Fi RPC (WifiStart) unanswered, the radio
+ * never up, the link's watchdog restarting the board at 38 s, after the
+ * image was confirmed, so it went unnoticed. Found on 2026-12-07 with the
+ * board: a new firmware with its cache made valid by hand booted well, the
+ * same firmware installed again with its cache made stale failed, a stale
+ * cache after a plain restart booted well, and reading nothing from the card
+ * until the radio was up did not help. Why the two together stall the C6
+ * is not known (docs/C6.md); this keeps them apart. */
+void aos_p4_ota_installed(const uint8_t elf[8])
+{
+    char path[96], mine[24], next[24] = { 0 };
+    cache_path(path, sizeof path);
+    cache_fw(mine, sizeof mine);
+    for (int i = 0; i < 8; i++) snprintf(next + 2 * i, 3, "%02x", elf[i]);
+    FILE *f = fopen(path, "r+b");
+    if (!f) return;
+    cache_head_t h;
+    bool ok = fread(&h, sizeof h, 1, f) == 1 && h.magic == CACHE_MAGIC && h.version == CACHE_VERSION &&
+              !memcmp(h.fw, mine, sizeof h.fw);         /* only a cache that is this firmware's, so current */
+    if (ok) {
+        memset(h.fw, 0, sizeof h.fw);
+        memcpy(h.fw, next, strlen(next));
+        ok = fseek(f, 0, SEEK_SET) == 0 && fwrite(&h, sizeof h, 1, f) == 1;
+    }
+    ok = fclose(f) == 0 && ok;
+    ESP_LOGI(TAG, "apps cache: %s for the firmware installed (%s)", ok ? "adopted" : "left as it was", next);
+}
 
 static const cache_rec_t *cache_find(const char *file, uint32_t size, uint32_t mtime)
 {
@@ -1808,6 +1850,15 @@ int aos_dynapp_scan(void)
         aos_hal_unlock();
     }
     cache_load();
+    if (!s_cache_old_n || s_cache_stale) {
+        /* every .so is about to be read from the card, some 5 s of it: not
+         * while the radio is starting on the same controller (aos_net_p4.c,
+         * aos_p4_net_radio_wait). Only this first boot of a firmware waits. */
+        int64_t tw = esp_timer_get_time();
+        bool up = aos_p4_net_radio_wait(8000);
+        ESP_LOGI(TAG, "apps cache: waited %u ms for the radio (%s) before opening every .so",
+                 (unsigned)((esp_timer_get_time() - tw) / 1000), up ? "up" : "not up");
+    }
     int from_cache = 0, opened = 0;
     while ((item = readdir(dir)) != NULL) {
         if (item->d_name[0] == '.' || !ends_with_so(item->d_name)) {

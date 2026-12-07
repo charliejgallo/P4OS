@@ -51,6 +51,24 @@ typedef struct {
     aos_ota_info_t *info;       /* op 6 */
 } ota_job_t;
 
+/* ops 2 and 5: the ELF sha of the image that boots next (its first 8 bytes,
+ * what esp_app_get_elf_sha256 gives it as 16 hex digits) */
+static uint8_t s_next_elf[8];
+static bool s_next_elf_ok;
+
+static void next_elf(const esp_partition_t *p)
+{
+    esp_app_desc_t d;
+    s_next_elf_ok = p && esp_ota_get_partition_description(p, &d) == ESP_OK;
+    if (s_next_elf_ok) memcpy(s_next_elf, d.app_elf_sha256, sizeof s_next_elf);
+}
+
+/* The apps' cache made the next firmware's before it boots (aos_dynapp.c):
+ * the first boot of a firmware installed over the network lost the C6's
+ * link when that cache was another firmware's (2026-12-07, docs/C6.md).
+ * Nothing where no card apps are (the simulator, the tests). */
+__attribute__((weak)) void aos_p4_ota_installed(const uint8_t elf[8]) { (void)elf; }
+
 static void ota_do(void *ctx)
 {
     ota_job_t *j = ctx;
@@ -75,6 +93,7 @@ static void ota_do(void *ctx)
         if (j->err == ESP_OK) {
             j->what = "esp_ota_set_boot_partition";
             j->err = esp_ota_set_boot_partition(s_part);
+            if (j->err == ESP_OK) next_elf(s_part);
         }
         break;
     case 3:
@@ -121,6 +140,7 @@ static void ota_do(void *ctx)
         esp_app_desc_t d;
         j->err = !other ? ESP_ERR_NOT_FOUND : esp_ota_get_partition_description(other, &d);
         if (j->err == ESP_OK) j->err = esp_ota_set_boot_partition(other);
+        if (j->err == ESP_OK) next_elf(other);
         break;
     }
     }
@@ -175,6 +195,7 @@ bool aos_hal_ota_end(void)
     s_ota = 0;
     if (ok) ESP_LOGW(TAG, "%s is the boot partition now (%u B); it starts on trial", s_part->label,
                      (unsigned)s_written);
+    if (ok && s_next_elf_ok) aos_p4_ota_installed(s_next_elf);
     return ok;
 }
 
@@ -218,5 +239,6 @@ bool aos_hal_ota_boot_other(void)
 {
     if (!run(5, NULL, 0)) return false;
     ESP_LOGW(TAG, "the other slot boots at the next restart");
+    if (s_next_elf_ok) aos_p4_ota_installed(s_next_elf);
     return true;
 }

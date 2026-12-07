@@ -332,7 +332,11 @@ static void net_task(void *arg)
     esp_event_handler_register(IP_EVENT, IP_EVENT_AP_STAIPASSIGNED, on_event, NULL);
     esp_wifi_set_storage(WIFI_STORAGE_RAM);     /* the network lives in our prefs, not in the C6 */
     esp_wifi_set_mode(WIFI_MODE_STA);
-    esp_wifi_start();
+    /* the RPC the C6 left unanswered on the first boot of a new firmware
+     * (2026-12-07): its time, to tell a slow start from a dead one */
+    int64_t ts = esp_timer_get_time();
+    esp_err_t se = esp_wifi_start();
+    ESP_LOGI(TAG, "wifi start: %s in %lld ms", esp_err_to_name(se), (esp_timer_get_time() - ts) / 1000);
     esp_err_t pe = esp_wifi_set_ps(idle_ps());
     wifi_ps_type_t ps = WIFI_PS_NONE;
     esp_wifi_get_ps(&ps);
