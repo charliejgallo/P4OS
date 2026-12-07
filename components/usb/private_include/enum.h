@@ -135,6 +135,15 @@ esp_err_t enum_uninstall(void);
 esp_err_t enum_start(unsigned int uid);
 
 /**
+ * @brief P4OS: whether an enumeration is under way
+ *
+ * There is one enumerator: a connection, on a root port or a hub's, waits
+ * while this is true (hub.c), or its enum_start() would take over the one
+ * under way.
+ */
+bool enum_busy(void);
+
+/**
  * @brief Continue enumeration process
  *
  * This will continue the enumeration process. Typically called after the successful

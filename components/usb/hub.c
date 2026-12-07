@@ -19,6 +19,7 @@
 #include "usb_private.h"
 #include "hcd.h"
 #include "hub.h"
+#include "enum.h"           // P4OS: enum_busy()
 #include "usb/usb_helpers.h"
 #include "soc/soc_caps.h"
 
@@ -108,6 +109,17 @@ typedef struct {
 
     struct {
         TAILQ_HEAD(tailhead_devs, dev_tree_node_s) dev_nodes_tailq;     /**< Tailq of attached devices */
+#ifdef ENABLE_USB_HUBS
+        // P4OS: devices connected to a hub's port while an enumeration was under way, waiting for it to end
+        // (as root ports wait, root_pending); taken up one at a time in hub_process()
+        struct {
+            bool used;
+            ext_hub_handle_t ext_hub_hdl;
+            usb_device_handle_t parent_dev_hdl;
+            uint8_t parent_port_num;
+            usb_speed_t speed;
+        } ext_pending[8];
+#endif // ENABLE_USB_HUBS
     } single_thread;                                /**< Single thread members don't require a critical section so long as they are never accessed from multiple threads */
 
     struct {
@@ -337,6 +349,8 @@ static bool root_port_callback(hcd_port_handle_t port_hdl, hcd_port_event_t port
     return p_hub_driver_obj->constant.proc_req_cb(USB_PROC_REQ_SOURCE_HUB, in_isr, p_hub_driver_obj->constant.proc_req_cb_arg);
 }
 
+static bool addr0_busy(void);     // P4OS: below, with the root ports' waiting
+
 #ifdef ENABLE_USB_HUBS
 /* P4OS: a device a hub's port has and this host cannot take, told to the
  * firmware (aos_usb_devs_p4.c keeps it until the port is empty, so Settings
@@ -400,6 +414,27 @@ static void ext_port_event_callback(ext_port_hdl_t port_hdl, ext_port_event_data
             }
         }
 
+        // P4OS: not while an enumeration is under way (addr0_busy): it waits, as a root port's does
+        if (addr0_busy()) {
+            int k = -1;
+            for (int i = 0; i < (int)(sizeof p_hub_driver_obj->single_thread.ext_pending / sizeof p_hub_driver_obj->single_thread.ext_pending[0]); i++) {
+                if (!p_hub_driver_obj->single_thread.ext_pending[i].used) {
+                    k = i;
+                    break;
+                }
+            }
+            if (k < 0) {
+                ESP_LOGE(HUB_DRIVER_TAG, "Too many connections waiting for the enumerator");
+                goto new_ds_dev_err;
+            }
+            p_hub_driver_obj->single_thread.ext_pending[k].used = true;
+            p_hub_driver_obj->single_thread.ext_pending[k].ext_hub_hdl = ext_hub_hdl;
+            p_hub_driver_obj->single_thread.ext_pending[k].parent_dev_hdl = event_data->connected.parent_dev_hdl;
+            p_hub_driver_obj->single_thread.ext_pending[k].parent_port_num = event_data->connected.parent_port_num;
+            p_hub_driver_obj->single_thread.ext_pending[k].speed = port_speed;
+            ESP_LOGI(HUB_DRIVER_TAG, "Hub port %d: waits for the enumeration under way", event_data->connected.parent_port_num);
+            break;
+        }
         if (dev_tree_node_new(event_data->connected.parent_dev_hdl, event_data->connected.parent_port_num, port_speed) != ESP_OK) {
             ESP_LOGE(HUB_DRIVER_TAG, "Failed to add new downstream device");
             goto new_ds_dev_err;
@@ -412,6 +447,14 @@ new_ds_dev_err:
         ESP_ERROR_CHECK(dev_tree_node_reset_completed(event_data->reset_completed.parent_dev_hdl, event_data->reset_completed.parent_port_num));
         break;
     case EXT_PORT_DISCONNECTED:
+        // P4OS: one still waiting for the enumerator is not waiting any more
+        for (int i = 0; i < (int)(sizeof p_hub_driver_obj->single_thread.ext_pending / sizeof p_hub_driver_obj->single_thread.ext_pending[0]); i++) {
+            if (p_hub_driver_obj->single_thread.ext_pending[i].used &&
+                    p_hub_driver_obj->single_thread.ext_pending[i].parent_dev_hdl == event_data->disconnected.parent_dev_hdl &&
+                    p_hub_driver_obj->single_thread.ext_pending[i].parent_port_num == event_data->disconnected.parent_port_num) {
+                p_hub_driver_obj->single_thread.ext_pending[i].used = false;
+            }
+        }
         // The node could be freed by now, no need to verify the result here
         dev_tree_node_dev_gone(event_data->disconnected.parent_dev_hdl, event_data->disconnected.parent_port_num);
         break;
@@ -445,7 +488,10 @@ static bool root_has_node(int root)
 static bool addr0_busy(void)
 {
     // (usbh_devs_open() would not do: a device being enumerated is locked, and it answers "not allowed")
-    return usbh_devs_addr_in_use(0);
+    // P4OS: and while an enumeration is under way at all: after SET_ADDRESS address 0 is free, but the
+    // one enumerator still has the device (its descriptors, its strings), and an enum_start() then took
+    // it over (2026-12-07: a keyboard on 21/23 and a hub on 25/27 at boot, three different panics)
+    return usbh_devs_addr_in_use(0) || enum_busy();
 }
 
 /**
@@ -819,7 +865,14 @@ void hub_root_enum_done(usb_device_handle_t parent_dev_hdl, uint8_t parent_port_
             p_hub_driver_obj->dynamic.root_retry |= BIT(parent_port_num);
         }
     }
-    if (p_hub_driver_obj->dynamic.root_pending == 0 && p_hub_driver_obj->dynamic.root_retry == 0) {
+    bool ext_waiting = false;
+#ifdef ENABLE_USB_HUBS
+    // (single_thread: this runs on the host library's task, as hub_process() does)
+    for (int i = 0; i < (int)(sizeof p_hub_driver_obj->single_thread.ext_pending / sizeof p_hub_driver_obj->single_thread.ext_pending[0]); i++) {
+        ext_waiting |= p_hub_driver_obj->single_thread.ext_pending[i].used;
+    }
+#endif // ENABLE_USB_HUBS
+    if (p_hub_driver_obj->dynamic.root_pending == 0 && p_hub_driver_obj->dynamic.root_retry == 0 && !ext_waiting) {
         HUB_DRIVER_EXIT_CRITICAL();
         return;
     }
@@ -1048,6 +1101,23 @@ esp_err_t hub_process(void)
                 }
             }
         }
+
+#ifdef ENABLE_USB_HUBS
+        // P4OS: a hub's connections that waited for the enumerator, one at a time
+        for (int i = 0; i < (int)(sizeof p_hub_driver_obj->single_thread.ext_pending / sizeof p_hub_driver_obj->single_thread.ext_pending[0]); i++) {
+            if (!p_hub_driver_obj->single_thread.ext_pending[i].used || addr0_busy()) {
+                continue;
+            }
+            p_hub_driver_obj->single_thread.ext_pending[i].used = false;
+            if (dev_tree_node_new(p_hub_driver_obj->single_thread.ext_pending[i].parent_dev_hdl,
+                                  p_hub_driver_obj->single_thread.ext_pending[i].parent_port_num,
+                                  p_hub_driver_obj->single_thread.ext_pending[i].speed) != ESP_OK) {
+                ESP_LOGE(HUB_DRIVER_TAG, "Failed to add new downstream device");
+                ext_hub_port_disable(p_hub_driver_obj->single_thread.ext_pending[i].ext_hub_hdl,
+                                     p_hub_driver_obj->single_thread.ext_pending[i].parent_port_num);
+            }
+        }
+#endif // ENABLE_USB_HUBS
 
         // Devices that failed their enumeration and are still connected, once their failed object is freed (the
         // port recycled, disabled) and address 0 is free

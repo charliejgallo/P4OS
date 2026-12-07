@@ -69,6 +69,17 @@ host").
   close failed an `ESP_ERROR_CHECK`: the third panic of that boot, with a
   keyboard on 21/23 and a hub on 25/27 enumerating at once. Such an
   address counts as taken.
+- `enum.c`, `hub.c`: one enumeration at a time, for hubs' ports too. There
+  is one enumerator, and `usb_host.c` calls `enum_start()` on every
+  connection: a second one took over the one under way. Root ports already
+  waited while address 0 was in use; now "busy" is also an enumeration
+  under way (`enum_busy()`: after SET_ADDRESS address 0 is free, but the
+  enumerator still has the device), and a connection on a hub's port waits
+  the same way (`ext_pending`, taken up in `hub_process()` when the
+  enumerator is free, dropped if it is unplugged first). Without it a
+  keyboard on 21/23 and a hub with a pendrive and a webcam on 25/27, all
+  there at boot, panicked three different ways (2026-12-07); the three
+  fixes above stay as a second line.
 - `hub.c`: a low- or full-speed device behind a high-speed hub (it needs a
   transaction translator, which this host does not do) is told to the
   firmware through `aos_p4_usb_hub_refused()` (weak here, the firmware's in

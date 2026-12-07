@@ -1226,6 +1226,11 @@ esp_err_t enum_uninstall(void)
     return ESP_OK;
 }
 
+bool enum_busy(void)
+{
+    return p_enum_driver != NULL && p_enum_driver->single_thread.stage != ENUM_STAGE_IDLE;
+}
+
 esp_err_t enum_start(unsigned int uid)
 {
     ENUM_CHECK(p_enum_driver != NULL, ESP_ERR_INVALID_STATE);
