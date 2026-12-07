@@ -1,0 +1,51 @@
+# Notas de la release 0.38.0
+
+Las notas de la release `v0.38.0`. El texto entre las rayas, en inglés como
+las demás, es el que va a GitHub. Publicar lo decide el usuario.
+
+---
+
+P4OS 0.38.0 for the [Waveshare ESP32-P4-WIFI6-Touch-LCD-5](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-5.htm). **Three tools for the bench, a rover game, the board's sound on AirPlay, Google Cast and DLNA speakers, a setup assistant and a firmware 650 KB smaller.** [CHANGELOG.md](https://github.com/charliejgallo/P4OS/blob/v0.38.0/CHANGELOG.md) has every change.
+
+<img src="https://raw.githubusercontent.com/charliejgallo/P4OS/v0.38.0/docs/img/app-rover.jpg" width="200" alt="Explorer: an armed rover on an alien planet, rocks and strange plants around"> <img src="https://raw.githubusercontent.com/charliejgallo/P4OS/v0.38.0/docs/img/app-analizador_usb.png" width="200" alt="The USB analyser: the devices on the board's USB host, each with its speed, its hub and what the system does with it"> <img src="https://raw.githubusercontent.com/charliejgallo/P4OS/v0.38.0/docs/img/app-adb-logcat.png" width="200" alt="ADB: an Android tablet's logcat, live, coloured by level">
+
+## Updating
+
+- **The board's firmware:** Settings → Update → **From GitHub** → 0.38.0. Nothing else to do first: no radio firmware this time.
+- **The new apps:** Store → **New**. The USB analyser needs this firmware (the Store says so).
+- **The icon packs** (3D toy and Line, now 125 apps) and **the languages** come as updates of the System parts in the Store.
+- **From 0.2x:** as [0.30.0's notes](https://github.com/charliejgallo/P4OS/releases/tag/v0.30.0) say. **A new board:** [docs/INSTALL.md](https://github.com/charliejgallo/P4OS/blob/main/docs/INSTALL.md), and the setup assistant takes it from there.
+
+## New apps
+
+- **ADB**: Android phones and tablets over USB or Wi-Fi, by ADB and fastboot: their details, a live logcat with filters, a shell, their files and apps, a screenshot to the card, and fastboot to flash bootloader images.
+- **USB analyser** (Analizador USB): what is plugged into the board's USB host, its descriptors explained field by field, HID reports live (also a keyboard or mouse the system holds, without opening it), control requests by hand, the bulk speed of a test device, each hub with its ports and its supply, and why a device behind a hub does not work.
+- **MQTT hub** (Central MQTT): an MQTT explorer with a broker of the board's own, and a bridge to Home Assistant's broker or another one.
+- **Explorer** (Explorador): an armed rover on five planets drawn live in 3D, with martians, robots, giant spiders and saucers, 25 missions, a free mode and a garage. Two sticks on the screen, or a gamepad.
+
+## The system
+
+- **Network speakers**: the board's sound on AirPlay (receivers that take it unencrypted), Google Cast and DLNA speakers, chosen from the Control Centre's now-playing tile. In stereo at 44.1 kHz, the music straight from the decoder.
+- **A setup assistant** for a new board: the language, a touch test that corrects touches that land off, the Wi-Fi, the time zone, the board's name, a guide to the gestures, and apps by theme from the Store. Settings → About opens it again.
+- **The firmware is 650 KB smaller**, built for size except where it is drawn, with nothing measured slower on the board.
+- **USB hubs**: plugging one in no longer restarts the board, a glitch no longer drops it, and the hubs show in Settings → USB with their ports and supply. A keyboard or mouse behind a USB 2.0 hub works on pins 21/23, not on 25/27 (the host has no transaction translator): the board now says so instead of hiding it.
+- **The clock widget** in five faces (digital, analogue, flip cards, seconds, a calendar) and as a 4 × 1 strip.
+- **A crash says why** in the log a restart keeps, even when its core dump cannot.
+- **The Store installs several times faster.** Corsair runs at 22-28 fps on the board. Apps get 16 TCP and UDP handles.
+
+---
+
+## Cómo se hace (el orden de `docs/plan/TIENDA.md`)
+
+1. Los packs nuevos a la última publicada (`v0.37.0`): `juguete.pak` y
+   `linea.pak` con 125 apps (las 121 de la 0.37 más ADB, Analizador USB,
+   Central MQTT y Explorador), de
+   `.claude/worktrees/iconos-estilo-365bbb/tools/icons/out/`. Comparados por
+   SHA-256 después de subirlos, anotados con `gen_store.py packs --tag
+   v0.37.0` en `store/packs.json` (`c6.bin` se deja en `v0.33.0`). Ya están
+   en `CARRIED_PACKS`. Explorador no tiene pack.
+2. `main` y su CI; revisar su catálogo.
+3. Tag `v0.38.0` y su CI (el borrador).
+4. Revisar el borrador archivo por archivo contra el catálogo
+   (`verify_draft.py`); las dos imágenes tienen que decir `v0.38.0`.
+5. Estas notas en el borrador, y **publicar cuando el usuario lo diga**.
