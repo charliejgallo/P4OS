@@ -195,11 +195,19 @@ static uint8_t get_next_free_dev_addr(void)
     uint8_t new_dev_addr = p_enum_driver->single_thread.next_dev_addr;
 
     while (1) {
-        if (usbh_devs_open(new_dev_addr, &dev_hdl) == ESP_ERR_NOT_FOUND) {
+        esp_err_t err = usbh_devs_open(new_dev_addr, &dev_hdl);
+        if (err == ESP_ERR_NOT_FOUND) {
             break;
         }
         // We have a device with the same address on a bus, close device and request new addr, there should be no error with closing
-        ESP_ERROR_CHECK(usbh_dev_close(dev_hdl));
+        // P4OS: only one this opened. A device at the address that is being
+        // enumerated or going (usbh_devs_open answering NOT_ALLOWED or
+        // INVALID_STATE, and dev_hdl not set) takes it as well; closing what
+        // was not opened failed the ESP_ERROR_CHECK, a panic at boot with
+        // both root ports enumerating at once (2026-12-07).
+        if (err == ESP_OK) {
+            ESP_ERROR_CHECK(usbh_dev_close(dev_hdl));
+        }
         new_dev_addr = get_next_dev_addr();
     }
     // Sanity check

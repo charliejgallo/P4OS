@@ -63,6 +63,12 @@ host").
   under way (`ENUM_STAGE_IDLE`: a processing request left over from one
   just canceled) returns instead of reaching its default's `abort()`,
   which was the next panic of the same boot.
+- `enum.c`: `get_next_free_dev_addr()` closes only a device it opened.
+  `usbh_devs_open()` answering NOT_ALLOWED or INVALID_STATE (a device at
+  that address being enumerated or going) left `dev_hdl` unset, and its
+  close failed an `ESP_ERROR_CHECK`: the third panic of that boot, with a
+  keyboard on 21/23 and a hub on 25/27 enumerating at once. Such an
+  address counts as taken.
 - `hub.c`: a low- or full-speed device behind a high-speed hub (it needs a
   transaction translator, which this host does not do) is told to the
   firmware through `aos_p4_usb_hub_refused()` (weak here, the firmware's in
