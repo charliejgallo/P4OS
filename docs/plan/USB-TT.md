@@ -1,7 +1,9 @@
 # USB: el traductor de transacciones (TT), en una rama aparte
 
 Estado al 2026-12-07: **no empezado**. El usuario lo quiere hacer y
-probar en una rama propia. Este archivo deja el camino listo.
+probar en una rama propia, en la sesión de firmware, después de la 0.38:
+para la versión siguiente, o cuando estén terminadas las pruebas que
+quedan. Este archivo deja el camino listo.
 
 ## El problema
 
