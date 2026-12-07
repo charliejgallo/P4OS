@@ -1855,28 +1855,49 @@ Lo abrió una app: %s	Eine App hat es geöffnet: %s
 #: apps/analizador_usb/main/usa_list.c:108
 Libre: nada del sistema lo usa	Frei: nichts im System nutzt es
 
-#: apps/analizador_usb/main/usa_list.c:140
+#: apps/analizador_usb/main/usa_list.c:126
+No anda acá: puerto %d del hub	Geht hier nicht: Hub-Port %d
+
+#: apps/analizador_usb/main/usa_list.c:129
+Un dispositivo %s en el puerto %d del hub «%s» (%s), que la placa rechaza.	Ein %s-Gerät an Port %d von Hub «%s» (%s), das die Platine ablehnt.
+
+#: apps/analizador_usb/main/usa_list.c:132
+Un dispositivo %s en el puerto %d de un hub (%s), que la placa rechaza.	Ein %s-Gerät an Port %d eines Hubs (%s), das die Platine ablehnt.
+
+#: apps/analizador_usb/main/usa_list.c:136
+Detrás de un hub de alta velocidad, un dispositivo lento necesita un traductor (TT) que la placa no tiene. Pasá el hub a los pines 21/23 o enchufalo directo.	Hinter einem High-Speed-Hub braucht ein langsames Gerät einen Transaction Translator (TT), den die Platine nicht hat. Den Hub an die Pins 21/23 hängen oder das Gerät direkt anstecken.
+
+#: apps/analizador_usb/main/usa_list.c:185
 El host USB está apagado. Se prende en Ajustes, USB, \"Host USB\".	Der USB-Host ist aus. Einschalten unter Einstellungen, USB, \"USB-Host\".
 
-#: apps/analizador_usb/main/usa_list.c:145
-%d dispositivo en el host, %d en uso por el sistema. Tocá uno para ver todo.	%d Gerät am Host, %d vom System genutzt. Eines antippen für alles.
+#: apps/analizador_usb/main/usa_list.c:190
+%d dispositivo en el host, %d en uso por el sistema.	%d Gerät am Host, %d vom System genutzt.
 
-#: apps/analizador_usb/main/usa_list.c:146
-%d dispositivos en el host, %d en uso por el sistema. Tocá uno para ver todo.	%d Geräte am Host, %d vom System genutzt. Eines antippen für alles.
+#: apps/analizador_usb/main/usa_list.c:191
+%d dispositivos en el host, %d en uso por el sistema.	%d Geräte am Host, %d vom System genutzt.
 
-#: apps/analizador_usb/main/usa_list.c:155
+#: apps/analizador_usb/main/usa_list.c:193
+ %d rechazado detrás de un hub.	 %d hinter einem Hub abgelehnt.
+
+#: apps/analizador_usb/main/usa_list.c:193
+ %d rechazados detrás de un hub.	 %d hinter einem Hub abgelehnt.
+
+#: apps/analizador_usb/main/usa_list.c:195
+ Tocá uno para ver todo.	 Eines antippen für alles.
+
+#: apps/analizador_usb/main/usa_list.c:204
 No hay nada enchufado	Nichts angeschlossen
 
-#: apps/analizador_usb/main/usa_list.c:156
+#: apps/analizador_usb/main/usa_list.c:205
 Los dispositivos van al conector de 40 pines: 5 V en el pin 1 o 3, GND en el 5, y D- y D+ en los pines 21 y 23 (Full Speed) o 25 y 27 (High Speed). Con un hub entran varios.	Geräte kommen an die 40-polige Leiste: 5 V an Pin 1 oder 3, GND an 5, D- und D+ an Pins 21 und 23 (Full Speed) oder 25 und 27 (High Speed). Mit einem Hub passen mehrere.
 
-#: apps/analizador_usb/main/usa_list.c:173
+#: apps/analizador_usb/main/usa_list.c:222
 controlador Full Speed	Full-Speed-Controller
 
-#: apps/analizador_usb/main/usa_list.c:173
+#: apps/analizador_usb/main/usa_list.c:222
 controlador High Speed	High-Speed-Controller
 
-#: apps/analizador_usb/main/usa_list.c:174
+#: apps/analizador_usb/main/usa_list.c:223
  · detrás de un hub	 · hinter einem Hub
 
 #: apps/analizador_usb/main/usa_report.c:154

@@ -225,6 +225,10 @@ typedef struct {
     bool     host_on;
     usa_dev_t devs[USA_DEV_MAX];
     int      ndevs;
+    /* what a hub has and the host could not take (a slow device behind a
+     * fast hub: no transaction translator), from aos_hal_usb_refused */
+    aos_usb_refused_t refused[8];
+    int      nrefused;
     uint32_t list_gen;
 
     /* the device on screen: the UI sets want; the thread opens it, reads it
