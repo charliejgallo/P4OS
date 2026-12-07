@@ -24,6 +24,11 @@
 # pages goes up the board is not restarted.
 # And the modules an app loads itself, apps/<x>/build/modules/*.so, to the
 # card's apps/<x>/ (aos_hal_module_open: an emulator's cores).
+# And the app's catalogues, lang/<code>/aos.<x>.lang and web.<x>.lang, to the
+# card's /lang/<code>/, for each language the card has (its _sistema.lang):
+# the card's catalogue beats the one the .so carries, so an older one there
+# left the app's new texts in Spanish (2026-12-07, the USB analyser). The
+# Store brings them with the app; this did not.
 #
 # It speaks the P4 portal: PUT /api/fs/put?path= (the body is the file,
 # streamed, any size), POST /api/fs/delete?path=, POST /api/restart. The
@@ -43,6 +48,7 @@ files=()
 paks=()
 webs=()
 mods=()
+langs=()
 for d in $ROOT/apps/*(/); do
     name=${d:t}
     (( ${#WANT[@]} )) && [[ ${WANT[(Ie)$name]} -eq 0 ]] && continue
@@ -55,6 +61,7 @@ for d in $ROOT/apps/*(/); do
     webs+=($d/web/*.(js|mjs)(.N))
     # modules the app loads itself (aos_hal_module_open), for apps/<app>/
     for m in $d/build/modules/*.so(.N); do mods+=("$name/${m:t}:$m"); done
+    (( ${#so[@]} )) && langs+=($ROOT/lang/*/(aos|web).$name.lang(.N))
 done
 (( ${#files[@]} + ${#webs[@]} + ${#mods[@]} )) || { echo "nothing built - run ./tools/build_apps.sh first"; exit 1; }
 
@@ -82,6 +89,25 @@ if (( ${#webs[@]} )); then
         printf "   %-24s %9s B  ok\n" ${f:t} $(wc -c < $f | tr -d ' ')
     done
     (( ${#files[@]} )) || { echo "only pages: no restart, reload the portal in the browser"; exit 0; }
+fi
+
+if (( ${#langs[@]} )); then
+    echo "== the apps' catalogues -> $HOST/lang, for the languages on the card =="
+    typeset -A have
+    for f in $langs; do
+        code=${f:h:t}
+        if [[ -z ${have[$code]} ]]; then
+            have[$code]=no
+            got=$(curl -4 -s -o /dev/null -w '%{http_code}' --max-time 10 -r 0-0 \
+                "$B/api/fs/get?path=/lang/$code/_sistema.lang") || got=000
+            [[ $got == 2* ]] && have[$code]=yes
+        fi
+        [[ ${have[$code]} == yes ]] || continue
+        got=$(curl -4 -sS -o /dev/null -w '%{http_code}' --max-time 60 \
+            -X PUT "$B/api/fs/put?path=/lang/$code/${f:t}" --data-binary "@$f") || got=000
+        [[ $got == 2* ]] || { printf "   %-32s FAILED (HTTP %s)\n" $code/${f:t} $got; exit 1; }
+        printf "   %-32s ok\n" $code/${f:t}
+    done
 fi
 
 # stale parts of the packs being replaced
