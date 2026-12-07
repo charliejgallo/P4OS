@@ -5,103 +5,122 @@
 # Los \n van escapados a proposito; el cargador los desescapa.
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
-#: apps/analizador_usb/web/analizador_usb.js:58
-pines %s, puerto %d del hub	broches %s, port %d du hub
+#: apps/analizador_usb/web/analizador_usb.js:61
+pines %s, puerto %d de otro hub	broches %s, port %d d'un autre hub
 
-#: apps/analizador_usb/web/analizador_usb.js:58
+#: apps/analizador_usb/web/analizador_usb.js:61
+#: apps/analizador_usb/web/analizador_usb.js:69
 pines %s, directo	broches %s, direct
 
-#: apps/analizador_usb/web/analizador_usb.js:66
+#: apps/analizador_usb/web/analizador_usb.js:63
+Hub	Hub
+
+#: apps/analizador_usb/web/analizador_usb.js:65
+Hub USB	Hub USB
+
+#: apps/analizador_usb/web/analizador_usb.js:69
+pines %s, puerto %d del hub	broches %s, port %d du hub
+
+#: apps/analizador_usb/web/analizador_usb.js:77
 Lo usa: %s	Utilisé par : %s
 
-#: apps/analizador_usb/web/analizador_usb.js:66
+#: apps/analizador_usb/web/analizador_usb.js:77
 Libre	Libre
 
-#: apps/analizador_usb/web/analizador_usb.js:73
+#: apps/analizador_usb/web/analizador_usb.js:84
 No anda acá: puerto %d del hub	Ne marche pas ici : port %d du hub
 
-#: apps/analizador_usb/web/analizador_usb.js:74
+#: apps/analizador_usb/web/analizador_usb.js:85
 Un dispositivo %s en un hub de los pines %s, que la placa rechaza.	Un appareil %s sur un hub des broches %s, que la carte refuse.
 
-#: apps/analizador_usb/web/analizador_usb.js:76
+#: apps/analizador_usb/web/analizador_usb.js:87
 Detrás de un hub de alta velocidad, un dispositivo lento necesita un traductor (TT) que la placa no tiene. Pasá el hub a los pines 21/23 o enchufalo directo.	Derrière un hub haute vitesse, un appareil lent a besoin d'un traducteur de transactions (TT) que la carte n'a pas. Passe le hub sur les broches 21/23 ou branche l'appareil directement.
 
-#: apps/analizador_usb/web/analizador_usb.js:102
-#: apps/analizador_usb/web/analizador_usb.js:149
+#: apps/analizador_usb/web/analizador_usb.js:113
+#: apps/analizador_usb/web/analizador_usb.js:160
 Cargando…	Chargement…
 
-#: apps/analizador_usb/web/analizador_usb.js:104
+#: apps/analizador_usb/web/analizador_usb.js:115
 El archivo no está	Fichier introuvable
 
-#: apps/analizador_usb/web/analizador_usb.js:113
+#: apps/analizador_usb/web/analizador_usb.js:124
 ¿Borrar el informe %s?	Effacer le rapport %s ?
 
-#: apps/analizador_usb/web/analizador_usb.js:115
+#: apps/analizador_usb/web/analizador_usb.js:126
 Borrado	Effacé
 
-#: apps/analizador_usb/web/analizador_usb.js:124
+#: apps/analizador_usb/web/analizador_usb.js:135
 Guardado el %s	Enregistré le %s
 
-#: apps/analizador_usb/web/analizador_usb.js:127
+#: apps/analizador_usb/web/analizador_usb.js:138
 Bajar JSON	Télécharger JSON
 
-#: apps/analizador_usb/web/analizador_usb.js:128
+#: apps/analizador_usb/web/analizador_usb.js:139
 Bajar texto	Télécharger texte
 
-#: apps/analizador_usb/web/analizador_usb.js:129
+#: apps/analizador_usb/web/analizador_usb.js:140
 Borrar	Effacer
 
-#: apps/analizador_usb/web/analizador_usb.js:131
+#: apps/analizador_usb/web/analizador_usb.js:142
 Descriptores	Descripteurs
 
-#: apps/analizador_usb/web/analizador_usb.js:132
+#: apps/analizador_usb/web/analizador_usb.js:143
 Abrir o cerrar todo	Tout ouvrir ou fermer
 
-#: apps/analizador_usb/web/analizador_usb.js:134
+#: apps/analizador_usb/web/analizador_usb.js:145
 Textos	Textes
 
-#: apps/analizador_usb/web/analizador_usb.js:137
+#: apps/analizador_usb/web/analizador_usb.js:148
 HID, interfaz %d	HID, interface %d
 
-#: apps/analizador_usb/web/analizador_usb.js:138
+#: apps/analizador_usb/web/analizador_usb.js:149
 Campos	Champs
 
-#: apps/analizador_usb/web/analizador_usb.js:139
+#: apps/analizador_usb/web/analizador_usb.js:150
 Descriptor de reporte	Descripteur de rapport
 
-#: apps/analizador_usb/web/analizador_usb.js:140
+#: apps/analizador_usb/web/analizador_usb.js:151
 No se pudo leer el informe: %s	Impossible de lire le rapport : %s
 
-#: apps/analizador_usb/web/analizador_usb.js:145
-#: apps/analizador_usb/web/analizador_usb.js:178
+#: apps/analizador_usb/web/analizador_usb.js:156
+#: apps/analizador_usb/web/analizador_usb.js:195
 Analizador USB	Analyseur USB
 
-#: apps/analizador_usb/web/analizador_usb.js:159
+#: apps/analizador_usb/web/analizador_usb.js:172
 El host USB está apagado: se prende en Ajustes, USB.	L'hôte USB est éteint : il s'allume dans Réglages, USB.
 
-#: apps/analizador_usb/web/analizador_usb.js:160
-%d dispositivos. Los hubs no se listan: sí lo que cuelga de ellos.	%d appareils. Hubs non listés, mais ce qui y est branché l'est.
+#: apps/analizador_usb/web/analizador_usb.js:173
+%d dispositivo.	%d appareil.
 
-#: apps/analizador_usb/web/analizador_usb.js:161
+#: apps/analizador_usb/web/analizador_usb.js:173
+%d dispositivos.	%d appareils.
+
+#: apps/analizador_usb/web/analizador_usb.js:174
 %d rechazado detrás de un hub.	%d refusé derrière un hub.
 
-#: apps/analizador_usb/web/analizador_usb.js:161
+#: apps/analizador_usb/web/analizador_usb.js:174
 %d rechazados detrás de un hub.	%d refusés derrière un hub.
 
-#: apps/analizador_usb/web/analizador_usb.js:163
-No hay nada enchufado.	Rien de branché.
+#: apps/analizador_usb/web/analizador_usb.js:175
+%d hub.	%d hub.
 
-#: apps/analizador_usb/web/analizador_usb.js:169
-Todavía no hay informes. En la placa, en un dispositivo, tocá el botón de guardar.	Pas encore de rapports. Sur la carte, ouvre un appareil et touche Enregistrer.
+#: apps/analizador_usb/web/analizador_usb.js:175
+%d hubs.	%d hubs.
 
 #: apps/analizador_usb/web/analizador_usb.js:180
+No hay nada enchufado.	Rien de branché.
+
+#: apps/analizador_usb/web/analizador_usb.js:186
+Todavía no hay informes. En la placa, en un dispositivo, tocá el botón de guardar.	Pas encore de rapports. Sur la carte, ouvre un appareil et touche Enregistrer.
+
+#: apps/analizador_usb/web/analizador_usb.js:197
 En el host ahora	Sur l'hôte
 
-#: apps/analizador_usb/web/analizador_usb.js:181
+#: apps/analizador_usb/web/analizador_usb.js:198
 Abierta en la placa	Ouverte sur la carte
 
-#: apps/analizador_usb/web/analizador_usb.js:182
+#: apps/analizador_usb/web/analizador_usb.js:199
 Abrir en la placa	Ouvrir sur la carte
 
-#: apps/analizador_usb/web/analizador_usb.js:184
+#: apps/analizador_usb/web/analizador_usb.js:201
 Informes guardados	Rapports enregistrés
