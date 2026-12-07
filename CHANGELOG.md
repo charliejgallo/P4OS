@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.38.0 — 2026-12-07
 
 Three apps for the workbench, a new game, the board's sound on network
-speakers, a firmware 650 KB smaller and a clock widget in five faces.
+speakers, a setup assistant, hubs on the USB host that say what they have,
+a firmware 650 KB smaller and a clock widget in five faces.
 
 - **ADB** (new, `apps/adb`): Android phones and tablets from the board,
   over USB or Wi-Fi, by ADB and fastboot: their details (model, Android,
@@ -14,8 +15,13 @@ speakers, a firmware 650 KB smaller and a clock widget in five faces.
 - **Analizador USB** (new, `apps/analizador_usb`, "USB analyser"): what is
   plugged into the board's USB host, hubs and all, its descriptors
   explained field by field, a HID device's reports live, control requests
-  written by hand, and the bulk speed of a test device. Tried with a
-  keyboard, an iPhone and a gamepad.
+  written by hand, and the bulk speed of a test device. A device the
+  system holds (a keyboard, a pendrive) is seen without opening it, and a
+  system keyboard's or mouse's reports live through the driver's copy;
+  each device's serial number and what it draws from its hub; each hub
+  with its ports, its supply and what it has; and a device the board
+  refused behind a hub, with what to do. Tried with a keyboard, an iPhone,
+  a gamepad and a powered 7-port hub.
 - **Central MQTT** (new, `apps/mqttx`, "MQTT hub"): an MQTT explorer with a
   broker of the board's own; the devices at home connect to it, and a
   bridge carries their messages to and from Home Assistant's broker or
@@ -50,6 +56,22 @@ speakers, a firmware 650 KB smaller and a clock widget in five faces.
   the now-playing tile, and "Grabar" there says Record, not Write, in
   English (the Programador's keeps its own).
 
+- **Hubs on the USB host**: plugging one in no longer restarts the board
+  (a hub that dropped off while being set up hit an assert in ESP-IDF's
+  hub driver), and one failed transfer no longer gives a hub up until it is
+  unplugged (tried again, up to three in a row). The hubs show in Settings,
+  USB, and in `/api/usb`, with their ports and their supply. A keyboard,
+  mouse or pad behind a USB 2.0 hub on 25/27 cannot work, as it needs a
+  transaction translator ESP-IDF's host does not have (on 21/23 it does
+  work): Settings, the USB analyser and `/api/usb` now say so, where it
+  used to be simply missing (`docs/USB.md`; doing the translator ourselves
+  is `docs/plan/USB-TT.md`).
+- For the apps, USB: a device's descriptors as the host read them
+  (`aos_hal_usb_descriptors`), its serial number and its hub's
+  (`aos_hal_usb_device_detail`), a copy of the HID driver's reports
+  (`aos_hal_usb_hid_watch`), and the devices refused behind a hub
+  (`aos_hal_usb_refused`).
+
 - **The Store installs several times faster**: each file of a package was
   checked against every other package's receipt, reading and parsing all of
   them (about a hundred) once per file: 5 s for Billar's 6 files, 12 s for
@@ -73,7 +95,7 @@ speakers, a firmware 650 KB smaller and a clock widget in five faces.
 - **The firmware is 650 KB smaller**: built for size (`-Os`) but for the
   drawing, the HAL, PNG and the link to the radio chip, which stay at -O2.
   Nothing measured on the board got slower (boot, redraws, the card, TLS),
-  and the flash has 17 % free instead of 9 %.
+  and the flash has 16 % free instead of 9 %, with all of this release in.
 - **The clock widget in five faces and as a strip**: digital, analogue,
   flip cards, with seconds, and a calendar's sheet, chosen in its sheet in
   the home screen's edit mode (or on the portal's Home page), in a new 4 x 1

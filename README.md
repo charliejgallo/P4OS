@@ -331,6 +331,10 @@ The home screen has icon pages, folders, a dock and widgets.
   photo; red and dim at night.
 - **Apps' own notifications** (since 0.37): Mensajes, Correo, Malla and
   Cielo's notices open the chat, the mail or the satellite they are about.
+- **A setup assistant** (since 0.38) for a new board: the language, a test
+  of the touch that works out a correction when touches land off, the
+  Wi-Fi, the time zone and the board's name, a short guide to the gestures,
+  and apps by theme from the Store. Settings, About, opens it again.
 - **The App Library** (since 0.35): the home screen's last page has every
   app, those taken off the home screen too, in the Store's categories: a
   card each with three apps big and a cluster of the rest that opens the
@@ -921,7 +925,8 @@ New in 0.38, three tools for the bench:
   [apps/analizador_usb/README.md](apps/analizador_usb/README.md)): what is
   plugged into the board's USB host, its descriptors explained field by
   field, a HID device's reports live, control requests by hand, and the
-  bulk speed of a test device.
+  bulk speed of a test device; also the devices the system holds, without
+  opening them, and each hub with its ports, its supply and what it has.
 - **Central MQTT** ([apps/mqttx/README.md](apps/mqttx/README.md)): an MQTT
   explorer with a broker of the board's own; the devices at home connect to
   it, and a bridge carries their messages to and from Home Assistant's
