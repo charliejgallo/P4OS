@@ -1578,7 +1578,7 @@ static bool ends_with_so(const char *name)
  * after an update every .so is opened once again.
  * -------------------------------------------------------------------------- */
 #define CACHE_MAGIC     0x43505041u         /* "APPC" */
-#define CACHE_VERSION   1
+#define CACHE_VERSION   2                   /* 2: fw_also (2026-12-07) */
 #define CACHE_AIC_MAX   512                 /* the apps' icons are 50-110 bytes */
 
 typedef struct {
@@ -1596,19 +1596,16 @@ typedef struct {
     uint32_t magic, version;
     char     fw[24];                        /* the firmware's ELF sha */
     uint32_t count;
+    /* another firmware it is good for: the one that installed fw
+     * (aos_p4_ota_installed), so a new firmware that is rolled back does
+     * not leave the old one a cache it does not take */
+    char     fw_also[24];
 } cache_head_t;
 
 static cache_rec_t *s_cache_old, *s_cache_new;
 static int s_cache_old_n, s_cache_new_n;
 static bool s_cache_dirty;
 static bool s_cache_stale;      /* s_cache_old is another firmware's */
-
-/* aos_net_p4.c on the board; nothing to wait for elsewhere (the simulator) */
-__attribute__((weak)) bool aos_p4_net_radio_wait(uint32_t ms)
-{
-    (void)ms;
-    return true;
-}
 
 static void cache_path(char *out, size_t n)
 {
@@ -1619,6 +1616,19 @@ static void cache_fw(char *out, size_t n)
 {
     memset(out, 0, n);
     esp_app_get_elf_sha256(out, n);
+}
+
+/* The header, version 2 or the 1 before it (no fw_also: 24 bytes shorter);
+ * the file is left at the first record. A firmware with version 1 installs
+ * one that reads 2 and adopts its cache in 1 (aos_p4_ota_installed). */
+#define CACHE_HEAD_V1 offsetof(cache_head_t, fw_also)
+
+static bool cache_head_read(FILE *f, cache_head_t *h)
+{
+    memset(h, 0, sizeof *h);
+    if (fread(h, CACHE_HEAD_V1, 1, f) != 1 || h->magic != CACHE_MAGIC) return false;
+    if (h->version == 1) return true;
+    return h->version == CACHE_VERSION && fread(h->fw_also, sizeof h->fw_also, 1, f) == 1;
 }
 
 static void cache_load(void)
@@ -1639,10 +1649,10 @@ static void cache_load(void)
     cache_head_t h;
     char fw[24];
     cache_fw(fw, sizeof fw);
-    if (fread(&h, sizeof h, 1, f) == 1 && h.magic == CACHE_MAGIC && h.version == CACHE_VERSION &&
-        h.count <= MAX_DYNAPPS && fread(s_cache_old, sizeof(cache_rec_t), h.count, f) == h.count) {
+    if (cache_head_read(f, &h) && h.count <= MAX_DYNAPPS &&
+        fread(s_cache_old, sizeof(cache_rec_t), h.count, f) == h.count) {
         s_cache_old_n = (int)h.count;
-        s_cache_stale = memcmp(h.fw, fw, sizeof fw) != 0;
+        s_cache_stale = memcmp(h.fw, fw, sizeof fw) != 0 && memcmp(h.fw_also, fw, sizeof fw) != 0;
     }
     if (!s_cache_old_n || s_cache_stale) {
         /* another firmware's records are only a last resort, for a .so the
@@ -1679,12 +1689,17 @@ void aos_p4_ota_installed(const uint8_t elf[8])
     FILE *f = fopen(path, "r+b");
     if (!f) return;
     cache_head_t h;
-    bool ok = fread(&h, sizeof h, 1, f) == 1 && h.magic == CACHE_MAGIC && h.version == CACHE_VERSION &&
-              !memcmp(h.fw, mine, sizeof h.fw);         /* only a cache that is this firmware's, so current */
+    bool ok = cache_head_read(f, &h) &&
+              (!memcmp(h.fw, mine, sizeof h.fw) || !memcmp(h.fw_also, mine, sizeof h.fw_also));  /* current */
     if (ok) {
+        /* good for both: the new one, and this one if the new one is rolled back */
+        memset(h.fw_also, 0, sizeof h.fw_also);
+        memcpy(h.fw_also, mine, sizeof h.fw_also);
         memset(h.fw, 0, sizeof h.fw);
         memcpy(h.fw, next, strlen(next));
-        ok = fseek(f, 0, SEEK_SET) == 0 && fwrite(&h, sizeof h, 1, f) == 1;
+        /* a version 1 file keeps its layout: only fw, which the new one takes */
+        ok = fseek(f, 0, SEEK_SET) == 0 &&
+             fwrite(&h, h.version == 1 ? CACHE_HEAD_V1 : sizeof h, 1, f) == 1;
     }
     ok = fclose(f) == 0 && ok;
     ESP_LOGI(TAG, "apps cache: %s for the firmware installed (%s)", ok ? "adopted" : "left as it was", next);
@@ -1746,7 +1761,7 @@ static void cache_save(void)
         snprintf(tmp, sizeof tmp, "%s.part", path);
         FILE *f = fopen(tmp, "wb");
         if (f) {
-            cache_head_t h = { CACHE_MAGIC, CACHE_VERSION, { 0 }, (uint32_t)s_cache_new_n };
+            cache_head_t h = { CACHE_MAGIC, CACHE_VERSION, { 0 }, (uint32_t)s_cache_new_n, { 0 } };
             cache_fw(h.fw, sizeof h.fw);
             bool ok = fwrite(&h, sizeof h, 1, f) == 1 &&
                       fwrite(s_cache_new, sizeof(cache_rec_t), (size_t)s_cache_new_n, f) == (size_t)s_cache_new_n;
@@ -1850,15 +1865,6 @@ int aos_dynapp_scan(void)
         aos_hal_unlock();
     }
     cache_load();
-    if (!s_cache_old_n || s_cache_stale) {
-        /* every .so is about to be read from the card, some 5 s of it: not
-         * while the radio is starting on the same controller (aos_net_p4.c,
-         * aos_p4_net_radio_wait). Only this first boot of a firmware waits. */
-        int64_t tw = esp_timer_get_time();
-        bool up = aos_p4_net_radio_wait(8000);
-        ESP_LOGI(TAG, "apps cache: waited %u ms for the radio (%s) before opening every .so",
-                 (unsigned)((esp_timer_get_time() - tw) / 1000), up ? "up" : "not up");
-    }
     int from_cache = 0, opened = 0;
     while ((item = readdir(dir)) != NULL) {
         if (item->d_name[0] == '.' || !ends_with_so(item->d_name)) {

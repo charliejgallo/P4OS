@@ -615,9 +615,6 @@ static void c6_link_start(void)
     if (xTaskCreate(c6_link_task, "c6_link", 4096, NULL, 23, NULL) != pdPASS) s_c6_link = -1;
 }
 
-/* 0 coming up, 1 up, -1 failed (aos_net_p4.c) */
-int aos_p4_c6_link_state(void) { return s_c6_link; }
-
 bool aos_hal_c6_link_wait(uint32_t ms)
 {
     int64_t until = esp_timer_get_time() + (int64_t)ms * 1000;
