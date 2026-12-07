@@ -56,7 +56,15 @@ se prueba.
       `docs/plan/FLASH.md`): instalado, el Wi-Fi arriba en 299 ms. Mirar
       que no vuelva a pasar el arranque en que el C6 no contestó por SDIO
       (una vez con la B, con el vigilante reiniciando a los 38 s); ahora
-      el enlace va en `-O2`. Y el reloj nuevo del inicio: 4×1 y sus cinco
+      el enlace va en `-O2`.
+      **Volvió a pasar el 2026-12-07**, en el primer arranque de la 0.38.0
+      bajada de GitHub desde Ajustes (con el enlace ya en `-O2`, así que
+      `-Os` no parece la causa): el C6 reseteado por GPIO54, el enlace
+      arriba a los 4 s, y desde los 9 s cada RPC sin respuesta y "SDIO aggr:
+      no slave credits"; la radio "arriba" a los 15 s pero sin conectar, y
+      el vigilante reinició la placa a los 38,6 s (la imagen ya estaba
+      confirmada a los 32 s). El arranque siguiente, normal. Las dos veces
+      fue justo después de instalar un firmware. Y el reloj nuevo del inicio: 4×1 y sus cinco
       estilos, desde el modo edición y desde el portal.
 - [x] Explorador (`apps/rover`, rama `claude/juego-jeep-4c71e2` sin
       mergear) en la placa (2026-12-05, firmware 2483e26b, `-Os`): jugado
