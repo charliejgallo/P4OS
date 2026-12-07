@@ -1333,6 +1333,17 @@ esp_err_t enum_process(void)
     esp_err_t res = ESP_FAIL;
     enum_stage_t stage = p_enum_driver->single_thread.stage;
 
+    // P4OS: a processing request left over from an enumeration that is over
+    // (canceled: a device behind a hub that answered its short device
+    // descriptor with 8 bytes, the hub then disabling its port) found no
+    // enumeration and fell to the default below, abort(): a panic at boot
+    // with a hub, a pendrive and a webcam plugged in (2026-12-07). Nothing to
+    // do with none under way.
+    if (stage == ENUM_STAGE_IDLE) {
+        ESP_LOGD(ENUM_TAG, "Processing requested with no enumeration under way");
+        return ESP_OK;
+    }
+
     switch (stage) {
     // Transfer submission stages
     case ENUM_STAGE_GET_SHORT_DEV_DESC:

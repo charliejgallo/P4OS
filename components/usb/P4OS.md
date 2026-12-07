@@ -59,7 +59,10 @@ host").
   a pendrive and a webcam plugged in, which rolled a new firmware back
   (2026-12-07). The enumeration in between could not submit its own
   ("Control transfer submit error (0x103)": the one URB still in flight)
-  and was canceled, as before.
+  and was canceled, as before. And `enum_process()` with no enumeration
+  under way (`ENUM_STAGE_IDLE`: a processing request left over from one
+  just canceled) returns instead of reaching its default's `abort()`,
+  which was the next panic of the same boot.
 - `hub.c`: a low- or full-speed device behind a high-speed hub (it needs a
   transaction translator, which this host does not do) is told to the
   firmware through `aos_p4_usb_hub_refused()` (weak here, the firmware's in
