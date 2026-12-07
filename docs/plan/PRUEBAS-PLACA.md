@@ -64,7 +64,20 @@ se prueba.
       no slave credits"; la radio "arriba" a los 15 s pero sin conectar, y
       el vigilante reinició la placa a los 38,6 s (la imagen ya estaba
       confirmada a los 32 s). El arranque siguiente, normal. Las dos veces
-      fue justo después de instalar un firmware. Y el reloj nuevo del inicio: 4×1 y sus cinco
+      fue justo después de instalar un firmware.
+      **Resuelto el mismo día** (`b390a7eb`, `docs/C6.md`, "The first boot
+      after an update"): pasaba en *cada* primer arranque de un firmware
+      instalado por red, también con `tools/ota.sh` (el reinicio llegaba
+      después de la confirmación y no se notaba). Siete arranques de prueba
+      con permiso del usuario: falla sólo justo después de una instalación
+      y con la caché de las apps de otro firmware, y no es la lectura de la
+      tarjeta (esperar a la radio antes de leer no sirvió, dos veces). La
+      instalación ahora se lleva la caché ("apps cache: adopted for the
+      firmware installed"): el primer arranque de `v0.38.0-7-g2103b867`,
+      instalado desde un firmware con el arreglo, arrancó la radio en 295
+      ms, se confirmó a los 32 s y siguió. Ojo: lo hace el firmware que
+      instala, así que pasar de la 0.38.0 a la siguiente va a fallar una
+      vez más; desde ahí, no. Y el reloj nuevo del inicio: 4×1 y sus cinco
       estilos, desde el modo edición y desde el portal.
 - [x] Explorador (`apps/rover`, rama `claude/juego-jeep-4c71e2` sin
       mergear) en la placa (2026-12-05, firmware 2483e26b, `-Os`): jugado
