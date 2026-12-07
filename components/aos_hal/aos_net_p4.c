@@ -59,7 +59,6 @@ static const char *TAG = "net";
 #define EV_GOT_IP   BIT1
 
 static EventGroupHandle_t s_ev;
-static volatile bool s_init_failed;     /* esp_wifi_init refused: EV_INITED never comes */
 static esp_netif_t *s_sta;
 static esp_timer_handle_t s_retry;
 static volatile aos_net_state_t s_state = AOS_NET_OFF;
@@ -323,7 +322,6 @@ static void net_task(void *arg)
     esp_err_t e = esp_wifi_init(&cfg);
     if (e != ESP_OK) {
         ESP_LOGE(TAG, "wifi init: %s (is the C6 answering?)", esp_err_to_name(e));
-        s_init_failed = true;
         vTaskDeleteWithCaps(NULL);
         return;
     }
@@ -384,27 +382,6 @@ void aos_net_p4_start(void)
 }
 
 bool aos_net_p4_up(void) { return s_inited; }
-
-/* For aos_dynapp.c: until the radio is up (esp_wifi_init and its first RPCs
- * done), or the C6's link or the radio failed, or ms went by. The card and
- * the C6 share the P4's one SDMMC controller (aos_hal_p4.c, c6_link_start),
- * and the first boot of a new firmware reads every .so on the card for 5 s
- * (its apps cache is the old firmware's): when that reading met the radio's
- * first RPCs, the C6's link stalled ("SDIO aggr: no slave credits") and the
- * link's watchdog restarted the board at 38 s - on every first boot of a new
- * firmware, it turned out (2026-12-07). The radio takes some 300 ms after
- * the link. */
-bool aos_p4_net_radio_wait(uint32_t ms)
-{
-    extern int aos_p4_c6_link_state(void);
-    int64_t until = esp_timer_get_time() + (int64_t)ms * 1000;
-    while (esp_timer_get_time() < until) {
-        if (s_ev && (xEventGroupGetBits(s_ev) & EV_INITED)) return true;
-        if (s_init_failed || aos_p4_c6_link_state() < 0) return false;
-        vTaskDelay(pdMS_TO_TICKS(20));
-    }
-    return false;
-}
 
 /* ---- the HAL's network API ---- */
 
