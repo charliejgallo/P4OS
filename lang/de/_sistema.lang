@@ -13698,3 +13698,6 @@ Faltan %d apps por bajar: siguen solas.	Noch %d Apps zu laden: das läuft von se
 
 #: components/aos_apps/aos_setup.c:783
 No se pudo conectar: revisá la contraseña	Keine Verbindung: prüfe das Passwort
+
+#: components/aos_apps/aos_app_settings.c:480
+Puerto %d del hub (25/27): un dispositivo lento (teclado, mouse, joystick) que acá no anda. Detrás de un hub de alta velocidad necesita un traductor (TT) que la placa no tiene: pasá el hub a 21/23 o enchufalo directo.	Port %d des Hubs (25/27): ein langsames Gerät (Tastatur, Maus, Joystick), das hier nicht läuft. Hinter einem High-Speed-Hub braucht es einen Transaction Translator (TT), den die Platine nicht hat: Häng den Hub an 21/23 oder steck das Gerät direkt an.
