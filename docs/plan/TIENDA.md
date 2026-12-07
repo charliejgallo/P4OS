@@ -1465,6 +1465,15 @@ proyecto).
   sistema. Los packs nuevos (`gecko_p4.pak` y los dos de íconos con 121
   apps) fueron a `v0.36.0`; `c6.bin` quedó en `v0.33.0`. Las 545
   referencias del catálogo, sin un error (`docs/internal/RELEASE-0.37.0.md`).
+- **La 0.38.0 salió el 2026-12-07** (tag `v0.38.0` en `d2e23003`), con
+  ADB, el Analizador USB, Central MQTT y Explorador, los parlantes de red, el
+  asistente de inicio, `-Os` y los hubs USB. Los packs nuevos (los dos de
+  íconos con 125 apps) fueron a `v0.37.0`; `c6.bin` quedó en `v0.33.0`.
+  Antes del tag, `gen_store.py` pasó a buscar el nombre de una app también
+  en `_sistema.lang` (28 apps salían en castellano en todos los idiomas).
+  Las 565 referencias del catálogo, sin un error
+  (`docs/internal/RELEASE-0.38.0.md`). Publicada, `releases/latest` sirve
+  su catálogo.
 
 ## Preguntas abiertas
 

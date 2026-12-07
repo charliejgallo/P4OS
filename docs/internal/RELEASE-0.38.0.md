@@ -70,4 +70,5 @@ P4OS 0.38.0 for the [Waveshare ESP32-P4-WIFI6-Touch-LCD-5](https://www.waveshare
   error. Las dos imágenes del firmware dicen `v0.38.0`. El catálogo: 109
   entradas, 4 en "Nuevas" (Explorador, ADB, Analizador USB, Central MQTT).
 - Las notas de arriba, cargadas en el borrador.
-- Falta: **publicarla, cuando el usuario lo diga.**
+- Publicada con el OK del usuario el 2026-12-07; `releases/latest` sirve el
+  catálogo de `v0.38.0`.
