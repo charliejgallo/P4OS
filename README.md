@@ -366,6 +366,15 @@ The home screen has icon pages, folders, a dock and widgets.
 <p align="center"><em>Recorded by the board itself with its control
 centre's button: the home screen, a folder, Photos.</em></p>
 
+New in 0.38: the setup assistant, the sound on a network speaker chosen
+from the Control Centre, and the clock widget in five faces (flip cards,
+analogue, a calendar's sheet, with seconds, digital), the 4 x 1 strip among
+them.
+
+| Setup: the language | Setup: the touch test | Setup: the gestures | Audio output | Clock faces |
+|---|---|---|---|---|
+| <img src="docs/img/sys-setup-language.png" width="150"> | <img src="docs/img/sys-setup-screen.png" width="150"> | <img src="docs/img/sys-setup-guide.png" width="150"> | <img src="docs/img/sys-audio-output.png" width="150"> | <img src="docs/img/sys-clock-faces.png" width="150"> |
+
 ### The lock screen
 
 It shows the time and date large, the messages that came in, and the music
