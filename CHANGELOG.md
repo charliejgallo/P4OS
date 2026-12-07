@@ -72,6 +72,10 @@ a firmware 650 KB smaller and a clock widget in five faces.
   (`aos_hal_usb_hid_watch`), and the devices refused behind a hub
   (`aos_hal_usb_refused`).
 
+- **The Store's names in the board's language**: 28 apps (Explorer,
+  Corsair, Billiards, Table Football, Flights, Translator...) showed their
+  Spanish name in the Store in every language, while the home screen had
+  them translated; the catalogue now takes the same names.
 - **The Store installs several times faster**: each file of a package was
   checked against every other package's receipt, reading and parsing all of
   them (about a hundred) once per file: 5 s for Billar's 6 files, 12 s for

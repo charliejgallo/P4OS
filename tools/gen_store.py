@@ -602,7 +602,10 @@ def build_app(app_dir, m, a, since, icons, abi):
         name = {"es": d["name"]}
         for code in sorted(os.listdir(os.path.join(ROOT, "lang"))):
             if os.path.isdir(os.path.join(ROOT, "lang", code)) and code != "xx":
-                name[code] = lang_lookup(code, app_id, d["name"]) or d["name"]
+                # the app's own catalogue, else the system's: the names of the
+                # apps the system lists are translated there too (Explorador)
+                name[code] = (lang_lookup(code, app_id, d["name"]) or lang_lookup(code, "_sistema", d["name"])
+                              or d["name"])
     colors = m.get("colors") or d.get("colors") or ["3A3A3C", "1C1C1E"]
 
     files = {"apps/%s.so" % file: so}
