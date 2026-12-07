@@ -52,6 +52,14 @@ host").
   (`handle_ep1_clear`), instead of giving the hub up at once until it is
   unplugged: on 2026-12-07 both chips of a 7-port hub failed together, a
   glitch, and the hub and all it had were gone.
+- `enum.c`: a control transfer that completes for an enumeration already
+  canceled (its context cleared by `stage_cancel`, or another device's)
+  is dropped with a warning instead of failing
+  `enum_control_transfer_complete`'s asserts: a panic at boot with a hub,
+  a pendrive and a webcam plugged in, which rolled a new firmware back
+  (2026-12-07). The enumeration in between could not submit its own
+  ("Control transfer submit error (0x103)": the one URB still in flight)
+  and was canceled, as before.
 - `hub.c`: a low- or full-speed device behind a high-speed hub (it needs a
   transaction translator, which this host does not do) is told to the
   firmware through `aos_p4_usb_hub_refused()` (weak here, the firmware's in

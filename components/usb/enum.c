@@ -1135,8 +1135,18 @@ static void enum_control_transfer_complete(usb_transfer_t *ctrl_xfer)
 {
     // Sanity checks
     assert(ctrl_xfer);
-    assert(ctrl_xfer->context);
-    assert(p_enum_driver->single_thread.dev_hdl == ctrl_xfer->context);
+    // P4OS: the enumeration this transfer was for may be gone: canceled while
+    // it was in flight (stage_cancel clears the context and the device), so
+    // its completion comes with no context, or with another device's. The
+    // next enumeration could not even submit its own meanwhile (the one URB
+    // still in flight: "Control transfer submit error (0x103)"), and the late
+    // completion then failed the asserts here: a panic at boot with a hub, a
+    // pendrive and a webcam plugged in (2026-12-07). It belongs to no one now.
+    if (!ctrl_xfer->context || p_enum_driver->single_thread.dev_hdl != ctrl_xfer->context) {
+        ESP_LOGW(ENUM_TAG, "A control transfer completed for an enumeration that is gone (status %d): dropped",
+                 ctrl_xfer->status);
+        return;
+    }
 
     // Request processing
     p_enum_driver->constant.proc_req_cb(USB_PROC_REQ_SOURCE_ENUM, false, p_enum_driver->constant.proc_req_cb_arg);
