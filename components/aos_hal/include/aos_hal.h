@@ -2195,7 +2195,8 @@ bool aos_hal_usb_host_info(aos_usb_host_info_t *out);   /* the first one ("devic
 const char *aos_hal_path_usb(void);                     /* "/usb" */
 
 /* P4OS: every device on the host (aos_usb_devs_p4.c), whether a driver
- * takes it or not. */
+ * takes it or not, and the hubs (since 2026-12-07: class 0x09, uses "hub",
+ * found a second or so after they come). */
 typedef struct {
     uint8_t  addr;
     uint8_t  port;              /* AOS_HAL_USB_HOST_OTG (25/27) or _HEADER (21/23) */
@@ -2216,9 +2217,10 @@ int aos_hal_usb_devices(aos_usb_dev_t *out, int max);
  * 0 if there is no such device. */
 int aos_hal_usb_descriptors(uint8_t addr, void *out, int max);
 
-/* ...and the rest the host knows of it, and of the hub it hangs from. The
- * hub's part asks the hub (GET_STATUS, its hub descriptor): never the
- * device's own thread, an app's. The current a port gives cannot be
+/* ...and the rest the host knows of it, and of the hub it hangs from. What
+ * a hub says of itself (its ports, its supply now: GET_STATUS and its hub
+ * descriptor) is asked by the host's task, without waiting, and kept: this
+ * call only reads, from any thread. The current a port gives cannot be
  * measured on this board: max_power_ma is what the device declares. */
 typedef struct {
     char     serial[40];        /* its serial number string, "" none */
@@ -2229,6 +2231,12 @@ typedef struct {
     int8_t   hub_power;         /* 1 the hub runs on its own supply, 0 on the bus, -1 not known */
     uint16_t hub_vid, hub_pid;
     char     hub_product[48];
+    /* when the device is a hub itself (aos_hal_usb_devices lists the hubs
+     * too, cls 0x09, uses "hub"): its downstream ports (0 not known yet) and
+     * its supply (1 its own, 0 the bus, -1 not known); asked by the host's
+     * own task a moment after it comes, the supply again every 5 s */
+    uint8_t  ports;
+    int8_t   power;
 } aos_usb_dev_detail_t;
 bool aos_hal_usb_device_detail(uint8_t addr, aos_usb_dev_detail_t *out);   /* false: no such device */
 

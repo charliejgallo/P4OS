@@ -290,9 +290,13 @@ half a second later (most likely the 5 V dipping, through the wires from
 pin 1, at the moment of plugging in); and once the hub refused a port
 status request right after powering its ports and stayed out until it was
 unplugged. A hub with its own supply also gives the devices their 5 V. The
-hubs themselves do not show in the devices list (the library does not
-announce them to its clients); what hangs from them does, with the hub's
-port. On 25/27 a High-Speed hub
+library does not announce the hubs themselves to its clients; since
+2026-12-07 `aos_usb_devs_p4.c` finds them in its address list once a second
+and lists them with the rest (class 0x09, uses "hub"), and asks each one,
+without waiting, its ports (its hub descriptor) and its supply (GET_STATUS,
+again every 5 s): `aos_hal_usb_device_detail()` gives them as `ports` and
+`power`, and as `hub_ports` and `hub_power` for what hangs from it. What
+hangs from a hub shows with the hub's port. On 25/27 a High-Speed hub
 runs at High Speed; a Full- or Low-Speed device behind a High-Speed hub
 needs split transactions, which ESP-IDF does not do (a keyboard behind a
 High-Speed hub on 25/27 does not work; on 21/23 it does). Since 2026-12-07 such a refusal shows: the library tells the

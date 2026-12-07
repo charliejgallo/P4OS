@@ -9,6 +9,14 @@
  * aos_usb_p4.c, HID in aos_usb_hid_p4.c, MIDI, serial, the camera) say what
  * the board does with each one (aos_p4_usb_dev_use), so Settings and the
  * portal can show a device nothing takes, too: what to write a driver for.
+ *
+ * The hubs are listed too (since 2026-12-07): the library does not announce
+ * them to its clients, so devs_task looks for them in its address list once
+ * a second and holds them open like the rest. What a hub is (its ports, its
+ * supply) and whether a port it had refused still has something plugged in
+ * are asked by devs_task as well, one control request at a time and without
+ * waiting (the "questions" below): their answers come through this client's
+ * own events, which only that task handles.
  */
 #include "aos_hal.h"
 
@@ -27,6 +35,12 @@ static const char *TAG = "usb";
 typedef struct {
     usb_device_handle_t hdl;
     aos_usb_dev_t d;
+    /* a hub's: its downstream ports (0 not known yet) and its supply (1 its
+     * own, 0 the bus, -1 not known), asked by devs_task */
+    uint8_t ports;
+    int8_t power;
+    bool ports_asked;
+    TickType_t power_next;
 } entry_t;
 
 static struct {
@@ -38,22 +52,27 @@ static struct {
 
 /* Devices a hub has and the host refused (components/usb/hub.c: a low- or
  * full-speed one behind a high-speed hub, which needs a transaction
- * translator). Kept while the hub's port says something is plugged in:
- * devs_task asks the hub once a second, without waiting (GET_STATUS of the
- * port, its answer handled in this client's callback). The refusal itself
+ * translator). Kept while the hub's port says something is plugged in
+ * (GET_STATUS of the port, asked once a second). The refusal itself
  * disables the port, which the library reports as a disconnection at once,
  * so that event cannot tell when the device is really unplugged. */
 #define REF_MAX 4
 static aos_usb_refused_t s_ref[REF_MAX];
 static bool s_ref_used[REF_MAX];
+
+/* devs_task's one question in flight, to a hub it holds open */
+enum { Q_PORT = 1, Q_HUB_STATUS, Q_HUB_DESC };
 static struct {
     usb_transfer_t *t;
-    usb_device_handle_t hub;
-    int idx;                    /* the entry asked about */
+    usb_device_handle_t hdl;    /* the hub asked */
+    uint8_t addr, kind;
+    int idx;                    /* Q_PORT: the refused entry */
     volatile int state;         /* 0 idle, 1 asked, 2 answered */
-    bool ok, conn;
-    TickType_t next;
-} RC;
+    bool ok, close_after;       /* close_after: the hub went while asked */
+    int len;
+    uint8_t data[16];
+    TickType_t next, ref_next, poll_next;
+} Q;
 
 static void wide_to_str(const usb_str_desc_t *d, char *out, size_t n)
 {
@@ -89,8 +108,15 @@ static entry_t *by_hdl(usb_device_handle_t h)
     return NULL;
 }
 
+static entry_t *by_addr(uint8_t addr)
+{
+    for (int i = 0; i < DEV_MAX; i++) if (D.e[i].hdl && D.e[i].d.addr == addr) return &D.e[i];
+    return NULL;
+}
+
 static void dev_new(uint8_t addr)
 {
+    if (by_addr(addr)) return;                  /* a hub found by the poll, and then announced */
     usb_device_handle_t dev;
     if (usb_host_device_open(D.client, addr, &dev) != ESP_OK) return;
     entry_t *e = by_hdl(NULL);
@@ -146,10 +172,20 @@ static void dev_new(uint8_t addr)
             }
         }
     }
-    if (d.cls == 0x09) snprintf(d.uses, sizeof d.uses, "hub");
+    /* a hub: what its configuration says of its supply until it is asked
+     * (bus-powered, self-powered, or either: then not known) */
+    int8_t power = -1;
+    if (d.cls == 0x09) {
+        snprintf(d.uses, sizeof d.uses, "hub");
+        const usb_config_desc_t *hc;
+        if (usb_host_get_active_config_descriptor(dev, &hc) == ESP_OK && hc)
+            power = !(hc->bmAttributes & 0x40) ? 0 : !hc->bMaxPower ? 1 : -1;
+    }
     xSemaphoreTake(D.mx, portMAX_DELAY);
+    memset(e, 0, sizeof *e);
     e->hdl = dev;
     e->d = d;
+    e->power = power;
     xSemaphoreGive(D.mx);
     ESP_LOGI(TAG, "device %u: %04x:%04x \"%s%s%s\", class %02x, %s speed, on %s%s", addr, d.vid, d.pid, d.vendor,
              d.vendor[0] && d.product[0] ? " " : "", d.product, d.cls, d.speed == 2 ? "high" : d.speed == 1 ? "full" : "low",
@@ -168,10 +204,16 @@ static void client_event(const usb_host_client_event_msg_t *msg, void *arg)
         /* out of the list first: aos_hal_usb_descriptors reads the device
          * under the mutex, so it never reads one being closed */
         usb_device_handle_t h = e->hdl;
+        uint8_t addr = e->d.addr;
         xSemaphoreTake(D.mx, portMAX_DELAY);
         memset(e, 0, sizeof *e);
+        /* a hub gone: what it had refused goes with it */
+        for (int i = 0; i < REF_MAX; i++)
+            if (s_ref_used[i] && s_ref[i].hub_addr == addr) s_ref_used[i] = false;
         xSemaphoreGive(D.mx);
-        usb_host_device_close(D.client, h);
+        /* a question to it still out: closed once it is answered */
+        if (Q.state == 1 && Q.hdl == h) Q.close_after = true;
+        else usb_host_device_close(D.client, h);
     }
 }
 
@@ -201,13 +243,6 @@ void aos_p4_usb_hub_refused(usb_device_handle_t hub, uint8_t port, usb_speed_t s
              r.speed == 1 ? "full" : "low", port, hi.dev_addr, r.port == AOS_HAL_USB_HOST_HEADER ? "21/23" : "25/27");
 }
 
-static void ref_done(usb_transfer_t *t)
-{
-    RC.ok = t->status == USB_TRANSFER_STATUS_COMPLETED && t->actual_num_bytes >= 8 + 4;
-    RC.conn = RC.ok && (t->data_buffer[8] & 1);     /* wPortStatus bit 0: a device is connected */
-    RC.state = 2;
-}
-
 static void ref_drop(int i)
 {
     xSemaphoreTake(D.mx, portMAX_DELAY);
@@ -215,56 +250,149 @@ static void ref_drop(int i)
     xSemaphoreGive(D.mx);
 }
 
-/* devs_task, between its events: one hub port asked about at a time */
-static void ref_check(void)
+static void q_done(usb_transfer_t *t)
 {
-    if (RC.state == 2) {
-        usb_host_device_close(D.client, RC.hub);
-        RC.hub = NULL;
-        if (!RC.conn) ref_drop(RC.idx);         /* unplugged, or the hub would not say */
-        RC.state = 0;
-    }
-    if (RC.state || (int32_t)(xTaskGetTickCount() - RC.next) < 0) return;
-    RC.next = xTaskGetTickCount() + pdMS_TO_TICKS(1000);
-    int i = -1;
-    uint8_t addr = 0, port = 0;
+    Q.ok = t->status == USB_TRANSFER_STATUS_COMPLETED;
+    Q.len = t->actual_num_bytes > 8 ? t->actual_num_bytes - 8 : 0;
+    if (Q.len > (int)sizeof Q.data) Q.len = sizeof Q.data;
+    memcpy(Q.data, t->data_buffer + 8, Q.len);
+    Q.state = 2;
+}
+
+/* an answer: what it says goes where it belongs */
+static void q_answer(void)
+{
     xSemaphoreTake(D.mx, portMAX_DELAY);
-    for (int k = 1; k <= REF_MAX && i < 0; k++) {
-        int j = (RC.idx + k) % REF_MAX;
-        if (s_ref_used[j]) i = j;
-    }
-    if (i >= 0) {
-        addr = s_ref[i].hub_addr;
-        port = s_ref[i].hub_port;
+    entry_t *e = by_addr(Q.addr);
+    if (Q.kind == Q_PORT) {
+        /* wPortStatus bit 0: something is plugged in. Unplugged, or a hub
+         * that would not say: the refusal goes */
+        if (!(Q.ok && Q.len >= 4 && (Q.data[0] & 1)) && s_ref_used[Q.idx] && s_ref[Q.idx].hub_addr == Q.addr)
+            s_ref_used[Q.idx] = false;
+    } else if (e && e->hdl == Q.hdl && Q.kind == Q_HUB_DESC) {
+        e->ports_asked = true;
+        if (Q.ok && Q.len >= 3) e->ports = Q.data[2];       /* bNbrPorts */
+    } else if (e && e->hdl == Q.hdl && Q.kind == Q_HUB_STATUS) {
+        /* GET_STATUS bit 0: running on its own supply now; asked again in a
+         * while, as a supply can be plugged in later */
+        if (Q.ok && Q.len >= 2) e->power = Q.data[0] & 1;
+        e->power_next = xTaskGetTickCount() + pdMS_TO_TICKS(5000);
     }
     xSemaphoreGive(D.mx);
-    if (i < 0) return;
-    RC.idx = i;
-    if (usb_host_device_open(D.client, addr, &RC.hub) != ESP_OK) {
-        RC.hub = NULL;
-        ref_drop(i);                            /* the hub is gone */
-        return;
-    }
+}
+
+static bool q_ask(usb_device_handle_t hdl, uint8_t addr, uint8_t kind, int idx, uint8_t type, uint8_t req,
+                  uint16_t value, uint16_t index, uint8_t len)
+{
     /* the host's transfer buffers are DMA-capable, placed by the library */
-    if (!RC.t && usb_host_transfer_alloc(8 + 4, 0, &RC.t) != ESP_OK) {
-        usb_host_device_close(D.client, RC.hub);
-        RC.hub = NULL;
+    if (!Q.t && usb_host_transfer_alloc(8 + sizeof Q.data, 0, &Q.t) != ESP_OK) return false;
+    uint8_t *b = Q.t->data_buffer;
+    b[0] = type; b[1] = req; b[2] = value & 0xFF; b[3] = value >> 8;
+    b[4] = index & 0xFF; b[5] = index >> 8; b[6] = len; b[7] = 0;
+    Q.t->num_bytes = 8 + len;
+    Q.t->device_handle = hdl;
+    Q.t->bEndpointAddress = 0;
+    Q.t->callback = q_done;
+    Q.t->context = NULL;
+    Q.hdl = hdl;
+    Q.addr = addr;
+    Q.kind = kind;
+    Q.idx = idx;
+    Q.close_after = false;
+    Q.state = 1;
+    if (usb_host_transfer_submit_control(D.client, Q.t) == ESP_OK) return true;
+    Q.state = 0;
+    return false;
+}
+
+static bool addr_present(uint8_t addr)
+{
+    uint8_t list[24];
+    int n = 0;
+    if (usb_host_device_addr_list_fill(sizeof list, list, &n) != ESP_OK) return true;   /* not known: kept */
+    for (int i = 0; i < n; i++) if (list[i] == addr) return true;
+    return false;
+}
+
+/* the hubs the library did not announce, found in its address list */
+static void hub_poll(void)
+{
+    uint8_t list[24];
+    int n = 0;
+    if (usb_host_device_addr_list_fill(sizeof list, list, &n) != ESP_OK) return;
+    for (int i = 0; i < n; i++) {
+        xSemaphoreTake(D.mx, portMAX_DELAY);
+        bool known = by_addr(list[i]) != NULL;
+        xSemaphoreGive(D.mx);
+        if (known) continue;
+        usb_device_handle_t h;
+        if (usb_host_device_open(D.client, list[i], &h) != ESP_OK) continue;
+        const usb_device_desc_t *dd;
+        bool hub = usb_host_get_device_descriptor(h, &dd) == ESP_OK && dd && dd->bDeviceClass == 0x09;
+        usb_host_device_close(D.client, h);
+        if (hub) dev_new(list[i]);
+    }
+}
+
+/* devs_task, between its events: an answer handled, the next question asked */
+static void q_step(void)
+{
+    if (Q.state == 2) {
+        q_answer();
+        if (Q.close_after) usb_host_device_close(D.client, Q.hdl);
+        Q.state = 0;
+    }
+    TickType_t now = xTaskGetTickCount();
+    if ((int32_t)(now - Q.poll_next) >= 0) {
+        Q.poll_next = now + pdMS_TO_TICKS(1000);
+        hub_poll();
+    }
+    if (Q.state || (int32_t)(now - Q.next) < 0) return;
+    Q.next = now + pdMS_TO_TICKS(100);
+    /* a hub's ports once, its supply every 5 s */
+    usb_device_handle_t hdl = NULL;
+    uint8_t addr = 0, kind = 0;
+    xSemaphoreTake(D.mx, portMAX_DELAY);
+    for (int i = 0; i < DEV_MAX && !kind; i++) {
+        entry_t *e = &D.e[i];
+        if (!e->hdl || e->d.cls != 0x09) continue;
+        if (!e->ports_asked) kind = Q_HUB_DESC;
+        else if ((int32_t)(now - e->power_next) >= 0) kind = Q_HUB_STATUS;
+        hdl = e->hdl;
+        addr = e->d.addr;
+    }
+    xSemaphoreGive(D.mx);
+    if (kind == Q_HUB_DESC && q_ask(hdl, addr, kind, 0, 0xA0, 0x06, 0x2900, 0, 9)) return;     /* the hub descriptor */
+    if (kind == Q_HUB_STATUS && q_ask(hdl, addr, kind, 0, 0x80, 0x00, 0, 0, 2)) return;        /* GET_STATUS */
+    /* the refused ones, each port asked about once a second */
+    if ((int32_t)(now - Q.ref_next) < 0) return;
+    int idx = -1, nref = 0;
+    uint8_t port = 0;
+    xSemaphoreTake(D.mx, portMAX_DELAY);
+    for (int k = 1; k <= REF_MAX; k++) {
+        int j = (Q.idx + k) % REF_MAX;
+        if (!s_ref_used[j]) continue;
+        nref++;
+        if (idx < 0) idx = j;
+    }
+    entry_t *hub = NULL;
+    if (idx >= 0) {
+        addr = s_ref[idx].hub_addr;
+        port = s_ref[idx].hub_port;
+        hub = by_addr(addr);
+        hdl = hub ? hub->hdl : NULL;
+    }
+    xSemaphoreGive(D.mx);
+    /* each one about once a second */
+    Q.ref_next = now + pdMS_TO_TICKS(1000 / (nref ? nref : 1));
+    if (idx < 0) return;
+    Q.idx = idx;
+    if (!hdl) {
+        /* its hub is not listed yet (the poll finds it), or gone */
+        if (!addr_present(addr)) ref_drop(idx);
         return;
     }
-    uint8_t *b = RC.t->data_buffer;
-    b[0] = 0xA3; b[1] = 0x00; b[2] = 0; b[3] = 0;       /* GET_STATUS of a hub's port */
-    b[4] = port; b[5] = 0; b[6] = 4; b[7] = 0;
-    RC.t->num_bytes = 8 + 4;
-    RC.t->device_handle = RC.hub;
-    RC.t->bEndpointAddress = 0;
-    RC.t->callback = ref_done;
-    RC.t->context = NULL;
-    RC.state = 1;
-    if (usb_host_transfer_submit_control(D.client, RC.t) != ESP_OK) {
-        RC.state = 0;
-        usb_host_device_close(D.client, RC.hub);
-        RC.hub = NULL;
-    }
+    q_ask(hdl, addr, Q_PORT, idx, 0xA3, 0x00, 0, port, 4);                                    /* GET_STATUS of the port */
 }
 
 int aos_hal_usb_refused(aos_usb_refused_t *out, int max)
@@ -281,18 +409,17 @@ static void devs_task(void *arg)
 {
     (void)arg;
     while (!D.stop) {
-        usb_host_client_handle_events(D.client, pdMS_TO_TICKS(200));
-        ref_check();
+        usb_host_client_handle_events(D.client, pdMS_TO_TICKS(100));
+        q_step();
     }
-    /* a question still out: its answer first, then the hub let go */
-    for (int i = 0; i < 25 && RC.state == 1; i++) usb_host_client_handle_events(D.client, pdMS_TO_TICKS(20));
-    if (RC.hub && RC.state != 1) usb_host_device_close(D.client, RC.hub);
-    if (RC.t && RC.state != 1) {
-        usb_host_transfer_free(RC.t);
-        RC.t = NULL;
+    /* a question still out: its answer first */
+    for (int i = 0; i < 25 && Q.state == 1; i++) usb_host_client_handle_events(D.client, pdMS_TO_TICKS(20));
+    if (Q.state == 2 && Q.close_after) usb_host_device_close(D.client, Q.hdl);
+    if (Q.t && Q.state != 1) {
+        usb_host_transfer_free(Q.t);
+        Q.t = NULL;
     }
-    RC.hub = NULL;
-    RC.state = 0;
+    Q.state = 0;
     xSemaphoreTake(D.mx, portMAX_DELAY);
     memset(s_ref_used, 0, sizeof s_ref_used);
     xSemaphoreGive(D.mx);
@@ -388,12 +515,6 @@ int aos_hal_usb_devices(aos_usb_dev_t *out, int max)
 
 /* ---- what the host read from a device, without asking it ---------------------------- */
 
-static entry_t *by_addr(uint8_t addr)
-{
-    for (int i = 0; i < DEV_MAX; i++) if (D.e[i].hdl && D.e[i].d.addr == addr) return &D.e[i];
-    return NULL;
-}
-
 int aos_hal_usb_descriptors(uint8_t addr, void *out, int max)
 {
     if (!D.mx || !D.client || !out || max <= 0) return 0;
@@ -416,49 +537,6 @@ int aos_hal_usb_descriptors(uint8_t addr, void *out, int max)
     return n;
 }
 
-/* A control request IN to a device this client opens for it, waited for:
- * the answer comes through devs_task's usb_host_client_handle_events, so
- * this never runs on that task (an app's thread calls it). Answers the
- * bytes read, or -1. */
-static void sync_done(usb_transfer_t *t) { xSemaphoreGive((SemaphoreHandle_t)t->context); }
-
-static int control_in(usb_device_handle_t dev, uint8_t type, uint8_t req, uint16_t value, void *data, int len)
-{
-    /* the host's transfer buffers must be DMA-capable: the library places them */
-    usb_transfer_t *t;
-    if (usb_host_transfer_alloc(8 + 64, 0, &t) != ESP_OK) return -1;
-    SemaphoreHandle_t done = xSemaphoreCreateBinary();
-    if (!done) { usb_host_transfer_free(t); return -1; }
-    if (len > 64) len = 64;
-    uint8_t *b = t->data_buffer;
-    b[0] = type; b[1] = req; b[2] = value & 0xFF; b[3] = value >> 8;
-    b[4] = 0; b[5] = 0; b[6] = (uint8_t)len; b[7] = 0;
-    t->num_bytes = 8 + len;
-    t->device_handle = dev;
-    t->bEndpointAddress = 0;
-    t->callback = sync_done;
-    t->context = done;
-    int got = -1;
-    if (usb_host_transfer_submit_control(D.client, t) != ESP_OK) {
-        vSemaphoreDelete(done);
-        usb_host_transfer_free(t);
-        return -1;
-    }
-    if (xSemaphoreTake(done, pdMS_TO_TICKS(1000)) != pdTRUE) {
-        /* still in flight: neither can be freed under it. A hub answers
-         * these at once; one that does not costs this little. */
-        ESP_LOGW(TAG, "a hub did not answer a control request");
-        return -1;
-    }
-    if (t->status == USB_TRANSFER_STATUS_COMPLETED && t->actual_num_bytes >= 8) {
-        got = t->actual_num_bytes - 8;
-        memcpy(data, b + 8, got);
-    }
-    vSemaphoreDelete(done);
-    usb_host_transfer_free(t);
-    return got;
-}
-
 bool aos_hal_usb_device_detail(uint8_t addr, aos_usb_dev_detail_t *out)
 {
     if (!out) return false;
@@ -466,6 +544,7 @@ bool aos_hal_usb_device_detail(uint8_t addr, aos_usb_dev_detail_t *out)
     out->hub_power = -1;
     if (!D.mx || !D.client) return false;
     uint8_t hub_attr = 0, hub_mp = 0;
+    out->power = -1;
     xSemaphoreTake(D.mx, portMAX_DELAY);
     entry_t *e = by_addr(addr);
     if (!e) {
@@ -476,6 +555,10 @@ bool aos_hal_usb_device_detail(uint8_t addr, aos_usb_dev_detail_t *out)
     if (usb_host_get_active_config_descriptor(e->hdl, &cfg) == ESP_OK && cfg) {
         out->self_powered = cfg->bmAttributes & 0x40;
         out->max_power_ma = (uint16_t)(cfg->bMaxPower * 2);
+    }
+    if (e->d.cls == 0x09) {
+        out->ports = e->ports;                  /* a hub itself: what devs_task asked it */
+        out->power = e->power;
     }
     usb_device_info_t di;
     if (usb_host_device_info(e->hdl, &di) == ESP_OK) {
@@ -495,22 +578,16 @@ bool aos_hal_usb_device_detail(uint8_t addr, aos_usb_dev_detail_t *out)
             if (usb_host_get_active_config_descriptor(hub, &hc) == ESP_OK && hc) {
                 hub_attr = hc->bmAttributes;
                 hub_mp = hc->bMaxPower;
+                out->hub_power = !(hub_attr & 0x40) ? 0 : !hub_mp ? 1 : -1;
+            }
+            /* what devs_task asked it, once it has found it */
+            entry_t *h = by_addr(hi.dev_addr);
+            if (h) {
+                out->hub_ports = h->ports;
+                if (h->power >= 0) out->hub_power = h->power;
             }
         }
     }
     xSemaphoreGive(D.mx);
-    if (!out->hub_addr) return true;
-    /* what its configuration says: bus-powered, self-powered, or either */
-    if (!(hub_attr & 0x40)) out->hub_power = 0;
-    else if (!hub_mp) out->hub_power = 1;
-    /* and what it says now: GET_STATUS's bit 0 is its own supply in use;
-     * the hub's descriptor has its ports */
-    usb_device_handle_t hh;
-    if (usb_host_device_open(D.client, out->hub_addr, &hh) == ESP_OK) {
-        uint8_t b[16];
-        if (control_in(hh, 0x80, 0x00, 0, b, 2) == 2) out->hub_power = b[0] & 1;
-        if (control_in(hh, 0xA0, 0x06, 0x2900, b, 9) >= 3) out->hub_ports = b[2];
-        usb_host_device_close(D.client, hh);
-    }
     return true;
 }

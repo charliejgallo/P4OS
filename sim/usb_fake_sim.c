@@ -12,11 +12,13 @@
  *     2  a serial port (CDC-ACM, like a Pico)                         serial
  *     3  a MIDI keyboard (USB MIDI 1.0)                               MIDI
  *     4  a knob (HID, a multi-axis controller nothing on the board takes)
+ *     (the hub itself: address 8, on the bus)
  *   25/27 (High Speed), behind a hub of 4 ports
  *     1  a webcam (UVC 1.1, MJPEG) with a microphone (UAC 1)         camera, microphone
  *     2  a loopback test device (Linux's Gadget Zero, two configurations)
  *     3  a pendrive (bulk-only mass storage, SCSI)                    /usb
  *     4  a mouse, refused (low speed behind a high-speed hub: aos_hal_usb_refused)
+ *     (the hub itself: address 9, with a supply of its own)
  *
  * Every device answers the standard requests from its descriptors (device,
  * configuration, strings in each of its languages, the device qualifier on
@@ -212,6 +214,21 @@ static uint8_t KNOB_CFG[] = {
     7, 5, 0x01, 0x03, W(16), 10,
 };
 
+/* the two hubs: Full Speed on 21/23 and on the bus, High Speed (one TT) on
+ * 25/27 with a supply of its own */
+static const uint8_t HUBF_DEV[] = { 18, 1, W(0x0110), 0x09, 0, 0, 64, W(0x1209), W(0x4801), W(0x0100), 1, 2, 0, 1 };
+static uint8_t HUBF_CFG[] = {
+    9, 2, W(T0), 1, 1, 0, 0xA0, 50,
+    9, 4, 0, 0, 1, 0x09, 0x00, 0x00, 0,
+    7, 5, 0x81, 0x03, W(1), 255,
+};
+static const uint8_t HUBH_DEV[] = { 18, 1, W(0x0200), 0x09, 0, 1, 64, W(0x1209), W(0x4802), W(0x0100), 1, 2, 0, 1 };
+static uint8_t HUBH_CFG[] = {
+    9, 2, W(T0), 1, 1, 0, 0xE0, 0,
+    9, 4, 0, 0, 1, 0x09, 0x00, 0x00, 0,
+    7, 5, 0x81, 0x03, W(1), 12,
+};
+
 /* ---- the table ---- */
 
 typedef struct {
@@ -257,6 +274,8 @@ static const fstr_t MSC_STR[] = {
 static const fstr_t MIDI_STR[] = {
     { 0x0409, 1, "P4OS Test" }, { 0x0409, 2, "Test MIDI Keys" }, { 0x0409, 4, "MIDI Out" }, { 0x0409, 5, "MIDI In" }, { 0 },
 };
+static const fstr_t HUBF_STR[] = { { 0x0409, 1, "P4OS Test" }, { 0x0409, 2, "Test Hub" }, { 0 } };
+static const fstr_t HUBH_STR[] = { { 0x0409, 1, "P4OS Test" }, { 0x0409, 2, "Test Hub (powered)" }, { 0 } };
 static const fstr_t KNOB_STR[] = {
     { 0x0409, 1, "P4OS Test" }, { 0x0409, 2, "Test Knob" }, { 0x0409, 3, "KN-77" }, { 0 },
 };
@@ -278,6 +297,10 @@ static fdev_t F[] = {
       MIDI_STR },
     { 7, AOS_HAL_USB_HOST_HEADER, 4, 1, "P4OS Test", "Test Knob", "", KNOB_DEV, CFG1(KNOB_CFG), { KNOB_REPORT },
       { sizeof KNOB_REPORT }, KNOB_STR },
+    { 8, AOS_HAL_USB_HOST_HEADER, 0, 1, "P4OS Test", "Test Hub", "hub", HUBF_DEV, CFG1(HUBF_CFG), { 0 }, { 0 },
+      HUBF_STR },
+    { 9, AOS_HAL_USB_HOST_OTG, 0, 2, "P4OS Test", "Test Hub (powered)", "hub", HUBH_DEV, CFG1(HUBH_CFG), { 0 }, { 0 },
+      HUBH_STR },
 };
 #define NF ((int)(sizeof F / sizeof F[0]))
 
@@ -732,6 +755,12 @@ bool aos_hal_usb_device_detail(uint8_t addr, aos_usb_dev_detail_t *out)
         if (s->index == f->dev[16] && f->dev[16] && s->lang == 0x0409) snprintf(out->serial, sizeof out->serial, "%s", s->text);
     out->self_powered = f->cfg[0][7] & 0x40;
     out->max_power_ma = (uint16_t)(f->cfg[0][8] * 2);
+    out->power = -1;
+    if (f->dev[4] == 0x09) {
+        out->ports = 4;                         /* a hub itself, on a root port */
+        out->power = f->port == AOS_HAL_USB_HOST_OTG ? 1 : 0;
+        return true;
+    }
     /* the two made-up hubs: the Full-Speed one on the bus, the High-Speed
      * one with a supply of its own */
     bool hs = f->port == AOS_HAL_USB_HOST_OTG;
