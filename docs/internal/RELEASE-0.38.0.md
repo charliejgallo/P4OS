@@ -51,3 +51,23 @@ P4OS 0.38.0 for the [Waveshare ESP32-P4-WIFI6-Touch-LCD-5](https://www.waveshare
 4. Revisar el borrador archivo por archivo contra el catálogo
    (`verify_draft.py`); las dos imágenes tienen que decir `v0.38.0`.
 5. Estas notas en el borrador, y **publicar cuando el usuario lo diga**.
+
+## Cómo se hizo (2026-12-07)
+
+- Los dos packs de íconos (125 apps) subidos a `v0.37.0`, bajados de nuevo y
+  comparados por SHA-256; `store/packs.json` con esos dos y nada más
+  (`c6.bin` de vuelta en `v0.33.0`).
+- `main` y su CI en verde. Al mirar su catálogo: 28 apps tenían el nombre en
+  castellano en todos los idiomas (el de la app no estaba en su catálogo
+  sino en `_sistema.lang`); `gen_store.py` busca ahí también desde
+  `d2e23003`, y los packs dicen 125 íconos. Otra vuelta de CI, verde.
+- El tag `v0.38.0` en `d2e23003` y su CI: borrador con 127 archivos. Las
+  **565 referencias** del catálogo, cada una en su release con su tamaño (55
+  en `v0.38.0`, 35 en `v0.37.0`, 20 en `v0.36.0`, 1 en `v0.35.1`, 34 en
+  `v0.35.0`, 4 en `v0.34.2`, 89 en `v0.33.0`, 4 en `v0.32.1`, 16 en
+  `v0.32.0`, 65 en `v0.31.0`, 214 en `v0.30.0`, 13 en `v0.29.0`, 15 en
+  `v0.28.0`), y las 53 de `v0.38.0` y `v0.37.0` también por SHA-256: sin un
+  error. Las dos imágenes del firmware dicen `v0.38.0`. El catálogo: 109
+  entradas, 4 en "Nuevas" (Explorador, ADB, Analizador USB, Central MQTT).
+- Las notas de arriba, cargadas en el borrador.
+- Falta: **publicarla, cuando el usuario lo diga.**
