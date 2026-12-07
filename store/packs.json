@@ -110,14 +110,14 @@
   "sha256": "1da5fb3b4f682c4bab066033afe6770ad6573d4f88f9a35603004bc5e22a669c"
  },
  "juguete.pak": {
-  "tag": "v0.36.0",
-  "size": 5027385,
-  "sha256": "12286b5884a5ec3b9973f8054e7249ed94e7466f8499614d56e1de58d322aea9"
+  "tag": "v0.37.0",
+  "size": 5197646,
+  "sha256": "618e53c77747c2191ca1493f4b59ae26057a97441d64e13ac9b5b8a2de21122f"
  },
  "linea.pak": {
-  "tag": "v0.36.0",
-  "size": 3760982,
-  "sha256": "d22b324676ab4205eb3dcf0fba0ce0c03a5e6e7b495b74dbe9353a15d772e26a"
+  "tag": "v0.37.0",
+  "size": 3877851,
+  "sha256": "60f298aef0310ad3e1216ef5c41a9564ec7ae90e1824c7b22116922947c51419"
  },
  "lumbre_p4.pak": {
   "tag": "v0.35.1",
