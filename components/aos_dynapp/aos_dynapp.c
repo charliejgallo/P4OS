@@ -1603,6 +1603,13 @@ static int s_cache_old_n, s_cache_new_n;
 static bool s_cache_dirty;
 static bool s_cache_stale;      /* s_cache_old is another firmware's */
 
+/* aos_net_p4.c on the board; nothing to wait for elsewhere (the simulator) */
+__attribute__((weak)) bool aos_p4_net_radio_wait(uint32_t ms)
+{
+    (void)ms;
+    return true;
+}
+
 static void cache_path(char *out, size_t n)
 {
     snprintf(out, n, "%s/apps.cache", aos_hal_path_data());
@@ -1808,6 +1815,15 @@ int aos_dynapp_scan(void)
         aos_hal_unlock();
     }
     cache_load();
+    if (!s_cache_old_n || s_cache_stale) {
+        /* every .so is about to be read from the card, some 5 s of it: not
+         * while the radio is starting on the same controller (aos_net_p4.c,
+         * aos_p4_net_radio_wait). Only this first boot of a firmware waits. */
+        int64_t tw = esp_timer_get_time();
+        bool up = aos_p4_net_radio_wait(8000);
+        ESP_LOGI(TAG, "apps cache: waited %u ms for the radio (%s) before opening every .so",
+                 (unsigned)((esp_timer_get_time() - tw) / 1000), up ? "up" : "not up");
+    }
     int from_cache = 0, opened = 0;
     while ((item = readdir(dir)) != NULL) {
         if (item->d_name[0] == '.' || !ends_with_so(item->d_name)) {
