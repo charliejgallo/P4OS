@@ -1089,6 +1089,9 @@ __attribute__((weak)) int aos_hal_usb_descriptors(uint8_t addr, void *out, int m
 __attribute__((weak)) bool aos_hal_usb_device_detail(uint8_t addr, aos_usb_dev_detail_t *out)
 { bool v; memset(&v, 0, sizeof v); return v; }
 
+__attribute__((weak)) int aos_hal_usb_refused(aos_usb_refused_t *out, int max)
+{ int v; memset(&v, 0, sizeof v); return v; }
+
 __attribute__((weak)) bool aos_hal_usb_kbd_read(aos_kbd_event_t *ev)
 { bool v; memset(&v, 0, sizeof v); return v; }
 

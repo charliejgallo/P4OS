@@ -338,6 +338,22 @@ static bool root_port_callback(hcd_port_handle_t port_hdl, hcd_port_event_t port
 }
 
 #ifdef ENABLE_USB_HUBS
+/* P4OS: a device a hub's port has and this host cannot take, told to the
+ * firmware (aos_usb_devs_p4.c keeps it until the port is empty, so Settings
+ * and the apps can say why the device is not there). Nothing where the
+ * firmware does not listen. */
+__attribute__((weak)) void aos_p4_usb_hub_refused(usb_device_handle_t hub, uint8_t port, usb_speed_t speed)
+{
+    (void)hub, (void)port, (void)speed;
+}
+
+/* P4OS: 1 once this host does split transactions (a transaction translator's
+ * work, for a low- or full-speed device behind a high-speed hub):
+ * docs/plan/USB-TT.md. Until then such a device is refused. */
+#ifndef P4OS_USB_TT
+#define P4OS_USB_TT 0
+#endif
+
 static bool ext_hub_callback(bool in_isr, void *user_arg)
 {
     HUB_DRIVER_ENTER_CRITICAL_SAFE();
@@ -372,12 +388,14 @@ static void ext_port_event_callback(ext_port_hdl_t port_hdl, ext_port_event_data
         // TODO: IDF-10023 Move responsibility of parent-child tree building to Hub Driver instead of USBH
         usb_device_info_t parent_dev_info;
         ESP_ERROR_CHECK(usbh_dev_get_info(event_data->connected.parent_dev_hdl, &parent_dev_info));
-        if (parent_dev_info.speed == USB_SPEED_HIGH) {
+        if (!P4OS_USB_TT && parent_dev_info.speed == USB_SPEED_HIGH) {
             if (port_speed != parent_dev_info.speed) {
                 ESP_LOGE(HUB_DRIVER_TAG, "Connected device is %s, transaction translator (TT) is not supported",
                 (char *[]) {
                     "LS", "FS", "HS"
                 }[port_speed]);
+                aos_p4_usb_hub_refused(event_data->connected.parent_dev_hdl, event_data->connected.parent_port_num,
+                                     port_speed);
                 goto new_ds_dev_err;
             }
         }

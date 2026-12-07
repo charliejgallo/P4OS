@@ -452,7 +452,9 @@ static const char *host_state_text(uint32_t *color)
     if (!aos_hal_usb_host_on()) return _("Apagado.");
     aos_usb_dev_t dv[10];
     int n = aos_hal_usb_devices(dv, 10);
-    if (n <= 0) {
+    aos_usb_refused_t rf[4];
+    int nr = aos_hal_usb_refused(rf, 4);
+    if (n <= 0 && nr <= 0) {
         *color = 0xFF9F0A;
         return _("Esperando dispositivos en el conector de 40 pines.");
     }
@@ -468,6 +470,17 @@ static const char *host_state_text(uint32_t *color)
         o += snprintf(t + o, sizeof t - o, "%s%s (%s%s): %s", o ? "\n" : "", name,
                       dv[i].port == AOS_HAL_USB_HOST_HEADER ? "21/23" : "25/27", dv[i].hub_port ? ", hub" : "",
                       use[0] ? use : _("sin uso todavía"));
+    }
+    /* what a hub has and the host could not take: a slow device behind a
+     * fast hub (aos_hal_usb_refused) */
+    for (int i = 0; i < nr && o < sizeof t; i++) {
+        *color = 0xFF9F0A;
+        o += snprintf(t + o, sizeof t - o, "%s", o ? "\n" : "");
+        o += snprintf(t + o, sizeof t - o,
+                      _("Puerto %d del hub (25/27): un dispositivo lento (teclado, mouse, joystick) que acá no anda. "
+                        "Detrás de un hub de alta velocidad necesita un traductor (TT) que la placa no tiene: pasá el "
+                        "hub a 21/23 o enchufalo directo."),
+                      rf[i].hub_port);
     }
     /* why a pendrive is not mounted (the HAL's key, aos_usb_p4.c) */
     (void)N_("sin FAT32 que montar: exFAT y NTFS no se leen");
@@ -499,7 +512,11 @@ static void usb_refresh(void)
     int hn = aos_hal_usb_host_on() ? aos_hal_usb_host_devices(hi, AOS_USB_HOST_MAX) : -1;
     aos_usb_dev_t dv[10];
     int nd = aos_hal_usb_devices(dv, 10);
-    int key = (mode << 4) | (aos_hal_usb_busy() << 3) | (aos_hal_usb_connected() << 2) | ((hn + 1) << 8) | (nd << 20);
+    aos_usb_refused_t rf[4];
+    int nr = aos_hal_usb_refused(rf, 4);
+    int key = (mode << 4) | (aos_hal_usb_busy() << 3) | (aos_hal_usb_connected() << 2) | ((hn + 1) << 8) | (nd << 20) |
+              (nr << 26);
+    for (int i = 0; i < nr; i++) key = key * 31 + rf[i].hub_addr * 16 + rf[i].hub_port;
     for (int i = 0; i < hn; i++) key ^= (hi[i].device | hi[i].mounted << 1) << (12 + 2 * i);
     /* and what each device is used for, which drivers say a moment later */
     for (int i = 0; i < nd; i++)

@@ -2232,6 +2232,24 @@ typedef struct {
 } aos_usb_dev_detail_t;
 bool aos_hal_usb_device_detail(uint8_t addr, aos_usb_dev_detail_t *out);   /* false: no such device */
 
+/* Devices plugged into a hub that the host could not take, so not in
+ * aos_hal_usb_devices(): until now only a low- or full-speed one (a
+ * keyboard, a mouse, a pad) behind a high-speed hub on 25/27, which needs a
+ * transaction translator this host does not have (docs/USB.md, "Hubs";
+ * docs/plan/USB-TT.md). It works on 21/23, or plugged straight in. Each
+ * stays listed while its hub port has something plugged in (the hub is
+ * asked once a second), and goes when a device comes up on that port. */
+enum { AOS_USB_REFUSED_TT = 1 };
+typedef struct {
+    uint8_t  port;              /* the root: AOS_HAL_USB_HOST_OTG (25/27) or _HEADER (21/23) */
+    uint8_t  hub_addr;          /* the hub it is plugged into */
+    uint8_t  hub_port;
+    uint8_t  speed;             /* 0 low, 1 full */
+    uint8_t  reason;            /* AOS_USB_REFUSED_TT */
+    uint32_t since_ms;          /* aos_hal_uptime_ms() when it was first refused, cut to 32 bits */
+} aos_usb_refused_t;
+int aos_hal_usb_refused(aos_usb_refused_t *out, int max);
+
 /* P4OS: HID on the host (aos_usb_hid_p4.c): keyboards, mice, gamepads and
  * media keys, any number of each on one or several interfaces (a wireless
  * receiver), read from their report descriptors.

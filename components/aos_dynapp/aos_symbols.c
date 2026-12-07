@@ -4,7 +4,7 @@
  * Simbolos que el firmware le presta a las apps dinamicas.
  * Librerias: lvgl__lvgl, lvgl_port_lib, aos_hal, aos_ui, aos_apps, aos_board, aos_fonts, aos_usb, aos_io, monocypher, aos_ssh, aos_154
  * Mas 188 funciones de libc/libm agregadas a mano.
- * Total: 3852 simbolos.
+ * Total: 3853 simbolos.
  */
 
 #include <stddef.h>
@@ -769,6 +769,7 @@ extern int aos_hal_usb_raw_stream_start;
 extern int aos_hal_usb_raw_stream_stats;
 extern int aos_hal_usb_raw_stream_stop;
 extern int aos_hal_usb_raw_transfer;
+extern int aos_hal_usb_refused;
 extern int aos_hal_usb_restore;
 extern int aos_hal_usb_serial_close;
 extern int aos_hal_usb_serial_count;
@@ -4624,6 +4625,7 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_hal_usb_raw_stream_stats),
     ESP_ELFSYM_EXPORT(aos_hal_usb_raw_stream_stop),
     ESP_ELFSYM_EXPORT(aos_hal_usb_raw_transfer),
+    ESP_ELFSYM_EXPORT(aos_hal_usb_refused),
     ESP_ELFSYM_EXPORT(aos_hal_usb_restore),
     ESP_ELFSYM_EXPORT(aos_hal_usb_serial_close),
     ESP_ELFSYM_EXPORT(aos_hal_usb_serial_count),

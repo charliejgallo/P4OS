@@ -47,6 +47,13 @@ host").
 - The PHYs: `usb_host_install()` still sets up only one; with both
   controllers P4OS passes `skip_phy_setup` and sets up the two itself
   (`components/aos_hal/aos_usb_p4.c`).
+- `hub.c`: a low- or full-speed device behind a high-speed hub (it needs a
+  transaction translator, which this host does not do) is told to the
+  firmware through `aos_p4_usb_hub_refused()` (weak here, the firmware's in
+  `components/aos_hal/aos_usb_devs_p4.c`) before it is refused, so Settings
+  and the apps can say why it is not there; and the refusal sits under
+  `P4OS_USB_TT`, 0 until the host does split transactions
+  (`docs/plan/USB-TT.md`).
 
 ## Updating
 

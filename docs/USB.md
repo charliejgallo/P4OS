@@ -295,7 +295,14 @@ announce them to its clients); what hangs from them does, with the hub's
 port. On 25/27 a High-Speed hub
 runs at High Speed; a Full- or Low-Speed device behind a High-Speed hub
 needs split transactions, which ESP-IDF does not do (a keyboard behind a
-High-Speed hub on 25/27 does not work; on 21/23 it does).
+High-Speed hub on 25/27 does not work; on 21/23 it does). Since 2026-12-07 such a refusal shows: the library tells the
+firmware (`aos_p4_usb_hub_refused`, `components/usb/hub.c`), and
+`aos_hal_usb_refused()` lists the hub ports with a device the host refused,
+while the hub says something is plugged into them (asked once a second,
+without waiting; the refusal itself disables the port, which the library
+reports as a disconnection at once). Settings, USB, says it in orange and
+`/api/usb` has them in `refused`. Doing the split transactions ourselves:
+`docs/plan/USB-TT.md`.
 
 ### The devices
 

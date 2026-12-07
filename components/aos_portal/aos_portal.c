@@ -596,6 +596,18 @@ static void api_usb(aos_httpd_req_t *r)
             cJSON_AddStringToObject(d, "uses", dv[i].uses);
             cJSON_AddItemToArray(da, d);
         }
+        /* what a hub has and the host could not take (aos_hal_usb_refused) */
+        aos_usb_refused_t rf[4];
+        int nr = aos_hal_usb_refused(rf, 4);
+        cJSON *ra = cJSON_AddArrayToObject(o, "refused");
+        for (int i = 0; i < nr; i++) {
+            cJSON *d = cJSON_CreateObject();
+            cJSON_AddStringToObject(d, "pins", rf[i].port == AOS_HAL_USB_HOST_HEADER ? "21/23" : "25/27");
+            cJSON_AddNumberToObject(d, "hub_port", rf[i].hub_port);
+            cJSON_AddStringToObject(d, "speed", rf[i].speed == 1 ? "full" : "low");
+            cJSON_AddStringToObject(d, "why", "tt");
+            cJSON_AddItemToArray(ra, d);
+        }
         /* gamepads, live: to see a pad's buttons and axes from the computer */
         cJSON *ga = cJSON_AddArrayToObject(o, "gamepads");
         for (int i = 0; i < AOS_GAMEPAD_MAX; i++) {

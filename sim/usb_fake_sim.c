@@ -16,6 +16,7 @@
  *     1  a webcam (UVC 1.1, MJPEG) with a microphone (UAC 1)         camera, microphone
  *     2  a loopback test device (Linux's Gadget Zero, two configurations)
  *     3  a pendrive (bulk-only mass storage, SCSI)                    /usb
+ *     4  a mouse, refused (low speed behind a high-speed hub: aos_hal_usb_refused)
  *
  * Every device answers the standard requests from its descriptors (device,
  * configuration, strings in each of its languages, the device qualifier on
@@ -741,6 +742,20 @@ bool aos_hal_usb_device_detail(uint8_t addr, aos_usb_dev_detail_t *out)
     out->hub_pid = hs ? 0x4802 : 0x4801;
     snprintf(out->hub_product, sizeof out->hub_product, "%s", hs ? "Test Hub (powered)" : "Test Hub");
     return true;
+}
+
+/* a mouse on port 4 of the High-Speed hub, refused as the board refuses a
+ * low-speed device behind a high-speed hub (no transaction translator) */
+int aos_hal_usb_refused(aos_usb_refused_t *out, int max)
+{
+    if (!sim_usbfake_on() || !out || max < 1) return 0;
+    memset(out, 0, sizeof *out);
+    out->port = AOS_HAL_USB_HOST_OTG;
+    out->hub_addr = 9;
+    out->hub_port = 4;
+    out->speed = 0;
+    out->reason = AOS_USB_REFUSED_TT;
+    return 1;
 }
 
 /* the driver's copy: the keyboard's two interfaces and the knob, made up at
