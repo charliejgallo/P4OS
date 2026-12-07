@@ -13698,3 +13698,6 @@ Faltan %d apps por bajar: siguen solas.	Mancano %d app da scaricare: proseguono 
 
 #: components/aos_apps/aos_setup.c:783
 No se pudo conectar: revisá la contraseña	Connessione fallita: controlla la password
+
+#: components/aos_apps/aos_app_settings.c:480
+Puerto %d del hub (25/27): un dispositivo lento (teclado, mouse, joystick) que acá no anda. Detrás de un hub de alta velocidad necesita un traductor (TT) que la placa no tiene: pasá el hub a 21/23 o enchufalo directo.	Porta %d dell'hub (25/27): un dispositivo lento (tastiera, mouse, joystick) che qui non funziona. Dietro un hub ad alta velocità serve un traduttore di transazioni (TT) che la scheda non ha: sposta l'hub su 21/23 o collega il dispositivo direttamente.
