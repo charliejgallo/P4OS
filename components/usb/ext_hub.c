@@ -116,6 +116,10 @@ struct ext_hub_s {
     } dynamic;                                      /**< Dynamic members require a critical section */
 
     struct {
+        // P4OS: interrupt transfers that failed in a row (a glitch on the bus), and whether the
+        // next EP1 clear should put the interrupt transfer back (interrupt_transfer_complete_cb)
+        uint8_t int_errors;
+        bool int_retry;
         ext_hub_stage_t stage;                      /**< Device's stage */
         uint8_t maxchild;                           /**< Amount of allocated ports. Could be 0 for some Hubs. Is increased when new port is added and decreased when port has been freed. */
         ext_hub_state_t state;                      /**< Device's state */
@@ -264,6 +268,7 @@ static void interrupt_transfer_complete_cb(usb_transfer_t *intr_xfer)
 
     switch (intr_xfer->status) {
     case USB_TRANSFER_STATUS_COMPLETED:
+        ext_hub_dev->single_thread.int_errors = 0;
         ESP_LOG_BUFFER_HEXDUMP(EXT_HUB_TAG, intr_xfer->data_buffer, intr_xfer->actual_num_bytes, ESP_LOG_VERBOSE);
         device_status_change_handle(ext_hub_dev, intr_xfer->data_buffer, intr_xfer->actual_num_bytes);
         break;
@@ -276,6 +281,24 @@ static void interrupt_transfer_complete_cb(usb_transfer_t *intr_xfer)
     default:
         // Any other error
         ESP_LOGE(EXT_HUB_TAG, "[%d] Interrupt transfer failed, status %d", ext_hub_dev->constant.dev_addr, intr_xfer->status);
+        // P4OS: one failed transfer gave the hub up until it was unplugged, and what hung from
+        // it with it (2026-12-07: both chips of a 7-port hub at once, a glitch). Up to three in
+        // a row are tried again: the pipe is cleared after this callback (DEV_ACTION_EP1_CLEAR,
+        // interrupt_pipe_cb), and handle_ep1_clear() then puts the transfer back.
+        if (++ext_hub_dev->single_thread.int_errors <= 3) {
+            ESP_LOGW(EXT_HUB_TAG, "[%d] Interrupt transfer tried again (%d)", ext_hub_dev->constant.dev_addr,
+                     ext_hub_dev->single_thread.int_errors);
+            ext_hub_dev->single_thread.int_retry = true;
+            // the pipe's error event asks for the clear; asked here too, for an error that came
+            // without one (a second clear of a running pipe is refused and changes nothing)
+            EXT_HUB_ENTER_CRITICAL();
+            bool call_proc_req_cb = _device_set_actions(ext_hub_dev, DEV_ACTION_EP1_CLEAR);
+            EXT_HUB_EXIT_CRITICAL();
+            if (call_proc_req_cb) {
+                p_ext_hub_driver->constant.proc_req_cb(false, p_ext_hub_driver->constant.proc_req_cb_arg);
+            }
+            break;
+        }
         device_error(ext_hub_dev);
         break;
     }
@@ -1159,7 +1182,16 @@ static void handle_ep1_dequeue(ext_hub_dev_t *ext_hub_dev)
 static void handle_ep1_clear(ext_hub_dev_t *ext_hub_dev)
 {
     // We allow the pipe command to fail just in case the pipe becomes invalid mid command
-    usbh_ep_command(ext_hub_dev->constant.ep_in_hdl, USBH_EP_CMD_CLEAR);
+    esp_err_t ret = usbh_ep_command(ext_hub_dev->constant.ep_in_hdl, USBH_EP_CMD_CLEAR);
+    // P4OS: a failed interrupt transfer to try again (interrupt_transfer_complete_cb)
+    if (ext_hub_dev->single_thread.int_retry) {
+        ext_hub_dev->single_thread.int_retry = false;
+        if (ret == ESP_OK) {
+            device_enable_int_ep(ext_hub_dev);
+        } else {
+            device_error(ext_hub_dev);
+        }
+    }
 }
 
 // -----------------------------------------------------------------------------

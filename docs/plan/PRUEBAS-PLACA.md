@@ -7,6 +7,19 @@ se prueba.
 
 ## Después de la 0.37.0 (2026-12-01)
 
+- [x] USB con hubs (2026-12-06/07): un hub en 25/27 reinició la placa
+      (assert de `ext_hub.c` al soltarlo dos veces, corregido, `e0648ac5`);
+      después se enchufó y desenchufó varias veces sin cuelgues. Un teclado
+      detrás del hub en 25/27 no anda (hace falta un TT,
+      `docs/plan/USB-TT.md`), en 21/23 sí; el aviso del rechazado se vio en
+      el Analizador, Ajustes y `/api/usb`. El hub del usuario (1a40:0101,
+      7 puertos con fuente) son dos chips encadenados: el Analizador los
+      mostró como dos hubs de 4 puertos con fuente propia, uno colgado del
+      otro, con "1 de 4 puertos con algo" y "Vacío". Una vez los dos chips
+      fallaron juntos (error en su transferencia de interrupción) y la
+      librería los dio por muertos hasta desenchufarlos: ahora se reintenta
+      hasta tres veces (falta probarlo en la placa).
+
 - [x] Asistente de inicio (2026-12-06, abierto desde Ajustes, Acerca de;
       firmware con `81e874ab`), en inglés: las siete páginas, sin errores.
       La prueba de los cinco puntos dos veces: los toques caían 15-25 px a

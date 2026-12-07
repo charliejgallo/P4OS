@@ -47,6 +47,11 @@ host").
 - The PHYs: `usb_host_install()` still sets up only one; with both
   controllers P4OS passes `skip_phy_setup` and sets up the two itself
   (`components/aos_hal/aos_usb_p4.c`).
+- `ext_hub.c`: a hub's interrupt transfer that fails (status ERROR or STALL)
+  is tried again, up to three in a row, after the pipe is cleared
+  (`handle_ep1_clear`), instead of giving the hub up at once until it is
+  unplugged: on 2026-12-07 both chips of a 7-port hub failed together, a
+  glitch, and the hub and all it had were gone.
 - `hub.c`: a low- or full-speed device behind a high-speed hub (it needs a
   transaction translator, which this host does not do) is told to the
   firmware through `aos_p4_usb_hub_refused()` (weak here, the firmware's in
