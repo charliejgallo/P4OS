@@ -295,6 +295,15 @@ static void list_round(void)
         next[i].key = k;
         split_uses(&next[i]);
     }
+    /* the refused ones: the board asks the hub once a second, this only reads */
+    aos_usb_refused_t rf[8];
+    int nr = on ? aos_hal_usb_refused(rf, 8) : 0;
+    if (nr < 0) nr = 0;
+    if (nr != usa_sh.nrefused || memcmp(rf, usa_sh.refused, sizeof rf[0] * (size_t)nr)) {
+        memcpy(usa_sh.refused, rf, sizeof rf[0] * (size_t)nr);
+        usa_sh.nrefused = nr;
+        usa_sh.list_gen++;
+    }
     if (changed) {
         memcpy(usa_sh.devs, next, sizeof(usa_dev_t) * (size_t)n);
         usa_sh.ndevs = n;

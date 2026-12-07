@@ -24,6 +24,8 @@ const CSS = `
 .uaid{color:var(--accent);font-family:ui-monospace,Menlo,monospace}
 .uasys{color:var(--orange)}
 .uafree{color:var(--green)}
+.uaref{border:2px solid var(--orange)}
+.uaref b{color:var(--orange)}
 .uarep{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 .uarep:first-child{border-top:none}
 .uarep:hover .grow{color:var(--accent)}
@@ -62,6 +64,16 @@ function devCard(d) {
     h('span', { class: 'uaid' }, d.id.toUpperCase()), ' · ', d.vendor || '', h('br'),
     h('span', { class: 'muted small' }, (SPEED[d.speed] || d.speed) + ' · ' + where), h('br'),
     sys ? h('span', { class: 'uasys small' }, tr('Lo usa: %s', uses.join(', '))) : h('span', { class: 'uafree small' }, tr('Libre')));
+}
+
+/* a device a hub has and the host could not take (/api/usb "refused") */
+function refusedCard(r) {
+  const speed = r.speed === 'low' || r.speed === 0 ? 'Low Speed' : 'Full Speed';
+  return h('div', { class: 'uadev uaref' },
+    h('b', {}, tr('No anda acá: puerto %d del hub', r.hub_port)), h('br'),
+    h('span', {}, tr('Un dispositivo %s en un hub de los pines %s, que la placa rechaza.', speed, r.pins)), h('br'),
+    r.why === 'tt' ? h('span', { class: 'muted small' },
+      tr('Detrás de un hub de alta velocidad, un dispositivo lento necesita un traductor (TT) que la placa no tiene. Pasá el hub a los pines 21/23 o enchufalo directo.')) : null);
 }
 
 function fieldsGrid(fields) {
@@ -143,9 +155,12 @@ P.registerPage({
     const poll = () => P.api('usb').then(u => {
       if (gone) return;
       const ds = u.devices || [];
+      const rf = u.refused || [];
       liveNote.textContent = u.host_on === false ? tr('El host USB está apagado: se prende en Ajustes, USB.')
-        : tr('%d dispositivos. Los hubs no se listan: sí lo que cuelga de ellos.', ds.length);
-      P.put(live, ...(ds.length ? ds.map(devCard) : [h('p', { class: 'muted' }, tr('No hay nada enchufado.'))]));
+        : tr('%d dispositivos. Los hubs no se listan: sí lo que cuelga de ellos.', ds.length)
+          + (rf.length === 1 ? ' ' + tr('%d rechazado detrás de un hub.', 1) : rf.length ? ' ' + tr('%d rechazados detrás de un hub.', rf.length) : '');
+      const cards = ds.map(devCard).concat(rf.map(refusedCard));
+      P.put(live, ...(cards.length ? cards : [h('p', { class: 'muted' }, tr('No hay nada enchufado.'))]));
     }).catch(e => P.put(live, h('p', { class: 'note' }, e.message)));
 
     const list = () => P.fsList(DIR).then(fl => {

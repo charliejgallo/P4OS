@@ -1855,28 +1855,49 @@ Lo abrió una app: %s	An app opened it: %s
 #: apps/analizador_usb/main/usa_list.c:108
 Libre: nada del sistema lo usa	Free: nothing in the system uses it
 
-#: apps/analizador_usb/main/usa_list.c:140
+#: apps/analizador_usb/main/usa_list.c:126
+No anda acá: puerto %d del hub	Not working here: hub port %d
+
+#: apps/analizador_usb/main/usa_list.c:129
+Un dispositivo %s en el puerto %d del hub «%s» (%s), que la placa rechaza.	A %s device on port %d of hub «%s» (%s), which the board refuses.
+
+#: apps/analizador_usb/main/usa_list.c:132
+Un dispositivo %s en el puerto %d de un hub (%s), que la placa rechaza.	A %s device on port %d of a hub (%s), which the board refuses.
+
+#: apps/analizador_usb/main/usa_list.c:136
+Detrás de un hub de alta velocidad, un dispositivo lento necesita un traductor (TT) que la placa no tiene. Pasá el hub a los pines 21/23 o enchufalo directo.	Behind a high-speed hub, a slow device needs a transaction translator (TT) the board does not have. Move the hub to pins 21/23 or plug the device in directly.
+
+#: apps/analizador_usb/main/usa_list.c:185
 El host USB está apagado. Se prende en Ajustes, USB, \"Host USB\".	The USB host is off. It is turned on in Settings, USB, \"USB host\".
 
-#: apps/analizador_usb/main/usa_list.c:145
-%d dispositivo en el host, %d en uso por el sistema. Tocá uno para ver todo.	%d device on the host, %d in use by the system. Tap one to see it all.
+#: apps/analizador_usb/main/usa_list.c:190
+%d dispositivo en el host, %d en uso por el sistema.	%d device on the host, %d in use by the system.
 
-#: apps/analizador_usb/main/usa_list.c:146
-%d dispositivos en el host, %d en uso por el sistema. Tocá uno para ver todo.	%d devices on the host, %d in use by the system. Tap one to see it all.
+#: apps/analizador_usb/main/usa_list.c:191
+%d dispositivos en el host, %d en uso por el sistema.	%d devices on the host, %d in use by the system.
 
-#: apps/analizador_usb/main/usa_list.c:155
+#: apps/analizador_usb/main/usa_list.c:193
+ %d rechazado detrás de un hub.	 %d refused behind a hub.
+
+#: apps/analizador_usb/main/usa_list.c:193
+ %d rechazados detrás de un hub.	 %d refused behind a hub.
+
+#: apps/analizador_usb/main/usa_list.c:195
+ Tocá uno para ver todo.	 Tap one to see it all.
+
+#: apps/analizador_usb/main/usa_list.c:204
 No hay nada enchufado	Nothing plugged in
 
-#: apps/analizador_usb/main/usa_list.c:156
+#: apps/analizador_usb/main/usa_list.c:205
 Los dispositivos van al conector de 40 pines: 5 V en el pin 1 o 3, GND en el 5, y D- y D+ en los pines 21 y 23 (Full Speed) o 25 y 27 (High Speed). Con un hub entran varios.	Devices go on the 40-pin header: 5 V on pin 1 or 3, GND on 5, and D- and D+ on pins 21 and 23 (Full Speed) or 25 and 27 (High Speed). A hub takes several.
 
-#: apps/analizador_usb/main/usa_list.c:173
+#: apps/analizador_usb/main/usa_list.c:222
 controlador Full Speed	Full-Speed controller
 
-#: apps/analizador_usb/main/usa_list.c:173
+#: apps/analizador_usb/main/usa_list.c:222
 controlador High Speed	High-Speed controller
 
-#: apps/analizador_usb/main/usa_list.c:174
+#: apps/analizador_usb/main/usa_list.c:223
  · detrás de un hub	 · behind a hub
 
 #: apps/analizador_usb/main/usa_report.c:154

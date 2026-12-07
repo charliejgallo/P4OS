@@ -15,6 +15,12 @@ firmware's raw access (`aos_hal_usb_raw_*` and `aos_hal_usb_devices` in
   listed, only what hangs from them. All of it comes from what the host read
   when the device came (`aos_hal_usb_descriptors`,
   `aos_hal_usb_device_detail`): no device is opened for the list.
+  A device a hub has and the host could not take (a low- or full-speed one
+  behind a high-speed hub on 25/27, which needs a transaction translator
+  the board does not have, `aos_hal_usb_refused`) gets an orange card of
+  its own under its controller, with what to do about it (the hub on 21/23,
+  or the device plugged straight in), and is counted at the top; the
+  portal's page shows them too.
 - **Tree:** the device descriptor, the device qualifier, BOS and its
   capabilities, every configuration (also the ones not in use), interface
   associations, interfaces with their alternates, endpoints, and each
