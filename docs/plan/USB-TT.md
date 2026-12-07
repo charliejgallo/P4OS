@@ -1,9 +1,12 @@
 # USB: el traductor de transacciones (TT), en una rama aparte
 
-Estado al 2026-12-07: **no empezado**. El usuario lo quiere hacer y
-probar en una rama propia, en la sesión de firmware, después de la 0.38:
-para la versión siguiente, o cuando estén terminadas las pruebas que
-quedan. Este archivo deja el camino listo.
+Estado al 2026-12-07: **dejado de lado, por decisión del usuario.** Se
+empezó en la rama `usb-tt` (sin mergear: lo que tiene de código es sólo el
+registro de las controladoras al prender el host) y el primer paso mostró
+que no es agregar los splits al driver que hay sino reescribirlo (abajo,
+"Lo que se averiguó"). Mientras tanto: lo lento en 21/23, también detrás
+de un hub; lo rápido en 25/27. La placa avisa si algo lento quedó detrás de
+un hub en 25/27 (`aos_hal_usb_refused`, Ajustes, el Analizador USB).
 
 ## El problema
 
@@ -43,7 +46,36 @@ partidas), `compsplt` (0 empezar, 1 terminar) y `spltena` (prenderlo). El
 driver de la IDF (`components/usb/hcd_dwc.c` sobre `hal/usb_dwc_hal.c` y
 `hal/esp32p4/include/hal/usb_dwc_ll.h`) nunca los escribe.
 
-## Las dudas a resolver primero
+## Lo que se averiguó (2026-12-07, rama `usb-tt`)
+
+**Las dos controladoras, leídas en la placa** (`aos_usb_p4.c` las anota al
+prender el host por primera vez, sólo en la rama):
+
+| | HS (25/27) | FS (21/23) |
+|---|---|---|
+| GSNPSID | `4f54400a`: DWC_otg 4.00a | igual |
+| GHWCFG2 | `215fffd0`: DMA interno (otgarch 2), 16 canales, periódicas | `224dd930`: DMA interno, 8 canales |
+| GHWCFG4 | `dff1a030`: DMA por descriptores de fábrica y prendido | `d3f0a030`: igual |
+
+**El DMA por descriptores no hace transacciones partidas.** Es una
+limitación del núcleo de Synopsys, no del driver: el de Linux lo dice
+("SPLIT Transfers are not supported in Descriptor DMA mode",
+`drivers/usb/dwc2/hcd_ddma.c`) y desde 2020 apaga ese modo por defecto para
+que anden los dispositivos lentos detrás de un hub rápido. Espressif lo
+confirma para el P4: su host usa ese modo (las QTD de `usb_dwc_hal.c`), así
+que no hay TT; TinyUSB sí los hace, con el núcleo en modo esclavo o DMA
+por búfer. En el núcleo el modo es uno solo para todo el host (HCFG.DescDMA),
+no por canal.
+
+**Qué quiere decir para P4OS:** un TT propio no es agregar los splits al
+driver que hay, sino reescribir la mitad baja del host de Espressif para el
+puerto de 25/27 (`hcd_dwc.c` y la HAL: cada transferencia, de cada tipo, sin
+listas de descriptores, con sus interrupciones por canal), y después los
+splits encima. O cambiar de pila USB en ese puerto (TinyUSB) y portar todos
+los drivers de P4OS a ella. Las dos son proyectos de semanas, y tocan lo que
+hoy anda (el pendrive, la webcam, la placa de sonido).
+
+## Las dudas a resolver primero (escritas antes de lo de arriba)
 
 1. **El modo DMA.** La IDF usa el DMA por listas de descriptores (*scatter
    gather*, las QTD de `usb_dwc_hal.c`). Hay que ver en el manual de la

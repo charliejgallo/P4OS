@@ -305,8 +305,21 @@ firmware (`aos_p4_usb_hub_refused`, `components/usb/hub.c`), and
 while the hub says something is plugged into them (asked once a second,
 without waiting; the refusal itself disables the port, which the library
 reports as a disconnection at once). Settings, USB, says it in orange and
-`/api/usb` has them in `refused`. Doing the split transactions ourselves:
-`docs/plan/USB-TT.md`.
+`/api/usb` has them in `refused`.
+
+Why it cannot simply be added: the two cores are Synopsys DWC_otg 4.00a,
+and ESP-IDF's host runs them in descriptor (scatter-gather) DMA, which the
+core cannot do split transactions in; the mode is one for the whole host,
+not per channel. Linux's dwc2 says the same and keeps that mode off for
+this reason; TinyUSB does splits with the core in slave or buffer DMA. A
+translator of our own means rewriting the lower half of the host for
+25/27, or another USB stack there with every P4OS driver ported to it:
+left aside for now (2026-12-07, `docs/plan/USB-TT.md`). **The way to wire
+it:** keyboards, mice, pads, MIDI, USB-serial adapters on 21/23 (a hub
+there is fine: everything behind it runs at Full Speed); pendrives,
+webcams, sound cards on 25/27, behind a hub too. Tried on 2026-12-07 with
+a powered 7-port hub on 25/27 holding a pendrive (mounted, High Speed)
+and a webcam at once, and a keyboard on 21/23.
 
 ### The devices
 

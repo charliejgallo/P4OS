@@ -19,6 +19,12 @@ se prueba.
       fallaron juntos (error en su transferencia de interrupción) y la
       librería los dio por muertos hasta desenchufarlos: ahora se reintenta
       hasta tres veces (falta probarlo en la placa).
+      Después (mismo día), el cableado recomendado: el hub de 7 puertos con
+      fuente en 25/27 con un pendrive (Kingston, 8 GB, montado en `/usb`, en
+      alta velocidad) y una webcam (046d:0825, cinco tamaños MJPEG y su
+      micrófono) a la vez, y el teclado en 21/23: todo anda. El TT propio
+      quedó de lado: el DMA por descriptores del host de Espressif no hace
+      splits (`docs/plan/USB-TT.md`).
 
 - [x] Asistente de inicio (2026-12-06, abierto desde Ajustes, Acerca de;
       firmware con `81e874ab`), en inglés: las siete páginas, sin errores.
