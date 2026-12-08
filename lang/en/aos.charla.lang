@@ -1,0 +1,208 @@
+# amoledos-lang 1   es -> en
+# aos.charla.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/charla/main/ch_net.c:33
+No encontré el servidor (¿la dirección está bien?).	Server not found (is the address right?).
+
+#: apps/charla/main/ch_net.c:34
+No pude conectarme al servidor.	Could not connect to the server.
+
+#: apps/charla/main/ch_net.c:35
+No pude mandar el pedido.	Could not send the request.
+
+#: apps/charla/main/ch_net.c:36
+El servidor no contestó a tiempo.	The server did not answer in time.
+
+#: apps/charla/main/ch_net.c:37
+La respuesta no se entiende.	The answer makes no sense.
+
+#: apps/charla/main/ch_net.c:38
+No hay memoria para la respuesta.	Not enough memory for the answer.
+
+#: apps/charla/main/ch_net.c:39
+La placa todavía no tiene la hora: probá en unos segundos.	The board has no time yet: try again in a few seconds.
+
+#: apps/charla/main/ch_net.c:40
+No pude verificar el certificado del servidor.	Could not verify the server's certificate.
+
+#: apps/charla/main/ch_net.c:41
+Falló la conexión.	The connection failed.
+
+#: apps/charla/main/ch_net.c:72
+#: apps/charla/main/ch_net.c:285
+El servidor contestó %d.	The server answered %d.
+
+#: apps/charla/main/ch_net.c:102
+#: apps/charla/main/ch_net.c:117
+(se cortó: llegó al largo máximo)	(cut short: it reached the maximum length)
+
+#: apps/charla/main/ch_net.c:103
+(el modelo no quiso seguir con esto)	(the model declined to go on with this)
+
+#: apps/charla/main/ch_net.c:118
+(el servicio cortó la respuesta)	(the service cut the answer short)
+
+#: apps/charla/main/ch_net.c:182
+Elegí un servicio en Ajustes.	Choose a service in Settings.
+
+#: apps/charla/main/ch_net.c:186
+Falta el modelo del servicio (Ajustes).	The service has no model (Settings).
+
+#: apps/charla/main/ch_net.c:199
+No hay nada para mandar.	There is nothing to send.
+
+#: apps/charla/main/ch_net.c:207
+No hay memoria para el pedido.	Not enough memory for the request.
+
+#: apps/charla/main/ch_net.c:261
+La dirección del servicio no es válida (http:// o https://).	The service's address is not valid (http:// or https://).
+
+#: apps/charla/main/ch_net.c:262
+La red está ocupada: probá en un momento.	The network is busy: try again in a moment.
+
+#: apps/charla/main/ch_net.c:263
+No pude empezar el pedido.	Could not start the request.
+
+#: apps/charla/main/ch_net.c:281
+(se cortó la conexión)	(the connection dropped)
+
+#: apps/charla/main/ch_net.c:288
+ Revisá la clave en Ajustes.	 Check the key in Settings.
+
+#: apps/charla/main/ch_net.c:307
+El modelo no contestó nada.	The model gave no answer.
+
+#: apps/charla/main/ch_view.c:38
+Copiado	Copied
+
+#: apps/charla/main/ch_view.c:215
+Escribí abajo para empezar una conversación.	Type below to start a conversation.
+
+#: apps/charla/main/ch_view.c:216
+Para empezar, agregá un servicio en Ajustes: OpenAI, Anthropic, OpenRouter, Groq, Gemini o un servidor en tu red como Ollama o LM Studio.	To begin, add a service in Settings: OpenAI, Anthropic, OpenRouter, Groq, Gemini or a server on your network such as Ollama or LM Studio.
+
+#: apps/charla/main/charla.c:45
+Otro (compatible con OpenAI)	Other (OpenAI-compatible)
+
+#: apps/charla/main/charla.c:180
+Conversación nueva	New conversation
+
+#: apps/charla/main/charla.c:183
+#: apps/charla/main/charla.c:569
+sin modelo	no model
+
+#: apps/charla/main/charla.c:184
+Ningún servicio	No service
+
+#: apps/charla/main/charla.c:206
+(cortado)	(stopped)
+
+#: apps/charla/main/charla.c:237
+Primero elegí un servicio en Ajustes.	First choose a service in Settings.
+
+#: apps/charla/main/charla.c:276
+Clave cargada desde el portal	Key loaded from the portal
+
+#: apps/charla/main/charla.c:410
+Esperá a que termine la respuesta.	Wait for the answer to finish.
+
+#: apps/charla/main/charla.c:426
+Tocá de nuevo para borrarla	Tap again to delete it
+
+#: apps/charla/main/charla.c:457
+Conversaciones	Conversations
+
+#: apps/charla/main/charla.c:463
+Todavía no hay conversaciones guardadas.	No saved conversations yet.
+
+#: apps/charla/main/charla.c:479
+(sin título)	(untitled)
+
+#: apps/charla/main/charla.c:530
+Mi servidor	My server
+
+#: apps/charla/main/charla.c:549
+#: apps/charla/main/charla.c:577
+Agregar servicio	Add a service
+
+#: apps/charla/main/charla.c:552
+Cada servicio pide su clave, que se saca en su página para desarrolladores. Ollama y LM Studio corren en una computadora de tu red y no piden clave.	Each service asks for its key, which you get from its developer page. Ollama and LM Studio run on a computer on your network and need no key.
+
+#: apps/charla/main/charla.c:563
+Ajustes	Settings
+
+#: apps/charla/main/charla.c:565
+Servicios: tocá uno para usarlo o cambiarlo	Services: tap one to use or change it
+
+#: apps/charla/main/charla.c:571
+ · sin clave	 · no key
+
+#: apps/charla/main/charla.c:578
+Instrucciones para el modelo (opcional)	Instructions for the model (optional)
+
+#: apps/charla/main/charla.c:579
+Por ejemplo: contestá corto y en castellano rioplatense.	For example: answer briefly and in plain English.
+
+#: apps/charla/main/charla.c:580
+Las claves se guardan en la placa, no en la tarjeta. También se cargan desde la página Charla del portal.	Keys are kept on the board, not on the card. They can also be loaded from the portal's Chat page.
+
+#: apps/charla/main/charla.c:599
+El servicio contestó %d.	The service answered %d.
+
+#: apps/charla/main/charla.c:615
+El servicio no devolvió modelos.	The service returned no models.
+
+#: apps/charla/main/charla.c:641
+La dirección empieza con http:// o https://	The address starts with http:// or https://
+
+#: apps/charla/main/charla.c:647
+Servicio	Service
+
+#: apps/charla/main/charla.c:679
+Pidiendo la lista…	Asking for the list…
+
+#: apps/charla/main/charla.c:679
+No pude pedir la lista.	Could not ask for the list.
+
+#: apps/charla/main/charla.c:689
+Tocá de nuevo para borrar el servicio y su clave	Tap again to delete the service and its key
+
+#: apps/charla/main/charla.c:722
+Usar este servicio	Use this service
+
+#: apps/charla/main/charla.c:724
+Nombre	Name
+
+#: apps/charla/main/charla.c:725
+Protocolo	Protocol
+
+#: apps/charla/main/charla.c:741
+Dirección	Address
+
+#: apps/charla/main/charla.c:744
+Clave	Key
+
+#: apps/charla/main/charla.c:744
+cargada (escribí otra para cambiarla)	loaded (type another to change it)
+
+#: apps/charla/main/charla.c:744
+sin clave	no key
+
+#: apps/charla/main/charla.c:746
+Modelo	Model
+
+#: apps/charla/main/charla.c:746
+el nombre exacto del modelo	the model's exact name
+
+#: apps/charla/main/charla.c:747
+Ver los modelos del servicio	Show the service's models
+
+#: apps/charla/main/charla.c:754
+Borrar el servicio	Delete the service
+
+#: apps/charla/main/charla.c:845
+Escribí un mensaje	Write a message

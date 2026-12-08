@@ -1,0 +1,208 @@
+# amoledos-lang 1   es -> de
+# aos.charla.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/charla/main/ch_net.c:33
+No encontré el servidor (¿la dirección está bien?).	Server nicht gefunden (stimmt die Adresse?).
+
+#: apps/charla/main/ch_net.c:34
+No pude conectarme al servidor.	Keine Verbindung zum Server.
+
+#: apps/charla/main/ch_net.c:35
+No pude mandar el pedido.	Die Anfrage konnte nicht gesendet werden.
+
+#: apps/charla/main/ch_net.c:36
+El servidor no contestó a tiempo.	Der Server hat nicht rechtzeitig geantwortet.
+
+#: apps/charla/main/ch_net.c:37
+La respuesta no se entiende.	Die Antwort ist unverständlich.
+
+#: apps/charla/main/ch_net.c:38
+No hay memoria para la respuesta.	Nicht genug Speicher für die Antwort.
+
+#: apps/charla/main/ch_net.c:39
+La placa todavía no tiene la hora: probá en unos segundos.	Die Platine hat noch keine Uhrzeit: in ein paar Sekunden erneut versuchen.
+
+#: apps/charla/main/ch_net.c:40
+No pude verificar el certificado del servidor.	Das Zertifikat des Servers konnte nicht geprüft werden.
+
+#: apps/charla/main/ch_net.c:41
+Falló la conexión.	Die Verbindung ist fehlgeschlagen.
+
+#: apps/charla/main/ch_net.c:72
+#: apps/charla/main/ch_net.c:285
+El servidor contestó %d.	Der Server antwortete %d.
+
+#: apps/charla/main/ch_net.c:102
+#: apps/charla/main/ch_net.c:117
+(se cortó: llegó al largo máximo)	(abgeschnitten: maximale Länge erreicht)
+
+#: apps/charla/main/ch_net.c:103
+(el modelo no quiso seguir con esto)	(das Modell wollte hier nicht weitermachen)
+
+#: apps/charla/main/ch_net.c:118
+(el servicio cortó la respuesta)	(der Dienst hat die Antwort abgebrochen)
+
+#: apps/charla/main/ch_net.c:182
+Elegí un servicio en Ajustes.	Wähle in den Einstellungen einen Dienst.
+
+#: apps/charla/main/ch_net.c:186
+Falta el modelo del servicio (Ajustes).	Dem Dienst fehlt das Modell (Einstellungen).
+
+#: apps/charla/main/ch_net.c:199
+No hay nada para mandar.	Es gibt nichts zu senden.
+
+#: apps/charla/main/ch_net.c:207
+No hay memoria para el pedido.	Nicht genug Speicher für die Anfrage.
+
+#: apps/charla/main/ch_net.c:261
+La dirección del servicio no es válida (http:// o https://).	Die Adresse des Dienstes ist ungültig (http:// oder https://).
+
+#: apps/charla/main/ch_net.c:262
+La red está ocupada: probá en un momento.	Das Netz ist ausgelastet: gleich noch einmal versuchen.
+
+#: apps/charla/main/ch_net.c:263
+No pude empezar el pedido.	Die Anfrage konnte nicht gestartet werden.
+
+#: apps/charla/main/ch_net.c:281
+(se cortó la conexión)	(die Verbindung ist abgebrochen)
+
+#: apps/charla/main/ch_net.c:288
+ Revisá la clave en Ajustes.	 Prüfe den Schlüssel in den Einstellungen.
+
+#: apps/charla/main/ch_net.c:307
+El modelo no contestó nada.	Das Modell hat nichts geantwortet.
+
+#: apps/charla/main/ch_view.c:38
+Copiado	Kopiert
+
+#: apps/charla/main/ch_view.c:215
+Escribí abajo para empezar una conversación.	Unten schreiben, um ein Gespräch zu beginnen.
+
+#: apps/charla/main/ch_view.c:216
+Para empezar, agregá un servicio en Ajustes: OpenAI, Anthropic, OpenRouter, Groq, Gemini o un servidor en tu red como Ollama o LM Studio.	Füge zuerst in den Einstellungen einen Dienst hinzu: OpenAI, Anthropic, OpenRouter, Groq, Gemini oder einen Server in deinem Netz wie Ollama oder LM Studio.
+
+#: apps/charla/main/charla.c:45
+Otro (compatible con OpenAI)	Andere (OpenAI-kompatibel)
+
+#: apps/charla/main/charla.c:180
+Conversación nueva	Neues Gespräch
+
+#: apps/charla/main/charla.c:183
+#: apps/charla/main/charla.c:569
+sin modelo	kein Modell
+
+#: apps/charla/main/charla.c:184
+Ningún servicio	Kein Dienst
+
+#: apps/charla/main/charla.c:206
+(cortado)	(abgebrochen)
+
+#: apps/charla/main/charla.c:237
+Primero elegí un servicio en Ajustes.	Wähle zuerst in den Einstellungen einen Dienst.
+
+#: apps/charla/main/charla.c:276
+Clave cargada desde el portal	Schlüssel aus dem Portal geladen
+
+#: apps/charla/main/charla.c:410
+Esperá a que termine la respuesta.	Warte, bis die Antwort fertig ist.
+
+#: apps/charla/main/charla.c:426
+Tocá de nuevo para borrarla	Zum Löschen erneut tippen
+
+#: apps/charla/main/charla.c:457
+Conversaciones	Gespräche
+
+#: apps/charla/main/charla.c:463
+Todavía no hay conversaciones guardadas.	Noch keine gespeicherten Gespräche.
+
+#: apps/charla/main/charla.c:479
+(sin título)	(ohne Titel)
+
+#: apps/charla/main/charla.c:530
+Mi servidor	Mein Server
+
+#: apps/charla/main/charla.c:549
+#: apps/charla/main/charla.c:577
+Agregar servicio	Dienst hinzufügen
+
+#: apps/charla/main/charla.c:552
+Cada servicio pide su clave, que se saca en su página para desarrolladores. Ollama y LM Studio corren en una computadora de tu red y no piden clave.	Jeder Dienst verlangt seinen Schlüssel, den du auf seiner Entwicklerseite bekommst. Ollama und LM Studio laufen auf einem Rechner in deinem Netz und brauchen keinen Schlüssel.
+
+#: apps/charla/main/charla.c:563
+Ajustes	Einstellungen
+
+#: apps/charla/main/charla.c:565
+Servicios: tocá uno para usarlo o cambiarlo	Dienste: tippe einen an, um ihn zu nutzen oder zu ändern
+
+#: apps/charla/main/charla.c:571
+ · sin clave	 · kein Schlüssel
+
+#: apps/charla/main/charla.c:578
+Instrucciones para el modelo (opcional)	Anweisungen für das Modell (optional)
+
+#: apps/charla/main/charla.c:579
+Por ejemplo: contestá corto y en castellano rioplatense.	Zum Beispiel: antworte kurz und auf Deutsch.
+
+#: apps/charla/main/charla.c:580
+Las claves se guardan en la placa, no en la tarjeta. También se cargan desde la página Charla del portal.	Schlüssel bleiben auf der Platine, nicht auf der Karte. Sie lassen sich auch über die Chat-Seite des Portals laden.
+
+#: apps/charla/main/charla.c:599
+El servicio contestó %d.	Der Dienst antwortete %d.
+
+#: apps/charla/main/charla.c:615
+El servicio no devolvió modelos.	Der Dienst hat keine Modelle geliefert.
+
+#: apps/charla/main/charla.c:641
+La dirección empieza con http:// o https://	Die Adresse beginnt mit http:// oder https://
+
+#: apps/charla/main/charla.c:647
+Servicio	Dienst
+
+#: apps/charla/main/charla.c:679
+Pidiendo la lista…	Liste wird abgefragt…
+
+#: apps/charla/main/charla.c:679
+No pude pedir la lista.	Die Liste konnte nicht abgefragt werden.
+
+#: apps/charla/main/charla.c:689
+Tocá de nuevo para borrar el servicio y su clave	Erneut tippen, um den Dienst und seinen Schlüssel zu löschen
+
+#: apps/charla/main/charla.c:722
+Usar este servicio	Diesen Dienst nutzen
+
+#: apps/charla/main/charla.c:724
+Nombre	Name
+
+#: apps/charla/main/charla.c:725
+Protocolo	Protokoll
+
+#: apps/charla/main/charla.c:741
+Dirección	Adresse
+
+#: apps/charla/main/charla.c:744
+Clave	Schlüssel
+
+#: apps/charla/main/charla.c:744
+cargada (escribí otra para cambiarla)	geladen (einen anderen eingeben, um ihn zu ändern)
+
+#: apps/charla/main/charla.c:744
+sin clave	kein Schlüssel
+
+#: apps/charla/main/charla.c:746
+Modelo	Modell
+
+#: apps/charla/main/charla.c:746
+el nombre exacto del modelo	der genaue Name des Modells
+
+#: apps/charla/main/charla.c:747
+Ver los modelos del servicio	Modelle des Dienstes anzeigen
+
+#: apps/charla/main/charla.c:754
+Borrar el servicio	Dienst löschen
+
+#: apps/charla/main/charla.c:845
+Escribí un mensaje	Nachricht schreiben

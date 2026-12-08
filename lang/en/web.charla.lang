@@ -1,0 +1,132 @@
+# amoledos-lang 1   es -> en
+# web.charla.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/charla/web/charla.js:69
+#: apps/charla/web/charla.js:215
+Charla	Chat
+
+#: apps/charla/web/charla.js:84
+Cargando…	Loading…
+
+#: apps/charla/web/charla.js:86
+Por ejemplo: contestá corto y en castellano rioplatense.	For example: answer briefly and in plain English.
+
+#: apps/charla/web/charla.js:99
+Todavía no hay servicios: agregá uno abajo.	No services yet: add one below.
+
+#: apps/charla/web/charla.js:102
+· en uso	· in use
+
+#: apps/charla/web/charla.js:103
+sin modelo	no model
+
+#: apps/charla/web/charla.js:107
+Listo: la placa lo usa desde ahora	Done: the board uses it from now on
+
+#: apps/charla/web/charla.js:108
+Usar	Use
+
+#: apps/charla/web/charla.js:109
+Cambiar	Change
+
+#: apps/charla/web/charla.js:114
+OpenAI y compatibles	OpenAI and compatible
+
+#: apps/charla/web/charla.js:118
+vacío: no la cambia	empty: leaves it as it is
+
+#: apps/charla/web/charla.js:120
+La dirección empieza con http:// o https://	The address starts with http:// or https://
+
+#: apps/charla/web/charla.js:121
+#: apps/charla/web/charla.js:163
+Servicio	Service
+
+#: apps/charla/web/charla.js:131
+La placa guardó la clave	The board stored the key
+
+#: apps/charla/web/charla.js:131
+La clave queda esperando a que se abra Charla en la placa	The key waits until Chat is opened on the board
+
+#: apps/charla/web/charla.js:136
+#: apps/charla/web/charla.js:226
+Guardado	Saved
+
+#: apps/charla/web/charla.js:142
+Nombre	Name
+
+#: apps/charla/web/charla.js:143
+Protocolo	Protocol
+
+#: apps/charla/web/charla.js:144
+Dirección	Address
+
+#: apps/charla/web/charla.js:145
+#: apps/charla/web/charla.js:194
+Modelo	Model
+
+#: apps/charla/web/charla.js:146
+Clave	Key
+
+#: apps/charla/web/charla.js:148
+#: apps/charla/web/charla.js:227
+Guardar	Save
+
+#: apps/charla/web/charla.js:149
+Cancelar	Cancel
+
+#: apps/charla/web/charla.js:151
+¿Borrar "%s" y su clave?	Delete "%s" and its key?
+
+#: apps/charla/web/charla.js:155
+#: apps/charla/web/charla.js:200
+Borrar	Delete
+
+#: apps/charla/web/charla.js:156
+La clave viaja a la placa y se guarda en sus preferencias, no en la tarjeta; esta página no la puede volver a leer. Ollama y LM Studio, en una computadora de tu red, no piden clave.	The key travels to the board and is kept in its preferences, not on the card; this page cannot read it back. Ollama and LM Studio, on a computer on your network, need no key.
+
+#: apps/charla/web/charla.js:168
+Seguir	Continue
+
+#: apps/charla/web/charla.js:176
+Todavía no hay conversaciones guardadas.	No saved conversations yet.
+
+#: apps/charla/web/charla.js:180
+(sin título)	(untitled)
+
+#: apps/charla/web/charla.js:191
+Ver	Show
+
+#: apps/charla/web/charla.js:194
+Vos	You
+
+#: apps/charla/web/charla.js:196
+Bajar	Download
+
+#: apps/charla/web/charla.js:198
+¿Borrar esta conversación?	Delete this conversation?
+
+#: apps/charla/web/charla.js:216
+Charla habla con modelos de lenguaje por la red: servicios como Anthropic, OpenAI, OpenRouter, Groq o Gemini, o uno que corra en una computadora de tu red.	Chat talks to language models over the network: services such as Anthropic, OpenAI, OpenRouter, Groq or Gemini, or one running on a computer on your network.
+
+#: apps/charla/web/charla.js:217
+Servicios	Services
+
+#: apps/charla/web/charla.js:219
+Agregar servicio	Add a service
+
+#: apps/charla/web/charla.js:220
+Abierta en la placa	Opened on the board
+
+#: apps/charla/web/charla.js:220
+Abrir Charla en la placa	Open Chat on the board
+
+#: apps/charla/web/charla.js:222
+Instrucciones para el modelo	Instructions for the model
+
+#: apps/charla/web/charla.js:228
+Conversaciones	Conversations

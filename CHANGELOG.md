@@ -17,6 +17,18 @@
   cache with it, which spares the first boot opening every app. Going from
   0.38.0 to this one may still restart once: the fix is in the firmware
   that boots.
+- **Charla** (Chat), a new app: a chat with language models over the
+  network, Anthropic's and OpenAI's protocols, so also OpenRouter, Groq,
+  Gemini, Mistral, DeepSeek and a model on a computer of the LAN (Ollama,
+  LM Studio, llama.cpp). The answer is drawn as it is written and can be
+  stopped; conversations stay on the card, keys in the board's preferences.
+  Its portal page loads keys and services from a computer
+  (`apps/charla/README.md`). Needs this firmware.
+- **HTTP read while it arrives**: `aos_hal_http_request_stream()` and
+  `aos_hal_http_read()` give an app the body of a long answer (server-sent
+  events, dechunked) as it comes, with up to five minutes for the first
+  byte; releasing it closes the connection. `tools/fake_llm.py` is a fake
+  LLM service for both protocols.
 - **AirPlay to receivers that ask for encryption** (`et=1`: an AirPort
   Express and receivers of its time): the board sends them its sound in
   AES with the key under RSA, as iTunes did. Those that ask only for

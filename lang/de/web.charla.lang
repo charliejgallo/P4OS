@@ -1,0 +1,132 @@
+# amoledos-lang 1   es -> de
+# web.charla.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/charla/web/charla.js:69
+#: apps/charla/web/charla.js:215
+Charla	Chat
+
+#: apps/charla/web/charla.js:84
+Cargando…	Wird geladen…
+
+#: apps/charla/web/charla.js:86
+Por ejemplo: contestá corto y en castellano rioplatense.	Zum Beispiel: antworte kurz und auf Deutsch.
+
+#: apps/charla/web/charla.js:99
+Todavía no hay servicios: agregá uno abajo.	Noch keine Dienste: unten einen hinzufügen.
+
+#: apps/charla/web/charla.js:102
+· en uso	· in Benutzung
+
+#: apps/charla/web/charla.js:103
+sin modelo	kein Modell
+
+#: apps/charla/web/charla.js:107
+Listo: la placa lo usa desde ahora	Fertig: die Platine nutzt ihn ab jetzt
+
+#: apps/charla/web/charla.js:108
+Usar	Nutzen
+
+#: apps/charla/web/charla.js:109
+Cambiar	Ändern
+
+#: apps/charla/web/charla.js:114
+OpenAI y compatibles	OpenAI und kompatible
+
+#: apps/charla/web/charla.js:118
+vacío: no la cambia	leer: bleibt unverändert
+
+#: apps/charla/web/charla.js:120
+La dirección empieza con http:// o https://	Die Adresse beginnt mit http:// oder https://
+
+#: apps/charla/web/charla.js:121
+#: apps/charla/web/charla.js:163
+Servicio	Dienst
+
+#: apps/charla/web/charla.js:131
+La placa guardó la clave	Die Platine hat den Schlüssel gespeichert
+
+#: apps/charla/web/charla.js:131
+La clave queda esperando a que se abra Charla en la placa	Der Schlüssel wartet, bis Chat auf der Platine geöffnet wird
+
+#: apps/charla/web/charla.js:136
+#: apps/charla/web/charla.js:226
+Guardado	Gespeichert
+
+#: apps/charla/web/charla.js:142
+Nombre	Name
+
+#: apps/charla/web/charla.js:143
+Protocolo	Protokoll
+
+#: apps/charla/web/charla.js:144
+Dirección	Adresse
+
+#: apps/charla/web/charla.js:145
+#: apps/charla/web/charla.js:194
+Modelo	Modell
+
+#: apps/charla/web/charla.js:146
+Clave	Schlüssel
+
+#: apps/charla/web/charla.js:148
+#: apps/charla/web/charla.js:227
+Guardar	Speichern
+
+#: apps/charla/web/charla.js:149
+Cancelar	Abbrechen
+
+#: apps/charla/web/charla.js:151
+¿Borrar "%s" y su clave?	„%s“ und seinen Schlüssel löschen?
+
+#: apps/charla/web/charla.js:155
+#: apps/charla/web/charla.js:200
+Borrar	Löschen
+
+#: apps/charla/web/charla.js:156
+La clave viaja a la placa y se guarda en sus preferencias, no en la tarjeta; esta página no la puede volver a leer. Ollama y LM Studio, en una computadora de tu red, no piden clave.	Der Schlüssel geht an die Platine und wird in ihren Einstellungen gespeichert, nicht auf der Karte; diese Seite kann ihn nicht zurücklesen. Ollama und LM Studio auf einem Rechner in deinem Netz brauchen keinen Schlüssel.
+
+#: apps/charla/web/charla.js:168
+Seguir	Weiter
+
+#: apps/charla/web/charla.js:176
+Todavía no hay conversaciones guardadas.	Noch keine gespeicherten Gespräche.
+
+#: apps/charla/web/charla.js:180
+(sin título)	(ohne Titel)
+
+#: apps/charla/web/charla.js:191
+Ver	Anzeigen
+
+#: apps/charla/web/charla.js:194
+Vos	Du
+
+#: apps/charla/web/charla.js:196
+Bajar	Herunterladen
+
+#: apps/charla/web/charla.js:198
+¿Borrar esta conversación?	Dieses Gespräch löschen?
+
+#: apps/charla/web/charla.js:216
+Charla habla con modelos de lenguaje por la red: servicios como Anthropic, OpenAI, OpenRouter, Groq o Gemini, o uno que corra en una computadora de tu red.	Chat spricht über das Netz mit Sprachmodellen: Dienste wie Anthropic, OpenAI, OpenRouter, Groq oder Gemini oder einer, der auf einem Rechner in deinem Netz läuft.
+
+#: apps/charla/web/charla.js:217
+Servicios	Dienste
+
+#: apps/charla/web/charla.js:219
+Agregar servicio	Dienst hinzufügen
+
+#: apps/charla/web/charla.js:220
+Abierta en la placa	Auf der Platine geöffnet
+
+#: apps/charla/web/charla.js:220
+Abrir Charla en la placa	Chat auf der Platine öffnen
+
+#: apps/charla/web/charla.js:222
+Instrucciones para el modelo	Anweisungen für das Modell
+
+#: apps/charla/web/charla.js:228
+Conversaciones	Gespräche

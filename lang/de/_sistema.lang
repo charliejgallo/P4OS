@@ -13704,3 +13704,6 @@ Puerto %d del hub (25/27): un dispositivo lento (teclado, mouse, joystick) que a
 
 #: components/aos_apps/aos_app_store.c:946
 Buscar apps y actualizaciones	Apps und Updates suchen
+
+#: apps/charla  (nombre de app)
+Charla	Chat

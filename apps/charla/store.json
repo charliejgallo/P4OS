@@ -1,0 +1,17 @@
+{
+ "cat": "utiles",
+ "about": {
+  "es": "Charlá con modelos de lenguaje por la red: Anthropic, OpenAI, OpenRouter, Groq, Gemini, Mistral, DeepSeek, o uno que corra en tu computadora con Ollama o LM Studio. La respuesta aparece mientras se escribe.",
+  "en": "Chat with language models over the network: Anthropic, OpenAI, OpenRouter, Groq, Gemini, Mistral, DeepSeek, or one running on your computer with Ollama or LM Studio. The answer appears as it is written."
+ },
+ "desc": {
+  "es": "Escribís en la placa (con el teclado de la pantalla o uno USB o Bluetooth) y el modelo contesta palabra por palabra, con las listas, la negrita y los bloques de código bien dibujados. Un botón corta la respuesta a la mitad. Manteniendo apretado un mensaje se copia.\n\nCada servicio se agrega con su dirección, su modelo y su clave; la lista de modelos se le pide al servicio mismo. Habla los dos protocolos que usan casi todos: el de OpenAI y el de Anthropic. Un servidor en tu red (Ollama, LM Studio, llama.cpp) no pide clave.\n\nLas conversaciones quedan en la tarjeta y se retoman desde la lista. Las claves se guardan en la placa y no en la tarjeta, y un respaldo sin frase las deja afuera.\n\nLa página Charla del portal agrega y cambia servicios, carga las claves cómodo desde la computadora, edita las instrucciones para el modelo y muestra, baja o borra las conversaciones. Necesita la red y una cuenta en el servicio que elijas.",
+  "en": "You type on the board (with the on-screen keyboard or a USB or Bluetooth one) and the model answers word by word, with lists, bold and code blocks drawn properly. A button stops the answer halfway. Holding a message copies it.\n\nEach service is added with its address, its model and its key; the list of models is asked of the service itself. It speaks the two protocols nearly all of them use: OpenAI's and Anthropic's. A server on your network (Ollama, LM Studio, llama.cpp) needs no key.\n\nConversations stay on the card and are picked up again from the list. Keys are kept on the board, not on the card, and a backup without a passphrase leaves them out.\n\nThe portal's Chat page adds and changes services, loads keys comfortably from a computer, edits the instructions for the model and shows, downloads or deletes conversations. It needs the network and an account with the service you choose."
+ },
+ "shots": [
+  "app-charla.png",
+  "app-charla-ajustes.png",
+  "app-charla-conversaciones.png",
+  "land-charla.png"
+ ]
+}

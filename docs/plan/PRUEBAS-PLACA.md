@@ -5,6 +5,20 @@ simulador, contra servidores falsos en la Mac. Este archivo junta, en un solo
 lugar, lo que **sólo la placa puede confirmar**, para ir tachando a medida que
 se prueba.
 
+## Después de la 0.38.0 (2026-12-08)
+
+- [ ] **Charla** (`apps/charla`) con un servicio de verdad, la clave del
+      usuario cargada por él (en la placa o en la página `#charla`): una
+      respuesta larga que llegue de a poco, cortarla a la mitad, una clave
+      mala (tiene que decir 401 y "Revisá la clave"), "Ver los modelos", la
+      pantalla acostada. Probada sólo contra `tools/fake_llm.py` en el
+      simulador. Necesita el firmware de este día (`aos_hal_http_request_stream`).
+- [ ] **AirPlay cifrado** (`et=1`) con un receptor que lo pida (un AirPort
+      Express o uno de esa época), si el usuario tiene uno.
+- [ ] **El primer arranque después de actualizar desde GitHub** con un
+      firmware que ya tenga la espera en tramos del SDIO del C6: que no se
+      reinicie a los 38 s (arriba, en la 0.37.0).
+
 ## Después de la 0.37.0 (2026-12-01)
 
 - [x] USB con hubs (2026-12-06/07): un hub en 25/27 reinició la placa
