@@ -27,6 +27,7 @@
 #include "aos_store.h"
 #include "aos_hal.h"
 #include "aos_i18n.h"
+#include "aos_internal.h"
 #include "aos_icon_pack.h"
 #include "aos_icon_ops.h"
 #include "aos_sys_glyphs.h"
@@ -41,10 +42,14 @@
 #include <sys/stat.h>
 
 #ifdef AOS_SIM
-  #define BIG_ALLOC(n)  calloc(1, (n))
+  #define BIG_ALLOC(n)      calloc(1, (n))
+  #define PS_MALLOC(n)      malloc(n)
+  #define PS_REALLOC(p, n)  realloc((p), (n))
 #else
   #include "esp_heap_caps.h"
-  #define BIG_ALLOC(n)  heap_caps_calloc(1, (n), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
+  #define BIG_ALLOC(n)      heap_caps_calloc(1, (n), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
+  #define PS_MALLOC(n)      heap_caps_malloc((n), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
+  #define PS_REALLOC(p, n)  heap_caps_realloc((p), (n), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
 #endif
 
 #define APP_ID      "aos.store"
@@ -106,6 +111,12 @@ AOS_BSS_PSRAM static struct {
     char      entry[200];       /* what was typed as a source's address */
     lv_obj_t *ta;
     bool      started;          /* 'sel' was set to "none" once */
+    /* the search (2026-12-08): what was typed, folded as the home screen's
+     * search folds it (aos_text_fold), its field and its keyboard */
+    char      q_typed[48], q[64];
+    lv_obj_t *find, *find_x, *kb;
+    char    **hay;              /* per item, what a search looks in, folded; made on the first search */
+    bool      kb_open;
     /* the list's icon places, an icon drawn only in those near the screen */
     lv_obj_t *slot[ITEMS_MAX];
     int       slot_item[ITEMS_MAX];
@@ -272,8 +283,17 @@ static bool on_card(const char *name)
 
 /* ---- the catalogue, read for the screen ------------------------------------ */
 
+static void hay_free(void)
+{
+    if (!S.hay) return;
+    for (int i = 0; i < S.n; i++) free(S.hay[i]);
+    free(S.hay);
+    S.hay = NULL;
+}
+
 static void unload(void)
 {
+    hay_free();
     free(S.cat);
     free(S.items);
     S.cat = NULL;
@@ -389,8 +409,82 @@ static bool of_origin(const item_t *it)
     return it->st.src == S.origin - 1;
 }
 
+/* What a search looks in, for one app: its name and what it is in every
+ * language the catalogue has (so "ajedrez" finds Chess on a board in
+ * English), its file, its id and its categories, all folded (case, the
+ * Spanish accents). Made once, on the first search, from its catalogue line;
+ * PSRAM, some 1.5 KB an app, let go with the catalogue. */
+static void hay_add(char **buf, size_t *len, size_t *cap, const char *text)
+{
+    if (!text || !*text) return;
+    size_t n = strlen(text);
+    if (*len + n + 2 > *cap) {
+        size_t c = (*cap ? *cap * 2 : 1024) + n;
+        char *b = PS_REALLOC(*buf, c);
+        if (!b) return;
+        *buf = b;
+        *cap = c;
+    }
+    (*buf)[(*len)++] = ' ';
+    memcpy(*buf + *len, text, n);
+    *len += n;
+    (*buf)[*len] = 0;
+}
+
+static void hay_add_langs(char **buf, size_t *len, size_t *cap, const cJSON *o)
+{
+    const cJSON *v;
+    if (cJSON_IsString(o)) hay_add(buf, len, cap, o->valuestring);
+    else cJSON_ArrayForEach(v, o) if (cJSON_IsString(v)) hay_add(buf, len, cap, v->valuestring);
+}
+
+static void hay_make(void)
+{
+    if (S.hay || !S.n || !S.cat) return;
+    S.hay = BIG_ALLOC((size_t)S.n * sizeof(char *));
+    if (!S.hay) return;
+    for (int i = 0; i < S.n; i++) {
+        const item_t *it = &S.items[i];
+        char *buf = NULL;
+        size_t len = 0, cap = 0;
+        cJSON *o = cJSON_ParseWithLength(S.cat + it->line_off, it->line_len);
+        if (o) {
+            hay_add_langs(&buf, &len, &cap, cJSON_GetObjectItem(o, "name"));
+            hay_add_langs(&buf, &len, &cap, cJSON_GetObjectItem(o, "about"));
+            cJSON_Delete(o);
+        }
+        hay_add(&buf, &len, &cap, it->name);
+        hay_add(&buf, &len, &cap, it->file);
+        hay_add(&buf, &len, &cap, it->id);
+        hay_add(&buf, &len, &cap, cat_name(it->cat));
+        if (it->cat2[0]) hay_add(&buf, &len, &cap, cat_name(it->cat2));
+        if (buf) {
+            char *f = PS_MALLOC(len + 1);                   /* folding never grows it */
+            if (f) aos_text_fold(buf, f, len + 1);
+            free(buf);
+            S.hay[i] = f;
+        }
+    }
+}
+
+/* Every word typed has to be somewhere in the app's hay. */
+static bool matches(const item_t *it)
+{
+    if (!S.q[0]) return true;
+    hay_make();
+    int i = (int)(it - S.items);
+    const char *f = S.hay && i >= 0 && i < S.n && S.hay[i] ? S.hay[i] : it->name;
+    char q[sizeof S.q];
+    snprintf(q, sizeof q, "%s", S.q);
+    char *save = NULL;
+    for (char *w = strtok_r(q, " ", &save); w; w = strtok_r(NULL, " ", &save))
+        if (!strstr(f, w)) return false;
+    return true;
+}
+
 static bool shown(const item_t *it)
 {
+    if (!matches(it)) return false;
     if (!of_origin(it)) return false;
     if (S.filter == F_ALL) return true;
     if (S.filter == F_UPDATES) return it->st.state == AOS_STORE_UPDATE;
@@ -777,10 +871,99 @@ static void update_all_card(lv_obj_t *list)
     if (n) pill(card, _("Actualizar todas"), true, update_all_cb, NULL);
 }
 
+static void list_fill(void);
+
+/* the search field: the list follows what is typed, the rest of the page
+ * stays (the field keeps its focus and its keyboard) */
+static void find_changed(void)
+{
+    if (!S.find) return;
+    snprintf(S.q_typed, sizeof S.q_typed, "%s", lv_textarea_get_text(S.find));
+    aos_text_fold(S.q_typed, S.q, sizeof S.q);
+    if (S.find_x) lv_obj_set_flag(S.find_x, LV_OBJ_FLAG_HIDDEN, !S.q_typed[0]);
+    list_fill();
+    if (S.list) {
+        lv_obj_update_layout(S.list);
+        icons_near();
+    }
+}
+
+static void kb_close(void)
+{
+    S.kb_open = false;
+    if (S.kb) lv_obj_delete(S.kb);
+    S.kb = NULL;
+}
+
+static void kb_done_cb(lv_event_t *e)
+{
+    (void)e;
+    kb_close();
+}
+
+static void kb_show(lv_obj_t *page)
+{
+    if (S.kb || !S.find) return;
+    S.kb_open = true;
+    S.kb = lv_keyboard_create(page);
+    lv_obj_set_width(S.kb, lv_pct(100));
+    lv_obj_set_height(S.kb, lv_pct(38));
+    aos_keyboard_style(S.kb, aos_font_body);
+    lv_keyboard_set_textarea(S.kb, S.find);
+    lv_obj_add_event_cb(S.kb, kb_done_cb, LV_EVENT_READY, NULL);
+    lv_obj_add_event_cb(S.kb, kb_done_cb, LV_EVENT_CANCEL, NULL);
+}
+
+static void find_cb(lv_event_t *e)
+{
+    lv_event_code_t c = lv_event_get_code(e);
+    if (c == LV_EVENT_VALUE_CHANGED) find_changed();
+    else if (c == LV_EVENT_CLICKED || c == LV_EVENT_FOCUSED) kb_show(lv_obj_get_parent(lv_obj_get_parent(S.find)));
+    else if (c == LV_EVENT_READY) kb_close();
+}
+
+static void find_clear_cb(lv_event_t *e)
+{
+    (void)e;
+    if (S.find) lv_textarea_set_text(S.find, "");      /* VALUE_CHANGED: the list follows */
+}
+
+static void find_row(lv_obj_t *page)
+{
+    lv_obj_t *r = box(page);
+    lv_obj_set_size(r, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(r, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_bg_color(r, AOS_C_CARD2, 0);
+    lv_obj_set_style_bg_opa(r, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(r, 22, 0);
+    lv_obj_set_style_pad_hor(r, 20, 0);
+    lv_obj_set_style_pad_column(r, 12, 0);
+    aos_label(r, AOS_SYM_MAGNIFY, &aos_sym_44, AOS_C_DIM);
+    S.find = lv_textarea_create(r);
+    lv_textarea_set_one_line(S.find, true);
+    lv_textarea_set_max_length(S.find, sizeof S.q_typed - 1);
+    lv_textarea_set_placeholder_text(S.find, _("Buscar apps y actualizaciones"));
+    lv_textarea_set_text(S.find, S.q_typed);
+    lv_obj_set_flex_grow(S.find, 1);
+    lv_obj_set_style_text_font(S.find, aos_font_body, 0);
+    lv_obj_set_style_bg_opa(S.find, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(S.find, 0, 0);
+    lv_obj_set_style_text_color(S.find, AOS_C_TEXT, 0);
+    lv_obj_set_style_pad_ver(S.find, 14, 0);
+    lv_obj_add_event_cb(S.find, find_cb, LV_EVENT_ALL, NULL);
+    S.find_x = aos_label(r, AOS_SYM_CLOSE, &aos_sym_44, AOS_C_DIM);
+    lv_obj_add_flag(S.find_x, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_ext_click_area(S.find_x, 20);
+    lv_obj_add_event_cb(S.find_x, find_clear_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_set_flag(S.find_x, LV_OBJ_FLAG_HIDDEN, !S.q_typed[0]);
+}
+
 static void build_list(lv_obj_t *page)
 {
     char buf[64];
     if (S.filter == F_NEW && !count_new()) S.filter = F_ALL;
+    if (S.n) find_row(page);
     lv_obj_t *chips = chip_row(page, 76);
     chip(chips, _("Todo"), F_ALL);
     int ups = count_updates();
@@ -827,7 +1010,18 @@ static void build_list(lv_obj_t *page)
     lv_obj_set_style_pad_bottom(S.list, 40, 0);
     lv_obj_add_flag(S.list, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_scroll_dir(S.list, LV_DIR_VER);
+    list_fill();
+    if (S.kb_open) kb_show(page);
+}
 
+/* The list's rows, for the filter, the origin and what is typed: again on
+ * every key, without the rest of the page. */
+static void list_fill(void)
+{
+    char buf[64];
+    if (!S.list) return;
+    lv_obj_clean(S.list);
+    S.nslot = 0;
     if (!S.n) {
         aos_store_status_t st;
         aos_store_status(&st);
@@ -882,7 +1076,8 @@ static void build_list(lv_obj_t *page)
         any++;
     }
     if (!any) {
-        lv_obj_t *l = aos_label(S.list, S.filter == F_UPDATES ? _("Todo está al día") : _("Nada por acá todavía"),
+        lv_obj_t *l = aos_label(S.list, S.q[0] ? _("Nada con eso") :
+                                S.filter == F_UPDATES ? _("Todo está al día") : _("Nada por acá todavía"),
                                 aos_font_body, AOS_C_DIM);
         lv_obj_set_width(l, lv_pct(100));
         lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
@@ -1553,7 +1748,9 @@ static void build(void)
     S.list = S.banner = S.banner_detail = NULL;
     S.nslot = 0;
     S.ta = NULL;
+    S.find = S.find_x = S.kb = NULL;    /* gone with the page; the search's text stays */
     if (S.sel >= S.n) S.sel = -1;
+    if (S.sel >= 0 || S.view != V_STORE) S.kb_open = false;
     for (int i = 0; i < G.n; i++) G.s[i].frame = NULL;
     if (S.sel < 0 || strcmp(G.owner, S.items[S.sel].file)) gallery_free();
 

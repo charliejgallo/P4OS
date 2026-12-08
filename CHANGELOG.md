@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+- **A search in the Store**, on the board and on the portal's Store page:
+  every word typed is looked for in each app's name and what it is, in
+  every language the catalogue has ("ajedrez" finds Chess on a board in
+  English), its file and its categories, without minding case or accents.
+  With a chip on ("Updates") it searches among those.
+- **The first boot after an update no longer loses the radio.** Every
+  firmware installed over the network (from GitHub or the portal) lost the
+  C6's link on its first boot and restarted itself at 38 s, after the
+  update had already been confirmed. The installation now takes the apps'
+  cache with it, and that cache also serves the firmware before it if the
+  new one is rolled back (`docs/C6.md`, "The first boot after an update").
+  Going from 0.38.0 to this one still restarts once: the fix is in the
+  firmware that installs.
+- **USB hubs and both ports at once**: a keyboard on 21/23 and a hub with a
+  pendrive and a webcam on 25/27, all plugged in at boot, could panic the
+  USB host three different ways and roll a new firmware back. There is one
+  enumerator; a hub's ports now wait their turn as the root ports did, and
+  the three places it fell tolerate the case too (`components/usb/P4OS.md`).
+- `docs/USB.md`: why a transaction translator cannot be added to
+  ESP-IDF's host (its descriptor DMA cannot do split transactions), and how
+  to wire slow and fast devices meanwhile.
+
 ## 0.38.0 — 2026-12-07
 
 Three apps for the workbench, a new game, the board's sound on network

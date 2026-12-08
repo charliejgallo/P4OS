@@ -54,6 +54,9 @@ bool aos_home_editing(void);
 bool aos_home_idle(void);                /* no edit mode, folder or widget sheet open */
 /* aos_search.c: the system's search, a swipe down on the home screen */
 void aos_search_open(void);
+/* Text folded for matching, as the search does: lower case, the Spanish
+ * accents to their letter (á -> a, ñ -> n); out's length, at most n - 1. */
+size_t aos_text_fold(const char *in, char *out, size_t n);
 void aos_search_close(void);
 bool aos_search_is_open(void);
 void aos_home_badges_refresh(void);

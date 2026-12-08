@@ -48,9 +48,10 @@
 #define DEBOUNCE_MS     220
 #define PATH_N          200
 
-/* ---- folding: lower case, Spanish accents to their letter ---- */
+/* ---- folding: lower case, Spanish accents to their letter (aos_internal.h:
+ * the Store's search uses it too) ---- */
 
-static size_t fold(const char *in, char *out, size_t n)
+size_t aos_text_fold(const char *in, char *out, size_t n)
 {
     size_t o = 0;
     const unsigned char *s = (const unsigned char *)in;
@@ -368,7 +369,7 @@ static void walk_notes(const job_t *j)
         size_t tl = strlen(e->d_name) - 3;
         snprintf(h.title, sizeof h.title, "%.*s", (int)(tl < sizeof h.title - 1 ? tl : sizeof h.title - 1), e->d_name);
         char ft[128];
-        fold(h.title, ft, sizeof ft);
+        aos_text_fold(h.title, ft, sizeof ft);
         bool hit = strstr(ft, j->q) != NULL;
         FILE *f = fopen(path, "rb");
         if (f) {
@@ -376,7 +377,7 @@ static void walk_notes(const job_t *j)
             fclose(f);
             buf[n] = 0;
             const char *body = note_body(buf);
-            fold(body, fbuf, NOTE_READ + 1);
+            aos_text_fold(body, fbuf, NOTE_READ + 1);
             if (strstr(fbuf, j->q)) {
                 hit = true;
                 snippet_of(body, fbuf, j->q, h.snippet, sizeof h.snippet);
@@ -424,7 +425,7 @@ static void walk_files(const job_t *j)
             if (is_dir && !strcmp(path, notas)) continue;
             if (is_dir && tail - head < DIRS_MAX) memcpy(dirs[tail++ % DIRS_MAX], path, PATH_N);
             char fn[128];
-            fold(e->d_name, fn, sizeof fn);
+            aos_text_fold(e->d_name, fn, sizeof fn);
             if (strstr(fn, j->q)) {
                 file_hit_t h;
                 snprintf(h.name, sizeof h.name, "%.63s", e->d_name);
@@ -611,10 +612,10 @@ static void fill(void)
     for (int i = 0; i < aos_ui_app_count() && nh < APPS_MAX; i++) {
         const aos_app_t *a = aos_ui_app_at(i);
         if (!a || !a->desc.name || !a->desc.id) continue;
-        fold(aos_tr(a->desc.name), f, sizeof f);
+        aos_text_fold(aos_tr(a->desc.name), f, sizeof f);
         int r = match_rank(f, V.q);
         if (r < 0) {
-            fold(a->desc.name, f, sizeof f);
+            aos_text_fold(a->desc.name, f, sizeof f);
             r = match_rank(f, V.q);
         }
         if (r >= 0) hits[nh++] = (app_hit_t){ a, r };
@@ -626,7 +627,7 @@ static void fill(void)
     /* the pages of Settings */
     bool any = false;
     for (size_t i = 0; i < sizeof PAGES / sizeof PAGES[0]; i++) {
-        fold(aos_tr(PAGES[i].title), f, sizeof f);
+        aos_text_fold(aos_tr(PAGES[i].title), f, sizeof f);
         if (match_rank(f, V.q) < 0 && !strstr(PAGES[i].words, V.q)) continue;
         if (!any) header(_("Ajustes"));
         any = true;
@@ -673,7 +674,7 @@ static void run_cb(lv_timer_t *t)
     (void)t;
     lv_timer_pause(V.debounce);
     char q[Q_MAX];
-    fold(lv_textarea_get_text(V.ta), q, sizeof q);
+    aos_text_fold(lv_textarea_get_text(V.ta), q, sizeof q);
     /* spaces at the ends do not count */
     char *b = q;
     while (*b == ' ') b++;
