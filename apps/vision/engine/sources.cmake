@@ -18,7 +18,8 @@ file(GLOB VE_SRCS_COMMON CONFIGURE_DEPENDS
     ${VE_DL}/dl/base/*.cpp
     ${VE_DL}/vision/detect/*.cpp
     ${VE_DL}/vision/image/*.cpp
-    ${VE_DL}/vision/classification/*.cpp)
+    ${VE_DL}/vision/classification/*.cpp
+    ${VE_DIR}/ocr/*.cpp)
 list(APPEND VE_SRCS_COMMON
     ${VE_DIR}/ve_engine.cpp
     ${VE_DIR}/ve_fbs_model.cpp
@@ -35,7 +36,7 @@ list(APPEND VE_SRCS_BOARD ${VE_DIR}/ve_rt.cpp ${VE_DIR}/rt/tree.cc ${VE_DIR}/rt/
 
 file(GLOB VE_SRCS_SIM CONFIGURE_DEPENDS ${VE_DL}/dl/base/isa/c/*.cpp)
 
-set(VE_INCLUDES ${VE_DIR} ${VE_DIR}/../main)
+set(VE_INCLUDES ${VE_DIR} ${VE_DIR}/ocr ${VE_DIR}/../main)
 foreach(_d dl dl/tool/include dl/tensor/include dl/base dl/base/isa dl/base/isa/c dl/math/include
         dl/model/include dl/module/include fbs_loader/include vision/detect vision/image vision/image/isa
         vision/recognition vision/classification)

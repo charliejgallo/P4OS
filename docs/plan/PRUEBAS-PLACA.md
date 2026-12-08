@@ -21,6 +21,14 @@ se prueba.
       cómo suena.
 - [ ] **Charla por voz** (el micrófono y un servicio de voz a texto con la
       clave del usuario: OpenAI o Groq), y que lea la respuesta.
+- [ ] **Visión, modo Texto** (PP-OCRv6, 2026-12-08): con la webcam o una
+      foto de prueba en `/vision/`, un cartel: los renglones, los tiempos
+      (Espressif da 2 s para encontrarlos y 78 ms por renglón a 400 MHz),
+      la PSRAM, Leer, Traducir (abre el Traductor en "Detectar") y Copiar.
+      En el simulador se come algunos espacios: ver si en la placa también.
+      Probar ahí el reconocedor de 16 bits (`rec_s16`), que en el simulador
+      no lee nada. **El pack `vision_texto_p4.pak` hay que publicarlo en la
+      próxima release** (`store/packs.json`, `docs/plan/TIENDA.md`).
 - [ ] **AirPlay cifrado** (`et=1`) con un receptor que lo pida (un AirPort
       Express o uno de esa época), si el usuario tiene uno.
 - [ ] **El primer arranque después de actualizar desde GitHub** con un

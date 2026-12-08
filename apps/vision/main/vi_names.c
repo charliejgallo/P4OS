@@ -58,6 +58,7 @@ const char *vi_mode_name(vi_mode_t m)
     case VI_M_COCO: return _("Objetos");
     case VI_M_HAND: return _("Manos");
     case VI_M_CODES: return _("Códigos");
+    case VI_M_TEXT: return _("Texto");
     default: return "";
     }
 }
@@ -70,6 +71,7 @@ const char *vi_mode_noun(vi_mode_t m, int n)
     case VI_M_COCO: return n == 1 ? _("objeto") : _("objetos");
     case VI_M_HAND: return n == 1 ? _("mano") : _("manos");
     case VI_M_CODES: return n == 1 ? _("código") : _("códigos");
+    case VI_M_TEXT: return n == 1 ? _("renglón") : _("renglones");
     default: return "";
     }
 }
@@ -83,6 +85,7 @@ lv_color_t vi_class_color(vi_mode_t m, int cls)
     case VI_M_PERSON: return lv_color_hex(0x0A84FF);
     case VI_M_HAND: return lv_color_hex(0xFF9F0A);
     case VI_M_CODES: return lv_color_hex(0xFFD60A);
+    case VI_M_TEXT: return lv_color_hex(0x40C8E0);
     default: break;
     }
     if (cls < 0) cls = 0;

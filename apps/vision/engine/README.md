@@ -14,6 +14,7 @@ preprocessing, anchors and thresholds).
 | People | Pico 224x224 | 45.9 ms |
 | COCO, 80 classes | YOLO11n 320x320 | 312 ms |
 | Hands and gestures | ESPDet-Pico 224x224 + MobileNetV2 128x128 | 45.3 ms + 23.8 ms each |
+| Text (since 2026-12-08) | PP-OCRv6 det_s8 736x736 + rec_s8 48x320 per line | 2023 ms + 78 ms each |
 
 ## Files
 
@@ -33,6 +34,19 @@ preprocessing, anchors and thresholds).
   own, from the schema and what esp-dl's callers expect.
 - `ve_fbs_loader.cpp`: esp-dl's `FbsLoader` emptied (flash partitions, AES):
   the engine hands `dl::Model` an `FbsModel` over the app's buffer.
+- `ocr/`: esp-dl's `models/pp_ocr_v6` at `41044a0` (2026-11-30, MIT): the
+  detector's post-processing, the letterbox, the rotated crops and the
+  recogniser's input, the CTC decoding and its dictionary (Chinese, English
+  and 46 Latin-script languages), untouched but for `pp_ocr_v6.hpp` without
+  `sdkconfig.h`. Its `Det`, `Rec` and `PPOCRV6`, which load models by path,
+  are not built: `ve_engine.cpp` (`VE_K_TEXT`, `run_text`) sets the two
+  models up the same way over the pack's buffers, converts the frame to
+  RGB888 for those helpers, and sorts the lines into reading order. The
+  8-bit recogniser is the one packed: in the simulator the 16-bit one
+  (`rec_s16`, more precise and twice as slow on the P4) reads nothing, which
+  is a difference of the C kernels still to find; on the board it is to be
+  tried. `VE_DEBUG=1 tools/ve_check.sh --detect text in.ppm out.ppm det rec`
+  prints the probability map and each line with its score on the Mac.
 - `ve_rt.cpp` (board only): what esp-dl needs that the firmware does not
   export to apps: `operator new` into PSRAM, libstdc++'s error hooks,
   ESP-IDF's log, timer and heap queries, `__clzsi2`, `tanhf`, pthread

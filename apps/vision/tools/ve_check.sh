@@ -17,7 +17,7 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 E=$HERE/engine
 OUT=$HERE/build/check
 mkdir -p "$OUT"
-INC="-I$E/compat -I$E/gen/c -I$E -I$HERE/main"
+INC="-I$E/compat -I$E/gen/c -I$E -I$E/ocr -I$HERE/main"
 for d in dl dl/tool/include dl/tensor/include dl/base dl/base/isa dl/base/isa/c dl/math/include dl/model/include \
          dl/module/include fbs_loader/include vision/detect vision/image vision/image/isa vision/recognition \
          vision/classification; do
@@ -27,7 +27,7 @@ CXX="${CXX:-clang++} -std=gnu++20 -O2 -g -w -fno-exceptions -fno-rtti -DAOS_SIM 
 SRCS=$(cd "$E" && ls espdl/dl/tool/src/*.cpp espdl/dl/tensor/src/*.cpp espdl/dl/math/src/*.cpp \
        espdl/dl/model/src/*.cpp espdl/dl/module/src/*.cpp espdl/dl/base/*.cpp espdl/dl/base/isa/c/*.cpp \
        espdl/vision/detect/*.cpp espdl/vision/image/*.cpp espdl/vision/recognition/*.cpp \
-       espdl/vision/classification/*.cpp ve_fbs_model.cpp ve_fbs_loader.cpp ve_engine.cpp 2>/dev/null)
+       espdl/vision/classification/*.cpp ocr/*.cpp ve_fbs_model.cpp ve_fbs_loader.cpp ve_engine.cpp 2>/dev/null)
 # a header newer than the objects: build them all again (no dependency files)
 stamp=$OUT/.stamp
 if [ -f "$stamp" ] && [ -n "$(find "$E" "$HERE/main" \( -name '*.h' -o -name '*.hpp' -o -name '*.inc' \) -newer "$stamp" | head -1)" ]; then

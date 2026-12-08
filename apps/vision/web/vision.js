@@ -16,10 +16,10 @@ const num = (v, d) => v == null ? '--' : v.toFixed(d).replace('.', ',');
 const APP = 'aos.vision';
 const LIVE = 'live?app=' + APP;
 
-const MODES = [N_('Caras'), N_('Personas'), N_('Objetos'), N_('Manos'), N_('Códigos')];
+const MODES = [N_('Caras'), N_('Personas'), N_('Objetos'), N_('Manos'), N_('Códigos'), N_('Texto')];
 const NOUN = [[N_('cara'), N_('caras')], [N_('persona'), N_('personas')], [N_('objeto'), N_('objetos')],
-  [N_('mano'), N_('manos')], [N_('código'), N_('códigos')]];
-const COLOR = ['#30D158', '#0A84FF', null, '#FF9F0A', '#FFD60A'];
+  [N_('mano'), N_('manos')], [N_('código'), N_('códigos')], [N_('renglón'), N_('renglones')]];
+const COLOR = ['#30D158', '#0A84FF', null, '#FF9F0A', '#FFD60A', '#40C8E0'];
 const PAL = ['#30D158', '#0A84FF', '#FF9F0A', '#BF5AF2', '#FF375F', '#40C8E0', '#FFD60A', '#64D2FF'];
 const COCO = [N_('persona'), N_('bicicleta'), N_('auto'), N_('moto'), N_('avión'), N_('colectivo'), N_('tren'),
   N_('camión'), N_('barco'), N_('semáforo'), N_('hidrante'), N_('cartel de pare'), N_('parquímetro'), N_('banco'),
@@ -132,8 +132,8 @@ P.registerPage({
       const noun = NOUN[s.mode] || ['', ''];
       big.textContent = n + ' ' + tr(noun[n === 1 ? 0 : 1]);
       speed.textContent = `${num(s.fps, 1)} fps · ${num(s.mode === 4 ? s.ms : s.model_ms, 1)} ms`;
-      thrRow.style.display = s.mode === 4 ? 'none' : '';
-      listTitle.textContent = s.mode === 4 ? tr('Leídos hace poco') : tr('En la imagen ahora');
+      thrRow.style.display = s.mode === 4 || s.mode === 5 ? 'none' : '';
+      listTitle.textContent = s.mode === 4 ? tr('Leídos hace poco') : s.mode === 5 ? tr('El texto en la imagen') : tr('En la imagen ahora');
       if (document.activeElement !== thr && s.thr > 0) {
         thr.value = Math.round(s.thr * 100);
         thrVal.textContent = thr.value + '%';
@@ -157,6 +157,20 @@ P.registerPage({
           const text = /^https?:\/\//.test(c.t) ? h('a', { href: c.t, target: '_blank', rel: 'noopener' }, c.t) : c.t;
           rows.push(h('tr', {}, h('td', {}, h('span', { class: 'vi-dot', style: 'background:' + COLOR[4] }), text),
             h('td', { class: 'muted small' }, CODE_KIND[c.k] || ''), h('td', { style: 'text-align:right' }, copy)));
+        }
+      } else if (s.mode === 5) {
+        /* the lines read, each with its copy; all of them in one button */
+        const lines = s.lines || [];
+        lines.forEach(t => {
+          const copy = h('button', { class: 'btn small', onclick: () => navigator.clipboard.writeText(t)
+            .then(() => P.toast(tr('Copiado'))).catch(() => P.toast(tr('No se pudo copiar'), true)) }, tr('Copiar'));
+          rows.push(h('tr', {}, h('td', {}, h('span', { class: 'vi-dot', style: 'background:' + COLOR[5] }), t),
+            h('td', { style: 'text-align:right' }, copy)));
+        });
+        if (lines.length) {
+          const all = h('button', { class: 'btn small', onclick: () => navigator.clipboard.writeText(lines.join('\n'))
+            .then(() => P.toast(tr('Copiado'))).catch(() => P.toast(tr('No se pudo copiar'), true)) }, tr('Copiar todo'));
+          rows.push(h('tr', {}, h('td', {}), h('td', { style: 'text-align:right' }, all)));
         }
       } else {
         s.boxes.forEach((b, i) => {

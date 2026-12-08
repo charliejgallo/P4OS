@@ -75,10 +75,13 @@ Sin red: la palabra, comandos fijos y PicoTTS. Lo primero a medir en la
 placa: que ESP-SR corra en la rev 1.3, cuánta RAM interna usa de verdad la
 limpieza, y cuánto tarda PicoTTS leyendo de la tarjeta.
 
-## El orden propuesto
+## El orden propuesto, y dónde quedó
 
-1. PicoTTS como servicio del sistema (`aos_hal_say()`): Charla y el Traductor
-   leen en voz alta, avisos hablados. Barato y con licencia limpia.
-2. "Cámara traductora": OCR + Bergamot, sin red.
-3. La palabra de activación y la voz a texto por la red: Charla por voz.
+1. ✅ PicoTTS como servicio del sistema (`aos_hal_say()`, `docs/VOICE.md`),
+   2026-12-08: Charla y Visión leen en voz alta. Falta que el Traductor lea.
+2. ✅ "Cámara traductora": el modo Texto de Visión (PP-OCRv6) y su botón
+   Traducir, que abre el Traductor con el texto. Probado en el simulador.
+3. A medias: Charla por voz (el micrófono y la voz a texto por la red) está;
+   la palabra de activación ("Hola ESP", ESP-SR: hay librerías para el P4
+   anterior a la rev 3 y el modelo `wn10_es_holaesp`) falta.
 4. Visión con los modelos nuevos de esp-dl.

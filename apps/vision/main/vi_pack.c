@@ -105,6 +105,8 @@ const char *vi_mode_pack(vi_mode_t m)
         return "vision_coco_p4.pak";
     case VI_M_HAND:
         return "vision_manos_p4.pak";
+    case VI_M_TEXT:
+        return "vision_texto_p4.pak";
     default:
         return NULL;
     }
@@ -150,6 +152,8 @@ static const char *const MODEL_NAMES[][2] = {
     [VI_M_PERSON] = {"person", NULL},
     [VI_M_COCO] = {"coco", NULL},
     [VI_M_HAND] = {"hand", "gesture"},
+    [VI_M_CODES] = {NULL, NULL},
+    [VI_M_TEXT] = {"ocr_det", "ocr_rec"},
 };
 
 /* The models' room: reserved once, when the app opens and PSRAM still has
@@ -190,7 +194,8 @@ static size_t mode_need(vi_mode_t m)
 bool vi_models_reserve(void)
 {
     size_t need = 0;
-    for (int m = 0; m < VI_M_CODES; m++) {
+    for (int m = 0; m < VI_M_COUNT; m++) {
+        if (m == VI_M_CODES) continue;
         size_t n = mode_need((vi_mode_t)m);
         if (n > need) need = n;
     }
@@ -217,7 +222,7 @@ static bool in_room(const void *p)
 
 int vi_models_load(vi_mode_t m, const uint8_t **blobs, uint32_t *lens, int max, char *err, size_t errlen)
 {
-    if (m >= VI_M_CODES) return 0;
+    if (m >= VI_M_COUNT || m == VI_M_CODES) return 0;
     char path[200];
     pack_path(m, path, sizeof path);
     FILE *f = fopen(path, "rb");

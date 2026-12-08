@@ -20,6 +20,9 @@ Manos	Hands
 #: apps/vision/web/vision.js:19
 Códigos	Codes
 
+#: apps/vision/web/vision.js:19
+Texto	Text
+
 #: apps/vision/web/vision.js:20
 cara	face
 
@@ -53,6 +56,12 @@ código	code
 
 #: apps/vision/web/vision.js:21
 códigos	codes
+
+#: apps/vision/web/vision.js:21
+renglón	line
+
+#: apps/vision/web/vision.js:21
+renglones	lines
 
 #: apps/vision/web/vision.js:24
 bicicleta	bicycle
@@ -336,11 +345,11 @@ Falta el motor de visión: instalá la app de nuevo.	The vision engine is missin
 #: apps/vision/web/vision.js:42
 El modelo no cargó.	The model did not load.
 
-#: apps/vision/web/vision.js:66
-Visión	Vision
-
 #: apps/vision/web/vision.js:43
 No hay memoria para este modelo en la placa: cerrá otras apps abiertas y volvé a elegir el modo.	The board has not enough memory for this model: close other open apps and choose the mode again.
+
+#: apps/vision/web/vision.js:67
+Visión	Vision
 
 #: apps/vision/web/vision.js:77
 Conectando…	Connecting…
@@ -367,17 +376,28 @@ La placa manda la imagen y lo que encuentra mientras esta página está abierta.
 #: apps/vision/web/vision.js:136
 Leídos hace poco	Read lately
 
+#: apps/vision/web/vision.js:136
+El texto en la imagen	The text in the picture
+
 #: apps/vision/web/vision.js:156
+#: apps/vision/web/vision.js:166
+#: apps/vision/web/vision.js:172
 Copiado	Copied
 
 #: apps/vision/web/vision.js:156
+#: apps/vision/web/vision.js:166
+#: apps/vision/web/vision.js:172
 No se pudo copiar	Could not copy
 
 #: apps/vision/web/vision.js:156
+#: apps/vision/web/vision.js:166
 Copiar	Copy
 
-#: apps/vision/web/vision.js:169
+#: apps/vision/web/vision.js:172
+Copiar todo	Copy all
+
+#: apps/vision/web/vision.js:183
 Nada por ahora.	Nothing for now.
 
-#: apps/vision/web/vision.js:176
+#: apps/vision/web/vision.js:190
 Visión no está abierta en la placa.	Vision is not open on the board.

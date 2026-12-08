@@ -32,8 +32,11 @@ typedef enum {
     VI_M_COCO,
     VI_M_HAND,
     VI_M_CODES,
+    VI_M_TEXT,       /* lines of text (PP-OCRv6); after CODES: the saved mode keeps its number */
     VI_M_COUNT
 } vi_mode_t;
+
+#define VI_LINE_LEN 160   /* a line of text read, UTF-8 */
 
 #define VI_MAX_BOXES 24
 #define VI_MAX_CODES 4
@@ -85,6 +88,7 @@ typedef struct {
     ve_box_t box[VI_MAX_BOXES];
     int ncode;
     vi_code_t code[VI_MAX_CODES];
+    char line[VI_MAX_BOXES][VI_LINE_LEN];   /* VI_M_TEXT: each box's text */
     uint32_t run_us;         /* the mode's work on this frame               */
     ve_times_t t;            /* the engine's stages                          */
 } vi_frame_t;

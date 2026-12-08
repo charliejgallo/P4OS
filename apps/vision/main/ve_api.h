@@ -16,7 +16,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define VE_ABI 1
+#define VE_ABI 2   /* 2: VE_K_TEXT and text() (2026-12-08) */
 
 /* What a network finds. */
 typedef enum {
@@ -24,6 +24,7 @@ typedef enum {
     VE_K_PERSON,     /* people, Pico                                                  */
     VE_K_COCO,       /* the 80 COCO objects, YOLO11n at 320 x 320                     */
     VE_K_HAND,       /* hands (ESPDet); with a second model, each hand's gesture      */
+    VE_K_TEXT,       /* lines of text, PP-OCRv6: det finds them, rec reads each one   */
     VE_K_COUNT
 } ve_kind_t;
 
@@ -73,6 +74,11 @@ typedef struct {
     /* The detector's threshold, 0..1 (each kind starts at esp-dl's own). */
     void (*set_threshold)(ve_net_t *net, float score);
     float (*threshold)(ve_net_t *net);
+    /* ABI 2. VE_K_TEXT: the text of box i of the last run (UTF-8, NUL-
+     * terminated, cut to n), its length, or -1. The boxes come in reading
+     * order, top to bottom and left to right; a box's score is the
+     * recognition's, and the threshold is the least kept (0.5). */
+    int (*text)(ve_net_t *net, int i, char *out, int n);
 } ve_api_t;
 
 #ifdef __cplusplus

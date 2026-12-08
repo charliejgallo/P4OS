@@ -24,6 +24,11 @@
   speech-to-text service (OpenAI, Groq, whisper on the LAN) and reads the
   answer. `/api/say` for trying it; `aos_hal_http_request_bin()` sends a
   binary body.
+- **Vision reads text** (a sixth mode, Texto): PP-OCRv6 on the board finds
+  the lines of a sign, a label or a page and reads them in reading order;
+  each copies with a tap, and all of them are read out loud or sent to the
+  Translator, which opens on them and translates from "Detectar". Its models
+  are an extra pack, `vision_texto_p4.pak` (1.9 MB).
 - **Charla** (Chat), a new app: a chat with language models over the
   network, Anthropic's and OpenAI's protocols, so also OpenRouter, Groq,
   Gemini, Mistral, DeepSeek and a model on a computer of the LAN (Ollama,

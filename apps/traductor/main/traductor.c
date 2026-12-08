@@ -1233,6 +1233,17 @@ static void show(aos_app_t *self, void *inst)
     (void)inst;
     /* a pack the Store brought while the app was away */
     td_packs_scan();
+    /* a text another app opened us on (Vision's text mode): from "Detectar"
+     * into the language chosen, at once */
+    const char *arg = aos_ui_take_open_arg("aos.traductor");
+    if (arg && arg[0] && U.ta && !td_job_busy()) {
+        lv_textarea_set_text(U.ta, arg);
+        td_scpy(U.src, sizeof U.src, "auto");
+        if (!strcmp(U.dst, "auto")) td_scpy(U.dst, sizeof U.dst, "es");
+        langs_save();
+        langs_show();
+        translate();
+    }
 }
 
 static bool traductor_init(aos_app_t *app)

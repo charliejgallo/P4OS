@@ -87,7 +87,15 @@ static bool switch_mode(vi_mode_t m)
         s_nblobs = 0;
         return false;
     }
-    static const ve_kind_t KIND[] = {VE_K_FACE, VE_K_PERSON, VE_K_COCO, VE_K_HAND};
+    static const ve_kind_t KIND[] = {[VI_M_FACE] = VE_K_FACE, [VI_M_PERSON] = VE_K_PERSON, [VI_M_COCO] = VE_K_COCO,
+                                     [VI_M_HAND] = VE_K_HAND, [VI_M_TEXT] = VE_K_TEXT};
+    if (m == VI_M_TEXT && (s_api->abi < 2 || !s_api->text)) {
+        /* an engine.so from before text (ABI 1): the app's package brings the new one */
+        vi_models_free(s_blobs, s_nblobs);
+        s_nblobs = 0;
+        set_state(VI_ST_NO_ENGINE, "the engine has no text (ABI 1)");
+        return false;
+    }
     uint64_t t0 = aos_hal_uptime_ms();
     s_net = s_api->open(KIND[m], s_blobs, lens, s_nblobs, err, sizeof err);
     if (!s_net) {
@@ -151,7 +159,7 @@ static void live_put(const vi_frame_t *f, const uint8_t *jpeg, int len)
         aos_hal_live_put(VI_ID, "frame", "application/octet-stream", small, sizeof small);
     }
     /* what was found, in the frame's pixels; the page names the classes */
-    static char js[4096];
+    static char js[8192];
     int n = snprintf(js, sizeof js,
                      "{\"seq\":%u,\"mode\":%d,\"state\":%d,\"w\":%d,\"h\":%d,\"fps\":%.1f,\"ms\":%.1f,"
                      "\"model_ms\":%.1f,\"thr\":%.2f,\"src\":%d,\"boxes\":[",
@@ -175,6 +183,18 @@ static void live_put(const vi_frame_t *f, const uint8_t *jpeg, int len)
             else js[n++] = (char)ch;
         }
         n += snprintf(js + n, sizeof js - n, "\"}");
+    }
+    /* text: each box's line, in the boxes' order */
+    n += snprintf(js + n, sizeof js - n, "],\"lines\":[");
+    for (int i = 0; f->mode == VI_M_TEXT && i < f->nbox && n < (int)sizeof js - 40; i++) {
+        n += snprintf(js + n, sizeof js - n, "%s\"", i ? "," : "");
+        for (const char *p = f->line[i]; *p && n < (int)sizeof js - 12; p++) {
+            unsigned char ch = (unsigned char)*p;
+            if (ch == '"' || ch == '\\') n += snprintf(js + n, sizeof js - n, "\\%c", ch);
+            else if (ch < 0x20) n += snprintf(js + n, sizeof js - n, "\\u%04x", ch);
+            else js[n++] = (char)ch;
+        }
+        n += snprintf(js + n, sizeof js - n, "\"");
     }
     n += snprintf(js + n, sizeof js - n, "]}");
     aos_hal_live_put(VI_ID, "state", "application/json", js, (size_t)n);
@@ -339,6 +359,9 @@ static void worker(void *arg)
         } else if (mode_ok && s_net) {
             int n = s_api->run(s_net, f->px, w, h, w, f->box, VI_MAX_BOXES, &f->t);
             f->nbox = n < 0 ? 0 : n;
+            if (mode == VI_M_TEXT)
+                for (int i = 0; i < f->nbox; i++)
+                    if (s_api->text(s_net, i, f->line[i], VI_LINE_LEN) < 0) f->line[i][0] = 0;
         }
         f->run_us = (uint32_t)(aos_hal_uptime_us() - t0);
         static uint32_t seq;

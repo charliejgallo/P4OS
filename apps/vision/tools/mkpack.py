@@ -12,6 +12,7 @@ come: the engine reads the .espdl files whole (main/ve_api.h).
     vision_p4.pak        faces (MSR + MNP) and people (Pico)        ~0.6 MB, needed
     vision_coco_p4.pak   the 80 COCO objects (YOLO11n, 320 x 320)   ~3.0 MB, extra
     vision_manos_p4.pak  hands (ESPDet-Pico) and their gesture       ~1.5 MB, extra
+    vision_texto_p4.pak  text (PP-OCRv6: det_s8 and rec_s8)          ~1.9 MB, extra
 
 esp-dl and its models are MIT (Espressif). YOLO11n and ESPDet-Pico were
 trained with Ultralytics' code (AGPL-3.0); Espressif publishes the weights
@@ -31,7 +32,8 @@ import sys
 import urllib.request
 
 COMMIT = '512ed0b0dc5f5320f3d9ca5a5aea189803f87f31'
-BASE = 'https://raw.githubusercontent.com/espressif/esp-dl/%s/models/' % COMMIT
+# PP-OCRv6 came later; its models from this commit (models/pp_ocr_v6)
+COMMIT_OCR = '41044a0'
 
 MODELS = {
     'face_msr': ('human_face_detect/models/p4/human_face_detect_msr_s8_v1.espdl',
@@ -46,6 +48,10 @@ MODELS = {
              'a8d1857bab33bfd23bc72e1543a156ef33645b47b9ac130776aacb6a215439ea'),
     'gesture': ('hand_gesture_recognition/models/p4/mobilenetv2_0_5_128_128_gesture.espdl',
                 'fc4c4e0b4ba52e651dd802d5e0dc738f9eac899b107a9ce4638635e746be3c5d'),
+    'ocr_det': ('pp_ocr_v6/models/p4/pp_ocr_v6_det_s8.espdl',
+                '8f1f4ba11001d6335e4ea8c3d181bbdf0170360c4383c96d48f2afb1c81dfc53', COMMIT_OCR),
+    'ocr_rec': ('pp_ocr_v6/models/p4/pp_ocr_v6_rec_s8.espdl',
+                '0aefd9820f827c8d44128f57cdd071fb03e866c52f4e3682adade7bfc71143e4', COMMIT_OCR),
 }
 
 LICENSE_MIT = ('license=MIT (esp-dl, Espressif Systems)\n'
@@ -57,17 +63,21 @@ PACKS = {
     'vision_p4.pak': (['face_msr', 'face_mnp', 'person'], LICENSE_MIT),
     'vision_coco_p4.pak': (['coco'], LICENSE_ULTRA),
     'vision_manos_p4.pak': (['hand', 'gesture'], LICENSE_ULTRA),
+    'vision_texto_p4.pak': (['ocr_det', 'ocr_rec'], LICENSE_MIT.replace(COMMIT[:12], COMMIT_OCR) +
+                            'note=PP-OCRv6 (PaddleOCR, Apache-2.0) as esp-dl exports it\n'),
 }
 
 
 def fetch(name):
-    path, sha = MODELS[name]
-    cache = os.path.join(os.path.expanduser('~/.cache/p4os-vision'), COMMIT[:12])
+    path, sha = MODELS[name][:2]
+    commit = MODELS[name][2] if len(MODELS[name]) > 2 else COMMIT
+    cache = os.path.join(os.path.expanduser('~/.cache/p4os-vision'), commit[:12])
     os.makedirs(cache, exist_ok=True)
     local = os.path.join(cache, os.path.basename(path))
     if not os.path.exists(local):
         print('downloading', os.path.basename(path))
-        with urllib.request.urlopen(BASE + path, timeout=60) as r:
+        base = 'https://raw.githubusercontent.com/espressif/esp-dl/%s/models/' % commit
+        with urllib.request.urlopen(base + path, timeout=60) as r:
             data = r.read()
         with open(local + '.part', 'wb') as f:
             f.write(data)

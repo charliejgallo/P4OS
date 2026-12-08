@@ -2,7 +2,7 @@
  * P4OS - Vision: runs one of the engine's detectors on a picture, on the
  * Mac, and draws what it found (tools/ve_check.sh --detect).
  *
- *   ve_check.sh --detect face|person|coco|hand in.ppm out.ppm model.espdl [model2.espdl]
+ *   ve_check.sh --detect face|person|coco|hand|text in.ppm out.ppm model.espdl [model2.espdl]
  *
  * The picture is a binary PPM (ffmpeg -i x.jpg x.ppm); it goes to the
  * engine as RGB565, as the camera's frames do.
@@ -38,9 +38,9 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: ve_detect face|person|coco|hand in.ppm out.ppm model [model2]\n");
         return 2;
     }
-    const char *kinds[] = {"face", "person", "coco", "hand"};
+    const char *kinds[] = {"face", "person", "coco", "hand", "text"};
     int kind = -1;
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 5; i++)
         if (!strcmp(argv[1], kinds[i])) kind = i;
     FILE *f = fopen(argv[2], "rb");
     int w, h, mx;
@@ -84,6 +84,8 @@ int main(int argc, char **argv)
     for (int i = 0; i < n; i++) {
         ve_box_t &b = boxes[i];
         printf("  %3d,%3d - %3d,%3d  score %.2f  cls %d (%.2f)\n", b.x0, b.y0, b.x1, b.y1, b.score, b.cls, b.cls_score);
+        char txt[256];
+        if (kind == VE_K_TEXT && api->text(net, i, txt, sizeof txt) >= 0) printf("       \"%s\"\n", txt);
         for (int x = b.x0; x <= b.x1; x++)
             for (int y : {(int)b.y0, (int)b.y1}) memcpy(rgb + 3 * ((size_t)y * w + x), "\x00\xff\x00", 3);
         for (int y = b.y0; y <= b.y1; y++)
