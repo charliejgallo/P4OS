@@ -350,31 +350,37 @@ Falta el motor de visión	Manca il motore di visione
 #: apps/vision/main/vision.c:298
 El modelo no cargó	Il modello non si è caricato
 
-#: apps/vision/main/vision.c:318
+#: apps/vision/main/vision.c:301
+No hay memoria para este modelo	Memoria insufficiente per questo modello
+
+#: apps/vision/main/vision.c:301
+Cerrá otras apps abiertas y volvé a elegir el modo.	Chiudi le altre app aperte e scegli di nuovo la modalità.
+
+#: apps/vision/main/vision.c:321
 Fotos de prueba	Foto di prova
 
-#: apps/vision/main/vision.c:341
-#: apps/vision/main/vision.c:343
+#: apps/vision/main/vision.c:344
+#: apps/vision/main/vision.c:346
 Apareció	Apparso
 
-#: apps/vision/main/vision.c:413
+#: apps/vision/main/vision.c:416
 Foto guardada en Fotos	Foto salvata in Foto
 
-#: apps/vision/main/vision.c:413
+#: apps/vision/main/vision.c:416
 No se pudo guardar la foto	Impossibile salvare la foto
 
-#: apps/vision/main/vision.c:675
+#: apps/vision/main/vision.c:678
 Umbral	Soglia
 
-#: apps/vision/main/vision.c:695
+#: apps/vision/main/vision.c:698
 Foto	Foto
 
-#: apps/vision/main/vision.c:696
+#: apps/vision/main/vision.c:699
 Avisar	Avvisa
 
-#: apps/vision/main/vision.c:699
+#: apps/vision/main/vision.c:702
 Prueba	Prova
 
-#: apps/vision/main/vision.c:731
-#: apps/vision/main/vision.c:770
+#: apps/vision/main/vision.c:734
+#: apps/vision/main/vision.c:773
 Sin memoria para la cámara	Poca memoria per la telecamera
