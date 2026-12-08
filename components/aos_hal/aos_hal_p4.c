@@ -595,6 +595,50 @@ static bool sd_host_config(sdmmc_host_t *out_host, sdmmc_slot_config_t *out_slot
  * controller fine, transfer by transfer. */
 static volatile int s_c6_link;          /* 0 coming up, 1 up, -1 failed */
 
+/* The C6 says it has something for the P4 (an answer, a packet, credits) by
+ * pulling DAT1 of its SDIO low, and esp_hosted's reader waits for that with
+ * no end (sdmmc_io_wait_int, EH_HOST_PORT_WAIT_FOREVER). ESP-IDF's wait
+ * (sdmmc_host_io_int_wait) looks at DAT1 once and then waits for the
+ * controller's interrupt on its falling edge, and the controller is the one
+ * the card uses too. On the first boot after an update the edge was lost now
+ * and then: the C6 held DAT1 low with the answer to WifiStart, the P4 never
+ * read it, the C6's buffers stayed full, it gave no more credits ("SDIO aggr:
+ * no slave credits") and the link's watchdog restarted the board at 38 s
+ * (docs/C6.md, "The first boot after an update"). So the wait goes in slices
+ * of 100 ms: each one looks at DAT1 again and arms the interrupt again, and a
+ * lost edge costs 100 ms instead of the link. Linked with --wrap
+ * (CMakeLists.txt); nothing else on the board waits on an SDIO interrupt. */
+esp_err_t __real_sdmmc_io_wait_int(sdmmc_card_t *card, TickType_t timeout_ticks);
+static uint32_t s_sdio_found;           /* answers found by looking again, not by their edge */
+
+esp_err_t __wrap_sdmmc_io_wait_int(sdmmc_card_t *card, TickType_t timeout_ticks)
+{
+    const TickType_t slice = pdMS_TO_TICKS(100);
+    bool forever = timeout_ticks >= (TickType_t)0xFFFFFFFFu;
+    bool timed_out = false;
+    for (;;) {
+        TickType_t t = forever || timeout_ticks > slice ? slice : timeout_ticks;
+        TickType_t t0 = xTaskGetTickCount();
+        esp_err_t e = __real_sdmmc_io_wait_int(card, t);
+        if (e != ESP_ERR_TIMEOUT) {
+            /* DAT1 already low as the slice began, right after one that saw
+             * no edge: the edge was missed (or came within the same tick) */
+            if (e == ESP_OK && timed_out && xTaskGetTickCount() == t0) {
+                uint32_t n = ++s_sdio_found;
+                if (n <= 5 || n % 100 == 0)
+                    ESP_LOGW(TAG, "the C6's SDIO: something waiting with no interrupt for it (%lu so far)",
+                             (unsigned long)n);
+            }
+            return e;
+        }
+        timed_out = true;
+        if (!forever) {
+            if (timeout_ticks <= t) return ESP_ERR_TIMEOUT;
+            timeout_ticks -= t;
+        }
+    }
+}
+
 static void c6_link_task(void *arg)
 {
     (void)arg;

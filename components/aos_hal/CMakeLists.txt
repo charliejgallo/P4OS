@@ -40,3 +40,7 @@ target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=lv_malloc_core" "-W
 # The panic's reason and registers to the log ring before the panic handler
 # runs (aos_panic_p4.c): the UART it prints them to has nobody reading.
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")
+
+# esp_hosted's wait for the C6's SDIO interrupt, in slices that look at DAT1
+# again (aos_hal_p4.c, __wrap_sdmmc_io_wait_int): a lost edge stalled the link.
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=sdmmc_io_wait_int")

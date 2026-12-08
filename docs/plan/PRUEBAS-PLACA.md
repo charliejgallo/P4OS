@@ -94,6 +94,18 @@ se prueba.
       instala, así que pasar de la 0.38.0 a la siguiente va a fallar una
       vez más; desde ahí, no. Y el reloj nuevo del inicio: 4×1 y sus cinco
       estilos, desde el modo edición y desde el portal.
+      **No alcanzaba (2026-12-08):** con la caché adoptada volvió a pasar
+      tres veces. La causa: el P4 perdía la interrupción del C6 por SDIO
+      (la controladora es la de la tarjeta) y la esperaba para siempre; el
+      C6, sin créditos para recibir, no podía mandar otra. La espera ahora
+      va en tramos de 100 ms que vuelven a mirar DAT1
+      (`__wrap_sdmmc_io_wait_int`, `docs/C6.md`). Probado con permiso del
+      usuario, sin abrir la caja: tres OTA seguidas sin un corte; en dos el
+      log dice "the C6's SDIO: something waiting with no interrupt for it",
+      a los 7,35 s, y siguió. Un reset del C6 de 100 ms no cambió nada.
+      **Falta:** la próxima actualización desde GitHub (Ajustes → Actualizar)
+      desde un firmware con esto, y mirar que el primer arranque no se
+      reinicie a los 38 s.
 - [x] Explorador (`apps/rover`, rama `claude/juego-jeep-4c71e2` sin
       mergear) en la placa (2026-12-05, firmware 2483e26b, `-Os`): jugado
       por el usuario en Espora ("se ve bien"). **8,7-21,5 fps, mediana 17,8**

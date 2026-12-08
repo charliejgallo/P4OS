@@ -8,13 +8,15 @@
   English), its file and its categories, without minding case or accents.
   With a chip on ("Updates") it searches among those.
 - **The first boot after an update no longer loses the radio.** Every
-  firmware installed over the network (from GitHub or the portal) lost the
-  C6's link on its first boot and restarted itself at 38 s, after the
-  update had already been confirmed. The installation now takes the apps'
-  cache with it, and that cache also serves the firmware before it if the
-  new one is rolled back (`docs/C6.md`, "The first boot after an update").
-  Going from 0.38.0 to this one still restarts once: the fix is in the
-  firmware that installs.
+  firmware installed over the network (from GitHub or the portal) could
+  lose the C6's link on its first boot and restart itself at 38 s, after the
+  update had already been confirmed. The C6 signals the P4 with an
+  interrupt on its SDIO line, and the P4 missed one now and then and waited
+  for it forever; it now looks again every 100 ms (`docs/C6.md`, "The
+  first boot after an update"). The installation also takes the apps'
+  cache with it, which spares the first boot opening every app. Going from
+  0.38.0 to this one may still restart once: the fix is in the firmware
+  that boots.
 - **AirPlay to receivers that ask for encryption** (`et=1`: an AirPort
   Express and receivers of its time): the board sends them its sound in
   AES with the key under RSA, as iTunes did. Those that ask only for
