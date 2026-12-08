@@ -7,7 +7,7 @@ whole mix goes: the player, the radio, an app's stream, the system's sounds.
 
 | Kind | Found by | How the audio gets there | Works with |
 |---|---|---|---|
-| **AirPlay** ("AirPlay 1", RAOP) | mDNS `_raop._tcp` | the board sends it: RTSP, then RTP over UDP with uncompressed ALAC, 44.1 kHz | receivers that take it unencrypted (`et=0` in their TXT): most AirPlay 2 speakers, shairport-sync. Not a HomePod or an old AirPort Express (they ask for encryption: listed, greyed, "Pide cifrado") |
+| **AirPlay** ("AirPlay 1", RAOP) | mDNS `_raop._tcp` | the board sends it: RTSP, then RTP over UDP with uncompressed ALAC, 44.1 kHz | receivers that take it unencrypted (`et=0` in their TXT: most AirPlay 2 speakers, shairport-sync) and, since 2026-12-08, those that ask for the RSA kind of encryption (`et=1`: the AirPort Express and receivers of its time). Not those that ask only for FairPlay (`et=3`, `5`) or MFi (`et=4`), which are Apple's own: listed, greyed, "Pide cifrado"; nor a HomePod, which wants AirPlay 2's pairing |
 | **Google Cast** | mDNS `_googlecast._tcp` | the device fetches it: CASTV2 over TLS (8009) launches the Default Media Receiver and LOADs the board's live stream | Nest speakers, Chromecast with audio, Cast TVs and soundbars |
 | **DLNA** / UPnP AV | SSDP, `MediaRenderer:1` | the device fetches it: SOAP `SetAVTransportURI` + `Play` with the board's live stream | Sonos, Denon/HEOS, Yamaha MusicCast, Bose, network amplifiers, many TVs |
 
@@ -48,7 +48,7 @@ Bluetooth Low Energy, and audio needs Classic.
 | `aos_netout_disc.c` | mDNS by hand (one legacy-unicast query from a port of its own, so it needs neither 5353 nor a browse API) and SSDP |
 | `aos_netout_dlna.c` | the description (name, AVTransport's control URL), the SOAP actions, `GetTransportInfo` every 5 s |
 | `aos_netout_cast.c` | CASTV2: protobuf by hand, five fields; TLS without a certificate check (`AOS_TLS_UNVERIFIED`, `aos_tls.h`: the device's certificate is self-signed; for this client only, its sessions cached apart) |
-| `aos_netout_raop.c` | RTSP, uncompressed ALAC (written a byte at a time through a 64-bit accumulator), sync once a second, answers to timing requests on UDP 6002, resends from the last 256 packets (control on UDP 6001) |
+| `aos_netout_raop.c` | RTSP, uncompressed ALAC (written a byte at a time through a 64-bit accumulator), sync once a second, answers to timing requests on UDP 6002, resends from the last 256 packets (control on UDP 6001). For `et=1`: an AES-128 key and IV made per session, the key in the ANNOUNCE under RSA-OAEP with the AirPort Express's public key (`a=rsaaeskey`, `a=aesiv`), and each packet's whole 16-byte blocks in AES-128-CBC from that IV, the rest clear, as iTunes did |
 
 In `aos_audio_p4.c`, while a session is up: the decoder's chunks go to
 `aos_netout_music_put()` before they are made mono; the mixer (`aout_task`)
@@ -66,7 +66,8 @@ The picker is `components/aos_ui/aos_audio_out.c`; the API is in
 
 ## Trying it without speakers
 
-`tools/fake_netaudio.py --dlna | --cast | --airplay` is one of each, on the
+`tools/fake_netaudio.py --dlna | --cast | --airplay | --airplay-rsa` is one of each (the last asks
+for `et=1` and decrypts with the private key the free receivers publish; it needs pycryptodome), on the
 loopback and the Mac's own Bonjour (`dns-sd -R`); each measures what it
 receives (seconds, rate against the clock, gaps, the tone's frequency).
 
@@ -74,7 +75,7 @@ receives (seconds, rate against the clock, gaps, the tone's frequency).
 tests/netout_host/run.sh dlna cast airplay
 ```
 
-builds the core and the three protocols on the Mac and checks each fake
+builds the core and the three protocols on the Mac (`airplay-rsa` too) and checks each fake
 receives, at real time and 44.1 kHz, the player's path in stereo (440 Hz
 left, 660 Hz right, half a second ahead and let out 10 ms at a time).
 `airplay:rest` tries the mixer's mono path instead, `airplay:music48` a file

@@ -161,7 +161,7 @@ static void start(void)
 {
     if (s_started) return;
     if (!s_mx) s_mx = aos_hal_mutex_create();
-    s_started = aos_hal_thread_start("netout", manager_main, NULL, 8192, 4);
+    s_started = aos_hal_thread_start("netout", manager_main, NULL, 16384, 4);   /* 16 KB: AirPlay's RSA (et=1) */
     if (s_started) aos_hal_thread_start("netout_http", server_main, NULL, 6144, 4);
 }
 

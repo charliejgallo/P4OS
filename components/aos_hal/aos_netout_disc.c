@@ -330,12 +330,14 @@ void netout_discover(void (*found)(const netout_dev_t *d))
             aos_fmt_cut(d.pub.name, sizeof d.pub.name, "%s", at ? at + 1 : label);
             if (at) *at = 0;
             aos_fmt_cut(d.pub.id, sizeof d.pub.id, "airplay:%s", label);
-            /* what this sender can do: unencrypted (et=0), UDP, ALAC (cn=1) */
+            /* what this sender can do: in the clear (et=0) or the RSA kind of
+             * encryption (et=1, aos_netout_raop.c), UDP, ALAC (cn=1); FairPlay
+             * (3, 5) and MFi (4) are Apple's own */
             char et[32], tp[32], cn[32];
             netout_txt_get(s->txt, "et", et, sizeof et);
             netout_txt_get(s->txt, "tp", tp, sizeof tp);
             netout_txt_get(s->txt, "cn", cn, sizeof cn);
-            if (et[0] && !strchr(et, '0')) {
+            if (et[0] && !strchr(et, '0') && !strchr(et, '1')) {
                 d.pub.usable = false;
                 snprintf(d.pub.why, sizeof d.pub.why, "%s", "encrypted");
             } else if (tp[0] && !strstr(tp, "UDP")) {

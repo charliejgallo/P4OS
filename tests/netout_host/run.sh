@@ -2,7 +2,7 @@
 # Network speakers against tools/fake_netaudio.py, on the Mac, loopback and
 # the Mac's own Bonjour only (P4_SIM_NETOUT_LOCAL).
 #
-#   tests/netout_host/run.sh [dlna|cast|airplay ...]     (brew: mbedtls)
+#   tests/netout_host/run.sh [dlna|cast|airplay|airplay-rsa ...]     (brew: mbedtls; airplay-rsa: pycryptodome)
 set -e
 cd "$(dirname "$0")"
 P4=$(cd ../.. && pwd)
@@ -13,7 +13,7 @@ cc -O1 -g -Wall -Wextra -DAOS_SIM -Wno-unused-parameter -Wno-missing-field-initi
    -I"$H/include" -I"$H" -I"$P4/components/aos_ui/include" -I"$MB/include" -I"$HOME/esp/esp-idf/components/json/cJSON" \
    -o "$out/t" main.c ../fetch_host/fakes.c \
    "$H/aos_netout.c" "$H/aos_netout_disc.c" "$H/aos_netout_dlna.c" "$H/aos_netout_cast.c" "$H/aos_netout_raop.c" \
-   "$H/aos_tcp.c" "$H/aos_http.c" "$H/aos_tls.c" "$HOME/esp/esp-idf/components/json/cJSON/cJSON.c" \
+   "$H/aos_tcp.c" "$H/aos_http.c" "$H/aos_tls.c" "$H/aos_crypto.c" "$HOME/esp/esp-idf/components/json/cJSON/cJSON.c" \
    -L"$MB/lib" -lmbedtls -lmbedx509 -lmbedcrypto -lpthread -Wl,-undefined,dynamic_lookup
 kinds=${*:-dlna cast airplay}
 rc=0

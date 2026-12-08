@@ -42,7 +42,9 @@ int main(int argc, char **argv)
     /* music48: a file at 48 kHz, through the stereo resampler */
     int rate = argc > 3 && !strcmp(argv[3], "music48") ? 48000 : 44100;
     int chunk = rate / 100;
-    int want = !strcmp(kind, "cast") ? AOS_NETOUT_CAST : !strcmp(kind, "airplay") ? AOS_NETOUT_AIRPLAY : AOS_NETOUT_DLNA;
+    /* airplay-rsa: the fake that asks for the RSA kind of encryption (et=1) */
+    int want = !strcmp(kind, "cast") ? AOS_NETOUT_CAST
+               : !strncmp(kind, "airplay", 7) ? AOS_NETOUT_AIRPLAY : AOS_NETOUT_DLNA;
     setenv("P4_SIM_NETOUT_LOCAL", "1", 1);
 
     aos_hal_netout_scan();

@@ -9,9 +9,19 @@
  * The audio: 44.1 kHz stereo in packets of 352 frames, each an RTP packet
  * (version 2, payload type 96, the first with the marker) carrying one ALAC
  * frame in its "not compressed" form: a 23-bit header, the 16-bit samples
- * big-endian, an end tag. No codec and no encryption: only receivers whose
- * TXT says et=0 (aos_netout_disc.c leaves the others unusable). The core
- * hands it stereo at 44.1 kHz already (aos_netout.c).
+ * big-endian, an end tag. No codec. The core hands it stereo at 44.1 kHz
+ * already (aos_netout.c).
+ *
+ * Encryption (2026-12-08): a receiver that takes it in the clear (et=0 in
+ * its TXT) gets it so. One that asks for the RSA kind (et=1: AirPort
+ * Express and the receivers of its time) gets an AES-128 key and IV made
+ * for the session, the key sent in the ANNOUNCE encrypted with RSA-OAEP
+ * (SHA-1) under the public key every such receiver holds the private half
+ * of (the AirPort Express's, published with the free receivers, as
+ * shairport-sync), and each packet's ALAC in AES-128-CBC from that IV,
+ * the last bytes short of a block left clear, as iTunes did. FairPlay
+ * (et=3, 5) and MFi (et=4) are Apple's own and not done: those receivers
+ * stay unusable (aos_netout_disc.c).
  *
  * The clock: an NTP-format time of our own (the uptime, from 1900 plus an
  * offset). Once a second a sync packet to the device's control port says
@@ -25,6 +35,10 @@
  * as the mixer made them (netout_sample_gain(false)).
  */
 #include "aos_netout.h"
+
+#include "mbedtls/aes.h"
+#include "mbedtls/base64.h"
+#include "mbedtls/rsa.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -40,6 +54,60 @@
 #define CTL_PORT    6001                /* ours, for sync and resends */
 #define TIM_PORT    6002                /* ours, for the timing answers */
 #define NTP_EPOCH   0x83AA7E80u         /* 1900 -> 1970, so the times look like times */
+
+/* ---- the RSA kind of encryption (et=1) ---------------------------------------------- */
+
+/* The receivers' public key: the AirPort Express's 2048-bit modulus, e = 65537 */
+static const uint8_t AIRPORT_N[256] = {
+    0xe7, 0xd7, 0x44, 0xf2, 0xa2, 0xe2, 0x78, 0x8b, 0x6c, 0x1f, 0x55, 0xa0, 0x8e, 0xb7, 0x05, 0x44,
+    0xa8, 0xfa, 0x79, 0x45, 0xaa, 0x8b, 0xe6, 0xc6, 0x2c, 0xe5, 0xf5, 0x1c, 0xbd, 0xd4, 0xdc, 0x68,
+    0x42, 0xfe, 0x3d, 0x10, 0x83, 0xdd, 0x2e, 0xde, 0xc1, 0xbf, 0xd4, 0x25, 0x2d, 0xc0, 0x2e, 0x6f,
+    0x39, 0x8b, 0xdf, 0x0e, 0x61, 0x48, 0xea, 0x84, 0x85, 0x5e, 0x2e, 0x44, 0x2d, 0xa6, 0xd6, 0x26,
+    0x64, 0xf6, 0x74, 0xa1, 0xf3, 0x04, 0x92, 0x9a, 0xde, 0x4f, 0x68, 0x93, 0xef, 0x2d, 0xf6, 0xe7,
+    0x11, 0xa8, 0xc7, 0x7a, 0x0d, 0x91, 0xc9, 0xd9, 0x80, 0x82, 0x2e, 0x50, 0xd1, 0x29, 0x22, 0xaf,
+    0xea, 0x40, 0xea, 0x9f, 0x0e, 0x14, 0xc0, 0xf7, 0x69, 0x38, 0xc5, 0xf3, 0x88, 0x2f, 0xc0, 0x32,
+    0x3d, 0xd9, 0xfe, 0x55, 0x15, 0x5f, 0x51, 0xbb, 0x59, 0x21, 0xc2, 0x01, 0x62, 0x9f, 0xd7, 0x33,
+    0x52, 0xd5, 0xe2, 0xef, 0xaa, 0xbf, 0x9b, 0xa0, 0x48, 0xd7, 0xb8, 0x13, 0xa2, 0xb6, 0x76, 0x7f,
+    0x6c, 0x3c, 0xcf, 0x1e, 0xb4, 0xce, 0x67, 0x3d, 0x03, 0x7b, 0x0d, 0x2e, 0xa3, 0x0c, 0x5f, 0xff,
+    0xeb, 0x06, 0xf8, 0xd0, 0x8a, 0xdd, 0xe4, 0x09, 0x57, 0x1a, 0x9c, 0x68, 0x9f, 0xef, 0x10, 0x72,
+    0x88, 0x55, 0xdd, 0x8c, 0xfb, 0x9a, 0x8b, 0xef, 0x5c, 0x89, 0x43, 0xef, 0x3b, 0x5f, 0xaa, 0x15,
+    0xdd, 0xe6, 0x98, 0xbe, 0xdd, 0xf3, 0x59, 0x96, 0x03, 0xeb, 0x3e, 0x6f, 0x61, 0x37, 0x2b, 0xb6,
+    0x28, 0xf6, 0x55, 0x9f, 0x59, 0x9a, 0x78, 0xbf, 0x50, 0x06, 0x87, 0xaa, 0x7f, 0x49, 0x76, 0xc0,
+    0x56, 0x2d, 0x41, 0x29, 0x56, 0xf8, 0x98, 0x9e, 0x18, 0xa6, 0x35, 0x5b, 0xd8, 0x15, 0x97, 0x82,
+    0x5e, 0x0f, 0xc8, 0x75, 0x34, 0x3e, 0xc7, 0x82, 0x11, 0x76, 0x25, 0xcd, 0xbf, 0x98, 0x44, 0x7b,
+};
+static const uint8_t AIRPORT_E[3] = { 0x01, 0x00, 0x01 };
+
+static int rng(void *ctx, unsigned char *out, size_t n)
+{
+    (void)ctx;
+    aos_hal_random(out, n);
+    return 0;
+}
+
+/* the session's key under the receivers' public key, and the IV, in base64
+ * for the SDP (no padding, as iTunes sent them) */
+static bool rsa_key_sdp(const uint8_t key[16], const uint8_t iv[16], char *out, size_t n)
+{
+    mbedtls_rsa_context rsa;
+    mbedtls_rsa_init(&rsa);
+    uint8_t enc[256];
+    bool ok = mbedtls_rsa_set_padding(&rsa, MBEDTLS_RSA_PKCS_V21, MBEDTLS_MD_SHA1) == 0 &&
+              mbedtls_rsa_import_raw(&rsa, AIRPORT_N, sizeof AIRPORT_N, NULL, 0, NULL, 0, NULL, 0, AIRPORT_E,
+                                     sizeof AIRPORT_E) == 0 &&
+              mbedtls_rsa_complete(&rsa) == 0 &&
+              mbedtls_rsa_rsaes_oaep_encrypt(&rsa, rng, NULL, NULL, 0, 16, key, enc) == 0;
+    mbedtls_rsa_free(&rsa);
+    if (!ok) return false;
+    char k64[360], iv64[32];
+    size_t kl = 0, il = 0;
+    if (mbedtls_base64_encode((unsigned char *)k64, sizeof k64, &kl, enc, sizeof enc) ||
+        mbedtls_base64_encode((unsigned char *)iv64, sizeof iv64, &il, iv, 16))
+        return false;
+    while (kl && k64[kl - 1] == '=') k64[--kl] = 0;
+    while (il && iv64[il - 1] == '=') iv64[--il] = 0;
+    return snprintf(out, n, "a=rsaaeskey:%s\r\na=aesiv:%s\r\n", k64, iv64) < (int)n;
+}
 
 /* ---- ALAC, not compressed -------------------------------------------------------- */
 
@@ -178,6 +246,9 @@ typedef struct {
     uint32_t latency;
     uint8_t *hist;                      /* HISTORY packets, PSRAM */
     uint16_t hist_len[HISTORY];
+    bool     rsa;                       /* et=1: each packet's ALAC in AES-128-CBC */
+    uint8_t  key[16], iv[16];
+    mbedtls_aes_context aes;
 } raop_t;
 
 static void answer_timing(raop_t *a, const char *host)
@@ -280,12 +351,26 @@ int netout_raop_session(const netout_dev_t *d)
         netout_set_why("%s", "closed");
         goto out;
     }
-    char sdp[512];
+    /* in the clear when the receiver takes it so, the RSA kind when only that */
+    char et[32];
+    netout_txt_get(d->txt, "et", et, sizeof et);
+    a->rsa = et[0] && !strchr(et, '0') && strchr(et, '1');
+    char keys[420] = "";
+    if (a->rsa) {
+        aos_hal_random(a->key, sizeof a->key);
+        aos_hal_random(a->iv, sizeof a->iv);
+        mbedtls_aes_init(&a->aes);
+        if (mbedtls_aes_setkey_enc(&a->aes, a->key, 128) != 0 || !rsa_key_sdp(a->key, a->iv, keys, sizeof keys)) {
+            netout_set_why("%s", "encryption");
+            goto out;
+        }
+    }
+    char sdp[1024];
     snprintf(sdp, sizeof sdp,
              "v=0\r\no=iTunes %u 0 IN IP4 %s\r\ns=iTunes\r\nc=IN IP4 %s\r\nt=0 0\r\n"
              "m=audio 0 RTP/AVP 96\r\na=rtpmap:96 AppleLossless\r\n"
-             "a=fmtp:96 %d 0 16 40 10 14 2 255 0 0 %d\r\n",
-             (unsigned)(rnd >> 1), netout_my_ip(), host, FRAMES, OUT_RATE);
+             "a=fmtp:96 %d 0 16 40 10 14 2 255 0 0 %d\r\n%s",
+             (unsigned)(rnd >> 1), netout_my_ip(), host, FRAMES, OUT_RATE, keys);
     st = rtsp(&a->r, "ANNOUNCE", a->r.url, NULL, "application/sdp", sdp, resp, 2048);
     if (st != 200) {
         netout_set_why("refused:%d", st);
@@ -320,8 +405,9 @@ int netout_raop_session(const netout_dev_t *d)
     header_get(resp, "Audio-Latency", lat, sizeof lat);
     if (atoi(lat) > 0) a->latency = LATENCY + (uint32_t)atoi(lat);
     int vol_sent = -1;
-    aos_hal_log("netout", "%s: RTSP up, audio to :%d, control :%d, timing :%d, latency %u",
-                d->pub.name, a->dev_audio, a->dev_ctl, a->dev_tim, (unsigned)a->latency);
+    aos_hal_log("netout", "%s: RTSP up, audio to :%d, control :%d, timing :%d, latency %u%s",
+                d->pub.name, a->dev_audio, a->dev_ctl, a->dev_tim, (unsigned)a->latency,
+                a->rsa ? ", encrypted (RSA + AES)" : "");
 
     /* the audio, at the pace netout_read keeps */
     int16_t pcm[FRAMES * 2];
@@ -347,6 +433,14 @@ int netout_raop_session(const netout_dev_t *d)
         put32(pkt + 4, a->ts);
         put32(pkt + 8, a->ssrc);
         int len = 12 + alac_frame(pkt + 12, pcm, FRAMES);
+        if (a->rsa) {
+            /* the whole blocks, from the session's IV every packet; kept so,
+             * a resend goes as it went */
+            int blocks = (len - 12) & ~15;
+            uint8_t iv[16];
+            memcpy(iv, a->iv, sizeof iv);
+            if (blocks) mbedtls_aes_crypt_cbc(&a->aes, MBEDTLS_AES_ENCRYPT, (size_t)blocks, iv, pkt + 12, pkt + 12);
+        }
         a->hist_len[slot] = (uint16_t)len;
         uint64_t now = aos_hal_uptime_ms();
         if (first || now - t_sync >= 1000) {
@@ -380,6 +474,7 @@ out:
     if (a->tim > 0) aos_hal_tcp_close(a->tim);
     if (a->audio > 0) aos_hal_tcp_close(a->audio);
     netout_sample_gain(true);
+    if (a->rsa) mbedtls_aes_free(&a->aes);
     free(a->hist);
     free(a);
     free(resp);
