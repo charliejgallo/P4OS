@@ -540,7 +540,7 @@ static void http_work(slot_t *s)
             conn_close(&c);
             goto done;
         }
-        int r = conn_recv(&c, s->body + got, s->cap - 1 - got, HTTP_TIMEOUT_MS);
+        int r = conn_recv(&c, s->body + got, s->cap - 1 - got, s->wait_ms);
         if (r < 0) {
             if (got == 0) {
                 status = AOS_HTTP_ERR_RECV;
@@ -634,7 +634,7 @@ int aos_hal_http_get(const char *url, int max_bytes)
     return aos_hal_http_request("GET", url, NULL, NULL, NULL, max_bytes);
 }
 
-static int http_start(const char *method, const char *url, const char *headers, const char *body,
+static int http_start(const char *method, const char *url, const char *headers, const char *body, int body_len,
                       const char *content_type, int max_bytes, bool stream, int wait_s)
 {
     bool tls;
@@ -735,14 +735,15 @@ static int http_start(const char *method, const char *url, const char *headers, 
         memcpy(s->hdrs, headers, n + 1);
     }
     if (body) {
-        s->req_len = (int)strlen(body);
+        s->req_len = body_len >= 0 ? body_len : (int)strlen(body);
         s->req_body = malloc((size_t)s->req_len + 1);
         if (!s->req_body) {
             slot_free(s);
             UNLOCK(s_lock);
             return -3;
         }
-        memcpy(s->req_body, body, (size_t)s->req_len + 1);
+        memcpy(s->req_body, body, (size_t)s->req_len);   /* a binary body has no NUL of its own */
+        s->req_body[s->req_len] = 0;
     }
 
     /* A first piece; http_work() asks for more as the body comes. */
@@ -814,14 +815,23 @@ int aos_hal_http_request(const char *method, const char *url,
                          const char *headers, const char *body,
                          const char *content_type, int max_bytes)
 {
-    return http_start(method, url, headers, body, content_type, max_bytes, false, 0);
+    return http_start(method, url, headers, body, -1, content_type, max_bytes, false, 0);
+}
+
+int aos_hal_http_request_bin(const char *method, const char *url, const char *headers, const void *body,
+                             int body_len, const char *content_type, int max_bytes, int wait_s)
+{
+    if (!body || body_len < 0) {
+        return -1;
+    }
+    return http_start(method, url, headers, (const char *)body, body_len, content_type, max_bytes, false, wait_s);
 }
 
 int aos_hal_http_request_stream(const char *method, const char *url,
                                 const char *headers, const char *body,
                                 const char *content_type, int max_bytes, int wait_s)
 {
-    return http_start(method, url, headers, body, content_type, max_bytes, true, wait_s);
+    return http_start(method, url, headers, body, -1, content_type, max_bytes, true, wait_s);
 }
 
 int aos_hal_http_read(int id, int from, char *dst, int n)

@@ -185,6 +185,8 @@ void ch_settings_load(ch_t *c)
     path(p, sizeof p, "ajustes.txt");
     c->active = 0;
     c->voice = false;
+    c->stt = 0;
+    c->stt_model[0] = 0;
     c->system[0] = 0;
     FILE *f = fopen(p, "r");
     if (!f) return;
@@ -193,6 +195,8 @@ void ch_settings_load(ch_t *c)
         line[strcspn(line, "\r\n")] = 0;
         if (!strncmp(line, "activo=", 7)) c->active = atoi(line + 7);
         else if (!strncmp(line, "voz=", 4)) c->voice = line[4] == '1';
+        else if (!strncmp(line, "stt=", 4)) c->stt = atoi(line + 4);
+        else if (!strncmp(line, "stt_modelo=", 11)) snprintf(c->stt_model, sizeof c->stt_model, "%s", line + 11);
         else if (!strncmp(line, "sistema=", 8)) {
             unescape_line(line + 8);
             snprintf(c->system, sizeof c->system, "%s", line + 8);
@@ -208,7 +212,8 @@ void ch_settings_save(const ch_t *c)
     path(p, sizeof p, "ajustes.txt");
     FILE *f = fopen(p, "w");
     if (!f) return;
-    fprintf(f, "activo=%d\nvoz=%d\nsistema=", c->active, c->voice ? 1 : 0);
+    fprintf(f, "activo=%d\nvoz=%d\nstt=%d\nstt_modelo=%s\nsistema=", c->active, c->voice ? 1 : 0, c->stt,
+            c->stt_model);
     write_escaped(f, c->system);
     fputc('\n', f);
     fclose(f);

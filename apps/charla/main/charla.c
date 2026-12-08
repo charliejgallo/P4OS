@@ -8,6 +8,7 @@
 
 #include "aos_fonts.h"
 #include "aos_icon_ops.h"
+#include "aos_sys_glyphs.h"
 
 /* Two speech bubbles, the front one with three dots. */
 static const uint8_t CH_ICON[] = {
@@ -273,8 +274,9 @@ static void commit_answer(ch_t *c, bool stopped)
             ch_chat_add(c, 'a', r->out, r->olen);
         }
         ch_view_add(c, 'a', c->msgs[c->nmsg - 1].text);
-        if (c->voice && !stopped) ch_say(c, c->nmsg - 1);
+        if ((c->voice || c->voice_once) && !stopped) ch_say(c, c->nmsg - 1);
     }
+    c->voice_once = false;
     if (r->err[0]) ch_view_error(c, r->err);
     ch_chat_save(c);
     free(r->line);
@@ -317,6 +319,31 @@ static void send_now(ch_t *c)
     ch_view_bottom(c);
 }
 
+void ch_send_text(ch_t *c, const char *text)
+{
+    lv_textarea_set_text(c->ta, text);
+    send_now(c);
+}
+
+void ch_voice_ui(ch_t *c)
+{
+    if (!c->mic_btn) return;
+    lv_color_t bg = c->vphase == 1 ? AOS_C_RED : c->vphase == 2 ? AOS_C_ORANGE : AOS_C_CARD2;
+    lv_obj_set_style_bg_color(c->mic_btn, bg, 0);
+    lv_label_set_text(c->mic_lbl, c->vphase == 1 ? LV_SYMBOL_STOP : c->vphase == 2 ? LV_SYMBOL_REFRESH : AOS_SYM_MICROPHONE);
+    lv_obj_set_style_text_font(c->mic_lbl, c->vphase ? aos_font_body : &aos_sym_44, 0);   /* the mic is a system glyph */
+    lv_textarea_set_placeholder_text(c->ta, c->vphase == 1   ? _("Escuchando… (tocá para terminar)")
+                                            : c->vphase == 2 ? _("Pasando la voz a texto…")
+                                                             : _("Escribí un mensaje"));
+}
+
+static void mic_cb(lv_event_t *e)
+{
+    ch_t *c = lv_event_get_user_data(e);
+    if (c->kb && !lv_obj_has_flag(c->kb, LV_OBJ_FLAG_HIDDEN)) kb_hide(c);
+    ch_voice_toggle(c);
+}
+
 static void send_cb(lv_event_t *e)
 {
     ch_t *c = lv_event_get_user_data(e);
@@ -354,6 +381,7 @@ static void timer_cb(lv_timer_t *t)
             ch_models_done(c, st == AOS_HTTP_DONE);
         }
     }
+    ch_voice_tick(c);
     if (!c->rq.id) return;
     int before = c->rq.olen;
     bool going = ch_net_poll(c);
@@ -424,6 +452,7 @@ static void panel_close(ch_t *c)
     c->files_mtime = ch_files_mtime();                  /* what the sheets saved is not news */
     c->edit_idx = -1;
     c->ed_name = c->ed_kind = c->ed_url = c->ed_key = c->ed_model = c->ed_models = c->sys_ta = NULL;
+    c->stt_dd = c->stt_ta = NULL;
     c->del_armed = 0;
 }
 
@@ -507,6 +536,7 @@ static void panel_back_cb(lv_event_t *e)
     }
     if (c->sys_ta) {
         snprintf(c->system, sizeof c->system, "%s", lv_textarea_get_text(c->sys_ta));
+        if (c->stt_ta) snprintf(c->stt_model, sizeof c->stt_model, "%s", lv_textarea_get_text(c->stt_ta));
         ch_settings_save(c);
     }
     panel_close(c);
@@ -608,6 +638,7 @@ static void add_svc_cb(lv_event_t *e)
     ch_t *c = lv_event_get_user_data(e);
     if (c->sys_ta) {
         snprintf(c->system, sizeof c->system, "%s", lv_textarea_get_text(c->sys_ta));
+        if (c->stt_ta) snprintf(c->stt_model, sizeof c->stt_model, "%s", lv_textarea_get_text(c->stt_ta));
         ch_settings_save(c);
     }
     lv_obj_t *back = panel_open(c, _("Agregar servicio"));
@@ -620,6 +651,26 @@ static void add_svc_cb(lv_event_t *e)
         lv_obj_set_user_data(r, (void *)(intptr_t)i);
         lv_obj_add_event_cb(r, preset_cb, LV_EVENT_CLICKED, c);
     }
+}
+
+/* the service of the k-th entry of the speech-to-text list (0 none) */
+static int stt_id_at(ch_t *c, int k)
+{
+    for (int i = 0; i < c->nsvc; i++)
+        if (c->svc[i].kind == CH_KIND_OPENAI && --k == 0) return c->svc[i].id;
+    return 0;
+}
+
+static void stt_dd_cb(lv_event_t *e)
+{
+    ch_t *c = lv_event_get_user_data(e);
+    c->stt = stt_id_at(c, (int)lv_dropdown_get_selected(c->stt_dd));
+    ch_svc_t *s = ch_svc_by_id(c, c->stt);
+    if (s) {
+        snprintf(c->stt_model, sizeof c->stt_model, "%s", ch_voice_default_model(s));
+        lv_textarea_set_text(c->stt_ta, c->stt_model);
+    }
+    ch_settings_save(c);
 }
 
 static void voice_sw_cb(lv_event_t *e)
@@ -664,6 +715,31 @@ static void open_settings(ch_t *c)
     caption(c->panel_scroll, aos_hal_say_has(NULL) || aos_hal_say_has("es") || aos_hal_say_has("en")
                                  ? _("Tocar una respuesta también la lee; otro toque la corta.")
                                  : _("Faltan las voces en la tarjeta (carpeta tts)."));
+    caption(c->panel_scroll, _("Voz a texto (el botón del micrófono)"));
+    c->stt_dd = lv_dropdown_create(c->panel_scroll);
+    lv_obj_set_width(c->stt_dd, LV_PCT(100));
+    lv_obj_set_style_text_font(c->stt_dd, aos_font_small, 0);
+    lv_obj_set_style_bg_color(c->stt_dd, AOS_C_CARD, 0);
+    lv_obj_set_style_text_color(c->stt_dd, AOS_C_TEXT, 0);
+    lv_obj_set_style_border_width(c->stt_dd, 0, 0);
+    lv_obj_set_style_radius(c->stt_dd, 14, 0);
+    lv_obj_t *sdl = lv_dropdown_get_list(c->stt_dd);
+    lv_obj_set_style_bg_color(sdl, AOS_C_CARD2, 0);
+    lv_obj_set_style_text_color(sdl, AOS_C_TEXT, 0);
+    lv_obj_set_style_text_font(sdl, aos_font_small, 0);
+    lv_dropdown_set_options(c->stt_dd, _("Ninguno"));
+    int sel = 0, k = 0;
+    for (int i = 0; i < c->nsvc; i++) {
+        if (c->svc[i].kind != CH_KIND_OPENAI) continue;   /* Anthropic has no speech to text */
+        lv_dropdown_add_option(c->stt_dd, c->svc[i].name, LV_DROPDOWN_POS_LAST);
+        k++;
+        if (c->svc[i].id == c->stt) sel = k;
+    }
+    lv_dropdown_set_selected(c->stt_dd, sel);
+    lv_obj_add_event_cb(c->stt_dd, stt_dd_cb, LV_EVENT_VALUE_CHANGED, c);
+    c->stt_ta = field(c, c->panel_scroll, _("Modelo de voz a texto"), c->stt_model, "whisper-1", true);
+    caption(c->panel_scroll, _("Sirve un servicio con la API de OpenAI que tenga voz a texto: OpenAI, Groq, o un "
+                               "servidor whisper en tu red."));
     c->sys_ta = field(c, c->panel_scroll, _("Instrucciones para el modelo (opcional)"), c->system,
                       _("Por ejemplo: contestá corto y en castellano rioplatense."), false);
     caption(c->panel_scroll, _("Las claves se guardan en la placa, no en la tarjeta. También se cargan desde la "
@@ -802,6 +878,7 @@ static void open_service(ch_t *c, int idx)
     ch_svc_t *s = &c->svc[idx];
     if (c->sys_ta) {
         snprintf(c->system, sizeof c->system, "%s", lv_textarea_get_text(c->sys_ta));
+        if (c->stt_ta) snprintf(c->stt_model, sizeof c->stt_model, "%s", lv_textarea_get_text(c->stt_ta));
         ch_settings_save(c);
     }
     lv_obj_t *back = panel_open(c, s->name);
@@ -933,6 +1010,17 @@ static void build_ui(ch_t *c)
     lv_obj_set_style_pad_ver(c->ta, 14, 0);
     lv_textarea_set_placeholder_text(c->ta, _("Escribí un mensaje"));
     lv_obj_add_event_cb(c->ta, ta_focus_cb, LV_EVENT_CLICKED, c);
+    c->mic_btn = lv_button_create(c->inbar);
+    lv_obj_remove_style_all(c->mic_btn);
+    lv_obj_set_size(c->mic_btn, 72, 72);
+    lv_obj_set_style_radius(c->mic_btn, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_opa(c->mic_btn, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_opa(c->mic_btn, LV_OPA_70, LV_STATE_PRESSED);
+    c->mic_lbl = lv_label_create(c->mic_btn);
+    lv_obj_set_style_text_color(c->mic_lbl, lv_color_white(), 0);
+    lv_obj_set_style_text_font(c->mic_lbl, aos_font_body, 0);
+    lv_obj_center(c->mic_lbl);
+    lv_obj_add_event_cb(c->mic_btn, mic_cb, LV_EVENT_CLICKED, c);
     c->send_btn = lv_button_create(c->inbar);
     lv_obj_remove_style_all(c->send_btn);
     lv_obj_set_size(c->send_btn, 72, 72);
@@ -955,6 +1043,7 @@ static void build_ui(ch_t *c)
     lv_obj_add_event_cb(c->kb, kb_event_cb, LV_EVENT_CANCEL, c);
 
     lv_obj_update_layout(root);
+    ch_voice_ui(c);
     send_refresh(c);
     bar_refresh(c);
     ch_view_rebuild(c);
@@ -987,6 +1076,7 @@ static void ch_destroy(aos_app_t *self, void *inst)
     if (!c) return;
     if (c->timer) lv_timer_delete(c->timer);
     if (c->speaking >= 0) aos_hal_say_stop();
+    ch_voice_end(c);
     if (c->rq.id) {
         ch_net_stop(c, true);
         if (c->rq.olen) {                                  /* what came so far is kept */
@@ -1034,6 +1124,7 @@ static bool ch_resize(aos_app_t *self, void *inst, lv_obj_t *root)
     bool panel = c->panel != NULL;
     c->panel = c->panel_scroll = NULL;
     c->live_lbl = NULL;
+    c->mic_btn = c->mic_lbl = NULL;
     c->edit_idx = -1;
     c->ed_name = c->ed_kind = c->ed_url = c->ed_key = c->ed_model = c->ed_models = c->sys_ta = NULL;
     lv_obj_clean(root);

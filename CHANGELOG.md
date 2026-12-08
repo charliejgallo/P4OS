@@ -20,7 +20,10 @@
 - **The board speaks** (`aos_hal_say()`, `docs/VOICE.md`): PicoTTS with
   its voices on the card (castellano, English, Deutsch, français, italiano),
   loaded when it first speaks and let go after 30 s. Charla reads answers
-  out loud. `/api/say` for trying it.
+  out loud, and its microphone button sends what is said to a
+  speech-to-text service (OpenAI, Groq, whisper on the LAN) and reads the
+  answer. `/api/say` for trying it; `aos_hal_http_request_bin()` sends a
+  binary body.
 - **Charla** (Chat), a new app: a chat with language models over the
   network, Anthropic's and OpenAI's protocols, so also OpenRouter, Groq,
   Gemini, Mistral, DeepSeek and a model on a computer of the LAN (Ollama,

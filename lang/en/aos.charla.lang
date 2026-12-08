@@ -218,3 +218,36 @@ Tocar una respuesta también la lee; otro toque la corta.	Tapping an answer read
 
 #: apps/charla/main/charla.c
 Faltan las voces en la tarjeta (carpeta tts).	The voices are missing on the card (tts folder).
+
+#: apps/charla/main/ch_voice.c
+Escuchando… (tocá para terminar)	Listening… (tap to finish)
+
+#: apps/charla/main/ch_voice.c
+Pasando la voz a texto…	Turning the voice into text…
+
+#: apps/charla/main/ch_voice.c
+Ninguno	None
+
+#: apps/charla/main/ch_voice.c
+Voz a texto (el botón del micrófono)	Speech to text (the microphone button)
+
+#: apps/charla/main/ch_voice.c
+Modelo de voz a texto	Speech-to-text model
+
+#: apps/charla/main/ch_voice.c
+Sirve un servicio con la API de OpenAI que tenga voz a texto: OpenAI, Groq, o un servidor whisper en tu red.	Any service with OpenAI's API and speech to text will do: OpenAI, Groq, or a whisper server on your network.
+
+#: apps/charla/main/ch_voice.c
+No te escuché	I didn't hear you
+
+#: apps/charla/main/ch_voice.c
+Elegí un servicio de voz a texto en Ajustes.	Choose a speech-to-text service in Settings.
+
+#: apps/charla/main/ch_voice.c
+No pude abrir el micrófono.	Could not open the microphone.
+
+#: apps/charla/main/ch_voice.c
+El servicio de voz contestó %d.	The speech service answered %d.
+
+#: apps/charla/main/ch_voice.c
+No se entendió nada.	Nothing could be made out.

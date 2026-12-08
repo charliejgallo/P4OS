@@ -2007,6 +2007,11 @@ int aos_hal_http_request_stream(const char *method, const char *url,
                                 const char *headers, const char *body,
                                 const char *content_type, int max_bytes, int wait_s);
 int aos_hal_http_read(int id, int from, char *dst, int n);
+/* A body that is not text (a WAV for a speech-to-text service, an image):
+ * 'body_len' bytes, NULs and all, and 'wait_s' as above. The rest as
+ * aos_hal_http_request(). Since 2026-12-08. */
+int aos_hal_http_request_bin(const char *method, const char *url, const char *headers, const void *body,
+                             int body_len, const char *content_type, int max_bytes, int wait_s);
 
 /* -------------------------------------------------------------------------- */
 /* Firmware update (OTA)                                                       */

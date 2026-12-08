@@ -957,6 +957,9 @@ __attribute__((weak)) int aos_hal_http_request_stream(const char *method, const 
 __attribute__((weak)) int aos_hal_http_read(int id, int from, char *dst, int n)
 { int v; memset(&v, 0, sizeof v); return v; }
 
+__attribute__((weak)) int aos_hal_http_request_bin(const char *method, const char *url, const char *headers, const void *body, int body_len, const char *content_type, int max_bytes, int wait_s)
+{ int v; memset(&v, 0, sizeof v); return v; }
+
 __attribute__((weak)) bool aos_hal_ota_begin(size_t total_bytes)
 { bool v; memset(&v, 0, sizeof v); return v; }
 

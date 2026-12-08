@@ -17,6 +17,11 @@ It speaks the two protocols the app does, over HTTP/1.1:
   events (message_start, content_block_delta with text_delta, message_delta,
   message_stop, a ping between them). The key goes as "x-api-key".
 
+Speech to text, OpenAI's way: POST /v1/audio/transcriptions, multipart with
+"model" and "file" (a WAV): it answers {"text": "..."} saying how long the
+recording was (whisper-1, gpt-4o-mini-transcribe, whisper-large-v3-turbo;
+any other model is a 404).
+
 A wrong or missing key answers 401 with each one's error JSON, and a model
 called "fail-500" a 500. The reply is made up from the last user message:
 it quotes it back with a bit of Markdown (a list, bold, code), one word per
@@ -109,8 +114,40 @@ class H(BaseHTTPRequestHandler):
             self.send_json(200, {"object": "list", "data": [{"id": m, "object": "model", "owned_by": "fake"}
                                                             for m in MODELS]})
 
+    def transcribe(self, raw):
+        ctype = self.headers.get("Content-Type", "")
+        if "boundary=" not in ctype:
+            return self.send_json(400, {"error": {"message": "not multipart"}})
+        b = ("--" + ctype.split("boundary=", 1)[1].strip('"')).encode()
+        fields, wav = {}, None
+        for part in raw.split(b)[1:]:
+            if part.startswith(b"--"):
+                break
+            head, _, body = part.partition(b"\r\n\r\n")
+            body = body[:-2] if body.endswith(b"\r\n") else body
+            name = head.split(b'name="', 1)[1].split(b'"', 1)[0].decode() if b'name="' in head else ""
+            if name == "file":
+                wav = body
+            else:
+                fields[name] = body.decode(errors="replace")
+        model = fields.get("model", "")
+        secs = 0.0
+        if wav and wav[:4] == b"RIFF" and wav[8:12] == b"WAVE":
+            rate = int.from_bytes(wav[24:28], "little")
+            secs = int.from_bytes(wav[40:44], "little") / 2 / max(rate, 1)
+        print(f"POST /v1/audio/transcriptions model={model} wav={len(wav or b'')} bytes ({secs:.1f} s)", flush=True)
+        if not self.key_ok(False):
+            return self.error(False, 401, "Incorrect API key provided")
+        if model not in ("whisper-1", "gpt-4o-mini-transcribe", "whisper-large-v3-turbo"):
+            return self.send_json(404, {"error": {"message": f"The model `{model}` does not exist"}})
+        if not wav or not secs:
+            return self.send_json(400, {"error": {"message": "Invalid file format."}})
+        self.send_json(200, {"text": f"Esto lo dije por el micrófono durante {secs:.1f} segundos."})
+
     def do_POST(self):
         n = int(self.headers.get("Content-Length", "0") or 0)
+        if self.path.rstrip("/") == "/v1/audio/transcriptions":
+            return self.transcribe(self.rfile.read(n))
         try:
             req = json.loads(self.rfile.read(n) or b"{}")
         except ValueError:

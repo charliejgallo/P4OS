@@ -83,6 +83,16 @@ struct ch {
     char     system[1200];
     bool     voice;             /* read every answer out loud */
     int      speaking;          /* the message being read, -1 none */
+    int      stt;               /* the speech-to-text service's id, 0 none */
+    char     stt_model[64];
+    bool     voice_once;        /* the next answer is read out loud: it was asked by voice */
+
+    /* the microphone (ch_voice.c) */
+    int      vphase;            /* 0 idle, 1 listening, 2 transcribing */
+    int16_t *vbuf;
+    int      vn, vframes, vvoice, vquiet, vreq;
+    int64_t  vfloor;
+    uint32_t vt0;
 
     /* the conversation */
     int       chat_id;          /* 0: not saved yet */
@@ -95,12 +105,12 @@ struct ch {
     uint32_t  files_mtime;      /* servicios.txt and ajustes.txt as last read or written */
 
     /* the UI (charla.c, ch_view.c) */
-    lv_obj_t *col, *bar, *title_lbl, *sub_lbl, *list, *inbar, *ta, *send_btn, *send_lbl, *kb;
+    lv_obj_t *col, *bar, *title_lbl, *sub_lbl, *list, *inbar, *ta, *send_btn, *send_lbl, *kb, *mic_btn, *mic_lbl;
     lv_obj_t *live_lbl;         /* the answer being written */
     lv_obj_t *panel;            /* a sheet on top: chats, settings, a service */
     lv_obj_t *panel_scroll;
     int       edit_idx;         /* the service being edited, -1 none */
-    lv_obj_t *ed_name, *ed_kind, *ed_url, *ed_key, *ed_model, *ed_models, *sys_ta;
+    lv_obj_t *ed_name, *ed_kind, *ed_url, *ed_key, *ed_model, *ed_models, *sys_ta, *stt_dd, *stt_ta;
     int       models_req;
     int       del_armed;        /* a delete waiting for its second tap */
     uint32_t  del_t;
@@ -138,6 +148,14 @@ const char *ch_net_err_text(int status);
 
 /* charla.c */
 void        ch_say(ch_t *c, int msg);
+void        ch_send_text(ch_t *c, const char *text);
+void        ch_voice_ui(ch_t *c);
+
+/* ch_voice.c */
+bool        ch_voice_toggle(ch_t *c);
+void        ch_voice_tick(ch_t *c);
+void        ch_voice_end(ch_t *c);
+const char *ch_voice_default_model(const ch_svc_t *s);
 
 /* ch_view.c */
 void        ch_view_rebuild(ch_t *c);

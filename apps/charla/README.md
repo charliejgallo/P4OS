@@ -31,6 +31,19 @@ answer is drawn as it arrives. "Chat" in English and German.
   keys typed comfortably on a computer, the instructions, and the
   conversations to read, download as Markdown or delete.
 
+## By voice
+
+The microphone button records until a pause (or a tap, or 30 s) and sends
+the recording as a WAV to the speech-to-text service chosen in the settings:
+any with OpenAI's `POST <url>/audio/transcriptions` (OpenAI's
+`gpt-4o-mini-transcribe`, Groq's `whisper-large-v3-turbo`, a whisper server
+on the LAN). Its text goes as the next message, and that answer is read out
+loud (`aos_hal_say`, `docs/VOICE.md`). A pause is 1.2 s below three times the
+room's level (measured in the first 300 ms, kept between 300 and 1200 RMS),
+after at least 0.3 s of voice. Tapping an answer reads it; "Leer las
+respuestas en voz alta" reads them all. The upload is binary:
+`aos_hal_http_request_bin()` (firmware of 2026-12-08).
+
 ## The two protocols
 
 | | OpenAI's | Anthropic's |
@@ -59,7 +72,7 @@ loading) and keeps up to 4 MB of the stream (~16 000 tokens).
 | | |
 |---|---|
 | `/data/charla/servicios.txt` | `id\|kind\|name\|url\|model`, one service a line; no keys |
-| `/data/charla/ajustes.txt` | `activo=<id>`, `sistema=<instructions, escaped>` |
+| `/data/charla/ajustes.txt` | `activo=<id>`, `voz=0\|1`, `stt=<id>`, `stt_modelo=<model>`, `sistema=<instructions, escaped>` |
 | `/data/charla/chats/<n>.txt` | `T <title>`, then `U <text>` / `A <text>`, `\n` escaped |
 | preference `chl_key_<id>` | each service's key, in the board's preferences |
 

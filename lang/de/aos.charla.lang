@@ -218,3 +218,36 @@ Tocar una respuesta también la lee; otro toque la corta.	Ein Tipp auf eine Antw
 
 #: apps/charla/main/charla.c
 Faltan las voces en la tarjeta (carpeta tts).	Die Stimmen fehlen auf der Karte (Ordner tts).
+
+#: apps/charla/main/ch_voice.c
+Escuchando… (tocá para terminar)	Ich höre zu… (zum Beenden tippen)
+
+#: apps/charla/main/ch_voice.c
+Pasando la voz a texto…	Sprache wird in Text umgewandelt…
+
+#: apps/charla/main/ch_voice.c
+Ninguno	Keiner
+
+#: apps/charla/main/ch_voice.c
+Voz a texto (el botón del micrófono)	Sprache zu Text (die Mikrofontaste)
+
+#: apps/charla/main/ch_voice.c
+Modelo de voz a texto	Modell für Sprache zu Text
+
+#: apps/charla/main/ch_voice.c
+Sirve un servicio con la API de OpenAI que tenga voz a texto: OpenAI, Groq, o un servidor whisper en tu red.	Jeder Dienst mit der OpenAI-API und Sprache zu Text geht: OpenAI, Groq oder ein Whisper-Server in deinem Netz.
+
+#: apps/charla/main/ch_voice.c
+No te escuché	Ich habe dich nicht gehört
+
+#: apps/charla/main/ch_voice.c
+Elegí un servicio de voz a texto en Ajustes.	Wähle in den Einstellungen einen Dienst für Sprache zu Text.
+
+#: apps/charla/main/ch_voice.c
+No pude abrir el micrófono.	Das Mikrofon konnte nicht geöffnet werden.
+
+#: apps/charla/main/ch_voice.c
+El servicio de voz contestó %d.	Der Sprachdienst antwortete %d.
+
+#: apps/charla/main/ch_voice.c
+No se entendió nada.	Es war nichts zu verstehen.
