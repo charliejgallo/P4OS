@@ -39,7 +39,8 @@ const CODE_KIND = ['QR', 'EAN-13', 'EAN-8', 'UPC-A'];
 /* the app's states (vision.h, vi_state_t) that say why there is no picture */
 const STATE_MSG = { 1: N_('No hay cámara ni fotos de prueba en la placa.'), 2: N_('Esperando la imagen de la cámara…'),
   3: N_('Cargando el modelo…'), 4: N_('Falta el paquete de modelos de este modo: bajalo desde la Tienda.'),
-  5: N_('Falta el motor de visión: instalá la app de nuevo.'), 6: N_('El modelo no cargó.') };
+  5: N_('Falta el motor de visión: instalá la app de nuevo.'), 6: N_('El modelo no cargó.'),
+  8: N_('No hay memoria para este modelo en la placa: cerrá otras apps abiertas y volvé a elegir el modo.') };
 
 const css = `
 .vi-wrap{position:relative;width:100%;max-width:960px;margin:0 auto}

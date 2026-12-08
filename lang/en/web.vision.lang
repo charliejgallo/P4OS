@@ -42,7 +42,7 @@ objetos	objects
 #: apps/vision/web/vision.js:21
 #: apps/vision/web/vision.js:37
 #: apps/vision/web/vision.js:37
-#: apps/vision/web/vision.js:59
+#: apps/vision/web/vision.js:60
 mano	hand
 
 #: apps/vision/web/vision.js:21
@@ -339,42 +339,45 @@ El modelo no cargó.	The model did not load.
 #: apps/vision/web/vision.js:66
 Visión	Vision
 
-#: apps/vision/web/vision.js:76
+#: apps/vision/web/vision.js:43
+No hay memoria para este modelo en la placa: cerrá otras apps abiertas y volvé a elegir el modo.	The board has not enough memory for this model: close other open apps and choose the mode again.
+
+#: apps/vision/web/vision.js:77
 Conectando…	Connecting…
 
-#: apps/vision/web/vision.js:81
+#: apps/vision/web/vision.js:82
 Fotos de prueba	Test photos
 
-#: apps/vision/web/vision.js:86
+#: apps/vision/web/vision.js:87
 Umbral	Threshold
 
-#: apps/vision/web/vision.js:88
-#: apps/vision/web/vision.js:135
+#: apps/vision/web/vision.js:89
+#: apps/vision/web/vision.js:136
 En la imagen ahora	In the picture now
 
-#: apps/vision/web/vision.js:89
+#: apps/vision/web/vision.js:90
 Abrir Visión en la placa	Open Vision on the board
 
-#: apps/vision/web/vision.js:95
+#: apps/vision/web/vision.js:96
 Sacar una foto	Take a photo
 
-#: apps/vision/web/vision.js:102
+#: apps/vision/web/vision.js:103
 La placa manda la imagen y lo que encuentra mientras esta página está abierta. Las fotos quedan en la carpeta de Fotos de la tarjeta, con los recuadros.	The board sends the picture and what it finds while this page is open. The photos go to the card's Photos folder, with the boxes.
 
-#: apps/vision/web/vision.js:135
+#: apps/vision/web/vision.js:136
 Leídos hace poco	Read lately
 
-#: apps/vision/web/vision.js:155
+#: apps/vision/web/vision.js:156
 Copiado	Copied
 
-#: apps/vision/web/vision.js:155
+#: apps/vision/web/vision.js:156
 No se pudo copiar	Could not copy
 
-#: apps/vision/web/vision.js:155
+#: apps/vision/web/vision.js:156
 Copiar	Copy
 
-#: apps/vision/web/vision.js:168
+#: apps/vision/web/vision.js:169
 Nada por ahora.	Nothing for now.
 
-#: apps/vision/web/vision.js:175
+#: apps/vision/web/vision.js:176
 Visión no está abierta en la placa.	Vision is not open on the board.

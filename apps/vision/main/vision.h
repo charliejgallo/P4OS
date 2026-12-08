@@ -66,6 +66,7 @@ typedef enum {
     VI_ST_NO_ENGINE,      /* engine.so missing or refused                    */
     VI_ST_MODEL_FAILED,   /* the models did not build                        */
     VI_ST_RUNNING,
+    VI_ST_NO_MEMORY,      /* the models did not fit in PSRAM (the page knows 7 as RUNNING) */
 } vi_state_t;
 
 typedef enum {
@@ -137,7 +138,13 @@ const ve_api_t *vi_engine(char *err, size_t errlen);
 void vi_engine_close(void);
 const char *vi_mode_pack(vi_mode_t m);          /* the pack file, NULL: none needed */
 bool vi_pack_present(vi_mode_t m);
-/* the mode's models, read whole into 16-byte aligned PSRAM; vi_models_free() */
+/* the mode's models, read whole into 16-byte aligned PSRAM (the room that
+ * vi_models_reserve() took when the app opened, if it could); the count, or
+ * VI_LOAD_NO_PACK (missing or broken) or VI_LOAD_NO_MEMORY. vi_models_free() */
+#define VI_LOAD_NO_PACK   (-1)
+#define VI_LOAD_NO_MEMORY (-2)
+bool vi_models_reserve(void);
+void vi_models_release(void);
 int  vi_models_load(vi_mode_t m, const uint8_t **blobs, uint32_t *lens, int max, char *err, size_t errlen);
 void vi_models_free(const uint8_t **blobs, int n);
 
@@ -145,6 +152,14 @@ void vi_models_free(const uint8_t **blobs, int n);
 bool vi_codes_init(int w, int h);
 void vi_codes_free(void);
 int  vi_codes_scan(const uint16_t *px, int w, int h, vi_code_t *out, int max);
+/* for the log: since the last reset, frames scanned, QR grids quirc found,
+ * QR read (of them at half size), frames sharpened and QR read so, bar codes
+ * read, and why a QR failed last */
+typedef struct {
+    int frames, grids, decoded, decoded_half, sharpened, decoded_sharp, bars;
+    const char *last_error;
+} vi_codes_stats_t;
+void vi_codes_stats(vi_codes_stats_t *out, bool reset);
 
 /* vi_names.c: translated on LVGL's side */
 const char *vi_coco_name(int cls);

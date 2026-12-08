@@ -39,23 +39,28 @@ void __assert_func(const char *file, int line, const char *func, const char *exp
 }
 #endif
 
-static struct quirc *s_q;
+static struct quirc *s_q, *s_q2;   /* the frame, and the frame at half size */
 static int s_w, s_h;
-static uint8_t *s_row;
+static vi_codes_stats_t s_stats;
+static uint8_t *s_row;      /* a row sharpened across: the bars' second try */
 static int *s_runs;
+static uint8_t *s_lum, *s_tmp;      /* the frame in grey, and blurred: the sharpening pass */
 
 bool vi_codes_init(int w, int h)
 {
     if (s_q && s_w == w && s_h == h) return true;
     vi_codes_free();
     s_q = quirc_new();
-    if (!s_q || quirc_resize(s_q, w, h) < 0) {
+    s_q2 = quirc_new();
+    if (!s_q || quirc_resize(s_q, w, h) < 0 || !s_q2 || quirc_resize(s_q2, w / 2, h / 2) < 0) {
         vi_codes_free();
         return false;
     }
     s_row = (uint8_t *)malloc((size_t)w);
     s_runs = (int *)malloc(sizeof(int) * (size_t)w);
-    if (!s_row || !s_runs) {
+    s_lum = (uint8_t *)malloc((size_t)w * h);
+    s_tmp = (uint8_t *)malloc((size_t)w * h);
+    if (!s_row || !s_runs || !s_lum || !s_tmp) {
         vi_codes_free();
         return false;
     }
@@ -67,11 +72,15 @@ bool vi_codes_init(int w, int h)
 void vi_codes_free(void)
 {
     if (s_q) quirc_destroy(s_q);
-    s_q = NULL;
+    if (s_q2) quirc_destroy(s_q2);
+    s_q = s_q2 = NULL;
     free(s_row);
     free(s_runs);
+    free(s_lum);
+    free(s_tmp);
     s_row = NULL;
     s_runs = NULL;
+    s_lum = s_tmp = NULL;
     s_w = s_h = 0;
 }
 
@@ -257,6 +266,14 @@ static void scan_row(const uint8_t *l, int w, int y, bar_hit_t *hits, int *nhits
             }
             int a = dir ? n - 1 - (at + len - 1) : at, b = dir ? n - 1 - at : at + len - 1;
             int x0 = xs[a], x1 = xs[b] + s_runs[b];
+            /* white margins (the standard asks 11 and 7 modules; 3 taken,
+             * and the picture's edge counts as one): without them a blurred
+             * picture made up EAN-8s out of the middle of a bigger code */
+            float mod = (float)(x1 - x0) / (kind == VI_CODE_EAN8 ? 67.f : 95.f);
+            bool edge_l = a == 0, edge_r = b + 1 >= n;
+            int quiet_l = edge_l ? x0 : s_runs[a - 1];
+            int quiet_r = edge_r ? w - x1 : s_runs[b + 1];
+            if ((!edge_l && quiet_l < 3.f * mod) || (!edge_r && quiet_r < 3.f * mod)) continue;
             int k;
             for (k = 0; k < *nhits; k++)
                 if (strcmp(hits[k].digits, d) == 0) break;
@@ -277,34 +294,34 @@ static void scan_row(const uint8_t *l, int w, int y, bar_hit_t *hits, int *nhits
     }
 }
 
-int vi_codes_scan(const uint16_t *px, int w, int h, vi_code_t *out, int max)
+/* the codes quirc found in its picture, scaled back to the frame's pixels */
+static int qr_pass(struct quirc *q, int scale, int w, int h, vi_code_t *out, int max)
 {
-    if (!vi_codes_init(w, h)) return 0;
-    int n = 0;
-
-    /* QR */
-    int qw, qh;
-    uint8_t *g = quirc_begin(s_q, &qw, &qh);
-    for (int i = 0; i < w * h; i++) g[i] = luma(px[i]);
-    quirc_end(s_q);
-    int nq = quirc_count(s_q);
+    /* static: 13 KB that need not be on the worker's stack */
+    static struct quirc_code code;
+    static struct quirc_data data;
+    int n = 0, nq = quirc_count(q);
+    s_stats.grids += nq;
     for (int i = 0; i < nq && n < max; i++) {
-        struct quirc_code code;
-        struct quirc_data data;
-        quirc_extract(s_q, i, &code);
-        if (quirc_decode(&code, &data) != QUIRC_SUCCESS) {
+        quirc_extract(q, i, &code);
+        quirc_decode_error_t err = quirc_decode(&code, &data);
+        if (err != QUIRC_SUCCESS) {
             /* a mirrored code (a selfie camera) */
             quirc_flip(&code);
-            if (quirc_decode(&code, &data) != QUIRC_SUCCESS) continue;
+            if (quirc_decode(&code, &data) != QUIRC_SUCCESS) {
+                s_stats.last_error = quirc_strerror(err);
+                continue;
+            }
         }
         vi_code_t *c = &out[n++];
         c->kind = VI_CODE_QR;
         int x0 = w, y0 = h, x1 = 0, y1 = 0;
         for (int k = 0; k < 4; k++) {
-            if (code.corners[k].x < x0) x0 = code.corners[k].x;
-            if (code.corners[k].y < y0) y0 = code.corners[k].y;
-            if (code.corners[k].x > x1) x1 = code.corners[k].x;
-            if (code.corners[k].y > y1) y1 = code.corners[k].y;
+            int cx = code.corners[k].x * scale, cy = code.corners[k].y * scale;
+            if (cx < x0) x0 = cx;
+            if (cy < y0) y0 = cy;
+            if (cx > x1) x1 = cx;
+            if (cy > y1) y1 = cy;
         }
         c->x0 = (int16_t)x0;
         c->y0 = (int16_t)y0;
@@ -313,19 +330,106 @@ int vi_codes_scan(const uint16_t *px, int w, int h, vi_code_t *out, int max)
         int len = data.payload_len < VI_CODE_LEN - 1 ? data.payload_len : VI_CODE_LEN - 1;
         memcpy(c->text, data.payload, (size_t)len);
         c->text[len] = 0;
+        s_stats.decoded++;
+        if (scale > 1) s_stats.decoded_half++;
+    }
+    return n;
+}
+
+void vi_codes_stats(vi_codes_stats_t *out, bool reset)
+{
+    *out = s_stats;
+    if (reset) {
+        const char *e = s_stats.last_error;
+        memset(&s_stats, 0, sizeof s_stats);
+        s_stats.last_error = e;
+    }
+}
+
+int vi_codes_scan(const uint16_t *px, int w, int h, vi_code_t *out, int max)
+{
+    s_stats.frames++;
+    if (!vi_codes_init(w, h)) return 0;
+    int n = 0;
+
+    /* QR: the frame whole; when it read nothing, the frame at half size,
+     * where a webcam's blur (a code held close to a fixed-focus lens) weighs
+     * half as much */
+    int qw, qh;
+    int grids0 = s_stats.grids;
+    for (int i = 0; i < w * h; i++) s_lum[i] = luma(px[i]);
+    uint8_t *g = quirc_begin(s_q, &qw, &qh);
+    memcpy(g, s_lum, (size_t)w * h);
+    quirc_end(s_q);
+    n = qr_pass(s_q, 1, w, h, out, max);
+    if (n == 0) {
+        uint8_t *g2 = quirc_begin(s_q2, &qw, &qh);
+        for (int y = 0; y < qh; y++) {
+            const uint16_t *r0 = px + (size_t)(2 * y) * w, *r1 = r0 + w;
+            for (int x = 0; x < qw; x++)
+                g2[y * qw + x] = (uint8_t)((luma(r0[2 * x]) + luma(r0[2 * x + 1]) + luma(r1[2 * x]) + luma(r1[2 * x + 1]) + 2) >> 2);
+        }
+        quirc_end(s_q2);
+        n = qr_pass(s_q2, 2, w, h, out, max);
+    }
+    /* a grid was there and did not decode: the frame sharpened (unsharp
+     * mask, 5x5 box, twice the detail), which brings back a code blurred
+     * past both passes (measured on test pictures, tools/vi_codes_check.sh) */
+    if (n == 0 && s_stats.grids > grids0) {
+        s_stats.sharpened++;
+        for (int y = 0; y < h; y++) {
+            const uint8_t *l = s_lum + (size_t)y * w;
+            uint8_t *t = s_tmp + (size_t)y * w;
+            int sum = 0;
+            for (int x = -2; x <= 2; x++) sum += l[x < 0 ? 0 : x];
+            for (int x = 0; x < w; x++) {
+                t[x] = (uint8_t)((sum + 2) / 5);
+                sum += l[x + 3 < w ? x + 3 : w - 1] - l[x - 2 < 0 ? 0 : x - 2];
+            }
+        }
+        g = quirc_begin(s_q, &qw, &qh);
+        for (int x = 0; x < w; x++) {
+            int sum = 0;
+            for (int y = -2; y <= 2; y++) sum += s_tmp[(size_t)(y < 0 ? 0 : y) * w + x];
+            for (int y = 0; y < h; y++) {
+                int blur = (sum + 2) / 5, v = s_lum[(size_t)y * w + x];
+                v += 2 * (v - blur);
+                g[(size_t)y * w + x] = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v);
+                sum += s_tmp[(size_t)(y + 3 < h ? y + 3 : h - 1) * w + x] - s_tmp[(size_t)(y - 2 < 0 ? 0 : y - 2) * w + x];
+            }
+        }
+        quirc_end(s_q);
+        n = qr_pass(s_q, 1, w, h, out, max);
+        if (n) s_stats.decoded_sharp += n;
     }
 
-    /* bars: every 6th row across the middle two thirds (quirc thresholded
-     * its copy in place, so the rows are made again) */
+    /* bars: every 6th row across the middle two thirds, from the grey frame */
     bar_hit_t hits[8];
     int nh = 0;
     for (int y = h / 6; y < h * 5 / 6; y += 6) {
-        const uint16_t *src = px + (size_t)y * w;
-        for (int x = 0; x < w; x++) s_row[x] = luma(src[x]);
-        scan_row(s_row, w, y, hits, &nh, 8);
+        scan_row(s_lum + (size_t)y * w, w, y, hits, &nh, 8);
+    }
+    /* nothing: the same rows sharpened across (unsharp, 5 pixels, twice the
+     * detail), for the soft edges of a webcam's bars */
+    bool any = false;
+    for (int k = 0; k < nh; k++) any |= hits[k].hits >= 2;
+    if (!any) {
+        nh = 0;
+        for (int y = h / 6; y < h * 5 / 6; y += 6) {
+            const uint8_t *l = s_lum + (size_t)y * w;
+            int sum = 0;
+            for (int x = -2; x <= 2; x++) sum += l[x < 0 ? 0 : x];
+            for (int x = 0; x < w; x++) {
+                int v = l[x] + 2 * (l[x] - (sum + 2) / 5);
+                s_row[x] = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v);
+                sum += l[x + 3 < w ? x + 3 : w - 1] - l[x - 2 < 0 ? 0 : x - 2];
+            }
+            scan_row(s_row, w, y, hits, &nh, 8);
+        }
     }
     for (int k = 0; k < nh && n < max; k++) {
         if (hits[k].hits < 2) continue;
+        s_stats.bars++;
         vi_code_t *c = &out[n++];
         c->kind = hits[k].kind;
         c->x0 = (int16_t)hits[k].x0;

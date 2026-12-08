@@ -10,6 +10,7 @@
 #include "../main/ve_api.h"
 
 #include <initializer_list>
+#include <malloc/malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -58,6 +59,19 @@ int main(int argc, char **argv)
     for (int i = 0; i < nb; i++) blobs[i] = read_all(argv[4 + i], &lens[i]);
     const ve_api_t *api = ve_module_api();
     char err[128];
+    if (getenv("VE_CYCLE")) {
+        /* open, run and close a few times: what stays allocated after each close */
+        for (int i = 0; i < 4; i++) {
+            ve_net_t *n = api->open((ve_kind_t)kind, blobs, lens, nb, err, sizeof err);
+            ve_box_t bx[32];
+            if (n) api->run(n, px, w, h, w, bx, 32, nullptr);
+            api->close(n);
+            malloc_statistics_t st;
+            malloc_zone_statistics(nullptr, &st);
+            printf("after close %d: %zu KB in use\n", i, st.size_in_use / 1024);
+        }
+        return 0;
+    }
     ve_net_t *net = api->open((ve_kind_t)kind, blobs, lens, nb, err, sizeof err);
     if (!net) {
         fprintf(stderr, "open: %s\n", err);

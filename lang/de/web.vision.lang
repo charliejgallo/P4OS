@@ -42,7 +42,7 @@ objetos	Objekte
 #: apps/vision/web/vision.js:21
 #: apps/vision/web/vision.js:37
 #: apps/vision/web/vision.js:37
-#: apps/vision/web/vision.js:59
+#: apps/vision/web/vision.js:60
 mano	Hand
 
 #: apps/vision/web/vision.js:21
@@ -339,42 +339,45 @@ El modelo no cargó.	Das Modell wurde nicht geladen.
 #: apps/vision/web/vision.js:66
 Visión	Vision
 
-#: apps/vision/web/vision.js:76
+#: apps/vision/web/vision.js:43
+No hay memoria para este modelo en la placa: cerrá otras apps abiertas y volvé a elegir el modo.	Die Platine hat nicht genug Speicher für dieses Modell: schließe andere offene Apps und wähle den Modus erneut.
+
+#: apps/vision/web/vision.js:77
 Conectando…	Verbinde…
 
-#: apps/vision/web/vision.js:81
+#: apps/vision/web/vision.js:82
 Fotos de prueba	Testfotos
 
-#: apps/vision/web/vision.js:86
+#: apps/vision/web/vision.js:87
 Umbral	Schwelle
 
-#: apps/vision/web/vision.js:88
-#: apps/vision/web/vision.js:135
+#: apps/vision/web/vision.js:89
+#: apps/vision/web/vision.js:136
 En la imagen ahora	Jetzt im Bild
 
-#: apps/vision/web/vision.js:89
+#: apps/vision/web/vision.js:90
 Abrir Visión en la placa	Vision auf der Platine öffnen
 
-#: apps/vision/web/vision.js:95
+#: apps/vision/web/vision.js:96
 Sacar una foto	Foto aufnehmen
 
-#: apps/vision/web/vision.js:102
+#: apps/vision/web/vision.js:103
 La placa manda la imagen y lo que encuentra mientras esta página está abierta. Las fotos quedan en la carpeta de Fotos de la tarjeta, con los recuadros.	Die Platine sendet das Bild und das Gefundene, solange diese Seite offen ist. Die Fotos landen mit den Rahmen im Fotos-Ordner der Karte.
 
-#: apps/vision/web/vision.js:135
+#: apps/vision/web/vision.js:136
 Leídos hace poco	Kürzlich gelesen
 
-#: apps/vision/web/vision.js:155
+#: apps/vision/web/vision.js:156
 Copiado	Kopiert
 
-#: apps/vision/web/vision.js:155
+#: apps/vision/web/vision.js:156
 No se pudo copiar	Kopieren fehlgeschlagen
 
-#: apps/vision/web/vision.js:155
+#: apps/vision/web/vision.js:156
 Copiar	Kopieren
 
-#: apps/vision/web/vision.js:168
+#: apps/vision/web/vision.js:169
 Nada por ahora.	Noch nichts.
 
-#: apps/vision/web/vision.js:175
+#: apps/vision/web/vision.js:176
 Visión no está abierta en la placa.	Vision ist auf der Platine nicht geöffnet.
