@@ -2856,8 +2856,6 @@ Instaladas	Installées
 #: components/aos_portal/web/app.js:3569
 Nuevas	Neuves
 
-#: components/aos_portal/web/app.js:3571
-Buscar	Chercher
 
 #: components/aos_portal/web/app.js:3589
 Nada por acá	Rien par ici
@@ -3544,3 +3542,6 @@ Analógico	Analogique
 Tarjetas	Palettes
 Con segundos	Avec les secondes
 Calendario	Calendrier
+
+#: components/aos_portal/web/app.js:3578
+Buscar apps y actualizaciones	Rechercher des apps et des mises à jour

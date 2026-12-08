@@ -2856,8 +2856,6 @@ Instaladas	Installed
 #: components/aos_portal/web/app.js:3569
 Nuevas	New
 
-#: components/aos_portal/web/app.js:3571
-Buscar	Search
 
 #: components/aos_portal/web/app.js:3589
 Nada por acá	Nothing here
@@ -3544,3 +3542,6 @@ Analógico	Analogue
 Tarjetas	Flip cards
 Con segundos	With seconds
 Calendario	Calendar
+
+#: components/aos_portal/web/app.js:3578
+Buscar apps y actualizaciones	Search apps and updates
