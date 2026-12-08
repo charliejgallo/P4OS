@@ -38,6 +38,12 @@ static void copy_cb(lv_event_t *e)
     aos_ui_toast(_("Copiado"), 1200);
 }
 
+static void say_cb(lv_event_t *e)
+{
+    ch_t *c = lv_event_get_user_data(e);
+    ch_say(c, (int)(intptr_t)lv_obj_get_user_data(lv_event_get_current_target(e)));
+}
+
 static lv_obj_t *row_new(ch_t *c, bool right)
 {
     lv_obj_t *row = lv_obj_create(c->list);
@@ -217,6 +223,7 @@ lv_obj_t *ch_view_add(ch_t *c, char role, const char *text)
     lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_user_data(b, (void *)(intptr_t)(c->nmsg - 1));
     lv_obj_add_event_cb(b, copy_cb, LV_EVENT_LONG_PRESSED, c);
+    if (role == 'a') lv_obj_add_event_cb(b, say_cb, LV_EVENT_SHORT_CLICKED, c);
     return b;
 }
 

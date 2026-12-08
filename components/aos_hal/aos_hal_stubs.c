@@ -462,6 +462,21 @@ __attribute__((weak)) bool aos_hal_spk_is_open(void)
 __attribute__((weak)) void aos_hal_spk_close(void)
 { }
 
+__attribute__((weak)) bool aos_hal_say(const char *text)
+{ bool v; memset(&v, 0, sizeof v); return v; }
+
+__attribute__((weak)) bool aos_hal_say_lang(const char *text, const char *lang)
+{ bool v; memset(&v, 0, sizeof v); return v; }
+
+__attribute__((weak)) void aos_hal_say_stop(void)
+{ }
+
+__attribute__((weak)) bool aos_hal_say_busy(void)
+{ bool v; memset(&v, 0, sizeof v); return v; }
+
+__attribute__((weak)) bool aos_hal_say_has(const char *lang)
+{ bool v; memset(&v, 0, sizeof v); return v; }
+
 __attribute__((weak)) bool aos_hal_snd_open(uint32_t rate, int queue_ms, aos_hal_snd_fill_t fill, void *arg)
 { bool v; memset(&v, 0, sizeof v); return v; }
 

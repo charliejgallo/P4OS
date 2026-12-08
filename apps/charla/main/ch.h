@@ -81,6 +81,8 @@ struct ch {
     int      nsvc;
     int      active;            /* a service's id, 0 none */
     char     system[1200];
+    bool     voice;             /* read every answer out loud */
+    int      speaking;          /* the message being read, -1 none */
 
     /* the conversation */
     int       chat_id;          /* 0: not saved yet */
@@ -133,6 +135,9 @@ bool        ch_net_poll(ch_t *c);       /* true while it goes on */
 int         ch_models_start(ch_t *c, const ch_svc_t *s);
 int         ch_models_parse(const char *body, char (*ids)[120], int max);
 const char *ch_net_err_text(int status);
+
+/* charla.c */
+void        ch_say(ch_t *c, int msg);
 
 /* ch_view.c */
 void        ch_view_rebuild(ch_t *c);

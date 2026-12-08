@@ -191,6 +191,63 @@ static void send_refresh(ch_t *c)
 }
 
 /* -------------------------------------------------------------------------- */
+/* Reading out loud (aos_hal_say, the voices on the card)                      */
+
+/* The language of a text, by its commonest words, among the voices the
+ * card has; NULL (the system's) when it cannot tell. */
+static const char *guess_lang(const char *text)
+{
+    static const struct {
+        const char *lang;
+        const char *w[8];
+    } W[] = {
+        { "es", { " que ", " el ", " la ", " los ", " es ", " por ", " una ", " con " } },
+        { "en", { " the ", " and ", " is ", " of ", " to ", " you ", " it ", " that " } },
+        { "de", { " der ", " die ", " und ", " ist ", " das ", " nicht ", " ich ", " mit " } },
+        { "fr", { " le ", " les ", " est ", " et ", " des ", " une ", " pas ", " vous " } },
+        { "it", { " il ", " che ", " di ", " non ", " una ", " per ", " sono ", " gli " } },
+    };
+    char buf[1600];
+    int n = 1;
+    buf[0] = ' ';
+    for (const char *p = text; *p && n < (int)sizeof buf - 2; p++) {
+        char ch = *p;
+        if (ch >= 'A' && ch <= 'Z') ch += 32;
+        if (ch == '\n' || ch == ',' || ch == '.' || ch == ':' || ch == ';') ch = ' ';
+        buf[n++] = ch;
+    }
+    buf[n++] = ' ';
+    buf[n] = 0;
+    int best = -1, score = 0;
+    for (int i = 0; i < (int)(sizeof W / sizeof W[0]); i++) {
+        if (!aos_hal_say_has(W[i].lang)) continue;
+        int sc = 0;
+        for (int k = 0; k < 8; k++)
+            for (const char *p = buf; (p = strstr(p, W[i].w[k])); p++) sc++;
+        if (i == 0 && (strstr(text, "ñ") || strstr(text, "¿") || strstr(text, "¡"))) sc += 3;
+        if (sc > score) {
+            score = sc;
+            best = i;
+        }
+    }
+    return best >= 0 ? W[best].lang : NULL;
+}
+
+void ch_say(ch_t *c, int msg)
+{
+    if (msg < 0 || msg >= c->nmsg) return;
+    bool again = c->speaking == msg && aos_hal_say_busy();
+    aos_hal_say_stop();
+    c->speaking = -1;
+    if (again) return;                                  /* a second tap stops it */
+    if (!aos_hal_say_lang(c->msgs[msg].text, guess_lang(c->msgs[msg].text))) {
+        aos_ui_toast(_("No hay voces en la tarjeta (carpeta tts)"), 2000);
+        return;
+    }
+    c->speaking = msg;
+}
+
+/* -------------------------------------------------------------------------- */
 /* Sending and receiving                                                       */
 
 static void commit_answer(ch_t *c, bool stopped)
@@ -216,6 +273,7 @@ static void commit_answer(ch_t *c, bool stopped)
             ch_chat_add(c, 'a', r->out, r->olen);
         }
         ch_view_add(c, 'a', c->msgs[c->nmsg - 1].text);
+        if (c->voice && !stopped) ch_say(c, c->nmsg - 1);
     }
     if (r->err[0]) ch_view_error(c, r->err);
     ch_chat_save(c);
@@ -239,6 +297,10 @@ static void send_now(ch_t *c)
         return;
     }
     bool first = c->nmsg == 0;
+    if (c->speaking >= 0) {
+        aos_hal_say_stop();
+        c->speaking = -1;
+    }
     ch_chat_add(c, 'u', txt, -1);
     lv_textarea_set_text(c->ta, "");
     if (first) lv_obj_clean(c->list);                   /* the empty-chat hint goes */
@@ -501,6 +563,8 @@ static void new_cb(lv_event_t *e)
         ch_net_stop(c, true);
         commit_answer(c, true);
     }
+    if (c->speaking >= 0) aos_hal_say_stop();
+    c->speaking = -1;
     ch_chat_clear(c);
     ch_view_rebuild(c);
     bar_refresh(c);
@@ -558,6 +622,13 @@ static void add_svc_cb(lv_event_t *e)
     }
 }
 
+static void voice_sw_cb(lv_event_t *e)
+{
+    ch_t *c = lv_event_get_user_data(e);
+    c->voice = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+    ch_settings_save(c);
+}
+
 static void open_settings(ch_t *c)
 {
     lv_obj_t *back = panel_open(c, _("Ajustes"));
@@ -575,6 +646,24 @@ static void open_settings(ch_t *c)
     }
     lv_obj_t *add = pill_btn(c->panel_scroll, LV_SYMBOL_PLUS "  " "", AOS_C_CARD2, add_svc_cb, c);
     lv_label_set_text(lv_obj_get_child(add, 0), _("Agregar servicio"));
+    lv_obj_t *vr = lv_obj_create(c->panel_scroll);
+    lv_obj_remove_style_all(vr);
+    lv_obj_set_size(vr, LV_PCT(100), LV_SIZE_CONTENT);
+    lv_obj_set_style_pad_ver(vr, 14, 0);
+    lv_obj_set_flex_flow(vr, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(vr, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_t *vl = lv_label_create(vr);
+    lv_obj_set_flex_grow(vl, 1);
+    lv_label_set_long_mode(vl, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_font(vl, aos_font_small, 0);
+    lv_obj_set_style_text_color(vl, AOS_C_TEXT, 0);
+    lv_label_set_text(vl, _("Leer las respuestas en voz alta"));
+    lv_obj_t *sw = lv_switch_create(vr);
+    if (c->voice) lv_obj_add_state(sw, LV_STATE_CHECKED);
+    lv_obj_add_event_cb(sw, voice_sw_cb, LV_EVENT_VALUE_CHANGED, c);
+    caption(c->panel_scroll, aos_hal_say_has(NULL) || aos_hal_say_has("es") || aos_hal_say_has("en")
+                                 ? _("Tocar una respuesta también la lee; otro toque la corta.")
+                                 : _("Faltan las voces en la tarjeta (carpeta tts)."));
     c->sys_ta = field(c, c->panel_scroll, _("Instrucciones para el modelo (opcional)"), c->system,
                       _("Por ejemplo: contestá corto y en castellano rioplatense."), false);
     caption(c->panel_scroll, _("Las claves se guardan en la placa, no en la tarjeta. También se cargan desde la "
@@ -879,6 +968,7 @@ static void *ch_create(aos_app_t *self, lv_obj_t *root)
     c->self = self;
     c->root = root;
     c->edit_idx = -1;
+    c->speaking = -1;
     ch_data_dirs();
     ch_svc_load(c);
     ch_settings_load(c);
@@ -896,6 +986,7 @@ static void ch_destroy(aos_app_t *self, void *inst)
     ch_t *c = inst;
     if (!c) return;
     if (c->timer) lv_timer_delete(c->timer);
+    if (c->speaking >= 0) aos_hal_say_stop();
     if (c->rq.id) {
         ch_net_stop(c, true);
         if (c->rq.olen) {                                  /* what came so far is kept */

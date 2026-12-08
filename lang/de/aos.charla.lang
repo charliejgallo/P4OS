@@ -206,3 +206,15 @@ Borrar el servicio	Dienst löschen
 
 #: apps/charla/main/charla.c:845
 Escribí un mensaje	Nachricht schreiben
+
+#: apps/charla/main/charla.c
+No hay voces en la tarjeta (carpeta tts)	Keine Stimmen auf der Karte (Ordner tts)
+
+#: apps/charla/main/charla.c
+Leer las respuestas en voz alta	Antworten vorlesen
+
+#: apps/charla/main/charla.c
+Tocar una respuesta también la lee; otro toque la corta.	Ein Tipp auf eine Antwort liest sie auch vor; ein weiterer stoppt.
+
+#: apps/charla/main/charla.c
+Faltan las voces en la tarjeta (carpeta tts).	Die Stimmen fehlen auf der Karte (Ordner tts).

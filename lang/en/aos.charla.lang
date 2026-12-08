@@ -206,3 +206,15 @@ Borrar el servicio	Delete the service
 
 #: apps/charla/main/charla.c:845
 Escribí un mensaje	Write a message
+
+#: apps/charla/main/charla.c
+No hay voces en la tarjeta (carpeta tts)	There are no voices on the card (tts folder)
+
+#: apps/charla/main/charla.c
+Leer las respuestas en voz alta	Read the answers out loud
+
+#: apps/charla/main/charla.c
+Tocar una respuesta también la lee; otro toque la corta.	Tapping an answer reads it too; another tap stops it.
+
+#: apps/charla/main/charla.c
+Faltan las voces en la tarjeta (carpeta tts).	The voices are missing on the card (tts folder).
