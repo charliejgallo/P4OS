@@ -13701,3 +13701,6 @@ No se pudo conectar: revisá la contraseña	Não foi possível conectar: confira
 
 #: components/aos_apps/aos_app_settings.c:480
 Puerto %d del hub (25/27): un dispositivo lento (teclado, mouse, joystick) que acá no anda. Detrás de un hub de alta velocidad necesita un traductor (TT) que la placa no tiene: pasá el hub a 21/23 o enchufalo directo.	Porta %d do hub (25/27): um dispositivo lento (teclado, mouse, joystick) que não funciona aqui. Atrás de um hub de alta velocidade, ele precisa de um tradutor de transações (TT) que a placa não tem: passe o hub para 21/23 ou conecte o dispositivo direto.
+
+#: components/aos_apps/aos_app_store.c:946
+Buscar apps y actualizaciones	Buscar apps e atualizações
