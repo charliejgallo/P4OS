@@ -15,6 +15,10 @@
   new one is rolled back (`docs/C6.md`, "The first boot after an update").
   Going from 0.38.0 to this one still restarts once: the fix is in the
   firmware that installs.
+- **AirPlay to receivers that ask for encryption** (`et=1`: an AirPort
+  Express and receivers of its time): the board sends them its sound in
+  AES with the key under RSA, as iTunes did. Those that ask only for
+  FairPlay or MFi stay greyed out (`docs/NETWORK-AUDIO.md`).
 - **USB hubs and both ports at once**: a keyboard on 21/23 and a hub with a
   pendrive and a webcam on 25/27, all plugged in at boot, could panic the
   USB host three different ways and roll a new firmware back. There is one
