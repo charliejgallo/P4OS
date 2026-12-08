@@ -42,7 +42,7 @@ objetos	objetos
 #: apps/vision/web/vision.js:21
 #: apps/vision/web/vision.js:37
 #: apps/vision/web/vision.js:37
-#: apps/vision/web/vision.js:59
+#: apps/vision/web/vision.js:60
 mano	mão
 
 #: apps/vision/web/vision.js:21
@@ -339,42 +339,45 @@ El modelo no cargó.	O modelo não carregou.
 #: apps/vision/web/vision.js:66
 Visión	Visão
 
-#: apps/vision/web/vision.js:76
+#: apps/vision/web/vision.js:43
+No hay memoria para este modelo en la placa: cerrá otras apps abiertas y volvé a elegir el modo.	A placa não tem memória suficiente para este modelo: feche outros apps abertos e escolha o modo de novo.
+
+#: apps/vision/web/vision.js:77
 Conectando…	Conectando…
 
-#: apps/vision/web/vision.js:81
+#: apps/vision/web/vision.js:82
 Fotos de prueba	Fotos de teste
 
-#: apps/vision/web/vision.js:86
+#: apps/vision/web/vision.js:87
 Umbral	Limiar
 
-#: apps/vision/web/vision.js:88
-#: apps/vision/web/vision.js:135
+#: apps/vision/web/vision.js:89
+#: apps/vision/web/vision.js:136
 En la imagen ahora	Na imagem agora
 
-#: apps/vision/web/vision.js:89
+#: apps/vision/web/vision.js:90
 Abrir Visión en la placa	Abrir Visão na placa
 
-#: apps/vision/web/vision.js:95
+#: apps/vision/web/vision.js:96
 Sacar una foto	Tirar uma foto
 
-#: apps/vision/web/vision.js:102
+#: apps/vision/web/vision.js:103
 La placa manda la imagen y lo que encuentra mientras esta página está abierta. Las fotos quedan en la carpeta de Fotos de la tarjeta, con los recuadros.	A placa envia a imagem e o que encontra enquanto esta página está aberta. As fotos ficam na pasta Fotos do cartão, com as caixas.
 
-#: apps/vision/web/vision.js:135
+#: apps/vision/web/vision.js:136
 Leídos hace poco	Lidos há pouco
 
-#: apps/vision/web/vision.js:155
+#: apps/vision/web/vision.js:156
 Copiado	Copiado
 
-#: apps/vision/web/vision.js:155
+#: apps/vision/web/vision.js:156
 No se pudo copiar	Não foi possível copiar
 
-#: apps/vision/web/vision.js:155
+#: apps/vision/web/vision.js:156
 Copiar	Copiar
 
-#: apps/vision/web/vision.js:168
+#: apps/vision/web/vision.js:169
 Nada por ahora.	Nada ainda.
 
-#: apps/vision/web/vision.js:175
+#: apps/vision/web/vision.js:176
 Visión no está abierta en la placa.	O Visão não está aberto na placa.

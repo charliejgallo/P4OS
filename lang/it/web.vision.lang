@@ -42,7 +42,7 @@ objetos	oggetti
 #: apps/vision/web/vision.js:21
 #: apps/vision/web/vision.js:37
 #: apps/vision/web/vision.js:37
-#: apps/vision/web/vision.js:59
+#: apps/vision/web/vision.js:60
 mano	mano
 
 #: apps/vision/web/vision.js:21
@@ -339,42 +339,45 @@ El modelo no cargó.	Il modello non si è caricato.
 #: apps/vision/web/vision.js:66
 Visión	Visione
 
-#: apps/vision/web/vision.js:76
+#: apps/vision/web/vision.js:43
+No hay memoria para este modelo en la placa: cerrá otras apps abiertas y volvé a elegir el modo.	La scheda non ha memoria sufficiente per questo modello: chiudi le altre app aperte e scegli di nuovo la modalità.
+
+#: apps/vision/web/vision.js:77
 Conectando…	Connessione…
 
-#: apps/vision/web/vision.js:81
+#: apps/vision/web/vision.js:82
 Fotos de prueba	Foto di prova
 
-#: apps/vision/web/vision.js:86
+#: apps/vision/web/vision.js:87
 Umbral	Soglia
 
-#: apps/vision/web/vision.js:88
-#: apps/vision/web/vision.js:135
+#: apps/vision/web/vision.js:89
+#: apps/vision/web/vision.js:136
 En la imagen ahora	Nell'immagine ora
 
-#: apps/vision/web/vision.js:89
+#: apps/vision/web/vision.js:90
 Abrir Visión en la placa	Apri Visione sulla scheda
 
-#: apps/vision/web/vision.js:95
+#: apps/vision/web/vision.js:96
 Sacar una foto	Scatta una foto
 
-#: apps/vision/web/vision.js:102
+#: apps/vision/web/vision.js:103
 La placa manda la imagen y lo que encuentra mientras esta página está abierta. Las fotos quedan en la carpeta de Fotos de la tarjeta, con los recuadros.	La scheda invia l'immagine e ciò che trova finché questa pagina è aperta. Le foto finiscono nella cartella Foto della microSD, con i riquadri.
 
-#: apps/vision/web/vision.js:135
+#: apps/vision/web/vision.js:136
 Leídos hace poco	Letti di recente
 
-#: apps/vision/web/vision.js:155
+#: apps/vision/web/vision.js:156
 Copiado	Copiato
 
-#: apps/vision/web/vision.js:155
+#: apps/vision/web/vision.js:156
 No se pudo copiar	Impossibile copiare
 
-#: apps/vision/web/vision.js:155
+#: apps/vision/web/vision.js:156
 Copiar	Copia
 
-#: apps/vision/web/vision.js:168
+#: apps/vision/web/vision.js:169
 Nada por ahora.	Niente per ora.
 
-#: apps/vision/web/vision.js:175
+#: apps/vision/web/vision.js:176
 Visión no está abierta en la placa.	Visione non è aperta sulla scheda.
