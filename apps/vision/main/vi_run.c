@@ -74,6 +74,8 @@ static bool switch_mode(vi_mode_t m)
         return false;
     }
     set_state(VI_ST_LOADING, "");
+    /* a pack bigger than the room may have come from the Store meanwhile */
+    vi_models_reserve();
     if (!s_api && !(s_api = vi_engine(err, sizeof err))) {
         set_state(VI_ST_NO_ENGINE, err);
         return false;
@@ -81,8 +83,8 @@ static bool switch_mode(vi_mode_t m)
     uint32_t lens[2];
     s_nblobs = vi_models_load(m, s_blobs, lens, 2, err, sizeof err);
     if (s_nblobs <= 0) {
+        set_state(s_nblobs == VI_LOAD_NO_MEMORY ? VI_ST_NO_MEMORY : VI_ST_NO_PACK, err);
         s_nblobs = 0;
-        set_state(VI_ST_NO_PACK, err);
         return false;
     }
     static const ve_kind_t KIND[] = {VE_K_FACE, VE_K_PERSON, VE_K_COCO, VE_K_HAND};
@@ -359,9 +361,21 @@ static void worker(void *arg)
             static uint64_t logged;
             if (now - logged >= 5000) {
                 logged = now;
-                aos_hal_log("vision", "%s %dx%d: %.1f fps, mode %.1f ms (pre %.1f, model %.1f, post %.1f)",
-                            vi_mode_pack(mode) ? vi_mode_pack(mode) : "codes", w, h, fps, f->run_us / 1000.f,
-                            f->t.pre_us / 1000.f, f->t.model_us / 1000.f, f->t.post_us / 1000.f);
+                if (mode == VI_M_CODES) {
+                    /* what quirc saw: no grids means it found no finder
+                     * patterns at all; grids not read, a blurred or cut code */
+                    vi_codes_stats_t cs;
+                    vi_codes_stats(&cs, true);
+                    aos_hal_log("vision",
+                                "codes %dx%d: %.1f fps, %.1f ms; in %d frames QR grids %d, read %d (half %d, "
+                                "sharpened %d of %d), bars %d, last error %s",
+                                w, h, fps, f->run_us / 1000.f, cs.frames, cs.grids, cs.decoded, cs.decoded_half,
+                                cs.decoded_sharp, cs.sharpened, cs.bars, cs.last_error ? cs.last_error : "none");
+                } else {
+                    aos_hal_log("vision", "%s %dx%d: %.1f fps, mode %.1f ms (pre %.1f, model %.1f, post %.1f)",
+                                vi_mode_pack(mode), w, h, fps, f->run_us / 1000.f, f->t.pre_us / 1000.f,
+                                f->t.model_us / 1000.f, f->t.post_us / 1000.f);
+                }
             }
             fps_n = 0;
             fps_t0 = now;
@@ -380,6 +394,8 @@ static void worker(void *arg)
 bool vi_run_start(void)
 {
     if (!vi.mx) vi.mx = aos_hal_mutex_create();
+    /* the models' room first, while PSRAM has its big blocks (vi_pack.c) */
+    vi_models_reserve();
     for (int i = 0; i < 3; i++) {
         if (!vi.fr[i].px) vi.fr[i].px = (uint16_t *)vi_alloc((size_t)VI_W * VI_H * 2);
         if (!vi.fr[i].px) return false;
@@ -413,4 +429,5 @@ void vi_run_stop(void)
         vi_free(vi.fr[i].px);
         vi.fr[i].px = NULL;
     }
+    vi_models_release();
 }

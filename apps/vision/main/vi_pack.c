@@ -145,42 +145,114 @@ static bool read_entry(FILE *f, int count, const char *name, vi_entry_t *out)
     return false;
 }
 
+static const char *const MODEL_NAMES[][2] = {
+    [VI_M_FACE] = {"face_msr", "face_mnp"},
+    [VI_M_PERSON] = {"person", NULL},
+    [VI_M_COCO] = {"coco", NULL},
+    [VI_M_HAND] = {"hand", "gesture"},
+};
+
+/* The models' room: reserved once, when the app opens and PSRAM still has
+ * big free blocks, the size of the largest set of models a pack on the
+ * card brings (COCO's: 2.9 MB). Every mode reads its models into it. On the
+ * board, after hands, COCO could not find 2.9 MB in one block any more
+ * although there was more than that free in pieces (2026-12, with a
+ * webcam). If the room could not be had, each model is allocated alone. */
+static uint8_t *s_room;
+static size_t s_room_len;
+
+static size_t align16(size_t n)
+{
+    return (n + 15) & ~(size_t)15;
+}
+
+/* the bytes mode m's models take in the room; 0: no pack */
+static size_t mode_need(vi_mode_t m)
+{
+    char path[200];
+    pack_path(m, path, sizeof path);
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    uint8_t head[8];
+    uint16_t count = 0;
+    size_t need = 0;
+    if (fread(head, 1, 8, f) == 8 && memcmp(head, "VEPK", 4) == 0) {
+        memcpy(&count, head + 6, 2);
+        for (int k = 0; k < 2 && MODEL_NAMES[m][k]; k++) {
+            vi_entry_t e;
+            if (read_entry(f, count, MODEL_NAMES[m][k], &e)) need += align16(e.len);
+        }
+    }
+    fclose(f);
+    return need;
+}
+
+bool vi_models_reserve(void)
+{
+    size_t need = 0;
+    for (int m = 0; m < VI_M_CODES; m++) {
+        size_t n = mode_need((vi_mode_t)m);
+        if (n > need) need = n;
+    }
+    if (s_room && s_room_len >= need) return true;
+    vi_models_release();
+    if (!need) return true;
+    s_room = (uint8_t *)vi_big_alloc(need);
+    s_room_len = s_room ? need : 0;
+    aos_hal_log("vision", "models' room: %u KB %s", (unsigned)(need / 1024), s_room ? "reserved" : "NOT available");
+    return s_room != NULL;
+}
+
+void vi_models_release(void)
+{
+    vi_big_free(s_room);
+    s_room = NULL;
+    s_room_len = 0;
+}
+
+static bool in_room(const void *p)
+{
+    return s_room && (const uint8_t *)p >= s_room && (const uint8_t *)p < s_room + s_room_len;
+}
+
 int vi_models_load(vi_mode_t m, const uint8_t **blobs, uint32_t *lens, int max, char *err, size_t errlen)
 {
-    static const char *const names[][2] = {
-        [VI_M_FACE] = {"face_msr", "face_mnp"},
-        [VI_M_PERSON] = {"person", NULL},
-        [VI_M_COCO] = {"coco", NULL},
-        [VI_M_HAND] = {"hand", "gesture"},
-    };
     if (m >= VI_M_CODES) return 0;
     char path[200];
     pack_path(m, path, sizeof path);
     FILE *f = fopen(path, "rb");
     if (!f) {
         snprintf(err, errlen, "no %s", vi_mode_pack(m));
-        return -1;
+        return VI_LOAD_NO_PACK;
     }
     uint8_t head[8];
     uint16_t count = 0;
     if (fread(head, 1, 8, f) != 8 || memcmp(head, "VEPK", 4) != 0) {
         snprintf(err, errlen, "%s: not a Vision pack", vi_mode_pack(m));
         fclose(f);
-        return -1;
+        return VI_LOAD_NO_PACK;
     }
     memcpy(&count, head + 6, 2);
-    int n = 0;
-    for (int k = 0; k < 2 && k < max && names[m][k]; k++) {
+    int n = 0, why = VI_LOAD_NO_PACK;
+    size_t used = 0;   /* of the room */
+    for (int k = 0; k < 2 && k < max && MODEL_NAMES[m][k]; k++) {
         vi_entry_t e;
-        if (!read_entry(f, count, names[m][k], &e)) {
+        if (!read_entry(f, count, MODEL_NAMES[m][k], &e)) {
             /* the gesture model is optional */
             if (k > 0) break;
-            snprintf(err, errlen, "%s: no %s", vi_mode_pack(m), names[m][k]);
+            snprintf(err, errlen, "%s: no %s", vi_mode_pack(m), MODEL_NAMES[m][k]);
             goto fail;
         }
-        uint8_t *buf = (uint8_t *)vi_big_alloc(e.len);
+        uint8_t *buf;
+        if (s_room && used + align16(e.len) <= s_room_len) {
+            buf = s_room + used;
+            used += align16(e.len);
+        } else {
+            buf = (uint8_t *)vi_big_alloc(e.len);
+        }
         if (!buf) {
-            snprintf(err, errlen, "no memory for %s (%u KB)", names[m][k], (unsigned)(e.len / 1024));
+            snprintf(err, errlen, "no memory for %s (%u KB)", MODEL_NAMES[m][k], (unsigned)(e.len / 1024));
+            why = VI_LOAD_NO_MEMORY;
             goto fail;
         }
         blobs[n] = buf;
@@ -196,13 +268,13 @@ int vi_models_load(vi_mode_t m, const uint8_t **blobs, uint32_t *lens, int max, 
 fail:
     fclose(f);
     vi_models_free(blobs, n);
-    return -1;
+    return why;
 }
 
 void vi_models_free(const uint8_t **blobs, int n)
 {
     for (int i = 0; i < n; i++) {
-        vi_big_free((void *)blobs[i]);
+        if (!in_room(blobs[i])) vi_big_free((void *)blobs[i]);
         blobs[i] = NULL;
     }
 }

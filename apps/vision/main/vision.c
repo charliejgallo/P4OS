@@ -297,6 +297,9 @@ static void update_status(const vi_frame_t *f)
     case VI_ST_MODEL_FAILED:
         show_msg(_("El modelo no cargó"), err);
         break;
+    case VI_ST_NO_MEMORY:
+        show_msg(_("No hay memoria para este modelo"), _("Cerrá otras apps abiertas y volvé a elegir el modo."));
+        break;
     default:
         show_msg(NULL, NULL);
         break;
