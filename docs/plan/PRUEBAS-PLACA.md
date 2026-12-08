@@ -13,6 +13,14 @@ se prueba.
       mala (tiene que decir 401 y "Revisá la clave"), "Ver los modelos", la
       pantalla acostada. Probada sólo contra `tools/fake_llm.py` en el
       simulador. Necesita el firmware de este día (`aos_hal_http_request_stream`).
+- [x] **La voz** (`aos_hal_say`, PicoTTS, 2026-12-08, con OK del usuario):
+      las voces es-ES y en-US en `/tts`; por `/api/say` habló en castellano
+      (la voz arriba en 148 ms, 841 KB de la tarjeta) y en inglés (240 ms,
+      1,4 MB), y el corte a la mitad fue inmediato. Hablando usa 2,0 MB de
+      PSRAM; a los 30 s de silencio los devuelve. Falta que el usuario diga
+      cómo suena.
+- [ ] **Charla por voz** (el micrófono y un servicio de voz a texto con la
+      clave del usuario: OpenAI o Groq), y que lea la respuesta.
 - [ ] **AirPlay cifrado** (`et=1`) con un receptor que lo pida (un AirPort
       Express o uno de esa época), si el usuario tiene uno.
 - [ ] **El primer arranque después de actualizar desde GitHub** con un
