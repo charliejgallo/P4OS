@@ -25,6 +25,15 @@ se prueba.
       micrófono) a la vez, y el teclado en 21/23: todo anda. El TT propio
       quedó de lado: el DMA por descriptores del host de Espressif no hace
       splits (`docs/plan/USB-TT.md`).
+      Instalar el firmware de main con todo eso enchufado **volvió atrás
+      tres veces**: el arranque a prueba se caía en el host USB (un assert
+      en `enum.c`, después un `abort()`, después un `ESP_ERROR_CHECK`), con
+      el teclado en 21/23 y el hub en 25/27 enumerando a la vez. La causa:
+      un solo enumerador, y los puertos de un hub no esperaban su turno
+      (`bf1db3a0`, `components/usb/P4OS.md`). Con eso, el mismo arranque:
+      "Hub port 2: waits for the enumeration under way", y después el hub,
+      el teclado, la webcam, el segundo chip y el pendrive, uno por vez, sin
+      un error; confirmado a los 32 s.
 
 - [x] Asistente de inicio (2026-12-06, abierto desde Ajustes, Acerca de;
       firmware con `81e874ab`), en inglés: las siete páginas, sin errores.
