@@ -132,6 +132,14 @@ typedef struct {
     char            *req_body;  /* body, or NULL */
     int              req_len;
     char             ctype[48];
+
+    /* A request read while it arrives (aos_hal_http_request_stream): the
+     * body, dechunked, is body[off .. off + vis) until it is DONE, and moved
+     * to the front then (off 0). */
+    bool             stream;
+    int              wait_ms;   /* without a byte, before giving up */
+    int              off;
+    int              vis;
 } slot_t;
 
 AOS_BSS_PSRAM static slot_t    s_slots[HTTP_SLOTS];
@@ -182,10 +190,10 @@ static bool conn_send(conn_t *c, const char *buf, int len)
 
 /* Just like recv(): >0 bytes, 0 if the other side closed cleanly, <0 if it
  * broke or HTTP_TIMEOUT_S went by without a byte. */
-static int conn_recv(conn_t *c, char *buf, int max)
+static int conn_recv(conn_t *c, char *buf, int max, int wait_ms)
 {
     for (int reintentos = 0; ; reintentos++) {
-        int r = aos_tls_recv(c, buf, max, HTTP_TIMEOUT_MS);
+        int r = aos_tls_recv(c, buf, max, wait_ms);
         if (r != AOS_TLS_TIMEOUT) {
             return r;
         }
@@ -222,13 +230,16 @@ static char *body_alloc(char *old, int n)
 static bool body_grow(slot_t *s)
 {
     int want = s->cap > s->max / 2 ? s->max : s->cap * 2;
+    /* under the lock: aos_hal_http_read() copies out of a stream's buffer
+     * while it arrives, and realloc may move it */
+    LOCK(s_lock);
     char *p = body_alloc(s->body, want);
-    if (!p) {
-        return false;
+    if (p) {
+        s->body = p;
+        s->cap  = want;
     }
-    s->body = p;
-    s->cap  = want;
-    return true;
+    UNLOCK(s_lock);
+    return p != NULL;
 }
 
 static void slot_free(slot_t *s)     /* with the lock held */
@@ -319,6 +330,129 @@ static bool body_whole(const char *buf, int got, int *head)
     return false;
 }
 
+/* A stream's answer (aos_hal_http_request_stream). The headers first: the
+ * status goes out to aos_hal_http_status() as soon as they are whole. Then
+ * the body, which a chunked answer (what an event stream nearly always is)
+ * has dechunked as it comes, in place: the buffer holds the headers, the
+ * body so far (body[off .. off + vis), what aos_hal_http_read() copies) and
+ * at most a piece of a chunk's size line after it. Returns the status, or
+ * an AOS_HTTP_ERR_*; '*blen' gets the body's length, moved to the front. */
+enum { CK_SIZE, CK_EXT, CK_DATA, CK_CRLF, CK_END };
+
+static int stream_recv(slot_t *s, conn_t *c, int *blen)
+{
+    int got = 0, head = 0, w = 0;       /* raw bytes in the buffer, headers' length, body bytes */
+    bool chunked = false;
+    long clen = -1;
+    int ck = CK_SIZE, csize = 0, cdigits = 0;
+    long cleft = 0;
+    int status = 0;
+    for (;;) {
+        if (got >= s->cap - 1 && !(s->cap < s->max && body_grow(s))) {
+            if (s->cap < s->max) {
+                aos_hal_log(TAG, "%s: no memory for more than %d KB of the answer", s->host, s->cap / 1024);
+                status = AOS_HTTP_ERR_MEM;
+            }
+            break;                      /* the ceiling: what there is stays */
+        }
+        /* released while it streams (the app stopped it): close now, so a
+         * server that generates as it sends stops too */
+        LOCK(s_lock);
+        bool gone = s->abandoned;
+        UNLOCK(s_lock);
+        if (gone) {
+            return AOS_HTTP_ERR_RECV;
+        }
+        int r = conn_recv(c, s->body + got, s->cap - 1 - got, s->wait_ms);
+        if (r < 0) {
+            if (!head) return got ? AOS_HTTP_ERR_PROTO : AOS_HTTP_ERR_RECV;
+            break;                      /* cut: what arrived stays */
+        }
+        if (r == 0) {
+            break;                      /* the server closed: the end */
+        }
+        got += r;
+        s->body[got] = 0;
+        if (!head) {
+            char *sep = strstr(s->body, "\r\n\r\n");
+            if (!sep) continue;
+            if (got < 13 || strncmp(s->body, "HTTP/1.", 7)) return AOS_HTTP_ERR_PROTO;
+            head = (int)(sep - s->body) + 4;
+            const char *te = header_find(s->body, sep, "transfer-encoding:");
+            chunked = te && (te[0] | 0x20) == 'c';
+            const char *cl = header_find(s->body, sep, "content-length:");
+            if (cl && *cl >= '0' && *cl <= '9') clen = atol(cl);
+            status = atoi(s->body + 9);
+            LOCK(s_lock);
+            s->status = status;
+            s->off    = head;
+            UNLOCK(s_lock);
+        }
+        if (!chunked) {
+            w = got - head;
+        } else {
+            /* dechunk [head + w .. got) in place; the body only ever shrinks
+             * behind where it is read, so nothing waiting is overwritten */
+            int rp = head + w, wp = head + w;
+            while (rp < got && ck != CK_END) {
+                char ch = s->body[rp];
+                if (ck == CK_DATA) {
+                    int n = got - rp < cleft ? got - rp : (int)cleft;
+                    memmove(s->body + wp, s->body + rp, n);
+                    rp += n; wp += n; cleft -= n;
+                    if (!cleft) ck = CK_CRLF;
+                    continue;
+                }
+                rp++;
+                if (ck == CK_CRLF) {
+                    if (ch == '\n') ck = CK_SIZE;
+                } else if (ck == CK_SIZE || ck == CK_EXT) {
+                    int v = -1;
+                    if (ck == CK_SIZE) {
+                        if      (ch >= '0' && ch <= '9') v = ch - '0';
+                        else if (ch >= 'a' && ch <= 'f') v = ch - 'a' + 10;
+                        else if (ch >= 'A' && ch <= 'F') v = ch - 'A' + 10;
+                    }
+                    if (v >= 0) {
+                        csize = csize * 16 + v;
+                        cdigits++;
+                    } else if (ch == '\n') {
+                        if (!cdigits) continue;             /* a stray blank line */
+                        cleft = csize;
+                        ck = csize ? CK_DATA : CK_END;
+                        csize = cdigits = 0;
+                    } else {
+                        ck = CK_EXT;                        /* ";ext" or '\r' up to the end of the line */
+                    }
+                }
+            }
+            /* what is left unparsed (none, or a bit of a size line) goes after the body */
+            int rest = got - rp;
+            memmove(s->body + wp, s->body + rp, rest);
+            w = wp - head;
+            got = wp + rest;
+            s->body[got] = 0;
+        }
+        LOCK(s_lock);
+        s->vis = w;
+        UNLOCK(s_lock);
+        if ((chunked && ck == CK_END) || (!chunked && clen >= 0 && w >= clen)) {
+            break;
+        }
+    }
+    if (!head) {
+        return AOS_HTTP_ERR_PROTO;
+    }
+    LOCK(s_lock);
+    memmove(s->body, s->body + head, w);
+    s->body[w] = 0;
+    s->off = 0;
+    s->vis = w;
+    UNLOCK(s_lock);
+    *blen = w;
+    return status;
+}
+
 /* The real work. Runs in the background thread. */
 static void http_work(slot_t *s)
 {
@@ -348,9 +482,9 @@ static void http_work(slot_t *s)
                      "%s %s HTTP/1.1\r\n"
                      "Host: %s\r\n"
                      "User-Agent: AmoledOS/1.0\r\n"
-                     "Accept: application/json\r\n"
+                     "Accept: %s\r\n"
                      "Connection: close\r\n",
-                     s->method, s->path, s->host);
+                     s->method, s->path, s->host, s->stream ? "text/event-stream, application/json" : "application/json");
     if (hlen) {
         n += snprintf(req + n, cap - n, "%s", s->hdrs);
     }
@@ -389,6 +523,12 @@ static void http_work(slot_t *s)
         goto done;
     }
 
+    if (s->stream) {
+        status = stream_recv(s, &c, &blen);
+        conn_close(&c);
+        goto done;
+    }
+
     /* Everything (headers included) is read into the same buffer and then the
      * body is moved to the front. A GET of this size does not justify two. */
     int got = 0, head = 0;
@@ -400,7 +540,7 @@ static void http_work(slot_t *s)
             conn_close(&c);
             goto done;
         }
-        int r = conn_recv(&c, s->body + got, s->cap - 1 - got);
+        int r = conn_recv(&c, s->body + got, s->cap - 1 - got, HTTP_TIMEOUT_MS);
         if (r < 0) {
             if (got == 0) {
                 status = AOS_HTTP_ERR_RECV;
@@ -494,9 +634,8 @@ int aos_hal_http_get(const char *url, int max_bytes)
     return aos_hal_http_request("GET", url, NULL, NULL, NULL, max_bytes);
 }
 
-int aos_hal_http_request(const char *method, const char *url,
-                         const char *headers, const char *body,
-                         const char *content_type, int max_bytes)
+static int http_start(const char *method, const char *url, const char *headers, const char *body,
+                      const char *content_type, int max_bytes, bool stream, int wait_s)
 {
     bool tls;
     int  esquema;
@@ -615,6 +754,8 @@ int aos_hal_http_request(const char *method, const char *url,
         return -3;
     }
     s->max   = max_bytes;
+    s->stream = stream;
+    s->wait_ms = (wait_s > 0 ? (wait_s > 300 ? 300 : wait_s) : HTTP_TIMEOUT_S) * 1000;
     s->state = AOS_HTTP_BUSY;
     s->id    = s_next_id++;
     if (s_next_id <= 0) {
@@ -667,6 +808,38 @@ int aos_hal_http_request(const char *method, const char *url,
     }
 #endif
     return id;
+}
+
+int aos_hal_http_request(const char *method, const char *url,
+                         const char *headers, const char *body,
+                         const char *content_type, int max_bytes)
+{
+    return http_start(method, url, headers, body, content_type, max_bytes, false, 0);
+}
+
+int aos_hal_http_request_stream(const char *method, const char *url,
+                                const char *headers, const char *body,
+                                const char *content_type, int max_bytes, int wait_s)
+{
+    return http_start(method, url, headers, body, content_type, max_bytes, true, wait_s);
+}
+
+int aos_hal_http_read(int id, int from, char *dst, int n)
+{
+    if (!s_ready || !dst || n <= 0 || from < 0) {
+        return -1;
+    }
+    LOCK(s_lock);
+    slot_t *s = find(id);
+    int got = -1;
+    if (s) {
+        int have = s->state != AOS_HTTP_BUSY ? s->len : (s->stream ? s->vis : 0);
+        const char *b = s->state != AOS_HTTP_BUSY ? s->body : s->body + s->off;
+        got = from < have ? (have - from < n ? have - from : n) : 0;
+        if (got > 0) memcpy(dst, b + from, got);
+    }
+    UNLOCK(s_lock);
+    return got;
 }
 
 aos_http_state_t aos_hal_http_state(int id)

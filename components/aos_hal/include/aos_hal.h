@@ -1963,6 +1963,31 @@ int         aos_hal_http_len(int id);
  * After this the body pointer is no longer valid. */
 void aos_hal_http_release(int id);
 
+/* --------------------------------------------------------------------------
+ * The same request, read while it arrives (since 2026-12-08).
+ *
+ * For an answer that comes over many seconds and is worth showing as it
+ * does: an LLM writing its reply as server-sent events, a log that keeps
+ * coming. aos_hal_http_request_stream() is aos_hal_http_request() plus
+ * 'wait_s', the seconds without a byte before it gives up (0 the usual 10,
+ * at most 300: a model on a computer of the LAN may take a minute to load
+ * before its first word), and it asks with "Accept: text/event-stream".
+ *
+ * aos_hal_http_read() copies up to 'n' bytes of the body, from byte 'from'
+ * on, into 'dst' (no NUL added) and returns how many: 0 if nothing new has
+ * arrived yet, -1 if the id is not known. A chunked answer comes dechunked.
+ * The HTTP status is in aos_hal_http_status() as soon as the headers are
+ * in (0 before), and aos_hal_http_state() says when it is all there; the
+ * whole body is then in aos_hal_http_body() as with any request (also when
+ * FAILED with an HTTP status: an API's error comes in the body). It works
+ * for a request made with aos_hal_http_request() too, but only once DONE.
+ * Same three slots, same release.
+ * -------------------------------------------------------------------------- */
+int aos_hal_http_request_stream(const char *method, const char *url,
+                                const char *headers, const char *body,
+                                const char *content_type, int max_bytes, int wait_s);
+int aos_hal_http_read(int id, int from, char *dst, int n);
+
 /* -------------------------------------------------------------------------- */
 /* Firmware update (OTA)                                                       */
 /*                                                                             */
