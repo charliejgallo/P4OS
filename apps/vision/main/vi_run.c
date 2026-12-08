@@ -417,7 +417,17 @@ static void worker(void *arg)
 bool vi_run_start(void)
 {
     if (!vi.mx) vi.mx = aos_hal_mutex_create();
-    /* the models' room first, while PSRAM has its big blocks (vi_pack.c) */
+    /* The engine's code before anything else: since text it is 2.5 MB that
+     * must be one block of PSRAM, and loaded at the first mode, after the
+     * models' room, the frames and the camera's USB buffers, it found none
+     * on the board although 7 MB were free in pieces ("no PSRAM block",
+     * 2026-12-08). Here the app's big block is still whole. The codes do
+     * not need it: their first switch to a detector loads it as before. */
+    if (vi.want != VI_M_CODES) {
+        char err[96] = "";
+        if (!vi_engine(err, sizeof err)) aos_hal_log("vision", "engine.so not loaded at the start: %s", err);
+    }
+    /* then the models' room, while PSRAM has its big blocks (vi_pack.c) */
     vi_models_reserve();
     for (int i = 0; i < 3; i++) {
         if (!vi.fr[i].px) vi.fr[i].px = (uint16_t *)vi_alloc((size_t)VI_W * VI_H * 2);
