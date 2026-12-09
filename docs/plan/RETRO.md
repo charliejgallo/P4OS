@@ -79,3 +79,33 @@ tocar la placa. Después: probarla en la placa (la velocidad), los íconos
   `claude/app-c64-713f78`, `claude/app-scummvm-0c3570`), andando en el
   simulador, sin probar en la placa ni mergear; Arduboy igual
   (`claude/app-arduboy-2aa5c9`). Lanzadas la 4 (DOS) y la 5 (TI-99/4A).
+- 2026-12-09: **Commodore 64** (`apps/c64`, rama `claude/app-c64-713f78`):
+  máquina propia en C (6510, VIC-II por líneas dibujado hasta el ciclo de
+  cada cambio, CIA por eventos, SID por muestra, la 1541 exacta con su
+  6502 y GCR, y una rápida por trampas del KERNAL), .d64/.t64/.tap/.prg/
+  .crt y zip, el teclado del C64 en pantalla (siempre, nunca o sin teclado
+  USB) y USB mapeado, joystick en el puerto 1 o 2, paletas y efectos de
+  CRT. En la Mac, 0,14-0,22 ms por cuadro (el Neo Geo hace 0,24 en la Mac
+  y 13-17 ms en la placa): se estima 10-15 ms de los 20 de un cuadro PAL,
+  **a medir en la placa**. Probada con discos del usuario (fuera de git),
+  una .tap y una .t64, y con programas propios (`tools/mkdemo.py`). Lo
+  compartible con las demás (shaders, lista, zip) quedó copiado de
+  Arduboy, sin un lugar común todavía. **El C128** no salió natural como
+  modo: necesita el Z80, el VDC y la MMU; el C64 de esta app es su base.
+- 2026-12-09: **Commodore 128**, como modo de la app del C64 (rama
+  `claude/app-c128-713f78`, que sale de la del C64 y la contiene): la MMU
+  con los dos bancos, la 8502 a 1 y 2 MHz, el teclado extendido, el VDC
+  de 80 columnas (se elige con la tecla 40/80 de la barra) y GO64. En la
+  Mac 0,19 ms por cuadro a 2 MHz y 0,24 ms en el peor caso (escribiendo en
+  80 columnas): como el Neo Geo, dentro de los 20 ms en el P4, **a medir
+  en la placa**. Modo y no app aparte porque comparte VIC, SID, CIA, 1541,
+  la lista, el menú y la imagen. Sin CP/M: falta el Z80 (anotado en el
+  README de la app qué haría falta).
+- 2026-12-09: **el Z80 y CP/M** en el modo C128 (misma rama): un Z80 propio
+  que pasa ZEXDOC y ZEXALL, el arranque real (el Z80 primero), el lado Z80
+  de la MMU y el traspaso entre las dos CPU. CP/M 3.0 (disco de sistema
+  del 28 de mayo de 1987, del usuario) arranca hasta `A>` en 80 columnas
+  con la 1541 exacta; DIR y HELP andan. En la Mac 0,19-0,22 ms por cuadro
+  con CP/M andando: como el C128 en BASIC. Falta la 1571 (y su modo
+  rápido): CP/M carga lento desde una 1541, como en la máquina real.
+
