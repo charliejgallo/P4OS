@@ -164,6 +164,7 @@ void c64_init(c64_t *m, const uint8_t *basic, const uint8_t *kernal, const uint8
     memset(m, 0, sizeof *m);
     m->rmap = m->map_r;
     m->wmap = m->map_w;
+    m->fb = m->fb_own;
     m->audio_rate = audio_rate ? audio_rate : 44100;
     if (basic) memcpy(m->basic, basic, 8192);
     if (kernal) memcpy(m->kernal_orig, kernal, 8192);

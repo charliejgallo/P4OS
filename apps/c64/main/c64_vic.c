@@ -84,25 +84,31 @@ static void bits_init(void)
             if (d & (0x80 >> i)) BITS[d][i >> 2] |= 0xFFu << ((i & 3) * 8);
 }
 
+/* Eight bytes at any alignment (the fine scroll moves the columns): as
+ * whole words, the ones at the ends merged with what is there. */
 static inline void put8(uint8_t *out, uint32_t w0, uint32_t w1)
 {
-    if (!((uintptr_t)out & 3)) {
+    unsigned s = (unsigned)((uintptr_t)out & 3);
+    if (!s) {
         ((uint32_t *)out)[0] = w0;
         ((uint32_t *)out)[1] = w1;
-    } else {
-        for (int i = 0; i < 4; i++) {
-            out[i] = (uint8_t)(w0 >> (i * 8));
-            out[4 + i] = (uint8_t)(w1 >> (i * 8));
-        }
+        return;
     }
+    uint32_t *p = (uint32_t *)(out - s);
+    unsigned sh = s * 8;
+    uint32_t keep = (1u << sh) - 1;                     /* the bytes before 'out' */
+    p[0] = (p[0] & keep) | (w0 << sh);
+    p[1] = (w0 >> (32 - sh)) | (w1 << sh);
+    p[2] = (p[2] & ~keep) | (w1 >> (32 - sh));
 }
 
+/* fg NULL: the foreground mask is not wanted (no sprites on the line) */
 static inline void hires(uint8_t *out, uint8_t *fg, uint8_t data, uint8_t f, uint8_t b)
 {
     uint32_t m0 = BITS[data][0], m1 = BITS[data][1];
     uint32_t F = f * 0x01010101u, B = b * 0x01010101u;
     put8(out, (F & m0) | (B & ~m0), (F & m1) | (B & ~m1));
-    put8(fg, m0 & 0x01010101u, m1 & 0x01010101u);
+    if (fg) put8(fg, m0 & 0x01010101u, m1 & 0x01010101u);
 }
 
 static inline void multi(uint8_t *out, uint8_t *fg, uint8_t data, const uint8_t *c4)
@@ -110,39 +116,15 @@ static inline void multi(uint8_t *out, uint8_t *fg, uint8_t data, const uint8_t 
     uint8_t p0 = data >> 6, p1 = (data >> 4) & 3, p2 = (data >> 2) & 3, p3 = data & 3;
     put8(out, (uint32_t)c4[p0] * 0x0101u | (uint32_t)c4[p1] * 0x01010000u,
               (uint32_t)c4[p2] * 0x0101u | (uint32_t)c4[p3] * 0x01010000u);
-    put8(fg, (uint32_t)(p0 >> 1) * 0x0101u | (uint32_t)(p1 >> 1) * 0x01010000u,
-             (uint32_t)(p2 >> 1) * 0x0101u | (uint32_t)(p3 >> 1) * 0x01010000u);
+    if (fg)
+        put8(fg, (uint32_t)(p0 >> 1) * 0x0101u | (uint32_t)(p1 >> 1) * 0x01010000u,
+                 (uint32_t)(p2 >> 1) * 0x0101u | (uint32_t)(p3 >> 1) * 0x01010000u);
 }
 
-static void column(c64_t *m, int col, uint8_t vmli, bool draw)
+/* One column's eight pixels, in the mode. */
+static inline void draw_col(const c64_vic_t *v, int mode, uint8_t *out, uint8_t *fg, uint8_t data,
+                            uint8_t cc, uint8_t cl, uint8_t b0)
 {
-    c64_vic_t *v = &m->vic;
-    uint8_t c1 = v->reg[0x11], c2 = v->reg[0x16];
-    int mode = ((c1 & 0x60) | (c2 & 0x10)) >> 4;
-    uint8_t data, cc, cl;
-
-    if (v->display) {
-        if (!draw) {
-            v->vc = (uint16_t)((v->vc + 1) & 0x3FF);
-            return;
-        }
-        cc = v->vbuf[vmli];
-        cl = v->cbuf[vmli];
-        uint16_t addr;
-        if (mode & 2) addr = (uint16_t)(((v->reg[0x18] & 0x08) << 10) | ((v->vc & 0x3FF) << 3) | v->rc);
-        else addr = (uint16_t)(((v->reg[0x18] & 0x0E) << 10) | (cc << 3) | v->rc);
-        if (mode & 4) addr &= 0x39FF;
-        data = vread(m, addr);
-        v->vc = (uint16_t)((v->vc + 1) & 0x3FF);
-    } else {
-        if (!draw) return;
-        data = vread(m, (mode & 4) ? 0x39FF : 0x3FFF);
-        cc = cl = 0;
-    }
-
-    int x = 24 + col * 8 + (c2 & 7) + LBUF_OFF;
-    uint8_t *out = m->lbuf + x, *fg = m->lfg + x;
-    uint8_t b0 = v->reg[0x21] & 15;
     switch (mode) {
     case 0:                                             /* standard text */
         hires(out, fg, data, cl & 15, b0);
@@ -173,6 +155,52 @@ static void column(c64_t *m, int col, uint8_t vmli, bool draw)
         break;
     }
     }
+}
+
+/* Columns [col0, col1) of the graphics into the line buffer (the registers
+ * do not change in between: a write first brings the line up to it). */
+static void columns(c64_t *m, int col0, int col1, bool draw)
+{
+    c64_vic_t *v = &m->vic;
+    uint8_t c1 = v->reg[0x11], c2 = v->reg[0x16];
+    int mode = ((c1 & 0x60) | (c2 & 0x10)) >> 4;
+    uint8_t b0 = v->reg[0x21] & 15;
+    int n = col1 - col0;
+    /* the foreground mask is only for the sprites, which are known for the
+     * whole line at its start */
+    bool fgw = v->spr_on != 0;
+    int x = 24 + col0 * 8 + (c2 & 7) + LBUF_OFF;
+    uint8_t *out = m->lbuf + x, *fg = fgw ? m->lfg + x : NULL;
+
+    if (!v->display) {
+        if (!draw) return;
+        uint8_t data = vread(m, (mode & 4) ? 0x39FF : 0x3FFF);
+        for (int i = 0; i < n; i++, out += 8) {
+            draw_col(v, mode, out, fg, data, 0, 0, b0);
+            if (fg) fg += 8;
+        }
+        return;
+    }
+    if (!draw) {
+        v->vc = (uint16_t)((v->vc + n) & 0x3FF);
+        v->vmli = (uint8_t)(v->vmli + n);
+        return;
+    }
+    uint16_t vc = v->vc;
+    uint8_t vmli = v->vmli, rc = v->rc;
+    uint16_t cbase = (mode & 2) ? (uint16_t)((v->reg[0x18] & 0x08) << 10) : (uint16_t)((v->reg[0x18] & 0x0E) << 10);
+    uint16_t amask = (mode & 4) ? 0x39FF : 0xFFFF;
+    for (int i = 0; i < n; i++, out += 8) {
+        uint8_t cc = v->vbuf[vmli], cl = v->cbuf[vmli];
+        uint16_t addr = (mode & 2) ? (uint16_t)(cbase | ((vc & 0x3FF) << 3) | rc) : (uint16_t)(cbase | (cc << 3) | rc);
+        uint8_t data = vread(m, addr & amask);
+        vc = (uint16_t)((vc + 1) & 0x3FF);
+        vmli++;
+        draw_col(v, mode, out, fg, data, cc, cl, b0);
+        if (fg) fg += 8;
+    }
+    v->vc = vc;
+    v->vmli = vmli;
 }
 
 /* ---------------------------------------------------------------------------
@@ -328,19 +356,17 @@ static void run_cycles(c64_t *m, int to)
         v->display = 1;
     }
     int ca = c0 > 16 ? c0 : 16, cb = c1 < 56 ? c1 : 56;
-    for (int c = ca; c < cb; c++) {
-        int col = c - 16;
-        if (col == 0) {
+    if (ca < cb) {
+        if (ca == 16) {
             uint8_t b0 = v->reg[0x21] & 15;
             memset(m->lbuf + 24 + LBUF_OFF, b0, 8);
-            memset(m->lfg + 24 + LBUF_OFF, 0, 8);
+            if (v->spr_on) memset(m->lfg + 24 + LBUF_OFF, 0, 8);
         }
-        column(m, col, v->vmli, draw);
-        if (v->display) v->vmli++;
-        if (col == 39) {
+        columns(m, ca - 16, cb - 16, draw);
+        if (cb == 56) {
             int e = 24 + 320 + (v->reg[0x16] & 7) + LBUF_OFF;
             memset(m->lbuf + e, v->reg[0x21] & 15, 8);
-            memset(m->lfg + e, 0, 8);
+            if (v->spr_on) memset(m->lfg + e, 0, 8);
         }
     }
     if (vis) {

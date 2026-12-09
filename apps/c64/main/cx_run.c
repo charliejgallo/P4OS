@@ -18,9 +18,10 @@
  * the same samples. If that core is too busy to keep up (the wait shows in
  * the log), it goes back to being made here.
  *
- * Frames: after each one the VIC's picture (palette indices) goes into one
- * of three slots, FREE -> WRITING -> READY -> READING -> FREE, and the
- * screen takes the newest. The worker never waits for it.
+ * Frames: the VIC's picture (palette indices) goes into one of three
+ * slots, FREE -> WRITING -> READY -> READING -> FREE, and the screen takes
+ * the newest. The worker never waits for it. The VIC draws straight into
+ * the slot (m->fb); the VDC's picture, drawn when it changes, is copied.
  *
  * Saves: when the program is left, where it was (the whole machine,
  * c64_state_save) and its disk if it was written to, in .save/ beside the
@@ -91,6 +92,7 @@ static struct {
     bool                 force_exact;   /* a C128 boot disk: the real 1541 */
     c64_sidw_t          *slog;          /* the SID's two logs (c64_sid_defer) */
     uint64_t             half0_us;      /* the machine's half of the frame     */
+    int                  vslot;         /* the slot the VIC draws in, or -1    */
 } R;
 
 static bool cas(volatile int *p, int from, int to)
@@ -121,22 +123,43 @@ static int grab_slot(void)
 
 static bool showing_vdc(void) { return R.m->c128_hw && R.m->vic_hidden; }
 
-static void publish(void)
+/* Before a frame: the VIC draws straight into a slot if it is to be shown. */
+static void frame_target(bool show)
 {
-    /* the VDC's picture only when it changed: it is 125 KB */
-    bool vdc = showing_vdc();
-    if (vdc && R.m->vdc_seq == R.vdc_seen) return;
-    int i = grab_slot();
-    if (i < 0) return;
-    if (vdc) {
-        memcpy(R.slot[i], R.m->vdc_fb, (size_t)C128_VDC_W * C128_VDC_H);
-        R.vdc_seen = R.m->vdc_seq;
-    } else {
-        memcpy(R.slot[i], R.m->fb, (size_t)C64_FB_W * R.m->fb_h);
-    }
+    R.vslot = show && !showing_vdc() ? grab_slot() : -1;
+    R.m->fb = R.vslot >= 0 ? R.slot[R.vslot] : R.m->fb_own;
+}
+
+static void ready(int i, bool vdc)
+{
     R.vdc[i] = vdc;
     R.seq[i] = ++R.frame_seq;
     __atomic_store_n(&R.st[i], SLOT_READY, __ATOMIC_RELEASE);
+}
+
+static void publish(void)
+{
+    bool vdc = showing_vdc();
+    int i = R.vslot;
+    R.vslot = -1;
+    if (vdc) {
+        /* the VDC's picture only when it changed: it is 125 KB */
+        if (i >= 0) __atomic_store_n(&R.st[i], SLOT_FREE, __ATOMIC_RELEASE);
+        if (R.m->vdc_seq == R.vdc_seen) return;
+        i = grab_slot();
+        if (i < 0) return;
+        memcpy(R.slot[i], R.m->vdc_fb, (size_t)C128_VDC_W * C128_VDC_H);
+        R.vdc_seen = R.m->vdc_seq;
+        ready(i, true);
+        return;
+    }
+    if (i < 0) {
+        /* not drawn in a slot (the VDC was shown when the frame began) */
+        i = grab_slot();
+        if (i < 0) return;
+        memcpy(R.slot[i], R.m->fb, (size_t)C64_FB_W * R.m->fb_h);
+    }
+    ready(i, false);
 }
 
 bool cx_run_frame(uint8_t *out, uint32_t *seq, bool *vdc)
@@ -567,6 +590,7 @@ static void worker(void *arg)
     uint32_t last_yield = (uint32_t)aos_hal_uptime_ms(), stats_ms = last_yield, last_pub = last_yield;
     uint32_t n_frames = 0, n_shown = 0;
     uint64_t busy_us = 0, wait_us = 0;
+    bool split = false;                         /* the other core made the sound */
 
     while (!aos_hal_worker_should_stop()) {
         uint32_t now_ms = (uint32_t)aos_hal_uptime_ms();
@@ -581,10 +605,13 @@ static void worker(void *arg)
         bool warp = R.cfg.warp && m->loading;
 
         uint64_t t = aos_hal_uptime_us();
+        bool show = !warp || now_ms - last_pub >= 40;
+        frame_target(show);
         inputs();
         if (m->slog[0]) {
             uint64_t ts = aos_hal_uptime_us();
-            if (aos_hal_worker_split(halves, NULL)) {
+            split = aos_hal_worker_split(halves, NULL);
+            if (split) {
                 wait_us += aos_hal_uptime_us() - ts - R.half0_us;
             } else {
                 halves(NULL, 0);
@@ -594,7 +621,7 @@ static void worker(void *arg)
         } else {
             c64_run_frame(m);
         }
-        if (!warp || now_ms - last_pub >= 40) {
+        if (show) {
             publish();
             last_pub = now_ms;
             n_shown++;
@@ -656,7 +683,7 @@ static void worker(void *arg)
                         R.md.key, (double)R.status.fps, (unsigned)n_shown,
                         n_frames ? (double)busy_us / n_frames / 1000.0 : 0.0, (double)R.status.load,
                         warp ? ", warp" : "", m->drv_on ? ", 1541" : "",
-                        m->slog[0] ? "on the other core" : "here", wait_ms);
+                        !m->slog[0] ? "here" : split ? "on the other core" : "after the frame", wait_ms);
             if (m->slog[0] && wait_ms > 3.0) {
                 /* the other core cannot keep up: the sound back here */
                 c64_sid_defer(m, NULL, NULL);

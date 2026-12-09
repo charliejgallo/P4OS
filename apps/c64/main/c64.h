@@ -327,7 +327,9 @@ struct c64 {
     uint32_t    vic_ev;
 
     /* the picture */
-    uint8_t     fb[C64_FB_W * C64_FB_H] __attribute__((aligned(4)));
+    uint8_t    *fb;                     /* where the VIC draws: fb_own, or the app's
+                                         * (C64_FB_W x C64_FB_H, set between frames) */
+    uint8_t     fb_own[C64_FB_W * C64_FB_H] __attribute__((aligned(4)));
     uint8_t     lbuf[520] __attribute__((aligned(4)));             /* a line: colours, x + 8              */
     uint8_t     lfg[520] __attribute__((aligned(4)));              /* foreground pixels (priority, coll.) */
     uint16_t    first_line, last_line;  /* the lines shown                     */

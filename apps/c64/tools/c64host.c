@@ -213,7 +213,7 @@ int main(int argc, char **argv)
     const char *out = NULL, *wav = NULL, *keys = NULL, *shots = NULL;
     const char *mkeys_l[8];
     int mkeys_from_l[8], nmk = 0;
-    int eighty = 0, mfrom = 0, defer = 0;
+    int eighty = 0, mfrom = 0, defer = 0, sw_at[8], nsw = 0;
     double mtime = 0, ptime = 0;
     int frames = 300, ntsc = 0, sid8580 = 0, exact = 0, autostart = 0, every = 0;
     struct { int port, frame, bits, until; } joys[16];
@@ -251,6 +251,7 @@ int main(int argc, char **argv)
         } else if (!strcmp(a, "-E")) eighty = 1;
         else if (!strcmp(a, "-m") && v) mfrom = atoi(argv[++i]);
         else if (!strcmp(a, "-D")) defer = 1;
+        else if (!strcmp(a, "-X") && v && nsw < 8) sw_at[nsw++] = atoi(argv[++i]);
         else if (!strcmp(a, "-n")) ntsc = 1;
         else if (!strcmp(a, "-8")) sid8580 = 1;
         else if (!strcmp(a, "-x")) exact = 1;
@@ -384,11 +385,23 @@ int main(int argc, char **argv)
             }
         }
         double a = now_s();
+#ifdef C64_SIDLOG_MAX
         if (defer && !m->slog[0]) {
             static c64_sidw_t l0[C64_SIDLOG_MAX], l1[C64_SIDLOG_MAX];
             c64_sid_defer(m, l0, l1);
         }
+#endif
+        for (int q = 0; q < nsw; q++)
+            if (f == sw_at[q] && m->c128_hw) {
+                /* the app's 40/80 button */
+                eighty = !eighty;
+                c64_key(m, C128K_4080, eighty);
+                m->vic_hidden = eighty;
+                m->vdc.dirty = 1;
+                if (m->c128 && !m->cpm) c64_type(m, "\x1b" "X", 0);
+            }
         c64_run_frame(m);
+#ifdef C64_SIDLOG_MAX
         if (defer) {
             /* as the app does it, but the sound of this frame at once */
             c64_sid_frame_end(m);
@@ -396,6 +409,7 @@ int main(int argc, char **argv)
             c64_sid_play(m);
             if (f >= mfrom) ptime += now_s() - ps;
         }
+#endif
         double dt = now_s() - a;
         if (dt > worst) worst = dt;
         if (f >= mfrom) mtime += dt;
