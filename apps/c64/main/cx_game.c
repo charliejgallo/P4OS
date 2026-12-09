@@ -853,6 +853,17 @@ static void copy_box(cx_play_t *g, uint16_t *dst, const uint16_t *src, rect_t s,
     }
 }
 
+/* What the PPA fills of 'box' pixels from 'src': its scale in 16ths,
+ * rounded down, times the source (a pixel more for the rounding, which the
+ * rim painted around it covers). */
+static int ppa_len(int box, int src)
+{
+    int s16 = box * 16 / src;
+    if (s16 < 1) return box;
+    int n = (src * s16 + 15) / 16;
+    return n > box ? box : n;
+}
+
 static void fill_box(cx_play_t *g, uint16_t *dst, rect_t s, int rot, uint16_t c)
 {
     s.x += g->ox;
@@ -904,22 +915,23 @@ static bool present_flip(cx_play_t *g, int fw, int fh)
     }
     int rot = aos_hal_display_get_rotation();
     rect_t p = g->pic;
-    if (!r->whole) {
-        /* The PPA scales in steps of 1/16: the picture may come out up to
-         * 1/16 short of its box, and that strip, inside the box, is not
-         * drawn by the blit nor copied below - it kept whatever an earlier
-         * screen left in each buffer (bits of keys and buttons along two
-         * edges, lying down). Each edge of the box, the background's colour
-         * before the picture goes over it. */
-        uint32_t bg = CX_C_BG;
-        uint16_t c = (uint16_t)(((bg >> 19) & 0x1F) << 11 | ((bg >> 10) & 0x3F) << 5 | ((bg >> 3) & 0x1F));
-        int tw = p.w / 16 + 2, th = p.h / 16 + 2;
-        fill_box(g, fb, (rect_t){ p.x, p.y, p.w, th }, rot, c);
-        fill_box(g, fb, (rect_t){ p.x, p.y + p.h - th, p.w, th }, rot, c);
-        fill_box(g, fb, (rect_t){ p.x, p.y, tw, p.h }, rot, c);
-        fill_box(g, fb, (rect_t){ p.x + p.w - tw, p.y, tw, p.h }, rot, c);
-    }
-    if (!aos_hal_display_blit_into_fit(fb, p.x + g->ox, p.y + g->oy, p.w, p.h, g->img, fw, fh, fw, false))
+    /* The PPA scales in steps of 1/16 (rounded down), so a box between two
+     * steps came out up to 1/16 short: a strip inside the box that neither
+     * the blit nor the copies below drew, which kept bits of earlier
+     * screens in each buffer (lying down, along two edges). The picture is
+     * asked at the size the PPA really makes, centred in the box, and the
+     * margin around it, with a pixel's rim for the rounding, is painted
+     * black (the well's colour) in every frame. */
+    rect_t o = p;
+    o.w = ppa_len(p.w, fw);
+    o.h = ppa_len(p.h, fh);
+    o.x = p.x + (p.w - o.w) / 2;
+    o.y = p.y + (p.h - o.h) / 2;
+    fill_box(g, fb, (rect_t){ p.x, p.y, p.w, o.y - p.y + 1 }, rot, 0);
+    fill_box(g, fb, (rect_t){ p.x, o.y + o.h - 1, p.w, p.y + p.h - (o.y + o.h) + 1 }, rot, 0);
+    fill_box(g, fb, (rect_t){ p.x, p.y, o.x - p.x + 1, p.h }, rot, 0);
+    fill_box(g, fb, (rect_t){ o.x + o.w - 1, p.y, p.x + p.w - (o.x + o.w) + 1, p.h }, rot, 0);
+    if (!aos_hal_display_blit_into_fit(fb, o.x + g->ox, o.y + g->oy, o.w, o.h, g->img, fw, fh, fw, false))
         return false;
     const uint16_t *front = NULL;
     int sw, sh;
