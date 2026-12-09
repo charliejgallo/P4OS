@@ -125,9 +125,7 @@ struct ve_net {
     /* text */
     pp_ocr_v6::DetPostprocessor *det_post = nullptr;
     pp_ocr_v6::RecCTCPostprocessor *rec_post = nullptr;
-    dl::image::img_t letterbox = {};   /* det's input, RGB888 */
-    uint8_t *rgb = nullptr;            /* the frame as RGB888 */
-    size_t rgb_len = 0;
+    dl::image::img_t letterbox = {};   /* det's input, RGB888, when a frame is not the model's shape */
     std::vector<std::string> texts;    /* the last run's, in its boxes' order */
 };
 
@@ -137,7 +135,6 @@ static void net_close(ve_net_t *net)
     delete net->det_post;
     delete net->rec_post;
     heap_caps_free(net->letterbox.data);
-    heap_caps_free(net->rgb);
     net->s[0].free_all();
     net->s[1].free_all();
     heap_caps_free(net->packed);
@@ -206,15 +203,12 @@ static ve_net_t *net_open(ve_kind_t kind, const uint8_t *const *blobs, const uin
         net->det_post = new pp_ocr_v6::DetPostprocessor(a.model);
         auto *in = a.pre->get_model_input();
         int mh = in->shape[1], mw = in->shape[2];
-        net->letterbox = {heap_caps_aligned_alloc(16, (size_t)mw * mh * 3, MALLOC_CAP_SPIRAM), (uint16_t)mw,
-                          (uint16_t)mh, dl::image::DL_IMAGE_PIX_TYPE_RGB888};
+        /* the letterbox's buffer only when a frame's shape is not the
+         * model's (run_text): 590 KB the board did not have next to the
+         * activations, 2026-12-09 */
+        net->letterbox = {nullptr, (uint16_t)mw, (uint16_t)mh, dl::image::DL_IMAGE_PIX_TYPE_RGB888};
         b.pre = new dl::image::ImagePreprocessor(b.model, {127.5f, 127.5f, 127.5f}, {127.5f, 127.5f, 127.5f}, true);
         net->rec_post = new pp_ocr_v6::RecCTCPostprocessor(b.model);
-        if (!net->letterbox.data) {
-            snprintf(err, errlen, "no memory for the detector's input (%dx%d)", mw, mh);
-            net_close(net);
-            return nullptr;
-        }
         break;
     }
     default:
@@ -228,28 +222,27 @@ static int run_text(ve_net_t *net, const uint16_t *px, int w, int h, ve_box_t *o
 {
     ve_times_t t = {};
     uint32_t t0 = now_us();
-    size_t need = (size_t)w * h * 3;
-    if (need > net->rgb_len) {
-        heap_caps_free(net->rgb);
-        net->rgb = (uint8_t *)heap_caps_aligned_alloc(16, need, MALLOC_CAP_SPIRAM);
-        net->rgb_len = net->rgb ? need : 0;
-        if (!net->rgb) return -1;
-    }
-    for (size_t i = 0; i < (size_t)w * h; i++) {          /* RGB565 to RGB888, R first */
-        uint16_t p = px[i];
-        uint8_t r = (uint8_t)((p >> 11) & 31), g = (uint8_t)((p >> 5) & 63), b = (uint8_t)(p & 31);
-        net->rgb[3 * i] = (uint8_t)((r << 3) | (r >> 2));
-        net->rgb[3 * i + 1] = (uint8_t)((g << 2) | (g >> 4));
-        net->rgb[3 * i + 2] = (uint8_t)((b << 3) | (b >> 2));
-    }
-    dl::image::img_t img = {net->rgb, (uint16_t)w, (uint16_t)h, dl::image::DL_IMAGE_PIX_TYPE_RGB888};
+    /* The frame as it comes, RGB565: the crops read it in place (no 0.9 MB
+     * copy to RGB888; pp_ocr_v6_image_preprocessor.cpp). */
+    dl::image::img_t img = {(void *)px, (uint16_t)w, (uint16_t)h, dl::image::DL_IMAGE_PIX_TYPE_RGB565LE};
     Stage &a = net->s[0], &b = net->s[1];
     int mw = net->letterbox.width, mh = net->letterbox.height;
     float scale = std::min((float)mw / w, (float)mh / h);
-    int rw = std::min(mw, std::max(1, (int)std::round(w * scale)));
-    int rh = std::min(mh, std::max(1, (int)std::round(h * scale)));
-    pp_ocr_v6::bilinear_letterbox_top_left(img, net->letterbox, rw, rh);
-    a.pre->preprocess(net->letterbox);
+    if ((long)w * mh == (long)h * mw) {
+        /* the model's shape (the camera's 4:3 at 512 x 384): esp-dl scales
+         * the frame straight into the model's input, as the other modes do;
+         * the top-left letterbox would pad nothing */
+        a.pre->preprocess(img);
+    } else {
+        if (!net->letterbox.data) {
+            net->letterbox.data = heap_caps_aligned_alloc(16, (size_t)mw * mh * 3, MALLOC_CAP_SPIRAM);
+            if (!net->letterbox.data) return -1;
+        }
+        int rw = std::min(mw, std::max(1, (int)std::round(w * scale)));
+        int rh = std::min(mh, std::max(1, (int)std::round(h * scale)));
+        pp_ocr_v6::bilinear_letterbox_top_left(img, net->letterbox, rw, rh);
+        a.pre->preprocess(net->letterbox);
+    }
     uint32_t t1 = now_us();
     a.model->run();
     uint32_t t2 = now_us();

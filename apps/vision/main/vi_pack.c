@@ -191,14 +191,20 @@ static size_t mode_need(vi_mode_t m)
     return need;
 }
 
-bool vi_models_reserve(void)
+bool vi_models_reserve(vi_mode_t now)
 {
     size_t need = 0;
-    for (int m = 0; m < VI_M_COUNT; m++) {
-        if (m == VI_M_CODES) continue;
-        size_t n = mode_need((vi_mode_t)m);
-        if (n > need) need = n;
-    }
+    /* Text: only its own models (1.9 MB, not COCO's 2.9). Its detector's
+     * activations and the JPEG engine's buffers wanted 5.2 MB of one block
+     * on the board, and the 1 MB the room kept for COCO was the 100 KB short
+     * (2026-12-09). Another mode afterwards grows the room again. */
+    if (now == VI_M_TEXT) need = mode_need(VI_M_TEXT);
+    else
+        for (int m = 0; m < VI_M_COUNT; m++) {
+            if (m == VI_M_CODES) continue;
+            size_t n = mode_need((vi_mode_t)m);
+            if (n > need) need = n;
+        }
     if (s_room && s_room_len >= need) return true;
     vi_models_release();
     if (!need) return true;

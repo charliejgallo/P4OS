@@ -75,7 +75,7 @@ static bool switch_mode(vi_mode_t m)
     }
     set_state(VI_ST_LOADING, "");
     /* a pack bigger than the room may have come from the Store meanwhile */
-    vi_models_reserve();
+    vi_models_reserve(m);
     if (!s_api && !(s_api = vi_engine(err, sizeof err))) {
         set_state(VI_ST_NO_ENGINE, err);
         return false;
@@ -275,6 +275,24 @@ static void worker(void *arg)
     unlock();
     if (!have_src) set_state(VI_ST_NO_SOURCE, "");
 
+    /* One frame decoded before the first model: the JPEG engine takes its
+     * buffers (600 KB of pixels out) at its first frame, and after text's
+     * detector (4.5 MB of activations) there was no block for them on the
+     * board ("jpeg.decoder: no mem for 614400 bytes", 2026-12-09). The
+     * webcam's first frame came 3 s after the stream opened: up to 5 s, and
+     * only for text, the one mode that needs it. */
+    for (int i = 0; have_src && vi.want == VI_M_TEXT && i < 200 && !vi.stop; i++) {
+        const uint8_t *jpeg;
+        int len, w, h, stride;
+        int got = vi_src_next(&jpeg, &len);
+        if (got < 0) break;
+        if (got > 0) {
+            aos_hal_jpeg_decode(s_jpeg, jpeg, (size_t)len, &w, &h, &stride);
+            break;
+        }
+        aos_hal_sleep_ms(25);
+    }
+
     vi_mode_t mode = (vi_mode_t)-1;
     bool mode_ok = false;
     uint64_t last_frame = aos_hal_uptime_ms(), fps_t0 = last_frame;
@@ -435,7 +453,7 @@ bool vi_run_start(void)
         if (!vi_engine(err, sizeof err)) aos_hal_log("vision", "engine.so not loaded at the start: %s", err);
     }
     /* then the models' room, while PSRAM has its big blocks (vi_pack.c) */
-    vi_models_reserve();
+    vi_models_reserve(vi.want);
     for (int i = 0; i < 3; i++) {
         if (!vi.fr[i].px) vi.fr[i].px = (uint16_t *)vi_alloc((size_t)VI_W * VI_H * 2);
         if (!vi.fr[i].px) return false;

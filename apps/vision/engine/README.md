@@ -35,6 +35,8 @@ preprocessing, anchors and thresholds).
 - `ve_fbs_loader.cpp`: esp-dl's `FbsLoader` emptied (flash partitions, AES):
   the engine hands `dl::Model` an `FbsModel` over the app's buffer.
 - `ocr/`: esp-dl's `models/pp_ocr_v6` at `41044a0` (2026-11-30, MIT): the
+  image helpers read RGB565 little endian too (`pixel_channel`, P4OS: the
+  camera's frames in place) and a crop is labelled RGB888, as it is built;
   detector's post-processing, the letterbox, the rotated crops and the
   recogniser's input, the CTC decoding and its dictionary (Chinese, English
   and 46 Latin-script languages), untouched but for `pp_ocr_v6.hpp` without

@@ -10,11 +10,25 @@
 static const char *TAG = "pp_ocr_v6";
 
 namespace pp_ocr_v6 {
+/* P4OS: a pixel's channel (0 R, 1 G, 2 B) in RGB888 or, as the camera's
+ * frames come, RGB565 little endian: Vision reads them in place instead of
+ * copying the frame to RGB888 first (0.9 MB it did not have). */
+static inline uint8_t pixel_channel(const dl::image::img_t &img, int idx, int c)
+{
+    if (img.pix_type == dl::image::DL_IMAGE_PIX_TYPE_RGB565LE) {
+        uint16_t p = static_cast<const uint16_t *>(img.data)[idx];
+        if (c == 0) return static_cast<uint8_t>(((p >> 11) & 31) << 3 | ((p >> 11) & 31) >> 2);
+        if (c == 1) return static_cast<uint8_t>(((p >> 5) & 63) << 2 | ((p >> 5) & 63) >> 4);
+        return static_cast<uint8_t>((p & 31) << 3 | (p & 31) >> 2);
+    }
+    return static_cast<const uint8_t *>(img.data)[idx * 3 + c];
+}
+
 static uint8_t sample_channel(const dl::image::img_t &img, int x, int y, int c)
 {
     x = std::clamp(x, 0, static_cast<int>(img.width) - 1);
     y = std::clamp(y, 0, static_cast<int>(img.height) - 1);
-    return static_cast<uint8_t *>(img.data)[(y * img.width + x) * 3 + c];
+    return pixel_channel(img, y * img.width + x, c);
 }
 
 static void cubic_weights(float x, float coeffs[4])
@@ -139,13 +153,12 @@ void bilinear_letterbox_top_left(
             float w01 = wx * wy1;
             float w10 = wx1 * wy;
             float w11 = wx * wy;
-            const uint8_t *p00 = src_data + (y0c * src_w + x0c) * 3;
-            const uint8_t *p01 = src_data + (y0c * src_w + x1c) * 3;
-            const uint8_t *p10 = src_data + (y1c * src_w + x0c) * 3;
-            const uint8_t *p11 = src_data + (y1c * src_w + x1c) * 3;
+            int i00 = y0c * src_w + x0c, i01 = y0c * src_w + x1c;
+            int i10 = y1c * src_w + x0c, i11 = y1c * src_w + x1c;
             uint8_t *out = dst_data + (y * dst.width + x) * 3;
             for (int c = 0; c < 3; ++c) {
-                float v = w00 * p00[c] + w01 * p01[c] + w10 * p10[c] + w11 * p11[c];
+                float v = w00 * pixel_channel(src, i00, c) + w01 * pixel_channel(src, i01, c) +
+                          w10 * pixel_channel(src, i10, c) + w11 * pixel_channel(src, i11, c);
                 out[c] = static_cast<uint8_t>(std::clamp(v + 0.5f, 0.0f, 255.0f));
             }
         }
@@ -239,7 +252,7 @@ dl::image::img_t get_rotate_crop_image(const dl::image::img_t &img, const TextBo
     return {.data = data,
             .width = static_cast<uint16_t>(crop_w),
             .height = static_cast<uint16_t>(crop_h),
-            .pix_type = img.pix_type};
+            .pix_type = dl::image::DL_IMAGE_PIX_TYPE_RGB888};   /* P4OS: built as RGB888, whatever the source */
 }
 
 bool resize_norm_img(const dl::image::img_t &img, dl::TensorBase *model_input)

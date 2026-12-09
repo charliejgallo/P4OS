@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Vision reads text on the board.** The detector exported here at
+  512 x 384 (the same PP-OCRv6 model, 40 % faster than Espressif's 736 x
+  736, and it reads as well), the frame read in place instead of copied,
+  and the loader no longer cuts PSRAM's largest block in two when it opens
+  a big module (the image's place is kept before the file is read). About
+  1.2 s a frame with a webcam.
 - **Monitor says what the memory holds.** Its Memory section has two new
   cards: the PSRAM by use (frame buffers, the system's code, fonts and
   variables, LVGL's drawing, the wallpaper's photos, the HD icons, the

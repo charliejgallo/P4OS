@@ -120,6 +120,20 @@ limpieza, y cuánto tarda PicoTTS leyendo de la tarjeta.
      pero no mostraba nada. Visión volvió al orden de antes (motor, lugar
      de los modelos, cuadros, cámara, modelo); queda el registro de la
      memoria al armar el modelo. El modo Texto, en espera del cargador.
+   - **2026-12-09, anda en la placa con la webcam** (~1,2 s por cuadro;
+     el de Espressif a 736 × 736, 2 s). Lo que hizo falta, en orden:
+     1. el cargador reserva el lugar de la imagen antes de leer un módulo
+        grande (`aos_dynapp.c`): el motor dejó de partir el bloque grande
+        (2,6 → 5,1 MB libres en un pedazo al armar el modelo);
+     2. el motor lee el cuadro RGB565 en su lugar (los recortes de cada
+        renglón) y, con el detector de la misma forma que el cuadro (4:3),
+        lo escala directo a la entrada del modelo: sin la copia RGB888
+        (0,9 MB) ni el letterbox (0,6 MB); lee igual (91,5 %);
+     3. en Texto, Visión decodifica un cuadro antes de armar el modelo (el
+        motor JPEG toma ahí sus 600 KB) y reserva el lugar de los modelos
+        sólo para Texto (1,9 MB, no los 2,9 de Objetos).
+     Falta: pasar a Texto desde otro modo con la app abierta (el lugar de
+     los modelos ya es de 2,9 MB y el modelo puede no entrar).
 3. A medias: Charla por voz (el micrófono y la voz a texto por la red) está;
    la palabra de activación ("Hola ESP", ESP-SR: hay librerías para el P4
    anterior a la rev 3 y el modelo `wn10_es_holaesp`) falta.

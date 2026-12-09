@@ -147,7 +147,7 @@ bool vi_pack_present(vi_mode_t m);
  * VI_LOAD_NO_PACK (missing or broken) or VI_LOAD_NO_MEMORY. vi_models_free() */
 #define VI_LOAD_NO_PACK   (-1)
 #define VI_LOAD_NO_MEMORY (-2)
-bool vi_models_reserve(void);
+bool vi_models_reserve(vi_mode_t now);   /* now: the mode about to run (text keeps it small) */
 void vi_models_release(void);
 int  vi_models_load(vi_mode_t m, const uint8_t **blobs, uint32_t *lens, int max, char *err, size_t errlen);
 void vi_models_free(const uint8_t **blobs, int n);
