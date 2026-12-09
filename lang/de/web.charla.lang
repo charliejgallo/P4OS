@@ -7,7 +7,7 @@
 
 #: apps/charla/web/charla.js:69
 #: apps/charla/web/charla.js:215
-Charla	Chat
+Charla	KI-Chat
 
 #: apps/charla/web/charla.js:84
 Cargando…	Wird geladen…
@@ -50,7 +50,7 @@ Servicio	Dienst
 La placa guardó la clave	Die Platine hat den Schlüssel gespeichert
 
 #: apps/charla/web/charla.js:131
-La clave queda esperando a que se abra Charla en la placa	Der Schlüssel wartet, bis Chat auf der Platine geöffnet wird
+La clave queda esperando a que se abra Charla en la placa	Der Schlüssel wartet, bis KI-Chat auf der Platine geöffnet wird
 
 #: apps/charla/web/charla.js:136
 #: apps/charla/web/charla.js:226
@@ -111,7 +111,7 @@ Bajar	Herunterladen
 ¿Borrar esta conversación?	Dieses Gespräch löschen?
 
 #: apps/charla/web/charla.js:216
-Charla habla con modelos de lenguaje por la red: servicios como Anthropic, OpenAI, OpenRouter, Groq o Gemini, o uno que corra en una computadora de tu red.	Chat spricht über das Netz mit Sprachmodellen: Dienste wie Anthropic, OpenAI, OpenRouter, Groq oder Gemini oder einer, der auf einem Rechner in deinem Netz läuft.
+Charla habla con modelos de lenguaje por la red: servicios como Anthropic, OpenAI, OpenRouter, Groq o Gemini, o uno que corra en una computadora de tu red.	KI-Chat spricht über das Netz mit Sprachmodellen: Dienste wie Anthropic, OpenAI, OpenRouter, Groq oder Gemini oder einer, der auf einem Rechner in deinem Netz läuft.
 
 #: apps/charla/web/charla.js:217
 Servicios	Dienste
@@ -123,7 +123,7 @@ Agregar servicio	Dienst hinzufügen
 Abierta en la placa	Auf der Platine geöffnet
 
 #: apps/charla/web/charla.js:220
-Abrir Charla en la placa	Chat auf der Platine öffnen
+Abrir Charla en la placa	KI-Chat auf der Platine öffnen
 
 #: apps/charla/web/charla.js:222
 Instrucciones para el modelo	Anweisungen für das Modell

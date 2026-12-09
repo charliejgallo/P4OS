@@ -7,7 +7,7 @@
 
 #: apps/charla/web/charla.js:69
 #: apps/charla/web/charla.js:215
-Charla	Chat
+Charla	AI Chat
 
 #: apps/charla/web/charla.js:84
 Cargando…	Loading…
@@ -50,7 +50,7 @@ Servicio	Service
 La placa guardó la clave	The board stored the key
 
 #: apps/charla/web/charla.js:131
-La clave queda esperando a que se abra Charla en la placa	The key waits until Chat is opened on the board
+La clave queda esperando a que se abra Charla en la placa	The key waits until AI Chat is opened on the board
 
 #: apps/charla/web/charla.js:136
 #: apps/charla/web/charla.js:226
@@ -111,7 +111,7 @@ Bajar	Download
 ¿Borrar esta conversación?	Delete this conversation?
 
 #: apps/charla/web/charla.js:216
-Charla habla con modelos de lenguaje por la red: servicios como Anthropic, OpenAI, OpenRouter, Groq o Gemini, o uno que corra en una computadora de tu red.	Chat talks to language models over the network: services such as Anthropic, OpenAI, OpenRouter, Groq or Gemini, or one running on a computer on your network.
+Charla habla con modelos de lenguaje por la red: servicios como Anthropic, OpenAI, OpenRouter, Groq o Gemini, o uno que corra en una computadora de tu red.	AI Chat talks to language models over the network: services such as Anthropic, OpenAI, OpenRouter, Groq or Gemini, or one running on a computer on your network.
 
 #: apps/charla/web/charla.js:217
 Servicios	Services
@@ -123,7 +123,7 @@ Agregar servicio	Add a service
 Abierta en la placa	Opened on the board
 
 #: apps/charla/web/charla.js:220
-Abrir Charla en la placa	Open Chat on the board
+Abrir Charla en la placa	Open AI Chat on the board
 
 #: apps/charla/web/charla.js:222
 Instrucciones para el modelo	Instructions for the model

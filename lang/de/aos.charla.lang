@@ -148,7 +148,7 @@ Instrucciones para el modelo (opcional)	Anweisungen für das Modell (optional)
 Por ejemplo: contestá corto y en castellano rioplatense.	Zum Beispiel: antworte kurz und auf Deutsch.
 
 #: apps/charla/main/charla.c:580
-Las claves se guardan en la placa, no en la tarjeta. También se cargan desde la página Charla del portal.	Schlüssel bleiben auf der Platine, nicht auf der Karte. Sie lassen sich auch über die Chat-Seite des Portals laden.
+Las claves se guardan en la placa, no en la tarjeta. También se cargan desde la página Charla del portal.	Schlüssel bleiben auf der Platine, nicht auf der Karte. Sie lassen sich auch über die KI-Chat-Seite des Portals laden.
 
 #: apps/charla/main/charla.c:599
 El servicio contestó %d.	Der Dienst antwortete %d.

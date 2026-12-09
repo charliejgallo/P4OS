@@ -13734,7 +13734,7 @@ Puerto %d del hub (25/27): un dispositivo lento (teclado, mouse, joystick) que a
 Buscar apps y actualizaciones	Search apps and updates
 
 #: apps/charla  (nombre de app)
-Charla	Chat
+Charla	AI Chat
 
 #: components/aos_apps/aos_app_sysmon.c (what the memory holds)
 EN QUÉ SE USA LA PSRAM	WHAT THE PSRAM HOLDS

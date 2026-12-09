@@ -148,7 +148,7 @@ Instrucciones para el modelo (opcional)	Instructions for the model (optional)
 Por ejemplo: contestá corto y en castellano rioplatense.	For example: answer briefly and in plain English.
 
 #: apps/charla/main/charla.c:580
-Las claves se guardan en la placa, no en la tarjeta. También se cargan desde la página Charla del portal.	Keys are kept on the board, not on the card. They can also be loaded from the portal's Chat page.
+Las claves se guardan en la placa, no en la tarjeta. También se cargan desde la página Charla del portal.	Keys are kept on the board, not on the card. They can also be loaded from the portal's AI Chat page.
 
 #: apps/charla/main/charla.c:599
 El servicio contestó %d.	The service answered %d.
