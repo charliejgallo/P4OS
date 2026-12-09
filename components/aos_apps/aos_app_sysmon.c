@@ -68,6 +68,11 @@ typedef struct {
     lv_obj_t *row, *name, *core, *core_l, *prio, *dot, *state, *stack, *stack_bar, *cpu, *cpu_bar;
 } trow_t;
 
+/* What the memory holds (aos_hal_mem_book): one row a use */
+enum { BP_FRAMES, BP_CODE, BP_RODATA, BP_STATIC, BP_DRAW, BP_WALL, BP_ICONS, BP_LANG, BP_APPS, BP_REST, BP_FREE, BP_N };
+enum { BI_CODE, BI_STATIC, BI_STACKS, BI_DRAW, BI_RESERVE, BI_SMALL, BI_OTHER, BI_FREE, BI_N };
+typedef struct { lv_obj_t *row, *name, *val, *bar; } brow_t;
+
 /* the facts of Sistema, in the order they are laid out */
 enum {
     K_SIGNAL, K_IP, K_GW, K_MASK, K_DNS, K_MAC, K_CHANNEL, K_BSSID, K_NET_UP, K_DROPS, K_TRAFFIC,
@@ -98,6 +103,9 @@ static struct {
     /* Memoria */
     lv_obj_t *m_val[2], *m_sub[2], *m_bar[2], *m_live, *m_hour, *m_hour_empty, *m_leg[2], *m_cap[AOS_MEM_COUNT][4], *m_lv[4];
     lv_chart_series_t *m_live_s[2], *m_hour_s[2];
+    brow_t m_bp[BP_N], m_bi[BI_N];
+    lv_obj_t *m_stacks;
+    uint32_t m_book_ms;
     /* Sistema */
     lv_obj_t *s_wifi_glyph, *s_ssid, *s_net_chip, *s_net_chip_l, *s_sd_name, *s_sd_bar, *s_kv[K_COUNT], *s_kv_row[K_COUNT];
 } U;
@@ -871,9 +879,53 @@ static int count_objs(lv_obj_t *o)
     return n;
 }
 
+static void brow_set(brow_t *r, uint32_t bytes, uint32_t total)
+{
+    char t[24];
+    lv_obj_set_flag(r->row, LV_OBJ_FLAG_HIDDEN, !bytes);
+    if (!bytes) return;
+    fmt_bytes(t, sizeof t, bytes);
+    set_text(r->val, t);
+    lv_bar_set_value(r->bar, total ? (int32_t)((uint64_t)bytes * 1000 / total) : 0, LV_ANIM_OFF);
+}
+
+/* the breakdown walks the internal heap (its lock held a moment): every
+ * other second is plenty */
+static void book_refresh(void)
+{
+    if (!U.m_stacks) return;
+    uint32_t now = (uint32_t)aos_hal_uptime_ms();
+    if (U.m_book_ms && now - U.m_book_ms < 2000) return;
+    U.m_book_ms = now;
+    aos_mem_book_t b;
+    if (!aos_hal_mem_book(&b)) return;
+    char t[200], a[24];
+    /* PSRAM: the firmware's part, then the heap's, what is left the apps' and the services' */
+    uint32_t ui[3] = { (uint32_t)aos_ui_mem_wallpaper(), (uint32_t)aos_ui_mem_icons(), (uint32_t)aos_ui_mem_lang() };
+    uint32_t used = b.ps_heap > b.ps_free ? b.ps_heap - b.ps_free : 0;
+    uint32_t known = b.ps_frames + b.ps_draw + ui[0] + ui[1] + ui[2] + b.ps_apps;
+    uint32_t pv[BP_N] = { b.ps_frames, b.ps_code, b.ps_rodata, b.ps_static, b.ps_draw, ui[0], ui[1], ui[2], b.ps_apps,
+                          used > known ? used - known : 0, b.ps_free };
+    uint32_t ptot = b.ps_total ? b.ps_total : b.ps_code + b.ps_rodata + b.ps_static + b.ps_heap;
+    for (int i = 0; i < BP_N; i++) brow_set(&U.m_bp[i], pv[i], ptot);
+    snprintf(t, sizeof t, _("Búferes de pantalla (%d)"), b.frames);
+    set_text(U.m_bp[BP_FRAMES].name, t);
+    /* internal */
+    uint32_t iv[BI_N] = { b.in_code, b.in_static, b.in_stacks, b.in_draw, b.in_reserve, b.in_small, b.in_other, b.in_free };
+    uint32_t itot = b.in_code + b.in_static + b.in_heap;
+    for (int i = 0; i < BI_N; i++) brow_set(&U.m_bi[i], iv[i], itot);
+    int n = snprintf(t, sizeof t, "%s", _("Las pilas más grandes:"));
+    for (int i = 0; i < b.nstack && n < (int)sizeof t - 40; i++) {
+        fmt_bytes(a, sizeof a, b.stack[i].bytes);
+        n += snprintf(t + n, sizeof t - (size_t)n, "%s %s %s", i ? " ·" : "", b.stack[i].name, a);
+    }
+    set_text(U.m_stacks, b.nstack ? t : "");
+}
+
 static void mem_refresh(void)
 {
     if (!U.m_live) return;
+    book_refresh();
     char t[80], a[24], b[24], c[24];
     for (int k = 0; k < 2; k++) {
         uint32_t fr = k ? U.ss.psram_free : U.ss.int_free, tot = k ? U.ss.psram_total : U.ss.int_total;
@@ -997,6 +1049,31 @@ static lv_obj_t *region_card(lv_obj_t *parent, int32_t w, const char *title, lv_
     return c;
 }
 
+static lv_obj_t *book_card(lv_obj_t *parent, int32_t w, brow_t *rows, const char *const *names, int n, lv_color_t col,
+                           int free_row)
+{
+    lv_obj_t *c = card(parent, w, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(c, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_ver(c, 8, 0);
+    int32_t inner = w - 44;
+    for (int i = 0; i < n; i++) {
+        brow_t *r = &rows[i];
+        r->row = box(c, w, 62);
+        lv_obj_set_style_pad_hor(r->row, 22, 0);
+        r->name = aos_label_boxed(r->row, aos_tr(names[i]), aos_font_small, i == free_row ? AOS_C_DIM : AOS_C_TEXT,
+                                  inner * 72 / 100, lv_font_get_line_height(aos_font_small));
+        lv_obj_set_style_text_align(r->name, LV_TEXT_ALIGN_LEFT, 0);
+        lv_label_set_long_mode(r->name, LV_LABEL_LONG_MODE_DOTS);
+        lv_obj_align(r->name, LV_ALIGN_TOP_LEFT, 0, 8);
+        r->val = aos_label(r->row, "--", aos_font_caption, i == free_row ? AOS_C_DIM : AOS_C_TEXT);
+        lv_obj_set_style_text_align(r->val, LV_TEXT_ALIGN_RIGHT, 0);
+        lv_obj_align(r->val, LV_ALIGN_TOP_RIGHT, 0, 10);
+        r->bar = bar(r->row, inner, 6, i == free_row ? AOS_C_DIM : col);
+        lv_obj_align(r->bar, LV_ALIGN_BOTTOM_LEFT, 0, -8);
+    }
+    return c;
+}
+
 static void build_mem(void)
 {
     lv_obj_t *left, *right;
@@ -1007,6 +1084,22 @@ static void build_mem(void)
     int32_t hw = (lw - 12) / 2;
     region_card(rr, hw, _("RAM interna"), C_INT, 0);
     region_card(rr, hw, "PSRAM", C_PSRAM, 1);
+
+    static const char *const BPN[BP_N] = {
+        N_("Búferes de pantalla"), N_("Código del sistema"), N_("Fuentes y datos fijos"), N_("Variables del sistema"),
+        N_("Dibujo de LVGL"), N_("Fotos de fondo"), N_("Íconos HD"), N_("Idioma"), N_("Apps de la tarjeta (su código)"),
+        N_("Apps abiertas, servicios y el resto"), N_("Libre") };
+    static const char *const BIN[BI_N] = {
+        N_("Código en IRAM"), N_("Variables del sistema"), N_("Pilas de tareas"), N_("Dibujo de LVGL"),
+        N_("Reserva para DMA"), N_("Bloques chicos (drivers, colas, NVS)"), N_("Otros bloques (WiFi, USB, audio)"),
+        N_("Libre") };
+    section(left, _("EN QUÉ SE USA LA PSRAM"));
+    book_card(left, lw, U.m_bp, BPN, BP_N, C_PSRAM, BP_FREE);
+    section(left, _("EN QUÉ SE USA LA RAM INTERNA"));
+    book_card(left, lw, U.m_bi, BIN, BI_N, C_INT, BI_FREE);
+    U.m_stacks = caption(left, "", lw);
+    caption(left, _("El código, las fuentes y las variables del sistema son fijos: los pone el firmware al arrancar. Lo de las apps abiertas y los servicios (red, audio, Bluetooth) no se puede separar: es lo que queda de lo usado."), lw);
+    U.m_book_ms = 0;
 
     section(left, _("POR CAPACIDAD (HEAP_CAPS)"));
     lv_obj_t *tc = card(left, lw, LV_SIZE_CONTENT);
@@ -1249,6 +1342,7 @@ static void build_section(void)
 {
     lv_obj_clean(U.content);
     U.c_live = U.m_live = NULL;
+    U.m_stacks = NULL;
     U.t_list = NULL;
     U.s_ssid = NULL;
     memset(U.s_kv, 0, sizeof U.s_kv);

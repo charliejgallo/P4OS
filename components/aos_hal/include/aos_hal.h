@@ -910,6 +910,34 @@ void aos_hal_spk_close(void);
  * boot. Cheap; the boot calls it between its pieces. */
 void aos_hal_mem_mark(const char *what);
 
+/* What the memory holds, for Monitor (docs/MEMORY.md). Bytes; 0 where not
+ * known. The firmware's own part comes from the linker, the heaps' from
+ * heap_caps; the internal heap is walked (its lock held a moment), and its
+ * blocks of 1 KB and more that are a task's stack are told apart. What the
+ * apps and the services hold in PSRAM is not: it is the PSRAM heap's used
+ * part less what the UI knows (aos_ui_mem_*). */
+#define AOS_MEM_BOOK_STACKS 6
+typedef struct {
+    uint32_t ps_total;                  /* the chip */
+    uint32_t ps_code, ps_rodata, ps_static; /* the firmware run from PSRAM (XIP), its constants, its variables */
+    uint32_t ps_heap, ps_free;          /* the heap in PSRAM and its free part */
+    uint32_t ps_frames;                 /* the panel's frame buffers */
+    uint32_t ps_apps;                   /* the card's apps and modules loaded: code and data */
+    uint8_t  frames;                    /* how many (pref "fbs") */
+    uint32_t ps_draw, in_draw;          /* LVGL's draw buffers, where they are */
+    uint32_t in_code, in_static;        /* IRAM code; internal .data, .bss and noinit */
+    uint32_t in_heap, in_free;          /* the internal heap and its free part */
+    uint32_t in_stacks;                 /* task stacks in internal RAM */
+    uint32_t in_reserve;                /* the DMA reserve (CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL) */
+    uint32_t in_small;                  /* blocks under 1 KB: drivers, queues, NVS, interrupts */
+    uint32_t in_other;                  /* other blocks of 1 KB and more: Wi-Fi, USB, audio, drivers */
+    struct { char name[16]; uint32_t bytes; } stack[AOS_MEM_BOOK_STACKS]; /* the biggest internal stacks */
+    int      nstack;
+} aos_mem_book_t;
+bool aos_hal_mem_book(aos_mem_book_t *b);
+/* The loader tells the book what its .so files take (+ loaded, - freed). */
+void aos_hal_mem_book_apps(int32_t delta);
+
 bool aos_hal_say(const char *text);
 bool aos_hal_say_lang(const char *text, const char *lang);
 void aos_hal_say_stop(void);

@@ -20,6 +20,7 @@
 #include "freertos/FreeRTOS.h"
 #include "esp_timer.h"
 #include "esp_heap_caps.h"
+#include "esp_memory_utils.h"
 #include "esp_dlfcn.h"
 #include "esp_app_desc.h"
 #include "esp_attr.h"
@@ -381,7 +382,17 @@ static bool code_owner(const void *pc, const char *front, char *id, size_t len)
     return true;
 }
 
+static void *elf_malloc_(uint32_t n, bool exec);
+
+/* What the .so files take in PSRAM, for Monitor (aos_hal_mem_book) */
 static void *elf_malloc(uint32_t n, bool exec)
+{
+    void *p = elf_malloc_(n, exec);
+    if (p && esp_ptr_external_ram(p)) aos_hal_mem_book_apps((int32_t)heap_caps_get_allocated_size(p));
+    return p;
+}
+
+static void *elf_malloc_(uint32_t n, bool exec)
 {
 #if CONFIG_ELF_LOADER_TEXT_PSRAM_MMU
     /* RAM audit prototype: the code goes to PSRAM, 64 KB-aligned so that the
@@ -434,6 +445,7 @@ void __wrap_esp_elf_free(void *ptr)
     if (!ptr || pool_free(ptr)) {
         return;
     }
+    if (esp_ptr_external_ram(ptr)) aos_hal_mem_book_apps(-(int32_t)heap_caps_get_allocated_size(ptr));
     heap_caps_free(ptr);
 }
 

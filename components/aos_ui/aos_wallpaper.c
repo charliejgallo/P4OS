@@ -415,6 +415,16 @@ bool aos_wall_photo_release(int which)
     return had;
 }
 
+size_t aos_ui_mem_wallpaper(void)
+{
+    size_t n = 0;
+    for (int i = 0; i < 2; i++) {
+        if (W[i].slot) n += slot_bytes(i);
+        if (W[i].px && W[i].px != W[i].slot) n += (size_t)W[i].w * W[i].h * 2;
+    }
+    return n;
+}
+
 void aos_ui_wall_photo_spare(bool spare)
 {
     if (!spare) {

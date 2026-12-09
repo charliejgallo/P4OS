@@ -38,6 +38,7 @@
 #include "esp_timer.h"
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
+#include "multi_heap.h"
 #include "esp_memory_utils.h"
 #include "esp_cache.h"
 #include "esp_app_desc.h"
@@ -1164,6 +1165,8 @@ static size_t s_draw_bytes = DRAW_BYTES;
 void aos_draw_accel_init(void);  /* aos_draw_accel_p4.c */
 static int s_draw_mode;                 /* pref "lvbuf", as it was at boot */
 static int s_draw_bufs;                 /* 1 or 2 */
+static bool s_draw_psram;               /* where they are (aos_hal_mem_book) */
+static void *s_draw_buf[2];
 
 int aos_hal_screen_w(void) { return (s_rot == 90 || s_rot == 270) ? AOS_PANEL_H : AOS_PANEL_W; }
 int aos_hal_screen_h(void) { return (s_rot == 90 || s_rot == 270) ? AOS_PANEL_W : AOS_PANEL_H; }
@@ -2027,6 +2030,93 @@ static void *json_malloc(size_t n) { return heap_caps_malloc(n, MALLOC_CAP_SPIRA
 static EXT_RAM_NOINIT_ATTR struct { uint32_t magic, count; } s_hang;
 static char s_boot_stage[32] = "start";
 
+/* Monitor's breakdown (aos_hal.h). The walk callback runs with the heap's
+ * lock held: it only counts, into memory that exists already. */
+typedef struct {
+    aos_mem_book_t *b;
+    const TaskStatus_t *ts;
+    int nt;
+    const void *draw[2];
+} book_walk_t;
+
+static bool book_walk_cb(walker_heap_into_t h, walker_block_info_t blk, void *user)
+{
+    (void)h;
+    book_walk_t *w = user;
+    aos_mem_book_t *b = w->b;
+    if (!blk.used) return true;
+    uint32_t n = (uint32_t)blk.size;
+    if (n < 1024) {
+        b->in_small += n;
+        return true;
+    }
+    uintptr_t p = (uintptr_t)blk.ptr;
+    for (int i = 0; i < 2; i++)
+        if (w->draw[i] && (uintptr_t)w->draw[i] >= p && (uintptr_t)w->draw[i] < p + n) return true;  /* in_draw */
+#if CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL
+    if (!b->in_reserve && n >= CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL && n <= CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL + 64) {
+        b->in_reserve = n;
+        return true;
+    }
+#endif
+    for (int t = 0; t < w->nt; t++) {
+        uintptr_t base = (uintptr_t)w->ts[t].pxStackBase;
+        if (base < p || base >= p + n) continue;
+        b->in_stacks += n;
+        /* the biggest few, sorted */
+        int k = b->nstack < AOS_MEM_BOOK_STACKS ? b->nstack++ : AOS_MEM_BOOK_STACKS;
+        if (k == AOS_MEM_BOOK_STACKS && n <= b->stack[k - 1].bytes) return true;
+        if (k == AOS_MEM_BOOK_STACKS) k--;
+        while (k > 0 && b->stack[k - 1].bytes < n) { b->stack[k] = b->stack[k - 1]; k--; }
+        snprintf(b->stack[k].name, sizeof b->stack[k].name, "%s", w->ts[t].pcTaskName);
+        b->stack[k].bytes = n;
+        return true;
+    }
+    b->in_other += n;
+    return true;
+}
+
+static int64_t s_book_apps;
+void aos_hal_mem_book_apps(int32_t delta) { s_book_apps += delta; }
+
+bool aos_hal_mem_book(aos_mem_book_t *b)
+{
+    extern char _instruction_reserved_start, _instruction_reserved_end, _rodata_reserved_start, _rodata_reserved_end;
+    extern char _ext_ram_bss_start, _ext_ram_bss_end, _ext_ram_noinit_start, _ext_ram_noinit_end;
+    extern char _iram_start, _iram_end, _data_start, _data_end, _bss_start, _bss_end, _noinit_start, _noinit_end;
+    if (!b) return false;
+    memset(b, 0, sizeof *b);
+#if CONFIG_SPIRAM_XIP_FROM_PSRAM
+    b->ps_code = (uint32_t)(&_instruction_reserved_end - &_instruction_reserved_start);
+    b->ps_rodata = (uint32_t)(&_rodata_reserved_end - &_rodata_reserved_start);
+#endif
+    b->ps_static = (uint32_t)(&_ext_ram_bss_end - &_ext_ram_bss_start) + (uint32_t)(&_ext_ram_noinit_end - &_ext_ram_noinit_start);
+    b->ps_heap = (uint32_t)heap_caps_get_total_size(MALLOC_CAP_SPIRAM);
+    b->ps_free = (uint32_t)heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    /* the chip, near enough: what is mapped of it (the MMU's pages round a little) */
+    b->ps_total = b->ps_code + b->ps_rodata + b->ps_static + b->ps_heap;
+    b->frames = (uint8_t)s_nfbs;
+    b->ps_frames = s_nfbs * (uint32_t)AOS_PANEL_W * AOS_PANEL_H * 2;
+    b->ps_apps = s_book_apps > 0 ? (uint32_t)s_book_apps : 0;
+    if (s_draw_psram) b->ps_draw = s_draw_bufs * (uint32_t)s_draw_bytes;
+    else b->in_draw = s_draw_bufs * (uint32_t)s_draw_bytes;
+    b->in_code = (uint32_t)(&_iram_end - &_iram_start);
+    b->in_static = (uint32_t)(&_data_end - &_data_start) + (uint32_t)(&_bss_end - &_bss_start) +
+                   (uint32_t)(&_noinit_end - &_noinit_start);
+    b->in_heap = (uint32_t)heap_caps_get_total_size(MALLOC_CAP_INTERNAL);
+    b->in_free = (uint32_t)heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+    book_walk_t w = { .b = b, .draw = { s_draw_buf[0], s_draw_buf[1] } };
+    UBaseType_t nt = uxTaskGetNumberOfTasks() + 4;
+    TaskStatus_t *ts = heap_caps_calloc(nt, sizeof *ts, MALLOC_CAP_SPIRAM);
+    if (ts) {
+        w.ts = ts;
+        w.nt = (int)uxTaskGetSystemState(ts, nt, NULL);
+    }
+    heap_caps_walk(MALLOC_CAP_INTERNAL, book_walk_cb, &w);
+    heap_caps_free(ts);
+    return true;
+}
+
 void aos_hal_mem_mark(const char *what)
 {
     static int64_t last = -1;
@@ -2289,6 +2379,9 @@ bool aos_hal_init(void)
     s_draw_bytes = bytes;
     s_draw_mode = (int)lvbuf;
     s_draw_bufs = b2 ? 2 : 1;
+    s_draw_psram = esp_ptr_external_ram(b1);
+    s_draw_buf[0] = b1;
+    s_draw_buf[1] = b2;
     ESP_LOGI(TAG, "draw buffers: %d x %u bytes (%u rows upright) in %s; internal free %u, largest %u", b2 ? 2 : 1,
              (unsigned)bytes, (unsigned)(bytes / (AOS_PANEL_W * 2)),
              esp_ptr_external_ram(b1) ? "PSRAM" : "internal RAM", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),

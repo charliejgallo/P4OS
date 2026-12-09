@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Monitor says what the memory holds.** Its Memory section has two new
+  cards: the PSRAM by use (frame buffers, the system's code, fonts and
+  variables, LVGL's drawing, the wallpaper's photos, the HD icons, the
+  language, the card apps' code, the rest, free) and the internal RAM
+  (IRAM code, variables, task stacks with the biggest named, the DMA
+  reserve, small blocks, other blocks, free). `aos_hal_mem_book()`.
 - **More PSRAM for the big apps.** Vision lets the wallpaper's photos go
   while it is in front (1.8 MB each, back on the way home), as Cameras in
   HD and Bastion did; any app can ask for it from the start

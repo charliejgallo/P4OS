@@ -274,6 +274,13 @@ void aos_ui_lock_album_set(const char *dir);
  * screen's own photo too if it has one, and back with false; going home
  * brings it back anyway, a moment later. True works from create() on. */
 void aos_ui_wall_photo_spare(bool spare);
+
+/* What the UI holds in PSRAM, for Monitor's breakdown (aos_hal_mem_book):
+ * the wallpaper's photos (slots and pictures), the HD icons (pictures and
+ * the pack's index), the language catalogues (the system's and the apps'). */
+size_t aos_ui_mem_wallpaper(void);
+size_t aos_ui_mem_icons(void);
+size_t aos_ui_mem_lang(void);
 bool aos_ui_lock_album(char *out, size_t len);               /* false: none */
 
 /* Records the screen to an MP4 in the card's /videos (the PPA and the

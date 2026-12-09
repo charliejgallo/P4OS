@@ -13735,3 +13735,25 @@ Buscar apps y actualizaciones	Search apps and updates
 
 #: apps/charla  (nombre de app)
 Charla	Chat
+
+#: components/aos_apps/aos_app_sysmon.c (what the memory holds)
+EN QUÉ SE USA LA PSRAM	WHAT THE PSRAM HOLDS
+EN QUÉ SE USA LA RAM INTERNA	WHAT THE INTERNAL RAM HOLDS
+Búferes de pantalla (%d)	Frame buffers (%d)
+Búferes de pantalla	Frame buffers
+Código del sistema	System code
+Fuentes y datos fijos	Fonts and fixed data
+Variables del sistema	System variables
+Dibujo de LVGL	LVGL drawing
+Fotos de fondo	Wallpaper photos
+Íconos HD	HD icons
+Apps de la tarjeta (su código)	Card apps (their code)
+Apps abiertas, servicios y el resto	Open apps, services and the rest
+Código en IRAM	Code in IRAM
+Pilas de tareas	Task stacks
+Reserva para DMA	DMA reserve
+Bloques chicos (drivers, colas, NVS)	Small blocks (drivers, queues, NVS)
+Otros bloques (WiFi, USB, audio)	Other blocks (Wi-Fi, USB, audio)
+Las pilas más grandes:	The biggest stacks:
+El código, las fuentes y las variables del sistema son fijos: los pone el firmware al arrancar. Lo de las apps abiertas y los servicios (red, audio, Bluetooth) no se puede separar: es lo que queda de lo usado.	The system's code, fonts and variables are fixed: the firmware sets them at boot. What the open apps and the services (network, audio, Bluetooth) hold cannot be told apart: it is what is left of the used part.
+no hay una voz para ese idioma en la tarjeta (/tts)	there is no voice for that language on the card (/tts)

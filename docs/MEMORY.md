@@ -127,7 +127,15 @@ is ~10.5 MB. The levers, largest first:
 
 Vision's text detector (PP-OCRv6 det at 736 x 736) wants 12.4 MB in one
 block for its activations: it fits only with the first lever, or a detector
-exported for a smaller picture.
+exported for a smaller picture. The camera gives 640 x 480: at 736 x 736
+the frame is enlarged 1.15 times and a quarter of the input is padding
+(the letterbox). Exported at 640 x 480 it would lose nothing the camera
+has and want about 7 MB (the activations go with the pixels: 57 %), and
+run in about 1.2 s instead of Espressif's 2.0; at 512 x 384, about 4.5 MB,
+with letters 20 % smaller than the camera's (small text far away goes
+first). Espressif publishes the .espdl, not how it was exported: we would
+quantize it ourselves (PaddleOCR to ONNX, esp-ppq with our own pictures)
+and compare it with theirs in the simulator (`ve_check.sh`).
 
 ## The panel's three frame buffers (2026-09-29)
 
@@ -323,6 +331,15 @@ moved all of mDNS, whose task's `StaticTask_t` is a static in
 `mdns_service.c`: the board panicked at mDNS's start and went back to the
 previous image by itself (the OTA trial). Before mapping a library's `.bss`
 to PSRAM, grep it for `Static`.
+
+**On the board, any time:** Monitor, Memory (since 2026-12-08). The PSRAM
+by use, from the linker's sections (XIP code, rodata, `.ext_ram.bss` and
+noinit), the HAL (frame buffers, LVGL's draw buffers, the card apps' `.so`
+segments, counted by the loader) and the UI (`aos_ui_mem_wallpaper`,
+`_icons`, `_lang`); what the open apps and the services hold is the rest
+of the heap's used part. The internal RAM from its sections and a walk of
+its heap: task stacks (the block holding `pxStackBase`), the DMA reserve,
+blocks under 1 KB, other blocks. `aos_hal_mem_book()`, every other second.
 
 **Who holds the internal RAM now** (`GET /api/heap`, home screen):
 

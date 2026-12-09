@@ -222,6 +222,47 @@ static void mem_sample(void)
     s_now.exec_largest = s_now.int_largest;
 }
 
+/* Monitor's breakdown: the simulator has no linker sections nor heaps of
+ * its own; the totals are the invented ones above, the frame buffers the
+ * board's three, and a few internal stacks as the board has them. */
+static int64_t s_book_apps;
+void aos_hal_mem_book_apps(int32_t delta) { s_book_apps += delta; }
+
+bool aos_hal_mem_book(aos_mem_book_t *b)
+{
+    if (!b) return false;
+    memset(b, 0, sizeof *b);
+    mem_sample();
+    b->ps_total = PSRAM_TOTAL;
+    b->ps_code = 3960u * 1024;
+    b->ps_rodata = 2900u * 1024;
+    b->ps_static = 1690u * 1024;
+    b->ps_heap = PSRAM_TOTAL - b->ps_code - b->ps_rodata - b->ps_static;
+    b->ps_free = s_now.psram_free > b->ps_heap ? b->ps_heap / 2 : s_now.psram_free;
+    b->frames = 3;
+    b->ps_frames = 3u * 720 * 1280 * 2;
+    b->ps_draw = 2u * 720 * 128 * 2;
+    b->ps_apps = s_book_apps > 0 ? (uint32_t)s_book_apps : 0;
+    b->in_code = 92u * 1024;
+    b->in_static = 148u * 1024;
+    b->in_heap = INT_TOTAL - b->in_code - b->in_static;
+    b->in_free = s_now.int_free > b->in_heap ? b->in_heap / 2 : s_now.int_free;
+    static const struct { const char *n; uint32_t kb; } ST[] = {
+        { "lvgl", 12 }, { "swdraw0", 8 }, { "swdraw1", 8 }, { "aout", 8 }, { "tiT", 4 }, { "esp_timer", 4 } };
+    for (int i = 0; i < AOS_MEM_BOOK_STACKS && i < (int)(sizeof ST / sizeof ST[0]); i++) {
+        snprintf(b->stack[i].name, sizeof b->stack[i].name, "%s", ST[i].n);
+        b->stack[i].bytes = ST[i].kb * 1024;
+        b->in_stacks += b->stack[i].bytes;
+        b->nstack++;
+    }
+    b->in_stacks += 14u * 1024;
+    b->in_reserve = 32u * 1024;
+    uint32_t used = b->in_heap - b->in_free, known = b->in_stacks + b->in_reserve;
+    b->in_small = used > known ? (used - known) / 2 : 0;
+    b->in_other = used > known + b->in_small ? used - known - b->in_small : 0;
+    return true;
+}
+
 static void minute_push(void)
 {
     int h = s_min_head;

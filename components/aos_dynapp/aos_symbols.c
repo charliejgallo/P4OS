@@ -4,7 +4,7 @@
  * Simbolos que el firmware le presta a las apps dinamicas.
  * Librerias: lvgl__lvgl, lvgl_port_lib, aos_hal, aos_ui, aos_apps, aos_board, aos_fonts, aos_usb, aos_io, monocypher, aos_ssh, aos_154
  * Mas 188 funciones de libc/libm agregadas a mano.
- * Total: 3863 simbolos.
+ * Total: 3869 simbolos.
  */
 
 #include <stddef.h>
@@ -449,6 +449,8 @@ extern int aos_hal_media_info;
 extern int aos_hal_media_link;
 extern int aos_hal_media_peer;
 extern int aos_hal_media_player;
+extern int aos_hal_mem_book;
+extern int aos_hal_mem_book_apps;
 extern int aos_hal_mem_mark;
 extern int aos_hal_mic_available;
 extern int aos_hal_mic_close;
@@ -1442,6 +1444,7 @@ extern int aos_ui_home;
 extern int aos_ui_home_layer;
 extern int aos_ui_hwkbd_handler;
 extern int aos_ui_hwmouse_handler;
+extern int aos_ui_in_app;
 extern int aos_ui_init;
 extern int aos_ui_inject_drag;
 extern int aos_ui_inject_drag_rest;
@@ -1453,6 +1456,9 @@ extern int aos_ui_landscape;
 extern int aos_ui_lock_album;
 extern int aos_ui_lock_album_set;
 extern int aos_ui_make_room;
+extern int aos_ui_mem_icons;
+extern int aos_ui_mem_lang;
+extern int aos_ui_mem_wallpaper;
 extern int aos_ui_notif_open;
 extern int aos_ui_notify;
 extern int aos_ui_notify_uid;
@@ -4315,6 +4321,8 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_hal_media_link),
     ESP_ELFSYM_EXPORT(aos_hal_media_peer),
     ESP_ELFSYM_EXPORT(aos_hal_media_player),
+    ESP_ELFSYM_EXPORT(aos_hal_mem_book),
+    ESP_ELFSYM_EXPORT(aos_hal_mem_book_apps),
     ESP_ELFSYM_EXPORT(aos_hal_mem_mark),
     ESP_ELFSYM_EXPORT(aos_hal_mic_available),
     ESP_ELFSYM_EXPORT(aos_hal_mic_close),
@@ -5308,6 +5316,7 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_ui_home_layer),
     ESP_ELFSYM_EXPORT(aos_ui_hwkbd_handler),
     ESP_ELFSYM_EXPORT(aos_ui_hwmouse_handler),
+    ESP_ELFSYM_EXPORT(aos_ui_in_app),
     ESP_ELFSYM_EXPORT(aos_ui_init),
     ESP_ELFSYM_EXPORT(aos_ui_inject_drag),
     ESP_ELFSYM_EXPORT(aos_ui_inject_drag_rest),
@@ -5319,6 +5328,9 @@ const struct esp_elfsym aos_symbol_table[] = {
     ESP_ELFSYM_EXPORT(aos_ui_lock_album),
     ESP_ELFSYM_EXPORT(aos_ui_lock_album_set),
     ESP_ELFSYM_EXPORT(aos_ui_make_room),
+    ESP_ELFSYM_EXPORT(aos_ui_mem_icons),
+    ESP_ELFSYM_EXPORT(aos_ui_mem_lang),
+    ESP_ELFSYM_EXPORT(aos_ui_mem_wallpaper),
     ESP_ELFSYM_EXPORT(aos_ui_notif_open),
     ESP_ELFSYM_EXPORT(aos_ui_notify),
     ESP_ELFSYM_EXPORT(aos_ui_notify_uid),

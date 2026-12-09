@@ -211,6 +211,13 @@ static void trim_cb(lv_timer_t *t)
     trim(KEEP_BYTES);
 }
 
+size_t aos_ui_mem_icons(void)
+{
+    size_t n = s_idx ? (size_t)s_count * sizeof *s_idx : 0;
+    for (pic_t *p = s_pics; p; p = p->next) n += p->bytes;     /* the struct and its pixels */
+    return n;
+}
+
 void aos_icon_pack_let_go(void)
 {
     trim(0);

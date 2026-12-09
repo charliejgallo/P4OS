@@ -49,6 +49,7 @@ typedef struct {
     char    *blob;      /* whole file, NUL-terminated per field after parsing */
     entry_t *index;     /* sorted by hash */
     int      count;
+    size_t   bytes;     /* blob and index, for Monitor (aos_ui_mem_lang) */
 } catalog_t;
 
 static catalog_t s_system;
@@ -324,6 +325,7 @@ static void catalog_free(catalog_t *cat)
     cat->blob = NULL;
     cat->index = NULL;
     cat->count = 0;
+    cat->bytes = 0;
 }
 
 /* Reads a whole file into a NUL-terminated malloc'd buffer. Big buffers go
@@ -365,6 +367,7 @@ static char *slurp(const char *path, long *out_len)
  * on failure it is freed here. */
 static bool catalog_parse(catalog_t *cat, char *blob, const char *what)
 {
+    size_t blob_bytes = strlen(blob) + 1;
     /* One pass to count candidate lines, so the index is allocated once. */
     int lines = 1;
     for (const char *p = blob; *p; p++) {
@@ -424,6 +427,7 @@ static bool catalog_parse(catalog_t *cat, char *blob, const char *what)
     cat->blob  = blob;
     cat->index = index;
     cat->count = n;
+    cat->bytes = blob_bytes + sizeof(entry_t) * (size_t)lines;
 
     if (malformed) {
         aos_hal_log("i18n", "%s: %d lines with no tab, ignored", what, malformed);
@@ -609,6 +613,13 @@ void aos_i18n_app_load(const char *app_id)
 void aos_i18n_app_unload(void)
 {
     s_appc = &s_none;
+}
+
+size_t aos_ui_mem_lang(void)
+{
+    size_t n = s_system.bytes;
+    for (int i = 0; i < APP_CATS; i++) n += s_cats[i].cat.bytes;
+    return n;
 }
 
 void aos_i18n_app_forget(const char *app_id)
