@@ -134,9 +134,9 @@ static bool startup_files(const char *base)
 {
     char p[DS_PATH_MAX];
     bool ok = true;
-    snprintf(p, sizeof p, "%s/FDCONFIG.SYS", base);
+    snprintf(p, sizeof p, "%.200s/FDCONFIG.SYS", base);
     if (!exists(p)) ok &= write_file(p, FDCONFIG, sizeof FDCONFIG - 1);
-    snprintf(p, sizeof p, "%s/AUTOEXEC.BAT", base);
+    snprintf(p, sizeof p, "%.200s/AUTOEXEC.BAT", base);
     if (!exists(p)) ok &= write_file(p, AUTOEXEC, sizeof AUTOEXEC - 1);
     return ok;
 }
@@ -145,14 +145,14 @@ bool ds_freedos_install(bool force)
 {
     char base[DS_PATH_MAX], p[DS_PATH_MAX];
     snprintf(base, sizeof base, "%s/c", ds_root());
-    snprintf(p, sizeof p, "%s/KERNEL.SYS", base);
+    snprintf(p, sizeof p, "%.200s/KERNEL.SYS", base);
     if (!force && exists(p)) return startup_files(base);
     mk(base);
     bool ok = true;
     for (int i = 0; i < ds_freedos_n; i++) {
         const ds_fd_file_t *f = &ds_freedos[i];
         /* the folders on the way */
-        snprintf(p, sizeof p, "%s/%s", base, f->path);
+        snprintf(p, sizeof p, "%.200s/%.100s", base, f->path);
         for (char *s = p + strlen(base) + 1; *s; s++) {
             if (*s != '/') continue;
             *s = 0;
@@ -243,7 +243,7 @@ int ds_media_scan(ds_media_t *out, int max)
  * ------------------------------------------------------------------------ */
 
 static const struct { uint16_t khz8088, khz286; const char *name; } SPEEDS[DS_SPEED_N] = {
-    { 4772, 4772, "4,77 MHz" }, { 10000, 10000, "10 MHz" }, { 8000, 8000, "8 MHz" },
+    { 4772, 4772, "4,77 MHz" }, { 8000, 8000, "8 MHz" }, { 10000, 10000, "10 MHz" },
     { 12000, 12000, "12 MHz" }, { 20000, 20000, "20 MHz" }, { 0, 0, "" },
 };
 
@@ -332,7 +332,7 @@ void ds_cfg_save(const ds_cfg_t *c)
 {
     char p[DS_PATH_MAX], tmp[DS_PATH_MAX];
     cfg_path(p, sizeof p);
-    snprintf(tmp, sizeof tmp, "%s.new", p);
+    snprintf(tmp, sizeof tmp, "%.300s.new", p);
     FILE *f = fopen(tmp, "w");
     if (!f) return;
     fprintf(f, "cpu=%d\nspeed=%d\nvideo=%d\nadlib=%d\nsb=%d\nmouse=%d\nboot_a=%d\nmem=%d\n", c->cpu, c->speed,

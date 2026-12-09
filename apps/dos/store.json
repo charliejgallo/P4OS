@@ -1,0 +1,21 @@
+{
+ "cat": "juegos",
+ "about": {
+  "es": "Una PC de los 80 en la placa: un 8088 o un 286 con CGA, EGA, VGA o Hercules, AdLib y Sound Blaster, que arranca FreeDOS. Los juegos y programas de DOS, con teclado de PC en pantalla y mouse.",
+  "en": "A PC of the eighties on the board: an 8088 or a 286 with CGA, EGA, VGA or Hercules, AdLib and Sound Blaster, booting FreeDOS. DOS games and programs, with a PC keyboard on the screen and a mouse."
+ },
+ "desc": {
+  "es": "Emula una PC de la época XT/AT: el procesador 8088 o un 286 en modo real, con la velocidad a elección (de los 4,77 MHz de la XT de IBM hasta lo más rápido que da la placa), las placas de video CGA, EGA, VGA y Hercules, el parlante, un AdLib y una Sound Blaster. Trae FreeDOS, libre, que arranca solo.\n\nLa carpeta dos/c de la tarjeta es el disco C: de la PC: copiá ahí los juegos y programas desde una computadora, y lo que DOS guarda vuelve a la carpeta. Las imágenes de disquete (.img, .ima) y de disco rígido que pongas en dos/ entran en A:, B: o D: desde el menú, y el disquete se cambia sin apagar.\n\nDebajo de la imagen va el teclado de una PC, que se muestra siempre, nunca o sólo sin un teclado conectado. El dedo es el mouse, como un touchpad; un mouse USB o Bluetooth también anda. Un joystick puede ser teclas o el joystick de la PC.\n\nEl menú tiene la velocidad, el procesador, la placa de video y el sonido, y para la imagen los colores o un monitor de fósforo verde o ámbar, líneas de barrido y la máscara de un monitor.",
+  "en": "It emulates a PC of the XT/AT years: an 8088 processor or a 286 in real mode, at the speed you choose (from IBM's XT at 4.77 MHz to as fast as the board goes), the CGA, EGA, VGA and Hercules video cards, the speaker, an AdLib and a Sound Blaster. It brings FreeDOS, free software, which boots by itself.\n\nThe card's dos/c folder is the PC's C: drive: copy games and programs there from a computer, and what DOS saves goes back to the folder. Floppy images (.img, .ima) and hard disk images put in dos/ go in A:, B: or D: from the menu, and the floppy changes without switching off.\n\nUnder the picture goes a PC keyboard, shown always, never, or only without a keyboard connected. A finger is the mouse, like a touchpad; a USB or Bluetooth mouse works too. A gamepad can be keys or the PC's joystick.\n\nThe menu has the speed, the processor, the video card and the sound, and for the picture colour or a green or amber phosphor monitor, scanlines and a monitor's mask."
+ },
+ "shots": [
+  "app-dos.jpg",
+  "land-dos.png",
+  "app-dos-edit.png",
+  "app-dos-menu.jpg"
+ ],
+ "user_files": {
+  "es": "Los juegos y programas no vienen con la app (FreeDOS sí): copialos a la carpeta dos/c de la tarjeta, o poné imágenes de disquete en dos/. Hay muchos de libre distribución.",
+  "en": "Games and programs do not come with the app (FreeDOS does): copy them into the card's dos/c folder, or put floppy images in dos/. Many are freely distributable."
+ }
+}

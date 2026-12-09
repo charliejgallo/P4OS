@@ -410,7 +410,7 @@ static void tab_controls(ds_app_t *a, ds_menu_t *m, lv_obj_t *col)
     static const char *const PAD[] = { N_("Teclas"), N_("Joystick de la PC") };
     seg(m, col, _("El joystick de la placa"), F_PAD, PAD, 2, NULL, c->pad);
     if (c->pad == DS_PAD_GAMEPORT)
-        note(col, _("La cruz y el palanca son el joystick del puerto de juegos; A y B sus botones. L y R, "
+        note(col, _("La cruz y la palanca son el joystick del puerto de juegos; A y B sus botones. L y R, "
                     "las teclas de abajo. Cambia al apagar y prender la PC."));
     else note(col, _("La cruz son las flechas; A, B, L y R, las teclas de abajo."));
 
