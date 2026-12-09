@@ -316,3 +316,7 @@ Escribí lo que quieras traducir	Digite o que quiser traduzir
 
 #: apps/traductor/main/traductor.c:1075
 Favoritos	Favoritos
+
+#: apps/traductor/main/traductor.c (read out loud)
+Elegí el idioma de origen para leerlo	Escolha o idioma de origem para lê-lo em voz alta
+No hay voz para ese idioma: se baja de la Tienda, en las partes del sistema	Não há voz para esse idioma: baixe-a na Loja, entre as partes do sistema

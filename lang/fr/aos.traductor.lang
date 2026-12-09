@@ -316,3 +316,7 @@ Escribí lo que quieras traducir	Tape ce que tu veux traduire
 
 #: apps/traductor/main/traductor.c:1075
 Favoritos	Favoris
+
+#: apps/traductor/main/traductor.c (read out loud)
+Elegí el idioma de origen para leerlo	Choisis la langue source pour le lire à voix haute
+No hay voz para ese idioma: se baja de la Tienda, en las partes del sistema	Pas de voix pour cette langue : elle se télécharge dans la Boutique, parmi les éléments du système

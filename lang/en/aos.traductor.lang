@@ -316,3 +316,7 @@ Escribí lo que quieras traducir	Type what you want to translate
 
 #: apps/traductor/main/traductor.c:980
 Favoritos	Favourites
+
+#: apps/traductor/main/traductor.c (read out loud)
+Elegí el idioma de origen para leerlo	Choose the source language to read it out loud
+No hay voz para ese idioma: se baja de la Tienda, en las partes del sistema	There is no voice for that language: get it from the Store, among the system parts

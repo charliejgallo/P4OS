@@ -316,3 +316,7 @@ Escribí lo que quieras traducir	Schreib, was du übersetzen willst
 
 #: apps/traductor/main/traductor.c:980
 Favoritos	Favoriten
+
+#: apps/traductor/main/traductor.c (read out loud)
+Elegí el idioma de origen para leerlo	Wähle die Ausgangssprache, um es vorzulesen
+No hay voz para ese idioma: se baja de la Tienda, en las partes del sistema	Für diese Sprache gibt es keine Stimme: Sie ist im Store bei den Systemteilen

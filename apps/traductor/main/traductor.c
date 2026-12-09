@@ -41,7 +41,7 @@ typedef struct {
     /* widgets */
     lv_obj_t *src_pill, *dst_pill, *src_lbl, *dst_lbl;
     lv_obj_t *ta, *kb, *go_btn, *go_lbl, *src_info;
-    lv_obj_t *res_card, *res_col, *res_lbl, *res_info, *res_star, *spinner, *dict_box;
+    lv_obj_t *res_card, *res_col, *res_lbl, *res_info, *res_star, *res_say, *spinner, *dict_box;
     lv_obj_t *tab_hist, *tab_fav, *list;
     bool show_fav;
     /* the translation on screen */
@@ -527,6 +527,8 @@ static void result_show(const char *text, const char *info, bool ok)
             else lv_obj_add_flag(b, LV_OBJ_FLAG_HIDDEN);
         }
     }
+    /* the speaker only with a voice for the translation's language */
+    if (U.res_say) lv_obj_set_flag(U.res_say, LV_OBJ_FLAG_HIDDEN, !have || !aos_hal_say_has(U.res_dst));
     result_star_paint();
     if (U.dict_box) {
         lv_obj_clean(U.dict_box);
@@ -704,6 +706,27 @@ static void copy_cb(lv_event_t *e)
     if (!U.res_text || !U.res_text[0]) return;
     aos_ui_clip_set(U.res_text);
     aos_ui_toast(_("Copiado"), 1000);
+}
+
+/* Read out loud (aos_hal_say, the voices are parts of the system in the
+ * Store): the translation in its language, or what was typed in the source
+ * language (the one detected, with "Detectar"). A second tap stops it. */
+static void say_cb(lv_event_t *e)
+{
+    bool result = lv_event_get_user_data(e) != NULL;
+    if (aos_hal_say_busy()) {
+        aos_hal_say_stop();
+        return;
+    }
+    const char *text = result ? U.res_text : (U.ta ? lv_textarea_get_text(U.ta) : NULL);
+    const char *lang = result ? U.res_dst : strcmp(U.src, "auto") ? U.src : U.res_src;
+    if (!text || !text[0]) return;
+    if (!lang[0] || !strcmp(lang, "auto")) {
+        aos_ui_toast(_("Elegí el idioma de origen para leerlo"), 2000);
+        return;
+    }
+    if (!aos_hal_say_lang(text, lang))
+        aos_ui_toast(_("No hay voz para ese idioma: se baja de la Tienda, en las partes del sistema"), 3000);
 }
 
 static void star_cb(lv_event_t *e)
@@ -1022,6 +1045,8 @@ static void build(void)
     lv_obj_align(cl, LV_ALIGN_BOTTOM_RIGHT, -238, -16);
     lv_obj_t *pa = round_btn(sc, AOS_SYM_CONTENT_PASTE, 64, AOS_C_CARD2, paste_cb, NULL);
     lv_obj_align(pa, LV_ALIGN_BOTTOM_RIGHT, -314, -16);
+    lv_obj_t *sy = round_btn(sc, AOS_SYM_VOLUME_HIGH, 64, AOS_C_CARD2, say_cb, NULL);
+    lv_obj_align(sy, LV_ALIGN_BOTTOM_RIGHT, -390, -16);
     y += src_h + 12;
 
     /* the translation */
@@ -1052,7 +1077,7 @@ static void build(void)
     lv_obj_t *foot = box(U.res_card, colw - 32, 72);
     lv_obj_align(foot, LV_ALIGN_BOTTOM_MID, 0, -10);
     U.res_info = label(foot, "", aos_font_caption, AOS_C_DIM);
-    lv_obj_set_width(U.res_info, colw - 32 - 240);
+    lv_obj_set_width(U.res_info, colw - 32 - 318);
     lv_label_set_long_mode(U.res_info, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_align(U.res_info, LV_ALIGN_LEFT_MID, 8, 0);
     U.res_star = round_btn(foot, AOS_SYM_STAR_OUTLINE, 64, AOS_C_CARD2, star_cb, NULL);
@@ -1061,6 +1086,9 @@ static void build(void)
     lv_obj_align(cp, LV_ALIGN_RIGHT_MID, -78, 0);
     lv_obj_t *us = round_btn(foot, AOS_SYM_SWAP_VERTICAL, 64, AOS_C_CARD2, use_cb, NULL);
     lv_obj_align(us, LV_ALIGN_RIGHT_MID, 0, 0);
+    U.res_say = round_btn(foot, AOS_SYM_VOLUME_HIGH, 64, AOS_C_CARD2, say_cb, (void *)1);
+    lv_obj_align(U.res_say, LV_ALIGN_RIGHT_MID, -234, 0);
+    lv_obj_add_flag(U.res_say, LV_OBJ_FLAG_HIDDEN);
     /* res_star's parent's children 1..3 are hidden without a result: the star
      * is child 1, so order matters here: info 0, star 1, copy 2, use 3 */
     y += res_h + 16;
@@ -1110,7 +1138,7 @@ static void clean_root(void)
     }
     if (U.kb) lv_keyboard_set_textarea(U.kb, NULL);
     lv_obj_clean(U.root);
-    U.kb = U.ta = U.res_lbl = U.res_info = U.res_star = U.spinner = U.dict_box = U.list = NULL;
+    U.kb = U.ta = U.res_lbl = U.res_info = U.res_star = U.res_say = U.spinner = U.dict_box = U.list = NULL;
     U.src_lbl = U.dst_lbl = U.go_btn = U.go_lbl = U.src_info = U.tab_hist = U.tab_fav = U.res_col = NULL;
 }
 
@@ -1176,6 +1204,7 @@ static void destroy(aos_app_t *self, void *inst)
 {
     (void)self;
     (void)inst;
+    aos_hal_say_stop();                 /* what it was reading, if anything */
     if (s_timer) {
         lv_timer_delete(s_timer);
         s_timer = NULL;

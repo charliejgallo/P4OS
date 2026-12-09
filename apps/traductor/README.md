@@ -23,6 +23,12 @@ LibreTranslate.
   1,2 s"), copy (the system clipboard), star, and use it as the new text
   the other way round. For a word or two, **the dictionary** of the pack
   underneath: the parts of speech, glosses and translations.
+- **Read out loud** (since 2026-12-09): a speaker on the translation reads
+  it in its language, one next to the text reads what was typed (in the
+  language detected, with "Detect"); a second tap stops it. The board's
+  voices (`aos_hal_say`, `docs/VOICE.md`) are parts of the system in the
+  Store: es, en, de, fr and it, none for Portuguese; the translation's
+  speaker only shows with a voice for its language.
 - **History and favourites** (100 lines; favourites are never pushed out):
   tap to bring one back, hold to delete. Lying down they sit on the right.
 - **Settings:** the engine, the packs on the card with their size, clearing

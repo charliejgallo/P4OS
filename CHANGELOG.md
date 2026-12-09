@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **The Translator reads out loud**: a speaker reads the translation in its
+  language, and another what was typed (in the language detected, with
+  "Detectar"); a second tap stops it. It uses the board's voices
+  (`aos_hal_say`), parts of the system in the Store; with no voice for the
+  translation's language its speaker does not show.
+
 ## 0.39.0 — 2026-12-09
 
 - **Vision reads text on the board.** The detector exported here at
