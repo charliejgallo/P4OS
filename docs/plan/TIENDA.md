@@ -1494,6 +1494,12 @@ proyecto).
   (`docs/internal/RELEASE-0.39.0.md`). Publicada, `releases/latest` sirve
   su catálogo; el instalador web graba esta versión.
 
+- **La 0.39.1 salió el 2026-12-09** (tag `v0.39.1` en `6515a765`): CAS
+  vuelve a cargar (el lugar del cargador para la imagen, con su tamaño y
+  una clase de tamaño arriba), `AOS_APP_FLAG_BIG` (el Traductor y Visión)
+  y el Traductor que lee en voz alta. Sin packs nuevos; los 582 archivos
+  del catálogo, sin un error; las dos imágenes dicen `v0.39.1`.
+
 ## Preguntas abiertas
 
 1. **El nombre.** "Tienda" se entiende, pero no se vende nada. Alternativas:
