@@ -1,0 +1,237 @@
+/* P4OS's project page. Dark, like the system; one column on a phone. */
+:root {
+  --bg: #0b0b12;
+  --bg2: #14141f;
+  --card: #1a1a28;
+  --line: #2b2b3d;
+  --text: #ecebf5;
+  --muted: #a9a7c2;
+  --accent: #7c6cff;
+  --accent2: #0a84ff;
+  --ok: #30d158;
+  --warn: #ff9f0a;
+  --radius: 16px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+a { color: #9d93ff; text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; }
+code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px; padding: .05em .35em; }
+pre { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; }
+pre code { background: none; border: 0; padding: 0; }
+img { max-width: 100%; height: auto; }
+
+.top {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px max(16px, calc((100% - 1120px) / 2));
+  background: rgba(11, 11, 18, .82);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { font-weight: 700; font-size: 20px; color: var(--text); letter-spacing: .02em; }
+.top nav { display: flex; gap: 18px; flex-wrap: wrap; }
+.top nav a { color: var(--muted); font-size: 15px; }
+.top nav a:hover { color: var(--text); text-decoration: none; }
+
+main, footer { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+section { padding: 56px 0 8px; scroll-margin-top: 56px; }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -.01em; }
+h2 { font-size: 30px; margin: 0 0 16px; }
+h3 { font-size: 19px; margin: 0 0 6px; }
+
+.hero {
+  display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center;
+  padding-top: 64px;
+}
+.hero h1 {
+  font-size: clamp(64px, 11vw, 112px); margin: 0;
+  background: linear-gradient(120deg, #fff 30%, #b3a9ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.lead { font-size: 22px; margin: 8px 0 14px; }
+.hero p { color: var(--muted); }
+.hero .lead { color: var(--text); }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 10px 18px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text);
+  font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+}
+.btn:hover { text-decoration: none; border-color: #4a4a66; }
+.btn.primary { background: linear-gradient(180deg, #8a7dff, #6a5af0); border-color: transparent; color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.pick { outline: 3px solid var(--ok); outline-offset: 3px; }
+
+.hero-shots { position: relative; height: 560px; }
+.phone {
+  position: absolute; border-radius: 28px; border: 8px solid #1c1c26;
+  box-shadow: 0 0 0 1px #3a3a4d, 0 30px 60px rgba(0, 0, 0, .55);
+  background: #000;
+}
+.phone.front { width: 290px; left: 50%; top: 0; transform: translateX(-50%); z-index: 2; }
+.phone.back { width: 240px; top: 56px; left: 0; opacity: .92; }
+.phone.back.right { left: auto; right: 0; }
+
+.board p { max-width: 820px; color: var(--muted); }
+
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.grid article {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px;
+}
+.grid p { margin: 0; color: var(--muted); font-size: 15px; }
+
+.strip { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; scroll-snap-type: x mandatory; }
+.strip figure { margin: 0; flex: none; scroll-snap-align: start; }
+.strip.land figure { width: 420px; }
+.strip.port figure { width: 190px; }
+.strip img { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--line); }
+.strip.port { margin-top: 14px; }
+figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
+.note, .small { color: var(--muted); font-size: 14px; }
+
+.install .steps { padding-left: 22px; max-width: 860px; }
+.install .steps li { margin: 6px 0; }
+.installer {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; margin: 18px 0 8px; max-width: 860px;
+}
+.detect { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+#detect-out { color: var(--muted); }
+#detect-out.ok { color: var(--ok); }
+#detect-out.bad { color: var(--warn); }
+.buttons { display: flex; flex-wrap: wrap; gap: 16px; }
+.choice { display: flex; flex-direction: column; gap: 6px; }
+.choice .sub { color: var(--muted); font-size: 13px; }
+.warn { color: var(--warn); }
+.nw { white-space: nowrap; }
+details { margin: 18px 0; max-width: 860px; }
+summary { cursor: pointer; color: #9d93ff; }
+
+.cat { margin: 26px 0 0; }
+.cat h3 { color: var(--muted); font-weight: 600; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; }
+.applist { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.applist li { display: flex; }
+.applist .app {
+  display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: start; width: 100%;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.applist .app:hover { border-color: #4a4a66; background: #1e1e2e; }
+.applist .app:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* the rounded square of make_base() in aos_icon.c: corners at 22.5 % */
+.applist .ico { width: 52px; height: 52px; border-radius: 22.5%; display: block; }
+.applist b { display: block; font-size: 15px; }
+.applist .t span { display: block; color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+
+/* the workshop: text on one side, the bench's pictures on the other */
+.workshop .intro { max-width: 860px; color: var(--muted); }
+.workshop .intro strong { color: var(--text); }
+.tool {
+  display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 24px; align-items: start;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 22px; margin-top: 18px;
+}
+.tool h3 { font-size: 22px; margin-bottom: 8px; }
+.tool p, .tool li { color: var(--muted); font-size: 15px; }
+.tool strong { color: var(--text); font-weight: 600; }
+.tool ul { padding-left: 18px; margin: 8px 0; }
+.tool li { margin: 4px 0; }
+.more { font-size: 14px; }
+.tool-shots { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; min-width: 0; }
+/* one height for all, each picture at its own shape; the caption wraps to its width */
+.tool-shots figure { margin: 0; flex: none; width: min-content; scroll-snap-align: start; }
+.tool-shots img {
+  display: block; height: 300px; width: auto; max-width: none;
+  border-radius: 10px; border: 1px solid var(--line); cursor: zoom-in; background: #000;
+}
+.tool-shots figcaption { font-size: 13px; line-height: 1.35; }
+.strip img { cursor: zoom-in; }
+
+.lightbox {
+  position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .88);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 16px; cursor: zoom-out;
+}
+.lightbox[hidden] { display: none; }
+.lightbox img { max-width: 100%; max-height: calc(100vh - 90px); border-radius: 10px; }
+.lightbox p { color: var(--text); margin: 12px 0 0; text-align: center; max-width: 720px; font-size: 15px; }
+body.noscroll { overflow: hidden; }
+
+/* an app's card, as the Store shows it */
+#appcard {
+  width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow-y: auto;
+  background: var(--bg2); color: var(--text); border: 1px solid var(--line); border-radius: 20px;
+  padding: 22px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+}
+#appcard::backdrop { background: rgba(0, 0, 0, .7); }
+.ac-head { display: grid; grid-template-columns: 72px 1fr auto; gap: 16px; align-items: center; }
+.ico.big { width: 72px; height: 72px; border-radius: 22.5%; display: block; }
+#appcard h3 { font-size: 24px; margin: 0; }
+.ac-meta { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.ac-close {
+  width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--card); color: var(--text);
+  font-size: 22px; line-height: 1; cursor: pointer; align-self: start;
+}
+.ac-about { margin: 16px 0 10px; font-size: 16px; }
+.ac-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ac-chips span {
+  font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--card);
+  border: 1px solid var(--line); color: var(--muted);
+}
+.ac-chips span.need { color: var(--warn); border-color: #5a4220; }
+.ac-shots { display: flex; gap: 10px; overflow-x: auto; margin: 16px 0 6px; padding-bottom: 8px; scroll-snap-type: x mandatory; }
+.ac-shots img {
+  flex: none; height: 380px; width: auto; border-radius: 12px; border: 1px solid var(--line);
+  background: #000; scroll-snap-align: start;
+}
+.ac-desc p { color: var(--muted); font-size: 15px; margin: 10px 0; }
+.ac-extras:empty, .ac-links:empty { display: none; }
+
+.links { padding-left: 20px; }
+.links li { margin: 6px 0; }
+
+footer { border-top: 1px solid var(--line); margin-top: 56px; padding-top: 18px; padding-bottom: 40px; color: var(--muted); font-size: 15px; }
+
+@media (max-width: 960px) {
+  .tool { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: repeat(2, 1fr); }
+  .applist { grid-template-columns: repeat(2, 1fr); }
+  .hero { grid-template-columns: 1fr; }
+  .hero-shots { height: 480px; max-width: 520px; width: 100%; margin: 0 auto; }
+  .phone.front { width: 240px; }
+  .phone.back { width: 190px; }
+}
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  .top nav { gap: 12px; }
+  .top nav a { font-size: 14px; }
+  .top nav .wide { display: none; }
+  .grid, .applist { grid-template-columns: 1fr; }
+  .lead { font-size: 19px; }
+  h2 { font-size: 25px; }
+  .hero-shots { height: 400px; }
+  .phone.front { width: 200px; }
+  .phone.back { width: 150px; top: 50px; }
+  .strip.land figure { width: 290px; }
+  .strip.port figure { width: 150px; }
+  .tool { padding: 16px; }
+  .tool-shots img { height: 250px; }
+  #appcard { padding: 16px; }
+  .ac-head { grid-template-columns: 56px 1fr auto; gap: 12px; }
+  .ico.big { width: 56px; height: 56px; }
+  #appcard h3 { font-size: 20px; }
+  .ac-shots img { height: 300px; }
+}
