@@ -313,9 +313,57 @@ static void *elf_malloc(uint32_t n, bool exec);
 static void    *s_last_code;
 static uint32_t s_last_code_n;
 
+/* The image's place, kept before the file is read (big modules, the code
+ * in PSRAM). esp_elf_open() reads the .so whole into a buffer and the
+ * image is made after it; freed, the buffer left a hole of the module's
+ * size in front of the image, in the middle of what was one block: Vision's
+ * 2.5 MB engine.so took 5 MB of the largest block at once and left it in
+ * pieces (2.6 MB the largest with 9.9 MB free, 2026-12-08). Now the place
+ * for the image is taken first and the buffer after it; the image goes into
+ * that place, and the buffer, freed, joins what is free behind it. Wherever
+ * the image goes, the place and the buffer are side by side: freed, they
+ * are one block again. */
+#define PLACE_MIN_BYTES   (256u * 1024)   /* smaller modules: not worth it */
+#define PLACE_SLACK_BYTES (64u * 1024)    /* the image is a little bigger than the file (.bss) */
+static uint32_t s_place_file;             /* the size of the file being opened; 0 none */
+static void    *s_place;
+
+static void place_begin(const char *full)
+{
+    s_place_file = 0;
+#if AOS_CODE_IN_PSRAM
+    struct stat st;
+    if (full && stat(full, &st) == 0 && st.st_size >= (off_t)PLACE_MIN_BYTES) s_place_file = (uint32_t)st.st_size;
+#else
+    (void)full;
+#endif
+}
+
+static void place_end(void)
+{
+    heap_caps_free(s_place);
+    s_place = NULL;
+    s_place_file = 0;
+}
+
 void *__wrap_esp_elf_malloc(uint32_t n, bool exec)
 {
+    if (!exec && s_place_file && n == s_place_file && !s_place) {
+        /* the file's buffer is asked for: the image's place first */
+        s_place = heap_caps_aligned_alloc(128, n + PLACE_SLACK_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        s_place_file = 0;
+    }
+    void *place = NULL;
+    if (exec && s_place) {
+        place = s_place;
+        heap_caps_free(s_place);
+        s_place = NULL;
+    }
     void *p = elf_malloc(n, exec);
+    if (place)
+        ESP_LOGI(TAG, "%u B of code %s (PSRAM largest block %u KB)", (unsigned)n,
+                 p == place ? "in the place kept for it" : "elsewhere",
+                 (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024));
     if (!p) s_oom = true;
     if (p && exec) { s_last_code = p; s_last_code_n = n; }
     return p;
@@ -688,7 +736,13 @@ static bool module_open_raw(const char *filename, uint32_t index,
 
     s_oom = false;
     s_last_code = NULL;
+    {
+        char full[192];
+        snprintf(full, sizeof(full), "%s%s", CONFIG_BSP_SD_MOUNT_POINT, relative);
+        place_begin(full);
+    }
     void *handle = dlopen(relative, RTLD_NOW);
+    place_end();
     if (handle && s_last_code) code_add(handle, s_last_code, s_last_code_n);
     if (!handle) {
         ESP_LOGE(TAG, "dlopen(%s) failed: %s%s", relative, dlerror(), s_oom ? " (out of memory)" : "");
@@ -1290,7 +1344,13 @@ aos_module_t *aos_hal_module_open(const char *path, char *err, size_t errlen)
     snprintf(m->name, sizeof m->name, "%.*s", (int)(blen - 3), base);
     char full[160];
     snprintf(full, sizeof full, "%s%s", rel[0] == '/' ? "" : "/", rel);
+    {
+        char sd[192];
+        snprintf(sd, sizeof sd, "%s%s", CONFIG_BSP_SD_MOUNT_POINT, full);
+        place_begin(sd);
+    }
     m->handle = dlopen(full, RTLD_NOW);
+    place_end();
     if (!m->handle) {
         if (err) snprintf(err, errlen, _("no se pudo cargar %s: %s"), base, dlerror());
         free(m);
