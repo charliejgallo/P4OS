@@ -179,11 +179,18 @@ static void column(c64_t *m, int col, uint8_t vmli, bool draw)
  * Eight pixels out: the border, the graphics, the sprites.
  * ------------------------------------------------------------------------ */
 
-static void sprites_px(c64_t *m, int x0, int gend, uint8_t *dst, uint8_t *bmask)
+/* The sprites over [xa, xb) of the line (a stretch with the border open):
+ * the lower number in front, behind the graphics where MDP says, and the
+ * collisions. */
+static void sprites_range(c64_t *m, int xa, int xb, int gend, uint8_t *row)
 {
     c64_vic_t *v = &m->vic;
-    uint8_t scol[8], smask[8];
-    memset(smask, 0, sizeof smask);
+    if (xa < v->spr_lo) xa = v->spr_lo;
+    if (xb > v->spr_hi) xb = v->spr_hi;
+    if (xa >= xb) return;
+    int n = xb - xa;
+    uint8_t smask[C64_FB_W + 16], scol[C64_FB_W + 16];
+    memset(smask, 0, (size_t)n);
     bool any = false;
     for (int i = 7; i >= 0; i--) {
         if (!(v->spr_on & (1 << i))) continue;
@@ -191,29 +198,30 @@ static void sprites_px(c64_t *m, int x0, int gend, uint8_t *dst, uint8_t *bmask)
         if (sx >= 0x1F8) sx -= 504;
         int xe = (v->reg[0x1D] >> i) & 1;
         int w = 24 << xe;
-        if (sx >= x0 + 8 || sx + w <= x0) continue;
+        int a = sx > xa ? sx : xa, e = sx + w < xb ? sx + w : xb;
+        if (a >= e) continue;
         uint32_t d = v->spr[i].data;
+        if (!d) continue;
         bool mc = (v->reg[0x1C] >> i) & 1;
         uint8_t c[4] = { 0, (uint8_t)(v->reg[0x25] & 15), (uint8_t)(v->reg[0x27 + i] & 15), (uint8_t)(v->reg[0x26] & 15) };
-        for (int k = 0; k < 8; k++) {
-            int dx = x0 + k - sx;
-            if (dx < 0 || dx >= w) continue;
-            int bit = dx >> xe;
+        uint8_t bit_i = (uint8_t)(1 << i);
+        for (int x = a; x < e; x++) {
+            int bit = (x - sx) >> xe;
             uint8_t p;
             if (mc) p = (uint8_t)((d >> (22 - (bit & ~1))) & 3);
             else p = (d >> (23 - bit)) & 1 ? 2 : 0;
             if (!p) continue;
-            scol[k] = c[p];
-            smask[k] |= (uint8_t)(1 << i);
+            scol[x - xa] = c[p];
+            smask[x - xa] |= bit_i;
             any = true;
         }
     }
     if (!any) return;
     uint8_t prio = v->reg[0x1B];
-    for (int k = 0; k < 8; k++) {
+    uint8_t *dst = row + xa + 8;
+    for (int k = 0; k < n; k++) {
         uint8_t sm = smask[k];
         if (!sm) continue;
-        if (bmask && bmask[k]) continue;                /* under the border */
         uint8_t front = (uint8_t)(sm & -sm);            /* the lowest number */
         if (sm != front) {
             if (!v->ss_coll) {
@@ -222,7 +230,7 @@ static void sprites_px(c64_t *m, int x0, int gend, uint8_t *dst, uint8_t *bmask)
             }
             v->ss_coll |= sm;
         }
-        int gx = x0 + k;
+        int gx = xa + k;
         bool fgp = gx >= 24 && gx < gend && m->lfg[gx + LBUF_OFF];
         if (fgp) {
             if (!v->sb_coll) {
@@ -236,7 +244,7 @@ static void sprites_px(c64_t *m, int x0, int gend, uint8_t *dst, uint8_t *bmask)
     }
 }
 
-/* The x span of the sprites on this line, so chunks without any skip them. */
+/* The x span of the sprites on this line, so stretches without any skip them. */
 static void spr_span(c64_vic_t *v)
 {
     int lo = 1000, hi = -1000;
@@ -252,103 +260,101 @@ static void spr_span(c64_vic_t *v)
     v->spr_hi = (int16_t)hi;
 }
 
-static void out_chunk(c64_t *m, int cyc, uint8_t *row)
+/* The pixels of cycles [ca, cb) out, eight a cycle: cut where the border's
+ * flip-flops can change (the left and right compare positions), each
+ * stretch either border or graphics with the sprites over it. */
+static void out_range(c64_t *m, int ca, int cb, uint8_t *row)
 {
     c64_vic_t *v = &m->vic;
-    int x0 = (cyc - X0) * 8;
-    uint8_t *dst = row + x0 + 8;
+    int xa = (ca - X0) * 8, xb = (cb - X0) * 8;
     uint8_t c1 = v->reg[0x11], c2 = v->reg[0x16];
     int left = (c2 & 8) ? 24 : 31, right = (c2 & 8) ? 344 : 335;
     uint8_t bc = v->reg[0x20] & 15, b0 = v->reg[0x21] & 15;
     int gend = 344 + (c2 & 7);
-    bool edge = (left >= x0 && left < x0 + 8) || (right >= x0 && right < x0 + 8);
-
-    if (!edge && v->mborder) {
-        memset(dst, bc, 8);
-        return;
-    }
-    /* the graphics (or the background beyond the columns) */
-    if (x0 >= 24 && x0 + 8 <= gend) {
-        const uint32_t *src = (const uint32_t *)(m->lbuf + x0 + LBUF_OFF);
-        ((uint32_t *)dst)[0] = src[0];
-        ((uint32_t *)dst)[1] = src[1];
-    } else {
-        for (int k = 0; k < 8; k++) {
-            int x = x0 + k;
-            dst[k] = (x >= 24 && x < gend) ? m->lbuf[x + LBUF_OFF] : b0;
+    int x = xa;
+    while (x < xb) {
+        if (x == right) v->mborder = 1;
+        if (x == left) {
+            uint16_t top = (c1 & 8) ? 51 : 55, bot = (c1 & 8) ? 251 : 247;
+            if (v->line == bot) v->vborder = 1;
+            if (v->line == top && (c1 & 0x10)) v->vborder = 0;
+            if (!v->vborder) v->mborder = 0;
         }
-    }
-    uint8_t bmask[8];
-    bool bany = false;
-    if (edge) {
-        for (int k = 0; k < 8; k++) {
-            int x = x0 + k;
-            if (x == right) v->mborder = 1;
-            if (x == left) {
-                uint16_t top = (c1 & 8) ? 51 : 55, bot = (c1 & 8) ? 251 : 247;
-                if (v->line == bot) v->vborder = 1;
-                if (v->line == top && (c1 & 0x10)) v->vborder = 0;
-                if (!v->vborder) v->mborder = 0;
+        int nx = xb;
+        if (left > x && left < nx) nx = left;
+        if (right > x && right < nx) nx = right;
+        uint8_t *dst = row + x + 8;
+        if (v->mborder) {
+            memset(dst, bc, (size_t)(nx - x));
+        } else {
+            /* the graphics where the columns are, the background around */
+            int g0 = x > 24 ? x : 24, g1 = nx < gend ? nx : gend;
+            if (g0 >= g1) {
+                memset(dst, b0, (size_t)(nx - x));
+            } else {
+                if (g0 > x) memset(dst, b0, (size_t)(g0 - x));
+                memcpy(row + g0 + 8, m->lbuf + g0 + LBUF_OFF, (size_t)(g1 - g0));
+                if (nx > g1) memset(row + g1 + 8, b0, (size_t)(nx - g1));
             }
-            bmask[k] = v->mborder;
-            bany |= v->mborder;
+            if (v->spr_on) sprites_range(m, x, nx, gend, row);
         }
+        x = nx;
     }
-    if (v->spr_on && x0 + 8 > v->spr_lo && x0 < v->spr_hi) sprites_px(m, x0, gend, dst, bany ? bmask : NULL);
-    if (bany)
-        for (int k = 0; k < 8; k++)
-            if (bmask[k]) dst[k] = bc;
 }
 
 /* ---------------------------------------------------------------------------
- * The cycles of a line
+ * The cycles of a line, a stretch at a time: what happens at cycles 14 and
+ * 15, the columns of graphics (16 to 55), the pixels out (12 to 59) and
+ * cycle 58, each for the part of [rendered, to) it falls in.
  * ------------------------------------------------------------------------ */
 
 static void run_cycles(c64_t *m, int to)
 {
     c64_vic_t *v = &m->vic;
     if (to > v->line_cycles) to = v->line_cycles;
+    int c0 = v->rendered, c1 = to;
+    if (c0 >= c1) return;
     bool vis = v->line >= m->first_line && v->line <= m->last_line && !m->vic_hidden;
     /* a line the vertical border covers shows no graphics (only the top
      * compare line can open it, at the left edge) */
     bool draw = vis && !(v->vborder && v->line != 51 && v->line != 55);
-    uint8_t *row = vis ? m->fb + (v->line - m->first_line) * C64_FB_W : NULL;
-    while (v->rendered < to) {
-        int c = v->rendered++;
-        if (c == 14) {
-            v->vc = v->vcbase;
-            v->vmli = 0;
-            if (v->badline) v->rc = 0;
-        } else if (c == 15) {
-            if (v->badline) {
-                c_access(m);
-                v->display = 1;
-            }
+    if (c0 <= 14 && c1 > 14) {
+        v->vc = v->vcbase;
+        v->vmli = 0;
+        if (v->badline) v->rc = 0;
+    }
+    if (c0 <= 15 && c1 > 15 && v->badline) {
+        c_access(m);
+        v->display = 1;
+    }
+    int ca = c0 > 16 ? c0 : 16, cb = c1 < 56 ? c1 : 56;
+    for (int c = ca; c < cb; c++) {
+        int col = c - 16;
+        if (col == 0) {
+            uint8_t b0 = v->reg[0x21] & 15;
+            memset(m->lbuf + 24 + LBUF_OFF, b0, 8);
+            memset(m->lfg + 24 + LBUF_OFF, 0, 8);
         }
-        if (c >= 16 && c < 56) {
-            int col = c - 16;
-            if (col == 0) {
-                uint8_t b0 = v->reg[0x21] & 15;
-                memset(m->lbuf + 24 + LBUF_OFF, b0, 8);
-                memset(m->lfg + 24 + LBUF_OFF, 0, 8);
-            }
-            column(m, col, v->vmli, draw);
-            if (v->display) v->vmli++;
-            if (col == 39) {
-                int e = 24 + 320 + (v->reg[0x16] & 7) + LBUF_OFF;
-                memset(m->lbuf + e, v->reg[0x21] & 15, 8);
-                memset(m->lfg + e, 0, 8);
-            }
-        }
-        if (vis && c >= 12 && c < 60) out_chunk(m, c, row);
-        if (c == 58) {
-            if (v->rc == 7) {
-                v->vcbase = v->vc;
-                if (!v->badline) v->display = 0;
-            }
-            if (v->display) v->rc = (v->rc + 1) & 7;
+        column(m, col, v->vmli, draw);
+        if (v->display) v->vmli++;
+        if (col == 39) {
+            int e = 24 + 320 + (v->reg[0x16] & 7) + LBUF_OFF;
+            memset(m->lbuf + e, v->reg[0x21] & 15, 8);
+            memset(m->lfg + e, 0, 8);
         }
     }
+    if (vis) {
+        int oa = c0 > 12 ? c0 : 12, ob = c1 < 60 ? c1 : 60;
+        if (oa < ob) out_range(m, oa, ob, m->fb + (v->line - m->first_line) * C64_FB_W);
+    }
+    if (c0 <= 58 && c1 > 58) {
+        if (v->rc == 7) {
+            v->vcbase = v->vc;
+            if (!v->badline) v->display = 0;
+        }
+        if (v->display) v->rc = (v->rc + 1) & 7;
+    }
+    v->rendered = (uint8_t)c1;
 }
 
 void c64_vic_catch_up(c64_t *m)

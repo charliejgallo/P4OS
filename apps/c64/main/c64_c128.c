@@ -36,8 +36,6 @@ static void ff_page(c64_t *m, const uint8_t *src, uint8_t *ram)
     memcpy(m->page_ff, src, 256);
     for (int i = 0; i < 5; i++) m->page_ff[i] = m->mmu[i];
     m->ff_ram = ram;
-    m->rmap[0xFF] = m->page_ff;
-    m->wmap[0xFF] = NULL;
 }
 
 static void pages(uint8_t **map, int first, int n, const uint8_t *base)
@@ -45,38 +43,31 @@ static void pages(uint8_t **map, int first, int n, const uint8_t *base)
     for (int p = 0; p < n; p++) map[first + p] = (uint8_t *)base + p * 256;
 }
 
-/* Rebuilt whenever the configuration changes, which BASIC 7 does twice for
- * each byte it takes from bank 1: so copies of prepared tables, not loops. */
-void c128_remap(c64_t *m)
+/* The map of one configuration, built in 'e'. */
+static void build(c64_t *m, const uint8_t **rmap, uint8_t **wmap, const uint8_t **ff_src, uint8_t **ff_ram)
 {
     uint8_t cr = m->mmu[CR], rcr = m->mmu[RCR];
     int b = (cr >> 6) & 1;
-    if (!m->pg_ram[0][1]) {
-        for (int p = 0; p < 256; p++) {
-            m->pg_ram[0][p] = m->ram + p * 256;
-            m->pg_ram[1][p] = m->ram1 + p * 256;
-        }
-    }
-    memcpy(m->rmap, m->pg_ram[b], sizeof m->rmap);
-    memcpy(m->wmap, m->pg_ram[b], sizeof m->wmap);
+    memcpy(rmap, m->pg_ram[b], 256 * sizeof(void *));
+    memcpy(wmap, m->pg_ram[b], 256 * sizeof(void *));
     static const int CSIZE[4] = { 4, 16, 32, 64 };          /* common RAM, in pages */
     int cpages = CSIZE[rcr & 3];
     if (b && (rcr & 4)) {
-        memcpy(m->rmap, m->pg_ram[0], (size_t)cpages * sizeof(void *));
-        memcpy(m->wmap, m->pg_ram[0], (size_t)cpages * sizeof(void *));
+        memcpy(rmap, m->pg_ram[0], (size_t)cpages * sizeof(void *));
+        memcpy(wmap, m->pg_ram[0], (size_t)cpages * sizeof(void *));
     }
     if (b && (rcr & 8)) {
-        memcpy(m->rmap + 256 - cpages, m->pg_ram[0] + 256 - cpages, (size_t)cpages * sizeof(void *));
-        memcpy(m->wmap + 256 - cpages, m->pg_ram[0] + 256 - cpages, (size_t)cpages * sizeof(void *));
+        memcpy(rmap + 256 - cpages, m->pg_ram[0] + 256 - cpages, (size_t)cpages * sizeof(void *));
+        memcpy(wmap + 256 - cpages, m->pg_ram[0] + 256 - cpages, (size_t)cpages * sizeof(void *));
     }
     /* pages 0 and 1 where P0 and P1 put them (bank and page) */
-    m->zp = m->pg_ram[m->mmu[P0H] & 1][m->mmu[P0L]];
-    m->stkp = m->pg_ram[m->mmu[P1H] & 1][m->mmu[P1L]];
-    m->rmap[0] = m->zp;
-    m->wmap[0] = NULL;
-    m->rmap[1] = m->wmap[1] = m->stkp;
+    uint8_t *zp = m->pg_ram[m->mmu[P0H] & 1][m->mmu[P0L]];
+    uint8_t *stkp = m->pg_ram[m->mmu[P1H] & 1][m->mmu[P1L]];
+    rmap[0] = zp;
+    wmap[0] = NULL;
+    rmap[1] = wmap[1] = stkp;
 
-    uint8_t **r = (uint8_t **)m->rmap;
+    uint8_t **r = (uint8_t **)rmap;
     if (!(cr & 0x02)) pages(r, 0x40, 64, m->basiclo);
     switch ((cr >> 2) & 3) {
     case 0: pages(r, 0x80, 64, m->basichi); break;
@@ -97,12 +88,50 @@ void c128_remap(c64_t *m)
         for (int p = 0; p < 64; p++) r[0xC0 + p] = m->dummy;
     }
     if (!(cr & 1)) {
-        memset(m->rmap + 0xD0, 0, 16 * sizeof(void *));
-        memset(m->wmap + 0xD0, 0, 16 * sizeof(void *));
+        memset(rmap + 0xD0, 0, 16 * sizeof(void *));
+        memset(wmap + 0xD0, 0, 16 * sizeof(void *));
     }
     /* page $FF: the MMU's five registers over whatever is there */
-    uint8_t *ram_ff = ((b && !(rcr & 8)) ? m->ram1 : m->ram) + 0xFF00;
-    ff_page(m, m->rmap[0xFF], ram_ff);
+    *ff_src = rmap[0xFF];
+    *ff_ram = ((b && !(rcr & 8)) ? m->ram1 : m->ram) + 0xFF00;
+    rmap[0xFF] = m->page_ff;
+    wmap[0xFF] = NULL;
+}
+
+/* Whenever the configuration changes, which BASIC 7 does twice for each
+ * byte it takes from bank 1: the map is built once for each configuration
+ * and kept (eight of them), and then only chosen. */
+void c128_remap(c64_t *m)
+{
+    if (!m->pg_ram[0][1]) {
+        for (int p = 0; p < 256; p++) {
+            m->pg_ram[0][p] = m->ram + p * 256;
+            m->pg_ram[1][p] = m->ram1 + p * 256;
+        }
+    }
+    uint32_t key = 0x80000000u | (uint32_t)m->mmu[CR] | (uint32_t)(m->mmu[RCR] & 15) << 8 |
+                   (uint32_t)m->mmu[P0L] << 12 | (uint32_t)(m->mmu[P0H] & 1) << 20 |
+                   (uint32_t)m->mmu[P1L] << 21 | (uint32_t)(m->mmu[P1H] & 1) << 29;
+    int e = -1;
+    for (int i = 0; i < 8; i++) {
+        if (m->maps[i].key == key && m->maps[i].roml == m->roml && m->maps[i].romh == m->romh) {
+            e = i;
+            break;
+        }
+    }
+    if (e < 0) {
+        e = m->maps_next;
+        m->maps_next = (e + 1) & 7;
+        m->maps[e].key = key;
+        m->maps[e].roml = m->roml;
+        m->maps[e].romh = m->romh;
+        build(m, m->maps[e].r, m->maps[e].w, &m->maps[e].ff_src, &m->maps[e].ff_ram);
+    }
+    m->rmap = m->maps[e].r;
+    m->wmap = m->maps[e].w;
+    m->zp = (uint8_t *)m->rmap[0];
+    m->stkp = m->wmap[1];
+    ff_page(m, m->maps[e].ff_src, m->maps[e].ff_ram);
 }
 
 void c128_reset(c64_t *m)
@@ -340,34 +369,46 @@ bool c128_vdc_render(c64_t *m)
     uint8_t fgd = R[26] >> 4, bgd = R[26] & 15;
     if (cols > C128_VDC_W / 8) cols = C128_VDC_W / 8;
 
-    memset(m->vdc_fb, bgd, sizeof m->vdc_fb);
-    for (int y = 0; y < C128_VDC_H; y++) {
+    /* eight pixels at a time: each bit as a byte of 0xFF or 0 */
+    static uint32_t X8[256][2];
+    if (!X8[255][0])
+        for (int d = 0; d < 256; d++)
+            for (int i = 0; i < 8; i++)
+                if (d & (0x80 >> i)) X8[d][i >> 2] |= 0xFFu << ((i & 3) * 8);
+    uint32_t B = bgd * 0x01010101u;
+    int y = 0;
+    for (; y < C128_VDC_H; y++) {
         int row = y / ch, line = y % ch;
         if (row >= rows) break;
-        uint8_t *out = m->vdc_fb + y * C128_VDC_W;
+        uint32_t *out = (uint32_t *)(m->vdc_fb + y * C128_VDC_W);
+        uint16_t rbase = (uint16_t)(row * stride);
+        bool under_l = line == under, cur_l = cur && line >= cstart && line <= cend;
         for (int c = 0; c < cols; c++) {
-            uint16_t cell = (uint16_t)(row * stride + c);
+            uint16_t cell = (uint16_t)(rbase + c);
             uint8_t a = aen ? m->vram[(attr + cell) & mask] : fgd;
-            uint8_t fg = aen ? (a & 15) : fgd, bg = bgd;
+            uint8_t fg = aen ? (a & 15) : fgd;
             uint8_t bits;
             if (bitmap) {
                 bits = m->vram[(disp + y * stride + c) & mask];
             } else {
                 uint8_t code = m->vram[(disp + cell) & mask];
                 uint16_t ca = (uint16_t)(cset + ((aen && (a & 0x80)) ? 0x1000 : 0) + code * 16 + line);
-                bits = line < 16 ? m->vram[ca & mask] : 0;
+                bits = m->vram[ca & mask];
                 if (aen) {
-                    if ((a & 0x20) && line == under) bits = 0xFF;
+                    if ((a & 0x20) && under_l) bits = 0xFF;
                     if ((a & 0x10) && blink_phase) bits = 0;
                     if (a & 0x40) bits ^= 0xFF;
                 }
-                if (cur && ((disp + cell) & mask) == (cpos & mask) && line >= cstart && line <= cend) bits ^= 0xFF;
+                if (cur_l && ((disp + cell) & mask) == (cpos & mask)) bits ^= 0xFF;
             }
             if (rev) bits ^= 0xFF;
-            uint8_t *o = out + c * 8;
-            for (int i = 0; i < 8; i++) o[i] = (bits & (0x80 >> i)) ? fg : bg;
+            uint32_t F = fg * 0x01010101u, m0 = X8[bits][0], m1 = X8[bits][1];
+            out[c * 2] = (F & m0) | (B & ~m0);
+            out[c * 2 + 1] = (F & m1) | (B & ~m1);
         }
+        if (cols < C128_VDC_W / 8) memset(out + cols * 2, bgd, (size_t)(C128_VDC_W - cols * 8));
     }
+    if (y < C128_VDC_H) memset(m->vdc_fb + y * C128_VDC_W, bgd, (size_t)(C128_VDC_H - y) * C128_VDC_W);
     m->vdc_seq++;
     return true;
 }

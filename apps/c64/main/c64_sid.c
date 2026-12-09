@@ -15,6 +15,14 @@
  *
  * The sound is made up to the clock whenever a register is written or the
  * frame ends (c64_sid_catch_up), so changes land within a sample.
+ *
+ * Or later, on the other core (c64_sid_defer): the frame only notes each
+ * write with its clock, and c64_sid_play() makes the sound from the notes,
+ * the same samples as above, while the next frame runs. What the program
+ * can read back (voice 3's waveform and envelope, $D41B/$D41C, the random
+ * numbers of many games) comes from a shadow that steps only what those
+ * need: the three phases (for sync and ring) and voice 3's noise and
+ * envelope, in the same steps as the sound.
  */
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC optimize("O2", "jump-tables", "tree-switch-conversion")
@@ -100,9 +108,8 @@ static uint32_t wave(const c64_voice_t *v, const c64_voice_t *src)
     return out;
 }
 
-static void filter_coefs(c64_t *m)
+static void filter_coefs(c64_sid_t *s, uint32_t audio_rate)
 {
-    c64_sid_t *s = &m->sid;
     float fc;
     float x = s->fc / 2048.0f;
     if (s->model == C64_SID_8580) {
@@ -110,7 +117,7 @@ static void filter_coefs(c64_t *m)
     } else {
         fc = 200.0f + 17800.0f * x * x * sqrtf(x);
     }
-    float w = 2.0f * 3.14159265f * fc / (float)m->audio_rate;
+    float w = 2.0f * 3.14159265f * fc / (float)audio_rate;
     if (w > 1.2f) w = 1.2f;
     s->w0 = w;
     float res = (float)(s->res_filt >> 4) / 15.0f;
@@ -121,8 +128,10 @@ static void filter_coefs(c64_t *m)
 void c64_sid_rate(c64_t *m)
 {
     uint32_t clock = m->model == C64_NTSC ? C64_NTSC_CLOCK : C64_PAL_CLOCK;
+    c64_sid_flush(m);
     m->sample_cycles = (uint32_t)(((uint64_t)clock << 16) / m->audio_rate);
-    filter_coefs(m);
+    filter_coefs(&m->sid, m->audio_rate);
+    m->sidsh = m->sid;
 }
 
 void c64_sid_reset(c64_sid_t *s, int model)
@@ -140,9 +149,8 @@ void c64_sid_reset(c64_sid_t *s, int model)
     }
 }
 
-static void step(c64_t *m, uint32_t n)
+static void step(c64_sid_t *s, uint32_t n)
 {
-    c64_sid_t *s = &m->sid;
     for (int i = 0; i < 3; i++) {
         c64_voice_t *v = &s->v[i];
         v->msb_rose = 0;
@@ -168,9 +176,8 @@ static void step(c64_t *m, uint32_t n)
     }
 }
 
-static int16_t sample(c64_t *m)
+static int16_t sample(c64_sid_t *s)
 {
-    c64_sid_t *s = &m->sid;
     float direct = 0, filt = 0;
     for (int i = 0; i < 3; i++) {
         c64_voice_t *v = &s->v[i];
@@ -198,9 +205,63 @@ static int16_t sample(c64_t *m)
     return (int16_t)y;
 }
 
+/* The sound up to 'to': whole samples, the rest left for the next time. */
+static void make(c64_sid_t *s, uint32_t to, uint32_t sample_cycles, int16_t *out, int *out_n)
+{
+    uint32_t avail = to - s->clk;
+    if ((int32_t)avail <= 0) return;
+    for (;;) {
+        uint32_t acc = s->frac + sample_cycles;
+        uint32_t n = acc >> 16;
+        if (n > avail) break;
+        s->frac = acc & 0xFFFF;
+        avail -= n;
+        s->clk += n;
+        step(s, n);
+        if (*out_n < C64_AUDIO_MAX) out[(*out_n)++] = sample(s);
+    }
+}
+
 void c64_sid_catch_up(c64_t *m)
 {
-    c64_sid_t *s = &m->sid;
+    if (m->slog[0]) return;                     /* made on the other core */
+    make(&m->sid, m->clk, m->sample_cycles, m->audio, &m->audio_n);
+}
+
+/* ---------------------------------------------------------------------------
+ * The shadow: what the registers read back, stepped as the sound is
+ * ------------------------------------------------------------------------ */
+
+static void step_shadow(c64_sid_t *s, uint32_t n)
+{
+    for (int i = 0; i < 3; i++) {
+        c64_voice_t *v = &s->v[i];
+        v->msb_rose = 0;
+        if (v->ctrl & 8) continue;
+        uint32_t old = v->acc;
+        uint32_t nw = old + (uint32_t)v->freq * n;
+        if (i == 2) {
+            uint32_t shifts = ((nw + 0x80000) >> 20) - ((old + 0x80000) >> 20);
+            if (shifts > 8) shifts = 8;
+            while (shifts--) {
+                uint32_t b = ((v->lfsr >> 22) ^ (v->lfsr >> 17)) & 1;
+                v->lfsr = ((v->lfsr << 1) | b) & 0x7FFFFF;
+            }
+            v->noise_out = noise_bits(v->lfsr);
+        }
+        v->msb_rose = !(old & 0x800000) && (nw & 0x800000);
+        v->acc = nw & 0xFFFFFF;
+    }
+    for (int i = 0; i < 3; i++) {
+        c64_voice_t *v = &s->v[i];
+        if ((v->ctrl & 2) && s->v[(i + 2) % 3].msb_rose) v->acc = 0;
+    }
+    env_clock(&s->v[2], n);
+}
+
+static void shadow_to(c64_t *m)
+{
+    c64_sid_t *s = &m->sidsh;
     uint32_t avail = m->clk - s->clk;
     if ((int32_t)avail <= 0) return;
     for (;;) {
@@ -210,32 +271,33 @@ void c64_sid_catch_up(c64_t *m)
         s->frac = acc & 0xFFFF;
         avail -= n;
         s->clk += n;
-        step(m, n);
-        if (m->audio_n < C64_AUDIO_MAX) m->audio[m->audio_n++] = sample(m);
+        step_shadow(s, n);
     }
 }
 
 uint8_t c64_sid_read(c64_t *m, uint8_t r)
 {
-    c64_sid_t *s = &m->sid;
+    bool later = m->slog[0] != NULL;
+    c64_sid_t *s = later ? &m->sidsh : &m->sid;
     switch (r) {
     case 0x19: case 0x1A:
         return 0xFF;
     case 0x1B:
-        c64_sid_catch_up(m);
+        if (later) shadow_to(m);
+        else c64_sid_catch_up(m);
         return (uint8_t)(wave(&s->v[2], &s->v[1]) >> 4);
     case 0x1C:
-        c64_sid_catch_up(m);
+        if (later) shadow_to(m);
+        else c64_sid_catch_up(m);
         return s->v[2].env;
     default:
         return s->bus;
     }
 }
 
-void c64_sid_write(c64_t *m, uint8_t r, uint8_t val)
+/* A register written ('audio_rate' 0: the shadow, which has no filter). */
+static void apply(c64_sid_t *s, uint8_t r, uint8_t val, uint32_t audio_rate)
 {
-    c64_sid_t *s = &m->sid;
-    c64_sid_catch_up(m);
     s->bus = val;
     if (r < 21) {
         c64_voice_t *v = &s->v[r / 7];
@@ -267,15 +329,15 @@ void c64_sid_write(c64_t *m, uint8_t r, uint8_t val)
     switch (r) {
     case 0x15:
         s->fc = (uint16_t)((s->fc & 0x7F8) | (val & 7));
-        filter_coefs(m);
+        if (audio_rate) filter_coefs(s, audio_rate);
         break;
     case 0x16:
         s->fc = (uint16_t)((s->fc & 7) | (val << 3));
-        filter_coefs(m);
+        if (audio_rate) filter_coefs(s, audio_rate);
         break;
     case 0x17:
         s->res_filt = val;
-        filter_coefs(m);
+        if (audio_rate) filter_coefs(s, audio_rate);
         break;
     case 0x18:
         s->mode_vol = val;
@@ -283,4 +345,89 @@ void c64_sid_write(c64_t *m, uint8_t r, uint8_t val)
     default:
         break;
     }
+}
+
+void c64_sid_write(c64_t *m, uint8_t r, uint8_t val)
+{
+    if (!m->slog[0]) {
+        c64_sid_catch_up(m);
+        apply(&m->sid, r, val, m->audio_rate);
+        return;
+    }
+    /* the shadow steps only the phases and voice 3's noise and envelope:
+     * the filter, the volume and voices 1 and 2's pulse widths and
+     * envelopes do not move it */
+    if (r < 0x15 && (r >= 14 || (r % 7) == 0 || (r % 7) == 1 || (r % 7) == 4)) {
+        shadow_to(m);
+        apply(&m->sidsh, r, val, 0);
+    } else {
+        m->sidsh.bus = val;
+        if (r < 0x15) apply(&m->sidsh, r, val, 0);
+    }
+    int b = m->slog_cur;
+    if (m->slog_n[b] < C64_SIDLOG_MAX) {
+        c64_sidw_t *w = &m->slog[b][m->slog_n[b]++];
+        w->clk = m->clk;
+        w->reg = r;
+        w->val = val;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+ * The sound on the other core
+ * ------------------------------------------------------------------------ */
+
+/* One frame's notes, played on the SID: the samples to 'out'. */
+static void play(c64_t *m, int b, int16_t *out, int *out_n)
+{
+    const c64_sidw_t *w = m->slog[b];
+    int n = m->slog_n[b];
+    for (int i = 0; i < n; i++) {
+        make(&m->sid, w[i].clk, m->sample_cycles, out, out_n);
+        apply(&m->sid, w[i].reg, w[i].val, m->audio_rate);
+    }
+    make(&m->sid, m->slog_end[b], m->sample_cycles, out, out_n);
+    m->slog_n[b] = 0;
+}
+
+void c64_sid_defer(c64_t *m, c64_sidw_t *log0, c64_sidw_t *log1)
+{
+    c64_sid_flush(m);
+    m->slog[0] = log0 && log1 ? log0 : NULL;
+    m->slog[1] = log0 && log1 ? log1 : NULL;
+    m->slog_cur = 0;
+    m->slog_n[0] = m->slog_n[1] = 0;
+    m->slog_pending = false;
+    m->sidsh = m->sid;
+}
+
+void c64_sid_frame_end(c64_t *m)
+{
+    if (!m->slog[0]) return;
+    if (m->slog_pending) c64_sid_play(m);       /* not played: now, here */
+    m->slog_end[m->slog_cur] = m->clk;
+    m->slog_cur ^= 1;
+    m->slog_n[m->slog_cur] = 0;
+    m->slog_pending = true;
+}
+
+void c64_sid_play(c64_t *m)
+{
+    m->audio_n = 0;
+    if (!m->slog[0] || !m->slog_pending) return;
+    play(m, m->slog_cur ^ 1, m->audio, &m->audio_n);
+    m->slog_pending = false;
+}
+
+void c64_sid_flush(c64_t *m)
+{
+    if (!m->slog[0]) return;
+    m->audio_n = 0;                             /* the sound of it is dropped */
+    if (m->slog_pending) play(m, m->slog_cur ^ 1, m->audio, &m->audio_n);
+    m->slog_pending = false;
+    m->audio_n = 0;
+    m->slog_end[m->slog_cur] = m->clk;
+    play(m, m->slog_cur, m->audio, &m->audio_n);
+    m->audio_n = 0;
+    m->sidsh = m->sid;
 }

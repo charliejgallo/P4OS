@@ -13,6 +13,11 @@
  * the tape loads it may run ahead ("warp", a setting): as fast as it can,
  * without sound, showing a frame now and then.
  *
+ * The sound: the SID of each frame is made on the other core while this
+ * one runs the next (aos_hal_worker_split, c64_sid_defer): a frame later,
+ * the same samples. If that core is too busy to keep up (the wait shows in
+ * the log), it goes back to being made here.
+ *
  * Frames: after each one the VIC's picture (palette indices) goes into one
  * of three slots, FREE -> WRITING -> READY -> READING -> FREE, and the
  * screen takes the newest. The worker never waits for it.
@@ -84,6 +89,8 @@ static struct {
     cx_status_t          status;
     bool                 save_state;
     bool                 force_exact;   /* a C128 boot disk: the real 1541 */
+    c64_sidw_t          *slog;          /* the SID's two logs (c64_sid_defer) */
+    uint64_t             half0_us;      /* the machine's half of the frame     */
 } R;
 
 static bool cas(volatile int *p, int from, int to)
@@ -229,6 +236,7 @@ static void state_save(const char *key)
     if (!b) return;
     uint32_t hdr[2] = { STATE_MAGIC, (uint32_t)n };
     memcpy(b, hdr, 8);
+    c64_sid_flush(R.m);
     c64_state_save(R.m, b + 8);
     char p[CX_PATH_MAX];
     cx_save_path(key, "st", p, sizeof p);
@@ -382,6 +390,8 @@ static void free_all(void)
     }
     free(R.m);
     R.m = NULL;
+    free(R.slog);
+    R.slog = NULL;
     cx_roms_free(&R.roms);
 }
 
@@ -404,6 +414,8 @@ static bool load(void)
         return false;
     }
     c64_init(R.m, R.roms.basic, R.roms.kernal, R.roms.chargen, R.roms.d1541, AUDIO_RATE);
+    R.slog = cx_psram(2 * C64_SIDLOG_MAX * sizeof(c64_sidw_t));
+    if (R.slog) c64_sid_defer(R.m, R.slog, R.slog + C64_SIDLOG_MAX);
     if (c128) {
         R.cfg.c128 = 1;
         roms_128();
@@ -522,6 +534,21 @@ static void inputs(void)
     c64_joy(m, 1, R.joy[1]);
 }
 
+/* A frame in two halves: the machine here, the previous frame's sound on
+ * the other core (or both here, one after the other, where there is no
+ * other: the simulator). */
+static void halves(void *arg, int part)
+{
+    (void)arg;
+    if (part == 0) {
+        uint64_t t = aos_hal_uptime_us();
+        c64_run_frame(R.m);
+        R.half0_us = aos_hal_uptime_us() - t;
+    } else {
+        c64_sid_play(R.m);
+    }
+}
+
 static void worker(void *arg)
 {
     (void)arg;
@@ -539,7 +566,7 @@ static void worker(void *arg)
     uint64_t next = aos_hal_uptime_us();
     uint32_t last_yield = (uint32_t)aos_hal_uptime_ms(), stats_ms = last_yield, last_pub = last_yield;
     uint32_t n_frames = 0, n_shown = 0;
-    uint64_t busy_us = 0;
+    uint64_t busy_us = 0, wait_us = 0;
 
     while (!aos_hal_worker_should_stop()) {
         uint32_t now_ms = (uint32_t)aos_hal_uptime_ms();
@@ -555,7 +582,18 @@ static void worker(void *arg)
 
         uint64_t t = aos_hal_uptime_us();
         inputs();
-        c64_run_frame(m);
+        if (m->slog[0]) {
+            uint64_t ts = aos_hal_uptime_us();
+            if (aos_hal_worker_split(halves, NULL)) {
+                wait_us += aos_hal_uptime_us() - ts - R.half0_us;
+            } else {
+                halves(NULL, 0);
+                halves(NULL, 1);
+            }
+            c64_sid_frame_end(m);
+        } else {
+            c64_run_frame(m);
+        }
         if (!warp || now_ms - last_pub >= 40) {
             publish();
             last_pub = now_ms;
@@ -613,10 +651,18 @@ static void worker(void *arg)
             uint32_t dt = now_ms - stats_ms;
             R.status.fps = n_frames * 1000.0f / dt;
             R.status.load = (float)busy_us / (dt * 10.0f);
-            aos_hal_log(CX_TAG, "%s: %.1f frames/s (%u shown), %.2f ms a frame, cpu %.0f%% of real time%s%s",
+            double wait_ms = n_frames ? (double)wait_us / n_frames / 1000.0 : 0.0;
+            aos_hal_log(CX_TAG, "%s: %.1f frames/s (%u shown), %.2f ms a frame, cpu %.0f%% of real time%s%s, sound %s (wait %.2f ms)",
                         R.md.key, (double)R.status.fps, (unsigned)n_shown,
                         n_frames ? (double)busy_us / n_frames / 1000.0 : 0.0, (double)R.status.load,
-                        warp ? ", warp" : "", m->drv_on ? ", 1541" : "");
+                        warp ? ", warp" : "", m->drv_on ? ", 1541" : "",
+                        m->slog[0] ? "on the other core" : "here", wait_ms);
+            if (m->slog[0] && wait_ms > 3.0) {
+                /* the other core cannot keep up: the sound back here */
+                c64_sid_defer(m, NULL, NULL);
+                aos_hal_log(CX_TAG, "the other core is busy: the sound made here from now on");
+            }
+            wait_us = 0;
             stats_ms = now_ms;
             n_frames = n_shown = 0;
             busy_us = 0;
