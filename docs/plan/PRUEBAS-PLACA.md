@@ -5,6 +5,15 @@ simulador, contra servidores falsos en la Mac. Este archivo junta, en un solo
 lugar, lo que **sólo la placa puede confirmar**, para ir tachando a medida que
 se prueba.
 
+## Después de la 0.39.1 (2026-12-09)
+
+- [x] **Arduboy** (`apps/arduboy`, mergeada a `main`): en la placa, CastleBoy
+      a velocidad real (60 pasos por segundo, la CPU emulada en el 79 % del
+      tiempo real de un núcleo, 55-60 cuadros mostrados), con los cinco
+      juegos de prueba en `/arduboy/`. Falta que el usuario juegue: los
+      botones en pantalla, el menú de imagen y consola, el joystick, el
+      sonido y que retome donde quedó.
+
 ## Después de la 0.38.0 (2026-12-08)
 
 - [ ] **Charla** (`apps/charla`) con un servicio de verdad, la clave del
