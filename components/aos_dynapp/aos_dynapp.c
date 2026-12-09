@@ -324,7 +324,7 @@ static uint32_t s_last_code_n;
  * the image goes, the place and the buffer are side by side: freed, they
  * are one block again. */
 #define PLACE_MIN_BYTES   (256u * 1024)   /* smaller modules: not worth it */
-#define PLACE_SLACK_BYTES (16u * 1024)    /* the image's alignment, and a margin */
+#define PLACE_SLACK_BYTES (4u * 1024)     /* a margin over the size class (place_begin) */
 static uint32_t s_place_file;             /* the size of the file being opened; 0 none */
 static uint32_t s_place_bytes;            /* and of the place for its image */
 static void    *s_place;
@@ -368,7 +368,16 @@ static void place_begin(const char *full)
         fclose(f);
     }
     s_place_file = (uint32_t)st.st_size;
-    s_place_bytes = (image > s_place_file ? image : s_place_file) + PLACE_SLACK_BYTES;
+    uint32_t want = (image > s_place_file ? image : s_place_file) + 128;   /* the image's 128-byte alignment */
+    /* TLSF is a good fit: it looks for a request in the size class above
+     * the request's own (one step: a 32nd of the power of two below it,
+     * 128 KB between 4 and 8 MB), so a place only a little bigger than the
+     * image is never chosen for it. CAS's 5.55 MB image missed its place
+     * of 5.57 MB that way on the board; Vision's engine (2.5 MB, steps of
+     * 64 KB) had fitted by chance. A sixteenth: two steps, whatever the
+     * heap's second-level count. */
+    uint32_t top = 1u << (31 - __builtin_clz(want));
+    s_place_bytes = want + top / 16 + PLACE_SLACK_BYTES;
 #else
     (void)full;
 #endif
