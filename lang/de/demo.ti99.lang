@@ -1,0 +1,312 @@
+# amoledos-lang 1   es -> de
+# demo.ti99.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/ti99/main/ti_files.c:94
+#: apps/ti99/main/ti_menu.c:419
+Cartucho	Steckmodul
+
+#: apps/ti99/main/ti_files.c:94
+#: apps/ti99/main/ti_files.c:459
+Disco	Diskette
+
+#: apps/ti99/main/ti_files.c:519
+#: apps/ti99/main/ti_menu.c:331
+Normal	Standard
+
+#: apps/ti99/main/ti_files.c:519
+Viva	Kräftig
+
+#: apps/ti99/main/ti_files.c:519
+Televisor	Alter Fernseher
+
+#: apps/ti99/main/ti_files.c:519
+Grises	Graustufen
+
+#: apps/ti99/main/ti_files.c:519
+Fósforo verde	Grüner Phosphor
+
+#: apps/ti99/main/ti_files.c:519
+Ámbar	Bernstein
+
+#: apps/ti99/main/ti_game.c:395
+#: apps/ti99/main/ti_menu.c:421
+Discos	Disketten
+
+#: apps/ti99/main/ti_game.c:422
+Menú	Menü
+
+#: apps/ti99/main/ti_game.c:423
+Teclado	Tastatur
+
+#: apps/ti99/main/ti_game.c:424
+Joystick	Joystick
+
+#: apps/ti99/main/ti_game.c:999
+#: apps/ti99/main/ti_game.c:1140
+Tocá para volver	Tippen, um zurückzugehen
+
+#: apps/ti99/main/ti_game.c:1133
+#: apps/ti99/main/ti_game.c:1184
+#: apps/ti99/main/ti_game.c:1289
+Cargando...	Wird geladen...
+
+#: apps/ti99/main/ti_lib.c:181
+#: apps/ti99/main/ti_lib.c:432
+Buscando cartuchos y discos...	Suche Steckmodule und Disketten...
+
+#: apps/ti99/main/ti_lib.c:230
+  ·  con disco	  ·  mit Disketten
+
+#: apps/ti99/main/ti_lib.c:232
+Faltan las ROM de la consola	Die ROMs der Konsole fehlen
+
+#: apps/ti99/main/ti_lib.c:240
+Las ROM de la TI-99/4A son de Texas Instruments y no vienen con la app. Poné en la carpeta %s de la tarjeta las de la consola (994arom.bin y 994agrom.bin, sueltas o en ti99_4a.zip) y, para los discos, la del controlador (disk.bin, o ti99_fdc.zip).	Die ROMs des TI-99/4A gehören Texas Instruments und sind nicht in der App. Lege die der Konsole (994arom.bin und 994agrom.bin, einzeln oder in ti99_4a.zip) in den Ordner %s der Karte und, für Disketten, die des Controllers (disk.bin oder ti99_fdc.zip).
+
+#: apps/ti99/main/ti_lib.c:263
+%d cartucho o disco	%d Steckmodul oder Diskette
+
+#: apps/ti99/main/ti_lib.c:263
+%d cartuchos y discos	%d Steckmodule und Disketten
+
+#: apps/ti99/main/ti_lib.c:278
+No hay cartuchos ni discos en la tarjeta	Keine Steckmodule oder Disketten auf der Karte
+
+#: apps/ti99/main/ti_lib.c:283
+Poné cartuchos (.rpk, o los .bin de cada uno: C, D, G) y discos (.dsk) en la carpeta %s de la tarjeta, sueltos, en un .zip o una carpeta por juego. Mientras tanto, prendé la consola de arriba y escribí en TI BASIC.	Lege Steckmodule (.rpk, oder die .bin-Dateien jedes Moduls: C, D, G) und Disketten (.dsk) in den Ordner %s der Karte, einzeln, in einer .zip oder einem Ordner pro Spiel. Bis dahin: Schalte oben die Konsole ein und schreib in TI BASIC.
+
+#: apps/ti99/main/ti_media.c:160
+Faltan la ROM y las GROM de la consola	ROM und GROMs der Konsole fehlen
+
+#: apps/ti99/main/ti_media.c:161
+Falta la ROM de la consola	Das ROM der Konsole fehlt
+
+#: apps/ti99/main/ti_media.c:162
+Faltan las GROM de la consola	Die GROMs der Konsole fehlen
+
+#: apps/ti99/main/ti_media.c:256
+El cartucho no tiene layout.xml	Das Steckmodul hat keine layout.xml
+
+#: apps/ti99/main/ti_media.c:377
+El cartucho no tiene ROM ni GROM	Das Steckmodul hat weder ROM noch GROM
+
+#: apps/ti99/main/ti_media.c:381
+#: apps/ti99/main/ti_run.c:278
+#: apps/ti99/main/ti_run.c:486
+Falta memoria	Zu wenig Speicher
+
+#: apps/ti99/main/ti_menu.c:238
+#: apps/ti99/main/ti_menu.c:324
+#: apps/ti99/main/ti_menu.c:326
+No	Nein
+
+#: apps/ti99/main/ti_menu.c:238
+Sí	Ja
+
+#: apps/ti99/main/ti_menu.c:277
+Seguir	Weiter
+
+#: apps/ti99/main/ti_menu.c:278
+Reiniciar	Neustart
+
+#: apps/ti99/main/ti_menu.c:279
+Salir	Beenden
+
+#: apps/ti99/main/ti_menu.c:281
+Mudo	Stumm
+
+#: apps/ti99/main/ti_menu.c:282
+Volumen	Lautstärke
+
+#: apps/ti99/main/ti_menu.c:284
+Todos los programas	Alle Programme
+
+#: apps/ti99/main/ti_menu.c:284
+Sólo este	Nur dieses
+
+#: apps/ti99/main/ti_menu.c:285
+Estos ajustes valen para	Diese Einstellungen gelten für
+
+#: apps/ti99/main/ti_menu.c:287
+Joystick: A elige, B vuelve, START sigue jugando.	Gamepad: A wählt, B geht zurück, START spielt weiter.
+
+#: apps/ti99/main/ti_menu.c:296
+Colores	Farben
+
+#: apps/ti99/main/ti_menu.c:324
+Suaves	Sanft
+
+#: apps/ti99/main/ti_menu.c:324
+Marcadas	Stark
+
+#: apps/ti99/main/ti_menu.c:325
+Líneas de barrido	Scanlines
+
+#: apps/ti99/main/ti_menu.c:326
+Suave	Sanft
+
+#: apps/ti99/main/ti_menu.c:326
+Marcada	Stark
+
+#: apps/ti99/main/ti_menu.c:327
+Máscara de televisor	Bildröhrenmaske
+
+#: apps/ti99/main/ti_menu.c:330
+Brillo	Helligkeit
+
+#: apps/ti99/main/ti_menu.c:331
+Entero	Ganz
+
+#: apps/ti99/main/ti_menu.c:331
+Fino	Schmal
+
+#: apps/ti99/main/ti_menu.c:331
+Sin borde	Keiner
+
+#: apps/ti99/main/ti_menu.c:332
+Borde	Rand
+
+#: apps/ti99/main/ti_menu.c:333
+Entera (nítida)	Ganzzahlig (scharf)
+
+#: apps/ti99/main/ti_menu.c:333
+Llenar	Füllen
+
+#: apps/ti99/main/ti_menu.c:334
+Escala	Skalierung
+
+#: apps/ti99/main/ti_menu.c:348
+#: apps/ti99/main/ti_menu.c:378
+Vacía	Leer
+
+#: apps/ti99/main/ti_menu.c:348
+#: apps/ti99/main/ti_menu.c:378
+Ninguno	Keines
+
+#: apps/ti99/main/ti_menu.c:359
+Cambiar	Ändern
+
+#: apps/ti99/main/ti_menu.c:372
+El cartucho	Das Steckmodul
+
+#: apps/ti99/main/ti_menu.c:373
+El disco de	Die Diskette in
+
+#: apps/ti99/main/ti_menu.c:377
+Volver	Zurück
+
+#: apps/ti99/main/ti_menu.c:381
+Disco nuevo	Neue Diskette
+
+#: apps/ti99/main/ti_menu.c:384
+Cambiar el cartucho arranca la máquina de nuevo.	Ein anderes Steckmodul startet die Maschine neu.
+
+#: apps/ti99/main/ti_menu.c:385
+El disco cambia en el momento, con la máquina andando. Lo que el programa escribe en él queda en una copia aparte.	Die Diskette wechselt sofort, während die Maschine läuft. Was das Programm darauf schreibt, bleibt in einer eigenen Kopie.
+
+#: apps/ti99/main/ti_menu.c:405
+No hay cartuchos en la carpeta ti99/ de la tarjeta.	Keine Steckmodule im Ordner ti99/ der Karte.
+
+#: apps/ti99/main/ti_menu.c:406
+No hay discos en la carpeta ti99/ de la tarjeta: tocá \"Disco nuevo\".	Keine Disketten im Ordner ti99/ der Karte: tippe auf \"Neue Diskette\".
+
+#: apps/ti99/main/ti_menu.c:425
+Sin el controlador de disco: falta su ROM (disk.bin) en la carpeta ti99/bios/.	Kein Diskettencontroller: sein ROM (disk.bin) fehlt im Ordner ti99/bios/.
+
+#: apps/ti99/main/ti_menu.c:426
+El controlador de disco está apagado (abajo).	Der Diskettencontroller ist aus (unten).
+
+#: apps/ti99/main/ti_menu.c:439
+Este cartucho para todos los discos	Dieses Steckmodul für alle Disketten
+
+#: apps/ti99/main/ti_menu.c:443
+Expansión de memoria de 32K	32K-Speichererweiterung
+
+#: apps/ti99/main/ti_menu.c:444
+Controlador de disco	Diskettencontroller
+
+#: apps/ti99/main/ti_menu.c:445
+Elegir el cartucho solo al prender	Steckmodul beim Einschalten selbst wählen
+
+#: apps/ti99/main/ti_menu.c:446
+ALPHA LOCK al prender	ALPHA LOCK beim Einschalten
+
+#: apps/ti99/main/ti_menu.c:447
+La memoria y el controlador valen al prender de nuevo:	Speicher und Controller gelten beim nächsten Einschalten:
+
+#: apps/ti99/main/ti_menu.c:450
+Prender de nuevo	Neu einschalten
+
+#: apps/ti99/main/ti_menu.c:456
+Siempre	Immer
+
+#: apps/ti99/main/ti_menu.c:456
+Nunca	Nie
+
+#: apps/ti99/main/ti_menu.c:456
+Sin teclado físico	Ohne echte Tastatur
+
+#: apps/ti99/main/ti_menu.c:457
+Teclado en pantalla	Bildschirmtastatur
+
+#: apps/ti99/main/ti_menu.c:458
+Con \"Sin teclado físico\", se oculta solo cuando hay un teclado enchufado en la placa. La tecla Teclado de la barra lo muestra y lo oculta igual.	Mit \"Ohne echte Tastatur\" verschwindet sie von selbst, solange eine Tastatur an der Platine steckt. Die Taste Tastatur in der Leiste zeigt und versteckt sie trotzdem.
+
+#: apps/ti99/main/ti_menu.c:460
+Joystick en pantalla	Joystick auf dem Bildschirm
+
+#: apps/ti99/main/ti_menu.c:461
+Cursor (FCTN)	Cursor (FCTN)
+
+#: apps/ti99/main/ti_menu.c:461
+#: apps/ti99/main/ti_menu.c:463
+Joystick 1	Joystick 1
+
+#: apps/ti99/main/ti_menu.c:462
+Flechas del teclado físico	Pfeiltasten einer echten Tastatur
+
+#: apps/ti99/main/ti_menu.c:463
+Joystick 2	Joystick 2
+
+#: apps/ti99/main/ti_menu.c:464
+El primer joystick USB es	Das erste USB-Gamepad ist
+
+#: apps/ti99/main/ti_menu.c:465
+Un segundo joystick USB es el otro.	Ein zweites USB-Gamepad ist der andere.
+
+#: apps/ti99/main/ti_menu.c:467
+Botón B	Taste B
+
+#: apps/ti99/main/ti_menu.c:467
+Botón L	Taste L
+
+#: apps/ti99/main/ti_menu.c:467
+Botón R	Taste R
+
+#: apps/ti99/main/ti_menu.c:468
+Teclas en los botones del joystick	Tasten auf den Gamepad-Knöpfen
+
+#: apps/ti99/main/ti_menu.c:486
+A es el disparo del joystick; START abre este menú.	A ist der Feuerknopf; START öffnet dieses Menü.
+
+#: apps/ti99/main/ti_menu.c:605
+No se pudo crear el disco	Die Diskette ließ sich nicht anlegen
+
+#: apps/ti99/main/ti_menu.c:687
+Juego	Spiel
+
+#: apps/ti99/main/ti_menu.c:687
+Imagen	Bild
+
+#: apps/ti99/main/ti_menu.c:687
+Máquina	Maschine
+
+#: apps/ti99/main/ti_menu.c:687
+Controles	Steuerung
+
+#: apps/ti99/main/ti_run.c:496
+Otra app está usando el procesador	Eine andere App nutzt den Prozessor
