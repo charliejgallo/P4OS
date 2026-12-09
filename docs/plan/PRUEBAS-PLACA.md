@@ -33,7 +33,11 @@ se prueba.
       `claude/c64-kbd-layout-713f78`: mostrar y ocultar el teclado en la
       placa deja la pantalla limpia). Los 28 juegos del backup del usuario
       en `/c64/`; Arkanoid carga con las Open ROMs, su intro a 50 cuadros
-      por segundo y hasta 18,5 ms por cuadro (93 %). Falta: los
+      por segundo y hasta 18,5 ms por cuadro (93 %); jugando, 16,2-18,4 ms
+      (81-92 %). **Con la versión rápida** (rama `claude/c64-speed-713f78`,
+      instalada a mano): Arkanoid jugándose a 50 cuadros por segundo con
+      7,6-8,2 ms por cuadro (38-41 %), el sonido en el otro núcleo
+      (espera 0,03-0,10 ms). El C128 no se midió: faltan sus ROM. Falta: los
       programas del usuario con las ROM originales, el C128 (sus ROM), la
       1541 exacta, el SID.
 
