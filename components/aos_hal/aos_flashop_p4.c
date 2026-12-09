@@ -1,13 +1,15 @@
 /*
  * P4OS - flash operations from any task, whatever RAM its stack is in.
  *
- * On the P4 every operation on the internal flash (NVS reads included)
- * suspends the cache that PSRAM sits behind, and the flash driver asserts
- * when the calling task's stack is in PSRAM (spi_flash/cache_utils.c,
- * esp_task_stack_is_sane_cache_disabled). CONFIG_SPIRAM_XIP_FROM_PSRAM does
- * not change that: the code keeps running from PSRAM, but the cache is still
- * suspended around the operation. The AmoledOS board met the same assert the
- * moment a PSRAM-stack thread read a preference (2026-09-12).
+ * Without CONFIG_SPIRAM_XIP_FROM_PSRAM every operation on the internal
+ * flash (NVS reads included) suspends the cache that PSRAM sits behind, and
+ * the flash driver asserts when the calling task's stack is in PSRAM
+ * (spi_flash/cache_utils.c, esp_task_stack_is_sane_cache_disabled): the
+ * AmoledOS board met it the moment a PSRAM-stack thread read a preference
+ * (2026-09-12). With it, as P4OS is built, ESP-IDF takes only a mutex
+ * (SPI_FLASH_CACHE_NO_DISABLE, docs/MEMORY.md, corrected 2026-12-08), so
+ * this indirection is not needed today; it stays, harmless, for a build
+ * without XIP.
  *
  * So a task whose stack is in PSRAM hands the operation to this one, whose
  * stack is internal, and waits for it. A task with an internal stack runs it

@@ -14,6 +14,11 @@ CONFIG_IDF_EXPERIMENTAL_FEATURES=y
 CONFIG_BOOTLOADER_LOG_LEVEL_WARN=y
 
 CONFIG_SPIRAM=y
+# The firmware's code and constants copied to PSRAM and run from there
+# (6.7 MB of it). Not for speed alone: with it ESP-IDF needs no cache
+# suspension around flash operations, which is what lets P4OS keep its tasks'
+# stacks in PSRAM and use the flash at any time; a build without it panicked
+# at boot and lost the C6 every time (docs/MEMORY.md, 2026-12-08).
 CONFIG_SPIRAM_XIP_FROM_PSRAM=y
 CONFIG_SPIRAM_USE_MALLOC=y
 # AOS_BSS_PSRAM (aos_hal.h) puts big statics in PSRAM; without this it did nothing
@@ -201,11 +206,11 @@ CONFIG_LV_DRAW_LAYER_SIMPLE_BUF_SIZE=92160
 CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=1024
 CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
 
-# Stacks and statics in PSRAM (2026-09-29). Task stacks may live there as
-# long as the task never touches the flash: every flash operation suspends
-# the cache PSRAM sits behind, XIP from PSRAM or not. The preferences reach
-# NVS through aos_flash_call (aos_flashop_p4.c), which hands the job to a task
-# with an internal stack. mDNS never writes the flash.
+# Stacks and statics in PSRAM (2026-09-29). With XIP from PSRAM (above) a
+# flash operation does not suspend the cache, so a task with its stack in
+# PSRAM may touch the flash (docs/MEMORY.md, corrected 2026-12-08); without
+# XIP it may not. The preferences reach NVS through aos_flash_call
+# (aos_flashop_p4.c) all the same. mDNS never writes the flash.
 CONFIG_MDNS_TASK_CREATE_FROM_SPIRAM=y
 CONFIG_MDNS_MEMORY_ALLOC_SPIRAM=y
 # The default event loop's task runs our Wi-Fi handlers (they start the

@@ -2012,6 +2012,12 @@ static void *json_malloc(size_t n) { return heap_caps_malloc(n, MALLOC_CAP_SPIRA
 
 static EXT_RAM_NOINIT_ATTR struct { uint32_t magic, count; } s_hang;
 static char s_boot_stage[32] = "start";
+
+/* the boot got to "up" (aos_net_p4.c's experiment waits for it) */
+bool aos_p4_boot_up(void)
+{
+    return !strcmp(s_boot_stage, "up");
+}
 static volatile uint32_t s_beat_ms;
 static volatile bool s_boot_up;
 static int s_hang_at_boot;              /* the count as this boot found it: a healthy run clears s_hang */

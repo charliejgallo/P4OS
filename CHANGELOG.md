@@ -7,16 +7,15 @@
   every language the catalogue has ("ajedrez" finds Chess on a board in
   English), its file and its categories, without minding case or accents.
   With a chip on ("Updates") it searches among those.
-- **The first boot after an update no longer loses the radio.** Every
-  firmware installed over the network (from GitHub or the portal) could
-  lose the C6's link on its first boot and restart itself at 38 s, after the
-  update had already been confirmed. The C6 signals the P4 with an
-  interrupt on its SDIO line, and the P4 missed one now and then and waited
-  for it forever; it now looks again every 100 ms (`docs/C6.md`, "The
-  first boot after an update"). The installation also takes the apps'
-  cache with it, which spares the first boot opening every app. Going from
-  0.38.0 to this one may still restart once: the fix is in the firmware
-  that boots.
+- **The C6 no longer loses the radio at boot.** A board could boot with no
+  Wi-Fi and restart itself at 38 s, most often on the first boot after an
+  update (which opens every app) and now and then on plain restarts: the
+  C6 left its first radio request unanswered while the P4 was busy
+  booting. The Wi-Fi now starts once the boot is done (~2.5 s later than
+  before); a build that made the failure happen on every boot was cured
+  by it, and 7 boots in a row of the normal one were fine, the heaviest
+  included (`docs/C6.md`). Also: the apps' cache goes with an update, and
+  a lost interrupt of the C6's SDIO is found within 100 ms.
 - **The board speaks** (`aos_hal_say()`, `docs/VOICE.md`): PicoTTS with
   its voices on the card (castellano, English, Deutsch, français, italiano),
   loaded when it first speaks and let go after 30 s. Charla reads answers

@@ -7,12 +7,18 @@ file lists what cannot, and why, so that new code follows it.
 
 ## What must stay in internal RAM
 
-- **The stack of any task that touches the internal flash.** Every flash
-  operation, NVS included (reads too), suspends the cache that PSRAM sits
-  behind. The flash driver asserts when the calling task's stack is in PSRAM
-  (`spi_flash/cache_utils.c`, `esp_task_stack_is_sane_cache_disabled`).
-  `CONFIG_SPIRAM_XIP_FROM_PSRAM` does not change this: the code keeps running
-  from PSRAM, but the cache is still suspended around the operation.
+- **The stack of any task that touches the internal flash, were the
+  firmware run from flash.** Corrected on 2026-12-08: with the firmware's
+  code and constants in PSRAM (`CONFIG_SPIRAM_XIP_FROM_PSRAM`, which sets
+  `SPIRAM_FETCH_INSTRUCTIONS` and `SPIRAM_RODATA`), ESP-IDF does **not**
+  suspend the cache around a flash operation: a mutex is enough
+  (`SPI_FLASH_CACHE_NO_DISABLE`, `spi_flash/spi_flash_os_func_app.c`), so
+  PSRAM stays readable and a task with its stack in PSRAM may read and write
+  the flash. Without XIP every flash operation (NVS reads too) stops both
+  cores' caches and the driver asserts on a PSRAM stack
+  (`esp_task_stack_is_sane_cache_disabled`, `spi_flash/cache_utils.c`): the
+  AmoledOS watch met it (2026-09-12), and P4OS without XIP did at once, in
+  NimBLE writing its bonds at boot. This text said otherwise until then.
   - The preferences are safe from any task. `aos_hal_pref_*` hand the NVS
     call to a helper task with an internal stack when the caller's stack is
     in PSRAM (`aos_flash_call`, `components/aos_hal/aos_flashop_p4.c`).
@@ -81,19 +87,21 @@ is ~10.5 MB. The levers, largest first:
    first firmware skeleton (`f67af5e9`, "the shell on the P4 board"), as
    Espressif's P4 examples have it, with no reason written and nothing
    measured against running from flash; since then it was only mentioned
-   in passing (flash operations suspend the cache either way, `0541e481`;
+   in passing (`0541e481`, which assumed the cache was suspended either way;
    the PSRAM copy checked byte for byte against the flash, `951abe7c`).
    **Tried the same evening** (profile `rev1_3_noxip`,
    `sdkconfig.defaults.rev1_3_noxip`, its own build directory): it boots
    and leaves **18.6 MB free at "up"** (11.7 with XIP; the heap is 31 MB),
-   but **the C6's link failed on every boot** (`docs/C6.md`), so the board
-   restarted every 38 s with no Wi-Fi and had to be flashed back by USB.
-   Nothing else was seen failing before that; its speed was not measured.
-   It waits on the C6. Flash operations suspend
-   the cache either way (above), so what it would cost is speed: code and
-   fonts fetched from the QIO flash when not in the cache. To measure
-   before deciding: games' fps, a full redraw, the 3D viewer. It would also
-   take traffic off PSRAM, which the panel's refresh competes for.
+   but the C6's link failed on every boot (`docs/C6.md`, which this led to
+   curing), and with the Wi-Fi up it **panicked at boot**: NimBLE writing
+   its bonds to NVS from a task with its stack in PSRAM, which only XIP
+   makes legal (the first point of this file). Every task that touches the
+   flash (NimBLE, Zigbee's storage, the core dump, OTA's checks...) would
+   need its stack in internal RAM, which the board does not have to spare,
+   and every preference read would stop both cores. **So XIP from PSRAM
+   stays: it is what lets P4OS keep its stacks in PSRAM and the flash
+   usable at any time.** The profile is kept as the way to reproduce the
+   C6's failure.
 2. **The third frame buffer only for the apps that draw their own frames**
    (`aos_hal_display_back`): 1.8 MB for the rest.
 3. **The HD icons let go while an app is in front**: done on 2026-12-08 for
