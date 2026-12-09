@@ -15,8 +15,13 @@ Una computadora no es una consola: se le escribe, carga de disquetes y
 cintas, y su software espera un teclado. Cada app tiene que traer:
 
 - **El teclado de la máquina en pantalla**, con su disposición (el del
-  C64 no es el del Spectrum), que se pueda ocultar; y un teclado USB o
-  Bluetooth de verdad mapeado a ella.
+  C64 no es el del Spectrum), y un teclado USB o Bluetooth de verdad
+  mapeado a ella. **Configurable** (pedido del usuario): mostrar el de
+  pantalla siempre, nunca, o sólo cuando no hay un teclado conectado; y
+  ocultarlo o mostrarlo al vuelo desde el juego.
+- **El mouse** donde la máquina lo usa (ScummVM, el Amiga, el ST): con el
+  dedo en la pantalla, o con un mouse USB o Bluetooth conectado
+  (`aos_hwmouse`, el del sistema).
 - **Los medios desde la tarjeta** (`/<app>/`): disquetes, cintas,
   cartuchos, programas sueltos, en una lista con imagen cuando la hay, y
   zip como en el Emulador. Cambiar de disco en caliente.
@@ -68,4 +73,5 @@ tocar la placa. Después: probarla en la placa (la velocidad), los íconos
 
 ## Dónde quedó
 
-- 2026-12-09: el listado. Ninguna sesión lanzada todavía.
+- 2026-12-09: el listado. Lanzadas las tres primeras (ZX Spectrum,
+  Commodore 64, ScummVM), cada una en su rama.
