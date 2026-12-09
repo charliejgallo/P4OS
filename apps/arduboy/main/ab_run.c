@@ -30,6 +30,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if !defined(AOS_SIM) && !defined(AOS_SIM_BUILTIN)
+#include "esp_heap_caps.h"
+#endif
+
 #define SLOTS       3
 #define STEP_HZ     60
 #define PACE_STEPS  3               /* steps of sound kept queued ahead   */
@@ -59,10 +63,9 @@ static struct {
     uint32_t             fx_len, fx_save_off;
 
     /* frames */
-    uint8_t             *slot[SLOTS];
+    ab_screen_t         *slot[SLOTS];
     volatile int         st[SLOTS];
     volatile uint32_t    seq[SLOTS];
-    volatile uint8_t     led[SLOTS];
     uint32_t             frame_seq;
 
     /* sound */
@@ -106,12 +109,13 @@ static void publish(void)
 {
     int i = grab_slot();
     if (i < 0) {
-        static uint8_t scratch[AB_W * AB_H];       /* the screen holds them all: drop it */
-        ab_display_take(R.m, scratch);
+        static ab_screen_t scratch;                 /* the screen holds them all: drop it */
+        ab_display_grab(R.m, &scratch);
         return;
     }
-    ab_display_take(R.m, R.slot[i]);
-    R.led[i] = R.m->led;
+    /* only a copy here: turning it into pixels is the screen's work, on
+     * LVGL's core, so the machine has this one to itself */
+    ab_display_grab(R.m, R.slot[i]);
     R.seq[i] = ++R.frame_seq;
     __atomic_store_n(&R.st[i], SLOT_READY, __ATOMIC_RELEASE);
 }
@@ -127,9 +131,9 @@ bool ab_run_frame(uint8_t *out, uint32_t *seq, uint8_t *led)
         }
     }
     if (best < 0 || !cas(&R.st[best], SLOT_READY, SLOT_READING)) return false;
-    memcpy(out, R.slot[best], AB_W * AB_H);
+    ab_screen_render(R.slot[best], out);
     *seq = R.seq[best];
-    if (led) *led = R.led[best];
+    if (led) *led = R.slot[best]->led;
     __atomic_store_n(&R.st[best], SLOT_FREE, __ATOMIC_RELEASE);
     return true;
 }
@@ -250,9 +254,34 @@ static void free_all(void)
     R.fx_len = R.fx_save_off = 0;
 }
 
+/* The machine's own state (its registers, I/O and 2.5 KB of SRAM, ~12 KB
+ * in all) in internal RAM when there is some to spare: every emulated
+ * instruction reads and writes it, and on the board the interpreter
+ * shares the caches with LVGL drawing on the other core (docs/MEMORY.md:
+ * real time is a reason for internal RAM). The program and its decoded
+ * table (32 and 128 KB) stay in PSRAM, read through the cache. */
+static ab_mach_t *mach_alloc(bool *internal)
+{
+    *internal = false;
+#if !defined(AOS_SIM) && !defined(AOS_SIM_BUILTIN)
+    uint32_t hi = 0, hp = 0;
+    aos_hal_heap_info(&hi, &hp);
+    if (hi > sizeof(ab_mach_t) + 96 * 1024) {           /* and leave the system its room */
+        ab_mach_t *m = heap_caps_malloc(sizeof(ab_mach_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT | MALLOC_CAP_DMA);
+        if (m) {
+            *internal = true;
+            return m;
+        }
+    }
+#endif
+    return ab_psram(sizeof(ab_mach_t));
+}
+
 static bool load(void)
 {
-    R.m = ab_psram(sizeof(ab_mach_t));
+    bool internal;
+    R.m = mach_alloc(&internal);
+    aos_hal_log(AB_TAG, "machine: %u bytes in %s RAM", (unsigned)sizeof(ab_mach_t), internal ? "internal" : "PSRAM");
     R.flash = ab_psram(AB_FLASH_BYTES);
     R.dec = ab_psram((AB_FLASH_WORDS + 2) * sizeof(ab_op_t));
     R.pcm = ab_psram(AB_AUDIO_MAX * sizeof(int16_t));
@@ -400,13 +429,13 @@ bool ab_run_start(const ab_game_t *g, bool resume)
     R.save_state = false;
     R.fps = R.load = 0;
     for (int i = 0; i < SLOTS; i++) {
-        if (!R.slot[i]) R.slot[i] = ab_psram(AB_W * AB_H);
+        if (!R.slot[i]) R.slot[i] = ab_psram(sizeof(ab_screen_t));
         if (!R.slot[i]) {
             snprintf(R.err, sizeof R.err, "%s", _("Falta memoria"));
             R.state = AB_RUN_ERROR;
             return false;
         }
-        memset(R.slot[i], 0, AB_W * AB_H);
+        memset(R.slot[i], 0, sizeof(ab_screen_t));
         R.st[i] = SLOT_FREE;
         R.seq[i] = 0;
     }

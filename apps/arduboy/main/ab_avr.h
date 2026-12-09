@@ -43,7 +43,7 @@
  * a shift of the cycle count. */
 #define AB_AUDIO_SHIFT  9
 #define AB_AUDIO_RATE   (AB_CLOCK >> AB_AUDIO_SHIFT)
-#define AB_AUDIO_MAX    4096            /* samples held between two reads */
+#define AB_AUDIO_MAX    2048            /* samples held between two reads (a step makes 521) */
 
 /* The buttons, as ab_set_buttons() takes them. */
 enum {
@@ -55,11 +55,14 @@ enum {
     AB_BTN_B     = 1u << 5,
 };
 
-/* One predecoded instruction: the operation and its operands. */
+/* One predecoded instruction: the address of its handler in the
+ * interpreter (filled on the first run: the table is "pre-threaded") and
+ * the operation and its operands packed in a word: op in bits 0-7, the
+ * first operand in 8-15, the second (an address, an offset, a constant)
+ * in 16-31. */
 typedef struct {
-    uint8_t  op;
-    uint8_t  a;
-    uint16_t b;
+    const void *h;
+    uint32_t    w;
 } ab_op_t;
 
 /* A 16-bit (or the 10-bit) timer's running state. */
@@ -84,6 +87,7 @@ typedef struct ab_mach {
     bool     sleeping;
     bool     brk;                       /* the loop must stop and look again */
     bool     dirty;                     /* the peripherals' plan is stale     */
+    bool     threaded;                  /* dec[].h filled for this program    */
     uint8_t  irq_hold;                  /* an instruction runs after SEI/RETI before an interrupt */
 
     uint8_t  *flash;                    /* AB_FLASH_BYTES                    */
@@ -176,11 +180,26 @@ void ab_set_buttons(ab_mach_t *m, uint8_t buttons);
 /* Runs the machine for this many cycles (one frame of 60 Hz: 266667). */
 void ab_run(ab_mach_t *m, uint32_t cycles);
 
-/* The display as the panel would show it, one byte per pixel (0 dark,
- * 255 lit, in between for a pixel lit in some of the frames drawn since the
- * last call: the games that draw grey by flickering), with the panel's own
- * flips, inversion and on/off applied. out: AB_W * AB_H bytes. Returns the
- * frames that were completed since the last call. */
+/* The display, in two halves so that the machine's core does only the
+ * cheap one: ab_display_grab() copies the frames the game completed since
+ * the last call (or the display RAM, when it completed none) with the
+ * panel's settings, and ab_screen_render() turns them, anywhere, into one
+ * byte per pixel (0 dark, 255 lit, in between for a pixel lit in some of
+ * those frames: the games that draw grey by flickering) with the panel's
+ * flips, inversion, contrast and on/off applied. out: AB_W * AB_H bytes.
+ * ab_display_take() is the two together. They return the frames the game
+ * completed. */
+typedef struct {
+    uint8_t fr[4][AB_W * AB_H / 8];     /* the newest first                    */
+    uint8_t n;                          /* frames in fr, 1..4                  */
+    uint8_t done;                       /* frames the game completed           */
+    uint8_t on, all_on, invert, seg_remap, com_flip;
+    uint8_t start_line, contrast;
+    uint8_t led;                        /* the RGB LED: bit 0 red, 1 green, 2 blue */
+} ab_screen_t;
+
+int ab_display_grab(ab_mach_t *m, ab_screen_t *s);
+int ab_screen_render(const ab_screen_t *s, uint8_t *out);
 int ab_display_take(ab_mach_t *m, uint8_t *out);
 
 /* The sound made since the last call, AB_AUDIO_RATE mono, -32767..32767

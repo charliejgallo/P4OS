@@ -94,6 +94,8 @@ struct ab_play {
     uint16_t   *img;            /* AB_W*k x AB_H*k                    */
     ab_view_t  *view;
     uint8_t     frame[AB_W * AB_H];
+    uint8_t     prev[AB_W * AB_H];  /* the last one presented                       */
+    uint16_t    same;               /* frames in a row equal to it                  */
     uint32_t    seq;
     uint8_t     led_on;
     bool        have_frame;
@@ -121,8 +123,14 @@ struct ab_play {
     lv_obj_t   *cv;
     int         cv_w, cv_h;
 
-    uint32_t    log_ms, shown, flips, directs;
+    uint32_t    log_ms, shown, flips, directs, unchanged;
 };
+
+/* SETTLED frames in a row equal to the last presented one: the
+ * persistence has converged (it keeps at most 208/256 a frame), so drawing
+ * and uploading the same picture again would change nothing on the panel.
+ * Menus and paused games stop costing LVGL's core and the memory bus. */
+#define SETTLED 32
 
 /* ---------------------------------------------------------------------------
  * Layout
@@ -800,11 +808,11 @@ static void log_rates(ab_play_t *g, uint32_t now)
     }
     uint32_t dt = now - g->log_ms;
     if (dt < 5000) return;
-    aos_hal_log(AB_TAG, "shown %.1f/s (factor %d, %dx%d) | %u flips, %u direct",
+    aos_hal_log(AB_TAG, "shown %.1f/s (factor %d, %dx%d) | %u flips, %u direct, %u unchanged",
                 (double)(g->shown * 1000.0f / dt), g->k, g->pic.w, g->pic.h, (unsigned)g->flips,
-                (unsigned)g->directs);
+                (unsigned)g->directs, (unsigned)g->unchanged);
     g->log_ms = now;
-    g->shown = g->flips = g->directs = 0;
+    g->shown = g->flips = g->directs = g->unchanged = 0;
 }
 
 static void geometry(ab_app_t *a, ab_play_t *g)
@@ -879,7 +887,14 @@ static void play_frame(ab_app_t *a, ab_play_t *g)
     if (ab_run_frame(g->frame, &g->seq, &led)) {
         g->have_frame = true;
         led_show(g, led);
-        present(g);
+        if (!memcmp(g->frame, g->prev, sizeof g->frame)) {
+            if (g->same < 0xFFFF) g->same++;
+        } else {
+            memcpy(g->prev, g->frame, sizeof g->frame);
+            g->same = 0;
+        }
+        if (g->same < SETTLED || g->redraw || g->redo) present(g);
+        else g->unchanged++;
         g->redraw = false;
     } else if (g->redraw && g->have_frame) {
         g->redraw = false;

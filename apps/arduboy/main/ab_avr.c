@@ -6,7 +6,11 @@
  * from it, EEPROM, ADC, watchdog), the interrupts, the interpreter, and
  * the outer loop that runs the interpreter between peripheral events.
  */
-#pragma GCC optimize("O2")
+/* -O2 for the interpreter (the .so is built -Os), and no cross-jumping or
+ * tail merging: GCC would otherwise fold the dispatch at the end of every
+ * handler into one shared indirect jump, which a branch predictor cannot
+ * learn (measured on the P4's code: 16 jumps instead of 90). */
+#pragma GCC optimize("O2", "no-crossjumping", "no-tree-tail-merge")
 
 #include "ab_avr.h"
 
@@ -64,8 +68,12 @@ enum {
     OP_BSET, OP_BCLR, OP_SEI, OP_RET, OP_RETI, OP_SLEEP, OP_WDR, OP_LPM0, OP_IJMP, OP_ICALL,
     OP_JMP, OP_CALL, OP_ADIW, OP_SBIW, OP_CBI, OP_SBIC, OP_SBI, OP_SBIS, OP_MUL,
     OP_IN, OP_OUT, OP_RJMP, OP_RCALL, OP_LDI, OP_BRBS, OP_BRBC, OP_BLD, OP_BST, OP_SBRC, OP_SBRS,
-    OP_WRAP,
+    OP_WRAP, OP_BRCS, OP_BRCC, OP_BREQ, OP_BRNE,
 };
+
+#ifdef AB_PROFILE
+uint64_t ab_prof[128];
+#endif
 
 static bool two_words(uint8_t op)
 {
@@ -76,9 +84,15 @@ static const uint8_t OPS1[4] = { OP_CPSE, OP_CP, OP_SUB, OP_ADC };
 static const uint8_t OPS2[4] = { OP_AND, OP_EOR, OP_OR, OP_MOV };
 static const uint8_t OPSF[4] = { OP_BLD, OP_BST, OP_SBRC, OP_SBRS };
 
-static ab_op_t decode(uint16_t w, uint16_t w2)
+typedef struct {
+    uint8_t  op;
+    uint8_t  a;
+    uint16_t b;
+} dop_t;
+
+static dop_t decode(uint16_t w, uint16_t w2)
 {
-    ab_op_t o = { OP_NOP, 0, 0 };
+    dop_t o = { OP_NOP, 0, 0 };
     uint8_t d5 = (w >> 4) & 0x1F;
     uint8_t r5 = (w & 0x0F) | ((w >> 5) & 0x10);
     uint8_t d16 = 16 + ((w >> 4) & 0x0F);
@@ -248,10 +262,22 @@ static void decode_all(ab_mach_t *m)
         uint16_t w = m->flash[2 * i] | (uint16_t)m->flash[2 * i + 1] << 8;
         uint32_t j = (i + 1) & (AB_FLASH_WORDS - 1);
         uint16_t w2 = m->flash[2 * j] | (uint16_t)m->flash[2 * j + 1] << 8;
-        m->dec[i] = decode(w, w2);
+        dop_t o = decode(w, w2);
+        /* relative jumps and branches carry their target, as JMP and CALL do */
+        if (o.op == OP_RJMP || o.op == OP_RCALL || o.op == OP_BRBS || o.op == OP_BRBC)
+            o.b = (uint16_t)((i + 1 + (int16_t)o.b) & (AB_FLASH_WORDS - 1));
+        else if (o.op == OP_JMP || o.op == OP_CALL)
+            o.b &= AB_FLASH_WORDS - 1;
+        /* the branches on C and Z, the most common, get operations of their own */
+        if (o.op == OP_BRBS || o.op == OP_BRBC) {
+            if (o.a == 0) o.op = o.op == OP_BRBS ? OP_BRCS : OP_BRCC;
+            else if (o.a == 1) o.op = o.op == OP_BRBS ? OP_BREQ : OP_BRNE;
+        }
+        m->dec[i] = (ab_op_t){ NULL, (uint32_t)o.b | (uint32_t)o.op << 16 | (uint32_t)o.a << 24 };
     }
-    m->dec[AB_FLASH_WORDS] = (ab_op_t){ OP_WRAP, 0, 0 };
-    m->dec[AB_FLASH_WORDS + 1] = (ab_op_t){ OP_WRAP, 0, 0 };
+    m->dec[AB_FLASH_WORDS] = (ab_op_t){ NULL, (uint32_t)OP_WRAP << 16 };
+    m->dec[AB_FLASH_WORDS + 1] = (ab_op_t){ NULL, (uint32_t)OP_WRAP << 16 };
+    m->threaded = false;
 }
 
 /* ---------------------------------------------------------------------------
@@ -1238,51 +1264,70 @@ static inline uint8_t rd(ab_mach_t *m, uint16_t a)
 }
 
 /* ---------------------------------------------------------------------------
- * Flags
+ * Flags, kept lazily
+ *
+ * Most instructions set flags and few read them: an ADD is followed by
+ * other arithmetic far more often than by a branch on its overflow. So the
+ * interpreter keeps SREG in pieces and computes a flag only when it is
+ * read:
+ *
+ *   fc   C, 0 or 1, always current (cheap, and ADC/SBC/ROR read it);
+ *   fz   Z is "fz == 0": the last result (CPC/SBC/SBCI or their Z into
+ *        the previous one: Z only stays set);
+ *   hx   H is bit 4 of hx: d ^ s ^ r of the last add or subtract (the
+ *        carry, or borrow, into bit 4);
+ *   lz   N, V and S: the kind of the last instruction that set them and
+ *        what they need (two bytes, x in bits 0-7 and y in 8-15, the kind
+ *        in 16-23): an add or subtract keeps its operands d and s (its
+ *        result is d ^ s ^ hx), the others their result; kind 0 means
+ *        N, V and S are in sr;
+ *   sr   I and T, and N, V, S when lz says so.
+ *
+ * mat() puts SREG together (IN SREG, a branch on N/V/S, every way out of
+ * the interpreter); unpack() takes one apart (OUT SREG, a POP into it).
  * ------------------------------------------------------------------------ */
-static inline uint8_t f_add(uint8_t sr, uint8_t d, uint8_t s, uint8_t r)
+typedef uint16_t u16a __attribute__((may_alias));
+
+enum { LZ_NONE, LZ_ADD, LZ_SUB, LZ_LOGIC, LZ_INC, LZ_DEC, LZ_SHIFT, LZ_ADIW, LZ_SBIW };
+
+#define LZ(k, x, y) ((uint32_t)(k) << 16 | (uint32_t)(y) << 8 | (uint32_t)(x))
+
+static __attribute__((noinline)) uint32_t nvs_of(uint32_t lz, uint32_t sr, uint32_t hx)
 {
-    uint8_t cv = (uint8_t)((d & s) | (s & ~r) | (~r & d));
-    uint8_t v = (uint8_t)(((d & s & ~r) | (~d & ~s & r)) >> 7) & 1;
-    uint8_t n = r >> 7;
-    return (uint8_t)((sr & (SI | ST)) | ((cv >> 7) & 1) | ((r == 0) << 1) | (n << 2) | (v << 3) |
-                     ((n ^ v) << 4) | (((cv >> 3) & 1) << 5));
+    uint32_t k = lz >> 16;
+    if (!k) return sr & (SN | SV | SS);
+    uint32_t x = lz & 255, y = (lz >> 8) & 255;
+    uint32_t r = x, v;
+    switch (k) {
+    case LZ_ADD: r = (x ^ y ^ hx) & 255; v = (((x ^ r) & (y ^ r)) >> 7) & 1; break;
+    case LZ_SUB: r = (x ^ y ^ hx) & 255; v = (((x ^ y) & (x ^ r)) >> 7) & 1; break;
+    case LZ_INC:   v = x == 0x80; break;
+    case LZ_DEC:   v = x == 0x7F; break;
+    case LZ_SHIFT: v = (x >> 7) ^ (y & 1); break;
+    case LZ_ADIW:  v = ((~y & x) >> 7) & 1; break;      /* x: the result's high byte, y: the old one's */
+    case LZ_SBIW:  v = ((y & ~x) >> 7) & 1; break;
+    default:       v = 0; break;                        /* logic, COM */
+    }
+    uint32_t n = r >> 7;
+    return n << 2 | v << 3 | (n ^ v) << 4;
 }
 
-/* subtraction; 'keepz': SBC/CPC/SBCI only clear Z, never set it */
-static inline uint8_t f_sub(uint8_t sr, uint8_t d, uint8_t s, uint8_t r, bool keepz)
+static __attribute__((noinline)) uint8_t mat(uint32_t sr, uint32_t fc, uint32_t fz, uint32_t hx, uint32_t lz)
 {
-    uint8_t bv = (uint8_t)((~d & s) | (s & r) | (r & ~d));
-    uint8_t v = (uint8_t)(((d & ~s & ~r) | (~d & s & r)) >> 7) & 1;
-    uint8_t n = r >> 7;
-    uint8_t z = keepz ? (uint8_t)((r == 0) && (sr & SZ)) : (uint8_t)(r == 0);
-    return (uint8_t)((sr & (SI | ST)) | ((bv >> 7) & 1) | (z << 1) | (n << 2) | (v << 3) | ((n ^ v) << 4) |
-                     (((bv >> 3) & 1) << 5));
-}
-
-static inline uint8_t f_logic(uint8_t sr, uint8_t r)
-{
-    uint8_t n = r >> 7;
-    return (uint8_t)((sr & (SI | ST | SH | SC)) | ((r == 0) << 1) | (n << 2) | (n << 4));
-}
-
-/* shifts: C from the bit out, V = N ^ C */
-static inline uint8_t f_shift(uint8_t sr, uint8_t r, uint8_t c)
-{
-    uint8_t n = r >> 7, v = n ^ c;
-    return (uint8_t)((sr & (SI | ST | SH)) | c | ((r == 0) << 1) | (n << 2) | (v << 3) | ((n ^ v) << 4));
+    return (uint8_t)((sr & (SI | ST)) | fc | (uint32_t)(fz == 0) << 1 | nvs_of(lz, sr, hx) | ((hx >> 4) & 1) << 5);
 }
 
 /* ---------------------------------------------------------------------------
  * The interpreter: runs until cycle 'lim', or until the program touched
  * something that needs the peripherals looked at again.
  *
- * Threaded: each operation ends by jumping straight to the next one's
- * handler through a table of label addresses (GCC's and clang's computed
- * goto), so there is no switch to range-check and the branch predictor
- * sees one indirect jump per handler instead of a single shared one. SREG
- * and the budget live in locals; they go back to the machine around every
- * I/O access, which may read or write them.
+ * Pre-threaded: each decoded instruction carries its handler's address,
+ * and each handler ends by loading the next one's and jumping to it, so a
+ * dispatch is three loads and an indirect jump of its own (one per
+ * handler, which a branch predictor can learn) and nothing to decode.
+ * The program counter is a pointer into the decoded table. SREG (in its
+ * lazy pieces) and the cycle budget live in locals; they go back to the
+ * machine around every I/O access, which may read or write them.
  * ------------------------------------------------------------------------ */
 
 /* An enabled interrupt with its flag up: after SEI the program must stop
@@ -1325,156 +1370,200 @@ static void exec(ab_mach_t *m, uint64_t lim)
         [OP_RJMP] = &&L_RJMP, [OP_RCALL] = &&L_RCALL, [OP_LDI] = &&L_LDI, [OP_BRBS] = &&L_BRBS,
         [OP_BRBC] = &&L_BRBC, [OP_BLD] = &&L_BLD, [OP_BST] = &&L_BST, [OP_SBRC] = &&L_SBRC,
         [OP_SBRS] = &&L_SBRS, [OP_WRAP] = &&L_WRAP,
+        [OP_BRCS] = &&L_BRCS, [OP_BRCC] = &&L_BRCC, [OP_BREQ] = &&L_BREQ, [OP_BRNE] = &&L_BRNE,
     };
+    ab_op_t *const dec = m->dec;
+    if (!m->threaded) {
+        for (uint32_t i = 0; i < AB_FLASH_WORDS + 2; i++) dec[i].h = T[(dec[i].w >> 16) & 0xFF];
+        m->threaded = true;
+    }
     uint8_t *const R = m->data;
-    const ab_op_t *const dec = m->dec;
     const uint8_t *const fl = m->flash;
-    uint32_t pc = m->pc;
-    uint8_t sr = m->sreg;
+    const ab_op_t *p = dec + m->pc;
     int32_t c = (int32_t)(lim - m->cycle);
     const uint64_t end = lim;
-    ab_op_t o;
+    uint32_t w;
 
-/* around an access that may reach the peripherals */
-#define IO_IN()  do { m->cycle = end - (int64_t)c; m->sreg = sr; m->pc = pc; } while (0)
-#define IO_OUT() do { sr = m->sreg; } while (0)
-#define NEXT()   do { if (c <= 0) goto out; o = dec[pc]; goto *T[o.op]; } while (0)
+    /* SREG in pieces */
+    uint32_t sr = m->sreg, fc = sr & SC, fz = (sr & SZ) ? 0 : 1, hx = (sr & SH) ? 0x10 : 0, lz = 0;
+
+#define PC()     ((uint32_t)(p - dec))
+#define GO(t)    (p = dec + ((t) & (AB_FLASH_WORDS - 1)))
+/* a target the decoder computed: always inside the program */
+#define GOT()    (p = dec + (w & 0xFFFF))
+#define UNPACK(v) do { sr = (v); fc = sr & SC; fz = (sr & SZ) ? 0 : 1; hx = (sr & SH) ? 0x10 : 0; lz = 0; } while (0)
+/* around an access that may reach the peripherals: they want the time
+ * and where the program is; SREG only if it is the one touched (data
+ * address 0x5F), which LOAD and STORE do here */
+#define IO_IN()  do { m->cycle = end - (int64_t)c; m->pc = PC(); } while (0)
+#define IO_OUT() do { } while (0)
+#ifdef AB_PROFILE
+#define NEXT()   do { if (c <= 0) goto out; w = p->w; ab_prof[(w >> 16) & 0xFF]++; goto *p->h; } while (0)
+#else
+#define NEXT()   do { if (c <= 0) goto out; w = p->w; goto *p->h; } while (0)
+#endif
 #define STOP()   do { if (m->brk) { m->brk = false; goto out; } } while (0)
-#define SKIP()   do { uint32_t n2 = two_words(dec[pc + 1].op) ? 2 : 1; pc += 1 + n2; c -= (int32_t)(1 + n2); } while (0)
+#define SKIP()   do { uint32_t n2 = two_words((uint8_t)(p[1].w >> 16)) ? 2 : 1; p += 1 + n2; c -= (int32_t)(1 + n2); } while (0)
 #define RAM(a)   ((uint16_t)((a) - 0x100) < (uint16_t)(AB_RAM_END - 0x100))
-#define XR()     ((uint16_t)(R[26] | R[27] << 8))
-#define YR()     ((uint16_t)(R[28] | R[29] << 8))
-#define ZR()     ((uint16_t)(R[30] | R[31] << 8))
-#define SETW(i, v) do { uint16_t vv = (uint16_t)(v); R[i] = (uint8_t)vv; R[(i) + 1] = (uint8_t)(vv >> 8); } while (0)
-#define LOAD(dst, a) do { uint16_t aa = (a); if (RAM(aa)) (dst) = R[aa]; \
-                          else { IO_IN(); (dst) = rd(m, aa); IO_OUT(); } } while (0)
-#define STORE(a, v) do { uint16_t aa = (a); if (RAM(aa)) R[aa] = (v); \
-                         else { IO_IN(); wr_data(m, aa, (v)); IO_OUT(); STOP(); } } while (0)
+/* the register pairs, read and written as the halfwords they are (the
+ * machine is little-endian like the AVR, and data[] is aligned) */
+#define W16(i)   (*(u16a *)(R + (i)))
+#define XR()     ((uint32_t)W16(26))
+#define YR()     ((uint32_t)W16(28))
+#define ZR()     ((uint32_t)W16(30))
+#define SETW(i, v) (W16(i) = (uint16_t)(v))
+/* an address past 0xFFFF (Y + q) fails the RAM test and wraps in rd() */
+#define LOAD(dst, a) do { uint32_t aa = (a); if (aa - 0x100u < (uint32_t)(AB_RAM_END - 0x100)) (dst) = R[aa]; \
+                          else if ((uint16_t)aa == SREG) (dst) = mat(sr, fc, fz, hx, lz); \
+                          else { IO_IN(); (dst) = rd(m, (uint16_t)aa); } } while (0)
+#define STORE(a, v) do { uint32_t aa = (a); if (aa - 0x100u < (uint32_t)(AB_RAM_END - 0x100)) R[aa] = (v); \
+                         else if ((uint16_t)aa == SREG) { UNPACK(v); m->brk = true; STOP(); } \
+                         else { IO_IN(); wr_data(m, (uint16_t)aa, (v)); STOP(); } } while (0)
+#define OA       (w >> 24)
+#define OB       (w & 0xFFFF)
+#define OB8      (w & 0xFF)
+#define OPC      ((w >> 16) & 0xFF)
+/* the flags of an add (sum = d + s + carry, before masking) and a subtract */
+#define F_ADD(d, s, sum) do { uint32_t r_ = (sum) & 255; fc = ((sum) >> 8) & 1; fz = r_; hx = (d) ^ (s) ^ r_; \
+                              lz = LZ(LZ_ADD, d, s); } while (0)
+#define F_SUB(d, s, dif) do { uint32_t r_ = (dif) & 255; fc = ((dif) >> 8) & 1; fz = r_; hx = (d) ^ (s) ^ r_; \
+                              lz = LZ(LZ_SUB, d, s); } while (0)
+#define F_SBC(d, s, dif) do { uint32_t r_ = (dif) & 255; fc = ((dif) >> 8) & 1; fz |= r_; hx = (d) ^ (s) ^ r_; \
+                              lz = LZ(LZ_SUB, d, s); } while (0)
+#define F_LOGIC(r) do { fz = (r); lz = LZ(LZ_LOGIC, (r), 0); } while (0)
 
     NEXT();
 
-L_NOP: pc++; c--; NEXT();
-L_MOVW: R[o.a] = R[o.b]; R[o.a + 1] = R[o.b + 1]; pc++; c--; NEXT();
+L_NOP: p++; c--; NEXT();
+L_MOVW: W16(OA) = W16(OB8); p++; c--; NEXT();
 L_MUL: {
-    uint16_t r = (uint16_t)(R[o.a] * R[o.b]);
+    uint32_t r = (uint32_t)R[OA] * R[OB8];
     R[0] = (uint8_t)r; R[1] = (uint8_t)(r >> 8);
-    sr = (uint8_t)((sr & ~(SC | SZ)) | (r >> 15) | ((r == 0) << 1));
-    pc++; c -= 2; NEXT();
+    fc = (r >> 15) & 1; fz = r;
+    p++; c -= 2; NEXT();
 }
 L_MULS: {
-    uint16_t r = (uint16_t)((int8_t)R[o.a] * (int8_t)R[o.b]);
+    uint32_t r = (uint16_t)((int8_t)R[OA] * (int8_t)R[OB8]);
     R[0] = (uint8_t)r; R[1] = (uint8_t)(r >> 8);
-    sr = (uint8_t)((sr & ~(SC | SZ)) | (r >> 15) | ((r == 0) << 1));
-    pc++; c -= 2; NEXT();
+    fc = r >> 15; fz = r;
+    p++; c -= 2; NEXT();
 }
 L_MULSU: {
-    uint16_t r = (uint16_t)((int8_t)R[o.a] * (uint8_t)R[o.b]);
+    uint32_t r = (uint16_t)((int8_t)R[OA] * (uint8_t)R[OB8]);
     R[0] = (uint8_t)r; R[1] = (uint8_t)(r >> 8);
-    sr = (uint8_t)((sr & ~(SC | SZ)) | (r >> 15) | ((r == 0) << 1));
-    pc++; c -= 2; NEXT();
+    fc = r >> 15; fz = r;
+    p++; c -= 2; NEXT();
 }
 L_FMUL: {
-    uint16_t r = (uint16_t)(R[o.a] * R[o.b]);
-    uint8_t cf = r >> 15;
-    r = (uint16_t)(r << 1);
+    uint32_t r = (uint32_t)R[OA] * R[OB8];
+    fc = (r >> 15) & 1; r = (r << 1) & 0xFFFF;
     R[0] = (uint8_t)r; R[1] = (uint8_t)(r >> 8);
-    sr = (uint8_t)((sr & ~(SC | SZ)) | cf | ((r == 0) << 1));
-    pc++; c -= 2; NEXT();
+    fz = r;
+    p++; c -= 2; NEXT();
 }
 L_FMULS: {
-    uint16_t r = (uint16_t)((int8_t)R[o.a] * (int8_t)R[o.b]);
-    uint8_t cf = r >> 15;
-    r = (uint16_t)(r << 1);
+    uint32_t r = (uint16_t)((int8_t)R[OA] * (int8_t)R[OB8]);
+    fc = r >> 15; r = (r << 1) & 0xFFFF;
     R[0] = (uint8_t)r; R[1] = (uint8_t)(r >> 8);
-    sr = (uint8_t)((sr & ~(SC | SZ)) | cf | ((r == 0) << 1));
-    pc++; c -= 2; NEXT();
+    fz = r;
+    p++; c -= 2; NEXT();
 }
 L_FMULSU: {
-    uint16_t r = (uint16_t)((int8_t)R[o.a] * (uint8_t)R[o.b]);
-    uint8_t cf = r >> 15;
-    r = (uint16_t)(r << 1);
+    uint32_t r = (uint16_t)((int8_t)R[OA] * (uint8_t)R[OB8]);
+    fc = r >> 15; r = (r << 1) & 0xFFFF;
     R[0] = (uint8_t)r; R[1] = (uint8_t)(r >> 8);
-    sr = (uint8_t)((sr & ~(SC | SZ)) | cf | ((r == 0) << 1));
-    pc++; c -= 2; NEXT();
+    fz = r;
+    p++; c -= 2; NEXT();
 }
-L_ADD: { uint8_t d = R[o.a], s = R[o.b], r = (uint8_t)(d + s); R[o.a] = r; sr = f_add(sr, d, s, r); pc++; c--; NEXT(); }
-L_ADC: { uint8_t d = R[o.a], s = R[o.b], r = (uint8_t)(d + s + (sr & SC)); R[o.a] = r; sr = f_add(sr, d, s, r); pc++; c--; NEXT(); }
-L_SUB: { uint8_t d = R[o.a], s = R[o.b], r = (uint8_t)(d - s); R[o.a] = r; sr = f_sub(sr, d, s, r, false); pc++; c--; NEXT(); }
-L_SBC: { uint8_t d = R[o.a], s = R[o.b], r = (uint8_t)(d - s - (sr & SC)); R[o.a] = r; sr = f_sub(sr, d, s, r, true); pc++; c--; NEXT(); }
-L_CP:  { uint8_t d = R[o.a], s = R[o.b], r = (uint8_t)(d - s); sr = f_sub(sr, d, s, r, false); pc++; c--; NEXT(); }
-L_CPC: { uint8_t d = R[o.a], s = R[o.b], r = (uint8_t)(d - s - (sr & SC)); sr = f_sub(sr, d, s, r, true); pc++; c--; NEXT(); }
-L_CPSE: if (R[o.a] == R[o.b]) SKIP(); else { pc++; c--; } NEXT();
-L_AND: { uint8_t r = R[o.a] & R[o.b]; R[o.a] = r; sr = f_logic(sr, r); pc++; c--; NEXT(); }
-L_EOR: { uint8_t r = R[o.a] ^ R[o.b]; R[o.a] = r; sr = f_logic(sr, r); pc++; c--; NEXT(); }
-L_OR:  { uint8_t r = R[o.a] | R[o.b]; R[o.a] = r; sr = f_logic(sr, r); pc++; c--; NEXT(); }
-L_MOV: R[o.a] = R[o.b]; pc++; c--; NEXT();
-L_CPI:  { uint8_t d = R[o.a], s = (uint8_t)o.b, r = (uint8_t)(d - s); sr = f_sub(sr, d, s, r, false); pc++; c--; NEXT(); }
-L_SUBI: { uint8_t d = R[o.a], s = (uint8_t)o.b, r = (uint8_t)(d - s); R[o.a] = r; sr = f_sub(sr, d, s, r, false); pc++; c--; NEXT(); }
-L_SBCI: { uint8_t d = R[o.a], s = (uint8_t)o.b, r = (uint8_t)(d - s - (sr & SC)); R[o.a] = r; sr = f_sub(sr, d, s, r, true); pc++; c--; NEXT(); }
-L_ORI:  { uint8_t r = R[o.a] | (uint8_t)o.b; R[o.a] = r; sr = f_logic(sr, r); pc++; c--; NEXT(); }
-L_ANDI: { uint8_t r = R[o.a] & (uint8_t)o.b; R[o.a] = r; sr = f_logic(sr, r); pc++; c--; NEXT(); }
-L_LDI: R[o.a] = (uint8_t)o.b; pc++; c--; NEXT();
+L_ADD: { uint32_t a = OA, d = R[a], s = R[OB8], t = d + s; R[a] = (uint8_t)t; F_ADD(d, s, t); p++; c--; NEXT(); }
+L_ADC: { uint32_t a = OA, d = R[a], s = R[OB8], t = d + s + fc; R[a] = (uint8_t)t; F_ADD(d, s, t); p++; c--; NEXT(); }
+L_SUB: { uint32_t a = OA, d = R[a], s = R[OB8], t = d - s; R[a] = (uint8_t)t; F_SUB(d, s, t); p++; c--; NEXT(); }
+L_SBC: { uint32_t a = OA, d = R[a], s = R[OB8], t = d - s - fc; R[a] = (uint8_t)t; F_SBC(d, s, t); p++; c--; NEXT(); }
+L_CP:  { uint32_t d = R[OA], s = R[OB8], t = d - s; F_SUB(d, s, t); p++; c--; NEXT(); }
+L_CPC: { uint32_t d = R[OA], s = R[OB8], t = d - s - fc; F_SBC(d, s, t); p++; c--; NEXT(); }
+L_CPSE: if (R[OA] == R[OB8]) SKIP(); else { p++; c--; } NEXT();
+L_AND: { uint32_t a = OA, r = R[a] & R[OB8]; R[a] = (uint8_t)r; F_LOGIC(r); p++; c--; NEXT(); }
+L_EOR: { uint32_t a = OA, r = R[a] ^ R[OB8]; R[a] = (uint8_t)r; F_LOGIC(r); p++; c--; NEXT(); }
+L_OR:  { uint32_t a = OA, r = R[a] | R[OB8]; R[a] = (uint8_t)r; F_LOGIC(r); p++; c--; NEXT(); }
+L_MOV: R[OA] = R[OB8]; p++; c--; NEXT();
+L_CPI:  { uint32_t d = R[OA], s = OB8, t = d - s; F_SUB(d, s, t); p++; c--; NEXT(); }
+L_SUBI: { uint32_t a = OA, d = R[a], s = OB8, t = d - s; R[a] = (uint8_t)t; F_SUB(d, s, t); p++; c--; NEXT(); }
+L_SBCI: { uint32_t a = OA, d = R[a], s = OB8, t = d - s - fc; R[a] = (uint8_t)t; F_SBC(d, s, t); p++; c--; NEXT(); }
+L_ORI:  { uint32_t a = OA, r = R[a] | OB8; R[a] = (uint8_t)r; F_LOGIC(r); p++; c--; NEXT(); }
+L_ANDI: { uint32_t a = OA, r = R[a] & OB8; R[a] = (uint8_t)r; F_LOGIC(r); p++; c--; NEXT(); }
+L_LDI: R[OA] = (uint8_t)OB8; p++; c--; NEXT();
 
-L_LDDY: c -= 2; pc++; LOAD(R[o.a], YR() + o.b); NEXT();
-L_LDDZ: c -= 2; pc++; LOAD(R[o.a], ZR() + o.b); NEXT();
-L_STDY: c -= 2; pc++; STORE(YR() + o.b, R[o.a]); NEXT();
-L_STDZ: c -= 2; pc++; STORE(ZR() + o.b, R[o.a]); NEXT();
-L_LDS: c -= 2; pc += 2; LOAD(R[o.a], o.b); NEXT();
-L_STS: c -= 2; pc += 2; STORE(o.b, R[o.a]); NEXT();
-L_LDX:  c -= 2; pc++; LOAD(R[o.a], XR()); NEXT();
-L_LDXP: { uint16_t a = XR(); c -= 2; pc++; SETW(26, a + 1); LOAD(R[o.a], a); NEXT(); }
-L_LDMX: { uint16_t a = (uint16_t)(XR() - 1); c -= 2; pc++; SETW(26, a); LOAD(R[o.a], a); NEXT(); }
-L_LDYP: { uint16_t a = YR(); c -= 2; pc++; SETW(28, a + 1); LOAD(R[o.a], a); NEXT(); }
-L_LDMY: { uint16_t a = (uint16_t)(YR() - 1); c -= 2; pc++; SETW(28, a); LOAD(R[o.a], a); NEXT(); }
-L_LDZP: { uint16_t a = ZR(); c -= 2; pc++; SETW(30, a + 1); LOAD(R[o.a], a); NEXT(); }
-L_LDMZ: { uint16_t a = (uint16_t)(ZR() - 1); c -= 2; pc++; SETW(30, a); LOAD(R[o.a], a); NEXT(); }
-L_STX:  { uint8_t v = R[o.a]; c -= 2; pc++; STORE(XR(), v); NEXT(); }
-L_STXP: { uint16_t a = XR(); uint8_t v = R[o.a]; c -= 2; pc++; SETW(26, a + 1); STORE(a, v); NEXT(); }
-L_STMX: { uint16_t a = (uint16_t)(XR() - 1); uint8_t v = R[o.a]; c -= 2; pc++; SETW(26, a); STORE(a, v); NEXT(); }
-L_STYP: { uint16_t a = YR(); uint8_t v = R[o.a]; c -= 2; pc++; SETW(28, a + 1); STORE(a, v); NEXT(); }
-L_STMY: { uint16_t a = (uint16_t)(YR() - 1); uint8_t v = R[o.a]; c -= 2; pc++; SETW(28, a); STORE(a, v); NEXT(); }
-L_STZP: { uint16_t a = ZR(); uint8_t v = R[o.a]; c -= 2; pc++; SETW(30, a + 1); STORE(a, v); NEXT(); }
-L_STMZ: { uint16_t a = (uint16_t)(ZR() - 1); uint8_t v = R[o.a]; c -= 2; pc++; SETW(30, a); STORE(a, v); NEXT(); }
-L_LPMZ: R[o.a] = fl[ZR() & (AB_FLASH_BYTES - 1)]; pc++; c -= 3; NEXT();
-L_LPMZP: { uint16_t z = ZR(); R[o.a] = fl[z & (AB_FLASH_BYTES - 1)]; SETW(30, z + 1); pc++; c -= 3; NEXT(); }
-L_LPM0: R[0] = fl[ZR() & (AB_FLASH_BYTES - 1)]; pc++; c -= 3; NEXT();
+L_LDDY: c -= 2; p++; LOAD(R[OA], YR() + OB8); NEXT();
+L_LDDZ: c -= 2; p++; LOAD(R[OA], ZR() + OB8); NEXT();
+L_STDY: c -= 2; p++; STORE(YR() + OB8, R[OA]); NEXT();
+L_STDZ: c -= 2; p++; STORE(ZR() + OB8, R[OA]); NEXT();
+L_LDS: c -= 2; p += 2; LOAD(R[OA], OB); NEXT();
+L_STS: c -= 2; p += 2; STORE(OB, R[OA]); NEXT();
+L_LDX:  c -= 2; p++; LOAD(R[OA], XR()); NEXT();
+L_LDXP: { uint16_t a = XR(); c -= 2; p++; SETW(26, a + 1); LOAD(R[OA], a); NEXT(); }
+L_LDMX: { uint16_t a = (uint16_t)(XR() - 1); c -= 2; p++; SETW(26, a); LOAD(R[OA], a); NEXT(); }
+L_LDYP: { uint16_t a = YR(); c -= 2; p++; SETW(28, a + 1); LOAD(R[OA], a); NEXT(); }
+L_LDMY: { uint16_t a = (uint16_t)(YR() - 1); c -= 2; p++; SETW(28, a); LOAD(R[OA], a); NEXT(); }
+L_LDZP: { uint16_t a = ZR(); c -= 2; p++; SETW(30, a + 1); LOAD(R[OA], a); NEXT(); }
+L_LDMZ: { uint16_t a = (uint16_t)(ZR() - 1); c -= 2; p++; SETW(30, a); LOAD(R[OA], a); NEXT(); }
+L_STX:  { uint8_t v = R[OA]; c -= 2; p++; STORE(XR(), v); NEXT(); }
+L_STXP: { uint16_t a = XR(); uint8_t v = R[OA]; c -= 2; p++; SETW(26, a + 1); STORE(a, v); NEXT(); }
+L_STMX: { uint16_t a = (uint16_t)(XR() - 1); uint8_t v = R[OA]; c -= 2; p++; SETW(26, a); STORE(a, v); NEXT(); }
+L_STYP: { uint16_t a = YR(); uint8_t v = R[OA]; c -= 2; p++; SETW(28, a + 1); STORE(a, v); NEXT(); }
+L_STMY: { uint16_t a = (uint16_t)(YR() - 1); uint8_t v = R[OA]; c -= 2; p++; SETW(28, a); STORE(a, v); NEXT(); }
+L_STZP: { uint16_t a = ZR(); uint8_t v = R[OA]; c -= 2; p++; SETW(30, a + 1); STORE(a, v); NEXT(); }
+L_STMZ: { uint16_t a = (uint16_t)(ZR() - 1); uint8_t v = R[OA]; c -= 2; p++; SETW(30, a); STORE(a, v); NEXT(); }
+L_LPMZ: R[OA] = fl[ZR() & (AB_FLASH_BYTES - 1)]; p++; c -= 3; NEXT();
+L_LPMZP: { uint16_t z = ZR(); R[OA] = fl[z & (AB_FLASH_BYTES - 1)]; SETW(30, z + 1); p++; c -= 3; NEXT(); }
+L_LPM0: R[0] = fl[ZR() & (AB_FLASH_BYTES - 1)]; p++; c -= 3; NEXT();
 L_PUSH: {
     uint16_t sp = m->sp;
-    c -= 2; pc++;
+    c -= 2; p++;
     m->sp = (uint16_t)(sp - 1);
-    STORE(sp, R[o.a]);
+    STORE(sp, R[OA]);
     NEXT();
 }
 L_POP: {
     uint16_t sp = (uint16_t)(m->sp + 1);
     m->sp = sp;
-    c -= 2; pc++;
-    LOAD(R[o.a], sp);
+    c -= 2; p++;
+    LOAD(R[OA], sp);
     NEXT();
 }
 
-L_COM: { uint8_t r = (uint8_t)~R[o.a]; R[o.a] = r; sr = f_logic(sr, r) | SC; pc++; c--; NEXT(); }
-L_NEG: { uint8_t d = R[o.a], r = (uint8_t)(0 - d); R[o.a] = r; sr = f_sub(sr, 0, d, r, false); pc++; c--; NEXT(); }
-L_SWAP: { uint8_t d = R[o.a]; R[o.a] = (uint8_t)((d << 4) | (d >> 4)); pc++; c--; NEXT(); }
-L_INC: {
-    uint8_t r = (uint8_t)(R[o.a] + 1); R[o.a] = r;
-    uint8_t v = r == 0x80, n = r >> 7;
-    sr = (uint8_t)((sr & (SI | ST | SH | SC)) | ((r == 0) << 1) | (n << 2) | (v << 3) | ((n ^ v) << 4));
-    pc++; c--; NEXT();
+L_COM: { uint32_t a = OA, r = (uint8_t)~R[a]; R[a] = (uint8_t)r; F_LOGIC(r); fc = 1; p++; c--; NEXT(); }
+L_NEG: { uint32_t a = OA, d = R[a], t = 0u - d; R[a] = (uint8_t)t; F_SUB(0u, d, t); p++; c--; NEXT(); }
+L_SWAP: { uint32_t a = OA, d = R[a]; R[a] = (uint8_t)((d << 4) | (d >> 4)); p++; c--; NEXT(); }
+L_INC: { uint32_t a = OA, r = (uint8_t)(R[a] + 1); R[a] = (uint8_t)r; fz = r; lz = LZ(LZ_INC, r, 0); p++; c--; NEXT(); }
+L_DEC: { uint32_t a = OA, r = (uint8_t)(R[a] - 1); R[a] = (uint8_t)r; fz = r; lz = LZ(LZ_DEC, r, 0); p++; c--; NEXT(); }
+L_ASR: { uint32_t a = OA, d = R[a], r = (d >> 1) | (d & 0x80); R[a] = (uint8_t)r; fc = d & 1; fz = r; lz = LZ(LZ_SHIFT, r, fc); p++; c--; NEXT(); }
+L_LSR: { uint32_t a = OA, d = R[a], r = d >> 1; R[a] = (uint8_t)r; fc = d & 1; fz = r; lz = LZ(LZ_SHIFT, r, fc); p++; c--; NEXT(); }
+L_ROR: { uint32_t a = OA, d = R[a], r = (d >> 1) | (fc << 7); R[a] = (uint8_t)r; fc = d & 1; fz = r; lz = LZ(LZ_SHIFT, r, fc); p++; c--; NEXT(); }
+L_BSET:
+L_BCLR: {
+    uint32_t bit = OA;
+    bool set = OPC == OP_BSET;
+    switch (bit) {
+    case 0: fc = set; break;
+    case 1: fz = !set; break;
+    case 5:
+        /* an add's N and V are recovered through hx: settle them first */
+        sr = (sr & ~(uint32_t)(SN | SV | SS)) | nvs_of(lz, sr, hx);
+        lz = 0;
+        hx = set ? 0x10 : 0;
+        break;
+    case 2: case 3: case 4:
+        sr = (sr & ~(uint32_t)(SN | SV | SS)) | nvs_of(lz, sr, hx);
+        lz = 0;
+        /* fall through */
+    default:
+        if (set) sr |= 1u << bit; else sr &= ~(1u << bit);
+        break;
+    }
+    p++; c--; NEXT();
 }
-L_DEC: {
-    uint8_t r = (uint8_t)(R[o.a] - 1); R[o.a] = r;
-    uint8_t v = r == 0x7F, n = r >> 7;
-    sr = (uint8_t)((sr & (SI | ST | SH | SC)) | ((r == 0) << 1) | (n << 2) | (v << 3) | ((n ^ v) << 4));
-    pc++; c--; NEXT();
-}
-L_ASR: { uint8_t d = R[o.a], r = (uint8_t)((d >> 1) | (d & 0x80)); R[o.a] = r; sr = f_shift(sr, r, d & 1); pc++; c--; NEXT(); }
-L_LSR: { uint8_t d = R[o.a], r = d >> 1; R[o.a] = r; sr = f_shift(sr, r, d & 1); pc++; c--; NEXT(); }
-L_ROR: { uint8_t d = R[o.a], r = (uint8_t)((d >> 1) | ((sr & SC) << 7)); R[o.a] = r; sr = f_shift(sr, r, d & 1); pc++; c--; NEXT(); }
-L_BSET: sr |= (uint8_t)(1u << o.a); pc++; c--; NEXT();
-L_BCLR: sr &= (uint8_t)~(1u << o.a); pc++; c--; NEXT();
 L_SEI:
-    pc++; c--;
+    p++; c--;
     if (!(sr & SI)) {
         sr |= SI;
         /* an interrupt waiting: it comes after the next instruction */
@@ -1487,7 +1576,7 @@ L_RET: {
     LOAD(hi, (uint16_t)(sp + 1));
     LOAD(lo, (uint16_t)(sp + 2));
     m->sp = (uint16_t)(sp + 2);
-    pc = ((uint32_t)hi << 8 | lo) & (AB_FLASH_WORDS - 1);
+    GO((uint32_t)hi << 8 | lo);
     c -= 4;
     NEXT();
 }
@@ -1497,63 +1586,59 @@ L_RETI: {
     LOAD(hi, (uint16_t)(sp + 1));
     LOAD(lo, (uint16_t)(sp + 2));
     m->sp = (uint16_t)(sp + 2);
-    pc = ((uint32_t)hi << 8 | lo) & (AB_FLASH_WORDS - 1);
+    GO((uint32_t)hi << 8 | lo);
     c -= 4;
     sr |= SI;
     if (irq_pending(m)) { m->irq_hold = 1; goto out; }
     NEXT();
 }
 L_SLEEP:
-    pc++; c--;
+    p++; c--;
     if (R[SMCR] & 1) { m->sleeping = true; goto out; }
     NEXT();
 L_WDR:
-    pc++; c--;
+    p++; c--;
     if (m->wdt_due) { IO_IN(); wdt_arm(m); m->dirty = true; }
     NEXT();
-L_IJMP: pc = ZR() & (AB_FLASH_WORDS - 1); c -= 2; NEXT();
+L_IJMP: GO(ZR()); c -= 2; NEXT();
 L_ICALL: {
-    uint16_t sp = m->sp, ret = (uint16_t)(pc + 1);
+    uint16_t sp = m->sp, ret = (uint16_t)(PC() + 1);
     if (RAM(sp) && RAM(sp - 1)) { R[sp] = (uint8_t)ret; R[sp - 1] = (uint8_t)(ret >> 8); m->sp = (uint16_t)(sp - 2); }
     else { IO_IN(); push16(m, ret); IO_OUT(); }
-    pc = ZR() & (AB_FLASH_WORDS - 1); c -= 3; NEXT();
+    GO(ZR()); c -= 3; NEXT();
 }
-L_JMP: pc = o.b & (AB_FLASH_WORDS - 1); c -= 3; NEXT();
+L_JMP: GOT(); c -= 3; NEXT();
 L_CALL: {
-    uint16_t sp = m->sp, ret = (uint16_t)(pc + 2);
+    uint16_t sp = m->sp, ret = (uint16_t)(PC() + 2);
     if (RAM(sp) && RAM(sp - 1)) { R[sp] = (uint8_t)ret; R[sp - 1] = (uint8_t)(ret >> 8); m->sp = (uint16_t)(sp - 2); }
     else { IO_IN(); push16(m, ret); IO_OUT(); }
-    pc = o.b & (AB_FLASH_WORDS - 1); c -= 4; NEXT();
+    GOT(); c -= 4; NEXT();
 }
-L_RJMP: pc = (pc + 1 + (int16_t)o.b) & (AB_FLASH_WORDS - 1); c -= 2; NEXT();
+L_RJMP: GOT(); c -= 2; NEXT();
 L_RCALL: {
-    uint16_t sp = m->sp, ret = (uint16_t)(pc + 1);
+    uint16_t sp = m->sp, ret = (uint16_t)(PC() + 1);
     if (RAM(sp) && RAM(sp - 1)) { R[sp] = (uint8_t)ret; R[sp - 1] = (uint8_t)(ret >> 8); m->sp = (uint16_t)(sp - 2); }
     else { IO_IN(); push16(m, ret); IO_OUT(); }
-    pc = (pc + 1 + (int16_t)o.b) & (AB_FLASH_WORDS - 1); c -= 3; NEXT();
+    GOT(); c -= 3; NEXT();
 }
 L_ADIW: {
-    uint16_t w = (uint16_t)(R[o.a] | R[o.a + 1] << 8), r = (uint16_t)(w + o.b);
-    uint8_t hi = w >> 15, rh = r >> 15;
-    uint8_t v = (uint8_t)(~hi & rh) & 1, cf = (uint8_t)(~rh & hi) & 1;
-    R[o.a] = (uint8_t)r; R[o.a + 1] = (uint8_t)(r >> 8);
-    sr = (uint8_t)((sr & (SI | ST | SH)) | cf | ((r == 0) << 1) | (rh << 2) | (v << 3) | ((rh ^ v) << 4));
-    pc++; c -= 2; NEXT();
+    uint32_t a = OA, wv = W16(a), r = (wv + OB8) & 0xFFFF;
+    W16(a) = (uint16_t)r;
+    fc = ((~r & wv) >> 15) & 1; fz = r; lz = LZ(LZ_ADIW, r >> 8, wv >> 8);
+    p++; c -= 2; NEXT();
 }
 L_SBIW: {
-    uint16_t w = (uint16_t)(R[o.a] | R[o.a + 1] << 8), r = (uint16_t)(w - o.b);
-    uint8_t hi = w >> 15, rh = r >> 15;
-    uint8_t v = (uint8_t)(hi & ~rh) & 1, cf = (uint8_t)(rh & ~hi) & 1;
-    R[o.a] = (uint8_t)r; R[o.a + 1] = (uint8_t)(r >> 8);
-    sr = (uint8_t)((sr & (SI | ST | SH)) | cf | ((r == 0) << 1) | (rh << 2) | (v << 3) | ((rh ^ v) << 4));
-    pc++; c -= 2; NEXT();
+    uint32_t a = OA, wv = W16(a), r = (wv - OB8) & 0xFFFF;
+    W16(a) = (uint16_t)r;
+    fc = ((r & ~wv) >> 15) & 1; fz = r; lz = LZ(LZ_SBIW, r >> 8, wv >> 8);
+    p++; c -= 2; NEXT();
 }
 L_CBI:
 L_SBI: {
-    uint16_t a = (uint16_t)(o.a + 0x20);
-    uint8_t bit = (uint8_t)(1u << o.b);
-    bool set = o.op == OP_SBI;
-    c -= 2; pc++;
+    uint16_t a = (uint16_t)(OA + 0x20);
+    uint8_t bit = (uint8_t)(1u << OB8);
+    bool set = OPC == OP_SBI;
+    c -= 2; p++;
     IO_IN();
     if (a == PINB || a == PINC || a == PIND || a == PINE || a == PINF ||
         a == TIFR0 || a == TIFR1 || a == TIFR3 || a == TIFR4) {
@@ -1569,57 +1654,82 @@ L_SBI: {
 L_SBIC:
 L_SBIS: {
     IO_IN();
-    uint8_t v = io_read(m, (uint16_t)(o.a + 0x20));
+    uint8_t v = io_read(m, (uint16_t)(OA + 0x20));
     IO_OUT();
-    bool set = (v >> o.b) & 1;
-    if (set == (o.op == OP_SBIS)) SKIP(); else { pc++; c--; }
+    bool set = (v >> OB8) & 1;
+    if (set == (OPC == OP_SBIS)) SKIP(); else { p++; c--; }
     NEXT();
 }
-L_IN:
-    c--; pc++;
-    if (o.b == 0x3F) R[o.a] = sr;
-    else if (o.b == 0x3D) R[o.a] = (uint8_t)m->sp;
-    else if (o.b == 0x3E) R[o.a] = (uint8_t)(m->sp >> 8);
-    else { IO_IN(); R[o.a] = io_read(m, (uint16_t)(o.b + 0x20)); IO_OUT(); }
+L_IN: {
+    uint32_t a = OB8;
+    c--; p++;
+    if (a == 0x3F) R[OA] = mat(sr, fc, fz, hx, lz);
+    else if (a == 0x3D) R[OA] = (uint8_t)m->sp;
+    else if (a == 0x3E) R[OA] = (uint8_t)(m->sp >> 8);
+    else {
+        /* waiting for the SPI (in SPSR; sbrs 7; rjmp back): the time the byte
+         * still takes goes by at once, the loop sees it done the first time */
+#ifndef AB_NO_SPI_FF
+        if (a == SPSR - 0x20 && m->spi_busy) {
+            uint64_t now = end - (int64_t)c;
+            if (now < m->spi_done) c -= (int32_t)(m->spi_done - now);
+        }
+#endif
+        IO_IN();
+        R[OA] = io_read(m, (uint16_t)(a + 0x20));
+        IO_OUT();
+    }
     NEXT();
-L_OUT:
-    c--; pc++;
-    if (o.b == 0x3F) {
-        uint8_t was = sr;
-        sr = R[o.a];
+}
+L_OUT: {
+    uint32_t a = OB8;
+    c--; p++;
+    if (a == 0x3F) {
+        uint32_t was = sr;
+        UNPACK(R[OA]);
         if (!(was & SI) && (sr & SI) && irq_pending(m)) { m->irq_hold = 1; goto out; }
-    } else if (o.b == 0x3D) {
-        m->sp = (uint16_t)((m->sp & 0xFF00) | R[o.a]);
-    } else if (o.b == 0x3E) {
-        m->sp = (uint16_t)((m->sp & 0x00FF) | (uint16_t)R[o.a] << 8);
+    } else if (a == 0x3D) {
+        m->sp = (uint16_t)((m->sp & 0xFF00) | R[OA]);
+    } else if (a == 0x3E) {
+        m->sp = (uint16_t)((m->sp & 0x00FF) | (uint16_t)R[OA] << 8);
     } else {
         IO_IN();
-        io_write(m, (uint16_t)(o.b + 0x20), R[o.a]);
+        io_write(m, (uint16_t)(a + 0x20), R[OA]);
         IO_OUT();
         STOP();
     }
     NEXT();
+}
+L_BREQ: if (fz == 0) { GOT(); c -= 2; } else { p++; c--; } NEXT();
+L_BRNE: if (fz != 0) { GOT(); c -= 2; } else { p++; c--; } NEXT();
+L_BRCS: if (fc) { GOT(); c -= 2; } else { p++; c--; } NEXT();
+L_BRCC: if (!fc) { GOT(); c -= 2; } else { p++; c--; } NEXT();
 L_BRBS:
-    if (sr & (1u << o.a)) { pc = (pc + 1 + (int16_t)o.b) & (AB_FLASH_WORDS - 1); c -= 2; }
-    else { pc++; c--; }
+L_BRBC: {
+    uint32_t s = OA, f;
+    switch (s) {
+    case 2: case 3: case 4: f = (nvs_of(lz, sr, hx) >> s) & 1; break;
+    case 5: f = (hx >> 4) & 1; break;
+    default: f = (sr >> s) & 1; break;              /* T, I (C and Z have their own) */
+    }
+    if (f == (OPC == OP_BRBS)) { GOT(); c -= 2; } else { p++; c--; }
     NEXT();
-L_BRBC:
-    if (!(sr & (1u << o.a))) { pc = (pc + 1 + (int16_t)o.b) & (AB_FLASH_WORDS - 1); c -= 2; }
-    else { pc++; c--; }
-    NEXT();
-L_BLD:
-    if (sr & ST) R[o.a] |= (uint8_t)(1u << o.b); else R[o.a] &= (uint8_t)~(1u << o.b);
-    pc++; c--; NEXT();
+}
+L_BLD: {
+    uint32_t a = OA;
+    if (sr & ST) R[a] |= (uint8_t)(1u << OB8); else R[a] &= (uint8_t)~(1u << OB8);
+    p++; c--; NEXT();
+}
 L_BST:
-    if ((R[o.a] >> o.b) & 1) sr |= ST; else sr &= ~ST;
-    pc++; c--; NEXT();
-L_SBRC: if (!((R[o.a] >> o.b) & 1)) SKIP(); else { pc++; c--; } NEXT();
-L_SBRS: if ((R[o.a] >> o.b) & 1) SKIP(); else { pc++; c--; } NEXT();
-L_WRAP: pc = 0; c--; NEXT();
+    if ((R[OA] >> OB8) & 1) sr |= ST; else sr &= ~(uint32_t)ST;
+    p++; c--; NEXT();
+L_SBRC: if (!((R[OA] >> OB8) & 1)) SKIP(); else { p++; c--; } NEXT();
+L_SBRS: if ((R[OA] >> OB8) & 1) SKIP(); else { p++; c--; } NEXT();
+L_WRAP: p = dec; c--; NEXT();
 
 out:
-    m->pc = pc;
-    m->sreg = sr;
+    m->pc = PC();
+    m->sreg = mat(sr, fc, fz, hx, lz);
     m->cycle = end - (int64_t)c;
 #undef IO_IN
 #undef IO_OUT
@@ -1791,52 +1901,68 @@ void ab_set_buttons(ab_mach_t *m, uint8_t buttons)
     m->buttons = buttons;
 }
 
-int ab_display_take(ab_mach_t *m, uint8_t *out)
+int ab_display_grab(ab_mach_t *m, ab_screen_t *s)
 {
     int n = m->fr_n;
-    const uint8_t *src[4];
     if (n == 0) {
-        src[0] = m->gddram;
-        n = 1;
+        memcpy(s->fr[0], m->gddram, sizeof m->gddram);
+        s->n = 1;
     } else {
-        for (int i = 0; i < n; i++) src[i] = m->fr[(m->fr_head - 1 - i) & 3];
+        for (int i = 0; i < n; i++) memcpy(s->fr[i], m->fr[(m->fr_head - 1 - i) & 3], sizeof m->gddram);
+        s->n = (uint8_t)n;
     }
-    int done = m->fr_n;
+    s->done = (uint8_t)m->fr_n;
     m->fr_n = 0;
+    s->on = m->disp_on;
+    s->all_on = m->all_on;
+    s->invert = m->invert;
+    s->seg_remap = m->seg_remap;
+    s->com_flip = m->com_flip;
+    s->start_line = m->start_line;
+    s->contrast = m->contrast;
+    uint8_t pb = m->data[PORTB] | ~m->data[DDRB];
+    m->led = (uint8_t)((!(pb & 0x40) ? 1 : 0) | (!(pb & 0x80) ? 2 : 0) | (!(pb & 0x20) ? 4 : 0));
+    s->led = m->led;
+    return s->done;
+}
 
-    if (!m->disp_on) {
+int ab_screen_render(const ab_screen_t *s, uint8_t *out)
+{
+    int n = s->n ? s->n : 1;
+    if (!s->on) {
         memset(out, 0, AB_W * AB_H);
-        return done;
+        return s->done;
     }
-    if (m->all_on) {
+    if (s->all_on) {
         memset(out, 255, AB_W * AB_H);
-        return done;
+        return s->done;
     }
     /* contrast: the Arduboy's 0xCF is full; 0 is dim but still lit */
-    uint32_t k = 64 + (uint32_t)m->contrast * 191 / 0xCF;
+    uint32_t k = 64 + (uint32_t)s->contrast * 191 / 0xCF;
     if (k > 255) k = 255;
     uint8_t lvl[5];
-    for (int i = 0; i <= n; i++) {
-        uint32_t v = (uint32_t)(i * 255 / n) * k / 255;
-        lvl[i] = (uint8_t)v;
-    }
-    uint8_t inv = m->invert ? 1 : 0;
+    for (int i = 0; i <= n; i++) lvl[i] = (uint8_t)((uint32_t)(i * 255 / n) * k / 255);
     for (int y = 0; y < AB_H; y++) {
-        int ry = m->com_flip ? y : AB_H - 1 - y;
-        ry = (ry + m->start_line) & 63;
+        int ry = s->com_flip ? y : AB_H - 1 - y;
+        ry = (ry + s->start_line) & 63;
         int page = ry >> 3, bit = ry & 7;
         uint8_t *row = out + y * AB_W;
         for (int x = 0; x < AB_W; x++) {
-            int rx = m->seg_remap ? x : AB_W - 1 - x;
+            int rx = s->seg_remap ? x : AB_W - 1 - x;
             int cnt = 0;
-            for (int i = 0; i < n; i++) cnt += (src[i][page * AB_W + rx] >> bit) & 1;
-            if (inv) cnt = n - cnt;
+            for (int i = 0; i < n; i++) cnt += (s->fr[i][page * AB_W + rx] >> bit) & 1;
+            if (s->invert) cnt = n - cnt;
             row[x] = lvl[cnt];
         }
     }
-    uint8_t pb = m->data[PORTB] | ~m->data[DDRB];
-    m->led = (uint8_t)((!(pb & 0x40) ? 1 : 0) | (!(pb & 0x80) ? 2 : 0) | (!(pb & 0x20) ? 4 : 0));
-    return done;
+    return s->done;
+}
+
+int ab_display_take(ab_mach_t *m, uint8_t *out)
+{
+    static ab_screen_t s;
+    ab_display_grab(m, &s);
+    return ab_screen_render(&s, out);
 }
 
 int ab_audio_take(ab_mach_t *m, int16_t *out, int max)
@@ -1908,5 +2034,6 @@ bool ab_state_load(ab_mach_t *m, const uint8_t *in, size_t n)
     m->a_acc = 0;
     m->a_last = m->cycle;
     m->dirty = true;
+    m->threaded = false;            /* the handlers' addresses are this run's */
     return true;
 }

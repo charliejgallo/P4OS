@@ -92,10 +92,18 @@ whether to the game's own file or to everyone's.
 **The machine** is written for this app (no emulator's code in it):
 
 - The **AVR core**: the whole AVRe+ instruction set of the 32U4 with its
-  cycle counts. The flash is decoded once into a table of operations; the
-  interpreter is threaded (each handler jumps straight to the next one's
-  through a table of label addresses) with SREG and the cycle budget in
-  locals.
+  cycle counts. The flash is decoded once into a table of operations
+  (relative jumps already turned into their targets, the branches on C and
+  Z into operations of their own) and **pre-threaded**: each entry carries
+  its handler's address, the program counter is a pointer into the table,
+  and every handler ends with its own dispatch (load, load, indirect
+  jump; GCC's cross-jumping is off for this file, or it would fold the 90
+  dispatches into one that no branch predictor can learn).
+- **SREG is lazy**: C and Z are kept as values, H as the last add's or
+  subtract's d ^ s ^ r, and N, V, S as the kind of the last instruction
+  that set them with its operands; a flag is worked out only when
+  something reads it (a branch on it, IN SREG, an interrupt's way out).
+  Most instructions set flags and few read them.
 - The **peripherals** are lazy: a timer is brought up to date when the
   program touches it or when its next event is due, and the interpreter
   runs flat out between events. `SLEEP` jumps to the next event, which is
@@ -131,20 +139,48 @@ cc -O2 -o abhost apps/arduboy/tools/abhost.c apps/arduboy/main/ab_avr.c
 ./abhost game.hex -n 600 -p 120:A:10 -p 300:RIGHT:60 -s 590:last.pgm -w out.wav [-f fx.bin]
 ```
 
-On the Mac the machine runs 25 to 200 times faster than real time depending
+On the Mac the machine runs 40 to 200 times faster than real time depending
 on how much the game sleeps; the busiest games (no `idle()`) are the worst
 case.
 
+**Speed** (2026-12-09). On the board the first version did not keep up when
+a game never sleeps: Ardu-Racer ran 35-38 steps a second of 60, Hollow
+Seeker 36-42, CastleBoy 49-53, the emulated CPU at 100% of a core: about
+57 P4 cycles per AVR instruction (Ardu-Racer executes 11.4 million a
+second). What changed, and what it measured on the Mac (`tools/abhost.c`,
+the best of seven runs of 60 s of play, times real time):
+
+| | Ardu-Racer | Hollow Seeker | CastleBoy |
+|---|---|---|---|
+| before | 31.9x | 63.0x | 60.1x |
+| after | 43.0x | 87.8x | 90.1x |
+
+- lazy SREG: ADD and CP compiled to ~45 RV32 instructions with their
+  flags and the shared dispatch, now 23 (LDI 10, MOV/MOVW 13, DEC 15,
+  CPC 25, LDD 31), each with its own dispatch;
+- the pre-threaded table (8 bytes an entry, 128 KB in PSRAM) and the
+  register pairs read as halfwords;
+- the wait for the SPI (`in SPSR; sbrs 7; rjmp`, a third of CastleBoy's
+  instructions) passes the byte's time at once;
+- I/O accesses do not put SREG together unless SREG is the one touched;
+- the machine's state (~12 KB: registers, I/O, SRAM) in internal RAM when
+  more than 96 KB of it are free, else PSRAM (the log says which);
+- the worker only copies the display's frames: turning them into pixels
+  (`ab_screen_render`) is done on LVGL's core, with the palette and the
+  effects; a picture unchanged for 32 frames (menus, a paused game) is not
+  drawn or uploaded again.
+
+The Mac gains less than the P4 should: its out-of-order core hid much of
+what the in-order one pays. The ten test games give the same screens and
+sound byte for byte, over 25 s with buttons pressed, before and after
+(with the SPI shortcut off, which moves timing by a few cycles).
+
 ## Not yet
 
-- **Measured on the board**: not yet. The interpreter's dispatch compiles to
-  about nine RV32 instructions; a game that never sleeps needs the whole
-  16 MHz, which by estimate is about what one P4 core gives. The app logs
-  every five seconds how much of real time the machine took ("cpu N% of
-  real time") and how much the game slept: a game over 100% runs slow
-  rather than skipping. The machine and its decoded program (~100 KB) are
-  in PSRAM; if the board shows it is short, the data space and the hot
-  table are the candidates for internal RAM.
+- **The optimised interpreter is not measured on the board yet.** The app
+  logs every five seconds how much of real time the machine took ("cpu N%
+  of real time"), how much the game slept, and where the machine's state
+  went: a game over 100% still runs slow rather than skipping.
 - **Games designed upright** (some FX games, 1nvader) play sideways, as on
   the real console: turning the picture is a possible setting.
 - The USB serial (`Serial`) goes nowhere: the multiplayer of some games
