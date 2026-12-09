@@ -96,6 +96,13 @@ static bool switch_mode(vi_mode_t m)
         set_state(VI_ST_NO_ENGINE, "the engine has no text (ABI 1)");
         return false;
     }
+    {   /* what the model finds: its activations want one block (text's: 7 MB) */
+        aos_sys_info_t si;
+        memset(&si, 0, sizeof si);
+        if (aos_hal_sys_info(&si))
+            aos_hal_log("vision", "building %s: PSRAM free %u KB, largest block %u KB", vi_mode_pack(m),
+                        (unsigned)(si.mem[AOS_MEM_SPIRAM].free / 1024), (unsigned)(si.mem[AOS_MEM_SPIRAM].largest / 1024));
+    }
     uint64_t t0 = aos_hal_uptime_ms();
     s_net = s_api->open(KIND[m], s_blobs, lens, s_nblobs, err, sizeof err);
     if (!s_net) {
@@ -259,6 +266,27 @@ static void save_photo(const vi_frame_t *f)
 static void worker(void *arg)
 {
     (void)arg;
+    /* The first model before the frames and the camera: the text detector's
+     * activations want 7 MB in one block, which the frames (3 x 600 KB) and
+     * the USB camera's buffers, taken first, left in pieces (2026-12-08). */
+    vi_mode_t mode = (vi_mode_t)-1;
+    bool mode_ok = false;
+    if (vi.want != VI_M_CODES) {
+        mode = vi.want;
+        mode_ok = switch_mode(mode);
+    }
+    for (int i = 0; i < 3; i++) {
+        if (!vi.fr[i].px) vi.fr[i].px = (uint16_t *)vi_alloc((size_t)VI_W * VI_H * 2);
+        if (!vi.fr[i].px) {
+            set_state(VI_ST_NO_MEMORY, "");
+            while (!vi.stop) aos_hal_sleep_ms(100);
+            net_free();
+            vi_codes_free();
+            aos_hal_live_clear(VI_ID);
+            s_done = true;
+            return;
+        }
+    }
     s_jpeg = aos_hal_jpeg_open();
     bool test = vi.want_test;
     bool have_src = vi_src_open(test);
@@ -267,9 +295,8 @@ static void worker(void *arg)
     snprintf(vi.src_name, sizeof vi.src_name, "%s", vi_src_name());
     unlock();
     if (!have_src) set_state(VI_ST_NO_SOURCE, "");
+    else if (mode_ok) set_state(VI_ST_RUNNING, "");
 
-    vi_mode_t mode = (vi_mode_t)-1;
-    bool mode_ok = false;
     uint64_t last_frame = aos_hal_uptime_ms(), fps_t0 = last_frame;
     int fps_n = 0;
     float last_thr = 0;
@@ -429,10 +456,7 @@ bool vi_run_start(void)
     }
     /* then the models' room, while PSRAM has its big blocks (vi_pack.c) */
     vi_models_reserve();
-    for (int i = 0; i < 3; i++) {
-        if (!vi.fr[i].px) vi.fr[i].px = (uint16_t *)vi_alloc((size_t)VI_W * VI_H * 2);
-        if (!vi.fr[i].px) return false;
-    }
+    /* the frames: the worker takes them, after its first model */
     vi.shown = vi.ready = -1;
     vi.stop = false;
     s_done = false;
