@@ -48,6 +48,7 @@
 #define FB_N            3
 #define DIRTY_N         8
 #define PAD_SETTLE_MS   60
+#define REDO_SETTLE_MS  250             /* a rebuilt screen: copied whole a while */
 #define TAP_MS          60
 #define TAP_GAP_MS      40
 #define TAPS_MAX        16
@@ -124,6 +125,7 @@ struct cx_play {
 
     fbrec_t     fbr[FB_N];
     bool        redo, pad_refr;
+    uint32_t    redo_ms;        /* when the screen was rebuilt               */
     uint32_t    pad_ms;
     uint16_t   *cv_buf;
     lv_obj_t   *cv;
@@ -532,7 +534,11 @@ static void screen_build(cx_app_t *a, cx_play_t *g)
     g->shown_led = 0xFF;
     status_show(g, true);
     for (int i = 0; i < FB_N; i++) g->fbr[i] = (fbrec_t){ 0 };
+    /* everything LVGL drew before is gone: all of it drawn again, and
+     * copied whole into each frame buffer until it has surely landed */
+    lv_obj_invalidate(s);
     g->redo = true;
+    g->redo_ms = (uint32_t)aos_hal_uptime_ms();
     g->redraw = true;
 }
 
@@ -862,7 +868,13 @@ static bool present_flip(cx_play_t *g, int fw, int fh)
     fbrec_t *r = fb ? fb_rec(g, fb) : NULL;
     uint32_t age = 0;
     if (!r || !aos_hal_display_back_age(fb, &age, NULL)) return false;
-    if (g->redo) {
+    /* A rebuilt screen (the keyboard shown or hidden, the menu, a turn):
+     * what LVGL draws reaches the buffer on screen a little after
+     * lv_refr_now(), as the dirty rectangles' settling says, so for a while
+     * every buffer is brought up to date whole, not once. Without it the
+     * board kept the old cross and FIRE under the new keyboard in one of
+     * its three buffers. */
+    if (g->redo || (uint32_t)aos_hal_uptime_ms() - g->redo_ms < REDO_SETTLE_MS) {
         g->redo = false;
         for (int i = 0; i < FB_N; i++) g->fbr[i].whole = false;
     }
