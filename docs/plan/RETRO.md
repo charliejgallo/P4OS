@@ -97,4 +97,11 @@ tocar la placa. Después: probarla en la placa (la velocidad), los íconos
   en la placa**. Modo y no app aparte porque comparte VIC, SID, CIA, 1541,
   la lista, el menú y la imagen. Sin CP/M: falta el Z80 (anotado en el
   README de la app qué haría falta).
+- 2026-12-09: **el Z80 y CP/M** en el modo C128 (misma rama): un Z80 propio
+  que pasa ZEXDOC y ZEXALL, el arranque real (el Z80 primero), el lado Z80
+  de la MMU y el traspaso entre las dos CPU. CP/M 3.0 (disco de sistema
+  del 28 de mayo de 1987, del usuario) arranca hasta `A>` en 80 columnas
+  con la 1541 exacta; DIR y HELP andan. En la Mac 0,19-0,22 ms por cuadro
+  con CP/M andando: como el C128 en BASIC. Falta la 1571 (y su modo
+  rápido): CP/M carga lento desde una 1541, como en la máquina real.
 

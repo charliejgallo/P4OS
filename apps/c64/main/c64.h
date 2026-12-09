@@ -30,6 +30,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "cz80.h"
+
 /* The picture: the screen and the border around it, as a TV shows it. */
 #define C64_FB_W        384
 #define C64_FB_H        272             /* PAL; NTSC uses the first 235 lines */
@@ -262,6 +264,10 @@ struct c64 {
     uint8_t     kbd_ext[3];
     uint8_t     caps, key4080;          /* CAPS LOCK and 40/80 held down       */
     c64_vdc_t   vdc;
+    cz80_t      z80;                    /* the C128's other CPU, for CP/M      */
+    uint8_t     z80_on;                 /* the Z80 has the bus (MCR bit 0 low) */
+    uint8_t     cpm;                    /* the Z80 took the bus back: CP/M runs */
+    uint8_t     z80_half;
     uint8_t     ram1[65536];            /* the second bank                     */
     uint8_t     vram[65536];            /* the VDC's                           */
     uint32_t    snap_end;
@@ -278,6 +284,7 @@ struct c64 {
     bool        have_128;
     uint8_t     page_ff[256];           /* page $FF as read, with the MMU in it */
     uint8_t    *pg_ram[2][256];         /* the pages of each bank, for remapping */
+    uint8_t    *zp, *stkp;              /* pages 0 and 1, where the MMU puts them */
     uint8_t    *ff_ram;                 /* where writes to page $FF go         */
     uint8_t     vdc_fb[C128_VDC_W * C128_VDC_H];
     uint32_t    vdc_seq;                /* the VDC's picture changed            */
@@ -408,6 +415,8 @@ const uint8_t *c64_disk_image(c64_t *m, uint32_t *len);
 /* The disk's directory, for the app's list: up to max names (16 chars,
  * PETSCII as ASCII), returns how many. */
 int  c64_d64_dir(const uint8_t *d64, uint32_t len, char names[][17], int max);
+/* The disk boots by itself on a C128 (a "CBM" boot sector: CP/M's does). */
+bool c64_d64_bootable(const uint8_t *d64, uint32_t len);
 
 /* Snapshots: the whole machine (not the ROMs nor the media's data). */
 size_t c64_state_size(void);
@@ -431,6 +440,7 @@ bool    c128_io_write(c64_t *m, uint16_t a, uint8_t v);
 uint8_t c128_vdc_read(c64_t *m, uint8_t r);
 void    c128_vdc_write(c64_t *m, uint8_t r, uint8_t v);
 void    c128_vdc_reset(c64_t *m);
+void    c128_z80_run(c64_t *m);
 void    c64_cpu_run(c64_t *m);
 void    c64_sched(c64_t *m);
 bool    c64_trap(c64_t *m, uint16_t pc);

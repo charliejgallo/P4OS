@@ -46,7 +46,6 @@ static const uint8_t CPU_CYC[256] = {
 static void CPU_FN(CPU_T *m)
 {
     c64_cpu_t *cpu = CPU_S(m);
-    uint8_t *stk = CPU_STK(m);
     uint16_t pc = cpu->pc;
     uint8_t a = cpu->a, x = cpu->x, y = cpu->y, s = cpu->s;
     uint8_t fn = cpu->n ? 0x80 : 0, fv = cpu->v, fd = cpu->d, fi = cpu->i;
@@ -62,8 +61,8 @@ static void CPU_FN(CPU_T *m)
         (fd ? 0x08 : 0) | (fi ? 0x04 : 0) | (fz ? 0 : 0x02) | (fc ? 1 : 0)))
 #define SETP(p) do { uint8_t _p = (p); fn = _p & 0x80; fv = (_p >> 6) & 1; fd = (_p >> 3) & 1;    \
         fi = (_p >> 2) & 1; fz = (_p & 2) ? 0 : 1; fc = _p & 1; } while (0)
-#define PUSH(v) (stk[s--] = (uint8_t)(v))
-#define PULL()  (stk[++s])
+#define PUSH(v) (CPU_STK(m)[s--] = (uint8_t)(v))
+#define PULL()  (CPU_STK(m)[++s])
 #define NZ(v)   (fn = fz = (uint8_t)(v))
 #define RD16(ad) ((uint16_t)(CPU_RD(m, (ad)) | (CPU_RD(m, (uint16_t)((ad) + 1)) << 8)))
 #define IMM()   (CPU_RD(m, pc++))

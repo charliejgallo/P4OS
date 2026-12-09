@@ -96,7 +96,9 @@ bool c64_attach_t64(c64_t *m, const uint8_t *data, uint32_t len)
 
 void c64_autostart_disk(c64_t *m)
 {
-    /* BASIC 7 loads and runs in one */
+    /* a C128 boots a disk with a boot sector by itself (CP/M too); for the
+     * others BASIC 7 loads and runs in one */
+    if (m->c128 && m->disk && c64_d64_bootable(m->disk, m->disk_len)) return;
     if (m->c128) c64_type(m, "RUN\"*\"\r", 0);
     else c64_type(m, "LOAD\"*\",8,1\rRUN\r", 0);
 }

@@ -69,10 +69,12 @@ void c128_remap(c64_t *m)
         memcpy(m->rmap + 256 - cpages, m->pg_ram[0] + 256 - cpages, (size_t)cpages * sizeof(void *));
         memcpy(m->wmap + 256 - cpages, m->pg_ram[0] + 256 - cpages, (size_t)cpages * sizeof(void *));
     }
-    /* pages 0 and 1 are bank 0's (P0/P1 not applied) */
-    m->rmap[0] = m->ram;
+    /* pages 0 and 1 where P0 and P1 put them (bank and page) */
+    m->zp = m->pg_ram[m->mmu[P0H] & 1][m->mmu[P0L]];
+    m->stkp = m->pg_ram[m->mmu[P1H] & 1][m->mmu[P1L]];
+    m->rmap[0] = m->zp;
     m->wmap[0] = NULL;
-    m->rmap[1] = m->wmap[1] = m->ram + 256;
+    m->rmap[1] = m->wmap[1] = m->stkp;
 
     uint8_t **r = (uint8_t **)m->rmap;
     if (!(cr & 0x02)) pages(r, 0x40, 64, m->basiclo);
@@ -106,7 +108,13 @@ void c128_remap(c64_t *m)
 void c128_reset(c64_t *m)
 {
     memset(m->mmu, 0, sizeof m->mmu);
-    m->mmu[MCR] = 0x01;                             /* the 8502, 128 mode */
+    /* the Z80 has the bus first: its BIOS at $0000 sets the machine up and
+     * hands over to the 8502 (unless a CP/M disk says otherwise) */
+    m->mmu[MCR] = 0x00;
+    m->z80_on = 1;
+    m->cpm = 0;
+    m->z80_half = 0;
+    cz80_reset(&m->z80);
     m->mmu[P1L] = 1;
     m->mmu[VR] = 0x20;
     m->p0h_latch = m->p1h_latch = 0;
@@ -154,10 +162,14 @@ static void mmu_write(c64_t *m, int r, uint8_t v)
     case MCR:
         m->mmu[MCR] = v;
         if (v & 0x40) {
+            m->z80_on = 0;
             go64(m);
             return;
         }
-        /* bit 0 low would hand over to the Z80, which is not here */
+        /* bit 0: which CPU has the bus; the other waits where it was. The
+         * Z80 taking it back from the 8502 is CP/M starting. */
+        if (!(v & 1) && !m->z80_on) m->cpm = 1;
+        m->z80_on = !(v & 1);
         break;
     case P0L:
         m->mmu[P0L] = v;
@@ -359,3 +371,105 @@ bool c128_vdc_render(c64_t *m)
     m->vdc_seq++;
     return true;
 }
+
+/* ---------------------------------------------------------------------------
+ * The Z80's side (as VICE's z80mem.c lays it out)
+ *
+ * The Z80 sees the 8502's memory map but for three things: in bank 0 its
+ * BIOS at $0000-$0FFF (what it writes there goes to the RAM at $D000);
+ * with the I/O on, the colour RAM at $1000-$13FF; and never the I/O chips
+ * in memory: $D000-$DFFF is RAM (or the character ROM with the system
+ * ROM selected). The chips are its I/O space instead (IN/OUT at
+ * $D000-$DFFF, the MMU there only with the I/O on), and IN/OUT at
+ * $0000-$0FFF reach the RAM at $D000-$DFFF of bank 0.
+ * ------------------------------------------------------------------------ */
+
+static inline bool bank0(const c64_t *m) { return !(m->mmu[CR] & 0x40); }
+
+static uint8_t *ram_page(c64_t *m, int p)
+{
+    static const int CSIZE[4] = { 4, 16, 32, 64 };
+    uint8_t rcr = m->mmu[RCR];
+    int cp = CSIZE[rcr & 3];
+    if (((rcr & 4) && p < cp) || ((rcr & 8) && p >= 256 - cp)) return m->pg_ram[0][p];
+    return m->pg_ram[bank0(m) ? 0 : 1][p];
+}
+
+static uint8_t zrd(void *ctx, uint16_t a)
+{
+    c64_t *m = ctx;
+    int p = a >> 8;
+    if (p < 0x10 && bank0(m)) return m->kernal128_orig[0x1000 + a];
+    if (p >= 0x10 && p < 0x14 && !(m->mmu[CR] & 1)) return (uint8_t)(m->cram[a & 0x3FF] | 0xF0);
+    if (p >= 0xD0 && p < 0xE0) {
+        if (((m->mmu[CR] >> 4) & 3) == 0) return m->chargen128[a & 0xFFF];
+        return ram_page(m, p)[a & 0xFF];
+    }
+    return m->rmap[p][a & 0xFF];
+}
+
+static void zwr(void *ctx, uint16_t a, uint8_t v)
+{
+    c64_t *m = ctx;
+    int p = a >> 8;
+    if (p < 0x10 && bank0(m)) {
+        m->ram[0xD000 | (a & 0xFFF)] = v;
+        return;
+    }
+    if (p >= 0x10 && p < 0x14 && !(m->mmu[CR] & 1)) {
+        m->cram[a & 0x3FF] = v & 0x0F;
+        return;
+    }
+    if (p == 0xFF) {
+        c128_io_write(m, a, v);
+        return;
+    }
+    if (p >= 0xD0 && p < 0xE0) {
+        ram_page(m, p)[a & 0xFF] = v;
+        return;
+    }
+    uint8_t *w = m->wmap[p];
+    if (w) w[a & 0xFF] = v;
+    else if (p == 0) m->zp[a & 0xFF] = v;
+}
+
+static uint8_t zin(void *ctx, uint16_t port)
+{
+    c64_t *m = ctx;
+    int p = port >> 8;
+    if (p < 0x10) return bank0(m) ? m->ram[0xD000 | (port & 0xFFF)] : zrd(ctx, port);
+    if (p >= 0xD0 && p < 0xE0) {
+        if (p == 0xD5 && (m->mmu[CR] & 1)) return 0;
+        return c64_io_read(m, port);
+    }
+    return 0xFF;
+}
+
+static void zout(void *ctx, uint16_t port, uint8_t v)
+{
+    c64_t *m = ctx;
+    int p = port >> 8;
+    if (p < 0x10) {
+        if (bank0(m)) m->ram[0xD000 | (port & 0xFFF)] = v;
+        else zwr(ctx, port, v);
+        return;
+    }
+    if (p >= 0xD0 && p < 0xE0) {
+        if (p == 0xD5 && (m->mmu[CR] & 1)) return;
+        c64_io_write(m, port, v);
+    }
+}
+
+/* The Z80 until the next event or until it gives the bus back. Its 4 MHz
+ * share the bus with the VIC: two T-states to one of the VIC's cycles. */
+void c128_z80_run(c64_t *m)
+{
+    const cz80_bus_t bus = { m, zrd, zwr, zin, zout };
+    while (m->z80_on && !c64_after(m->clk, m->next_ev)) {
+        int t = cz80_step(&m->z80, &bus, m->irq != 0, m->nmi != 0);
+        m->z80_half = (uint8_t)(m->z80_half + t);
+        m->clk += m->z80_half >> 1;
+        m->z80_half &= 1;
+    }
+}
+

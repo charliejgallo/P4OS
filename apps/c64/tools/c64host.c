@@ -28,6 +28,32 @@ static const uint32_t RGBI[16] = {
     0xAA0000, 0xFF5555, 0xAA00AA, 0xFF55FF, 0xAA5500, 0xFFFF55, 0xAAAAAA, 0xFFFFFF,
 };
 
+/* Typing through the keyboard matrix (for what does not read the KERNAL's
+ * buffer, as CP/M): a key every 6 frames, held 3. */
+static int key_of(char c, bool *shift)
+{
+    static const char *const L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    static const uint8_t LK[26] = { C64K_A, C64K_B, C64K_C, C64K_D, C64K_E, C64K_F, C64K_G, C64K_H, C64K_I, C64K_J,
+                                    C64K_K, C64K_L, C64K_M, C64K_N, C64K_O, C64K_P, C64K_Q, C64K_R, C64K_S, C64K_T,
+                                    C64K_U, C64K_V, C64K_W, C64K_X, C64K_Y, C64K_Z };
+    static const uint8_t DK[10] = { C64K_0, C64K_1, C64K_2, C64K_3, C64K_4, C64K_5, C64K_6, C64K_7, C64K_8, C64K_9 };
+    *shift = false;
+    if (c >= 'a' && c <= 'z') c = (char)(c - 32);
+    const char *p = strchr(L, c);
+    if (c && p) return LK[p - L];
+    if (c >= '0' && c <= '9') return DK[c - '0'];
+    switch (c) {
+    case ' ': return C64K_SPACE;
+    case '\n': return C64K_RETURN;
+    case ':': return C64K_COLON;
+    case '.': return C64K_PERIOD;
+    case ',': return C64K_COMMA;
+    case '*': return C64K_ASTERISK;
+    case '"': *shift = true; return C64K_2;
+    default: return -1;
+    }
+}
+
 static uint8_t *slurp(const char *path, uint32_t *len)
 {
     FILE *f = fopen(path, "rb");
@@ -183,7 +209,8 @@ int main(int argc, char **argv)
 {
     const char *romdir128 = NULL, *vdcout = NULL;
     const char *romdir = NULL, *disk = NULL, *prg = NULL, *crt = NULL, *tap = NULL, *t64 = NULL;
-    const char *out = NULL, *wav = NULL, *keys = NULL, *shots = NULL;
+    const char *out = NULL, *wav = NULL, *keys = NULL, *shots = NULL, *mkeys = NULL;
+    int mkeys_from = 0;
     int eighty = 0;
     int frames = 300, ntsc = 0, sid8580 = 0, exact = 0, autostart = 0, every = 0;
     struct { int port, frame, bits, until; } joys[16];
@@ -202,6 +229,12 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "-o") && v) out = argv[++i];
         else if (!strcmp(a, "-w") && v) wav = argv[++i];
         else if (!strcmp(a, "-k") && v) keys = argv[++i];
+        else if (!strcmp(a, "-K") && v) {
+            /* frame:text */
+            mkeys_from = atoi(argv[++i]);
+            const char *c = strchr(argv[i], ':');
+            mkeys = c ? c + 1 : "";
+        }
         else if (!strcmp(a, "-f") && v) frames = atoi(argv[++i]);
         else if (!strcmp(a, "-s") && v) {
             every = atoi(argv[++i]);
@@ -311,6 +344,33 @@ int main(int argc, char **argv)
             if (f == joys[j].frame) c64_joy(m, joys[j].port, (uint8_t)joys[j].bits);
             if (f == joys[j].frame + joys[j].until) c64_joy(m, joys[j].port, 0);
         }
+        if (mkeys && f >= mkeys_from) {
+            int k = (f - mkeys_from) / 6, ph = (f - mkeys_from) % 6;
+            const char *t = mkeys;
+            int n = 0, idx = 0;
+            char ch = 0;
+            for (int q = 0; t[q]; q++) {
+                char c = t[q];
+                if (c == '\\' && t[q + 1] == 'n') {
+                    c = '\n';
+                    q++;
+                }
+                if (n++ == k) {
+                    ch = c;
+                    idx = 1;
+                    break;
+                }
+            }
+            c64_keys_clear(m);
+            if (idx && ph < 3) {
+                bool sh;
+                int key = key_of(ch, &sh);
+                if (key >= 0) {
+                    c64_key(m, key, true);
+                    if (sh) c64_key(m, C64K_LSHIFT, true);
+                }
+            }
+        }
         double a = now_s();
         c64_run_frame(m);
         double dt = now_s() - a;
@@ -323,6 +383,12 @@ int main(int argc, char **argv)
             char p[256];
             snprintf(p, sizeof p, "%s%05d.png", shots, f + 1);
             png(p, m);
+            if (m->c128_hw) {
+                snprintf(p, sizeof p, "%s%05d_80.png", shots, f + 1);
+                png_px(p, m->vdc_fb, C128_VDC_W, C128_VDC_H, RGBI);
+                printf("frame %d: pc %04X z80 %s pc %04X mcr %02X cr %02X drive track %d\n", f + 1, m->cpu.pc,
+                       m->z80_on ? "on " : "off", m->z80.pc, m->mmu[5], m->mmu[0], m->drv.halftrack / 2);
+            }
         }
     }
     double el = now_s() - t0;

@@ -94,6 +94,12 @@ int c64_d64_dir(const uint8_t *d, uint32_t len, char names[][17], int max)
     return n;
 }
 
+bool c64_d64_bootable(const uint8_t *d, uint32_t len)
+{
+    const uint8_t *b = sector(d, len, 1, 0);
+    return b && b[0] == 'C' && b[1] == 'B' && b[2] == 'M';
+}
+
 /* Does a name match a pattern with * and ? (the DOS's rules)? */
 static bool name_match(const uint8_t *pat, int plen, const uint8_t *name16)
 {

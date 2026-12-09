@@ -445,7 +445,7 @@ static void lit_update(cx_play_t *g, uint8_t joy, uint8_t xk)
 static void status_show(cx_play_t *g, bool force)
 {
     if (!g->led) return;
-    uint8_t led = g->st.led, warp = g->st.warp, exact = g->st.exact;
+    uint8_t led = g->st.led, warp = g->st.warp, exact = g->st.exact | (g->st.cpm << 1);
     if (!force && led == g->shown_led && warp == g->shown_warp && exact == g->shown_exact) return;
     g->shown_led = led;
     g->shown_warp = warp;
@@ -453,8 +453,8 @@ static void status_show(cx_play_t *g, bool force)
     lv_obj_set_style_bg_color(g->led, lv_color_hex(led ? 0xFF3B30 : 0x3A2020), 0);
     if (g->status) {
         char t[48];
-        snprintf(t, sizeof t, "%s%s%s", exact ? "1541" : "", exact && warp ? "  " : "",
-                 warp ? AOS_SYM_LIGHTNING_BOLT : "");
+        snprintf(t, sizeof t, "%s%s%s%s", g->st.cpm ? "CP/M  " : "", (exact & 1) ? "1541" : "",
+                 (exact & 1) && warp ? "  " : "", warp ? AOS_SYM_LIGHTNING_BOLT : "");
         lv_label_set_text(g->status, t);
     }
     lv_area_t a;

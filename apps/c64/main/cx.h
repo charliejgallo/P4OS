@@ -152,6 +152,7 @@ typedef struct {
     uint8_t  fb_h;
     uint8_t  c128;                  /* a C128 in its 128 mode                   */
     uint8_t  vdc;                   /* the frames are the VDC's (80 columns)     */
+    uint8_t  cpm;                   /* CP/M runs on the Z80                      */
     float    fps, load;
 } cx_status_t;
 

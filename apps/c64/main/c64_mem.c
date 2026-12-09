@@ -70,6 +70,8 @@ void c64_mem_remap(c64_t *m)
 
     map_range(m, 0, 256, m->ram, m->ram);
     m->wmap[0] = NULL;
+    m->zp = m->ram;
+    m->stkp = m->ram + 0x100;
 
     if (ultimax) {
         /* only the first 4 KB of RAM, the cartridge and the I/O */

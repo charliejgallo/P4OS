@@ -83,6 +83,7 @@ static struct {
 
     cx_status_t          status;
     bool                 save_state;
+    bool                 force_exact;   /* a C128 boot disk: the real 1541 */
 } R;
 
 static bool cas(volatile int *p, int from, int to)
@@ -274,6 +275,12 @@ static bool insert(const cx_media_t *md, bool autostart)
     case CX_M_DISK:
         disk_flush();
         ok = c64_attach_d64(m, data, len);
+        if (ok && m->c128_hw && c64_d64_bootable(m->disk, m->disk_len) && m->have_1541 && !m->drv_on) {
+            /* the boot sector, and CP/M after it, talk to the real drive */
+            c64_true_drive(m, true);
+            R.force_exact = true;
+            aos_hal_log(CX_TAG, "a C128 boot disk: the exact 1541");
+        }
         if (ok) {
             snprintf(R.disk_key, sizeof R.disk_key, "%s", md->key);
             if (autostart) c64_autostart_disk(m);
@@ -353,7 +360,7 @@ static void apply_cfg(const cx_cfg_t *c, bool first)
         R.eighty = c->eighty;
     }
     c64_set_model(m, c->ntsc ? C64_NTSC : C64_PAL, c->sid8580 ? C64_SID_8580 : C64_SID_6581);
-    bool exact = c->drive == CX_DRIVE_EXACT && m->have_1541;
+    bool exact = (c->drive == CX_DRIVE_EXACT || R.force_exact) && m->have_1541;
     if ((bool)m->drv_on != exact) c64_true_drive(m, exact);
     if (video && !first) c64_reset(m);
 }
@@ -477,8 +484,9 @@ static void requests(void)
             m->vic_hidden = R.eighty;
             m->vdc.dirty = 1;
             R.vdc_seen = m->vdc_seq - 1;
-            /* the editor writes to the other screen after ESC X, as typed */
-            if (m->c128) c64_type(m, "\x1b" "X", 0);
+            /* the editor writes to the other screen after ESC X, as typed
+             * (BASIC's: CP/M reads the keyboard itself) */
+            if (m->c128 && !m->cpm) c64_type(m, "\x1b" "X", 0);
         }
     }
     if (q & REQ_STATE_SAVE) {
@@ -499,6 +507,7 @@ static void requests(void)
     R.status.exact = m->drv_on;
     R.status.c128 = m->c128_hw;
     R.status.vdc = showing_vdc();
+    R.status.cpm = m->cpm;
 }
 
 static void inputs(void)
@@ -566,6 +575,7 @@ static void worker(void *arg)
         R.status.fb_h = (uint8_t)(m->fb_h > 255 ? 255 : m->fb_h);
         R.status.c128 = m->c128_hw;
         R.status.vdc = showing_vdc();
+        R.status.cpm = m->cpm;
 
         if (warp) {
             next = aos_hal_uptime_us();
@@ -636,6 +646,7 @@ bool cx_run_start(const cx_media_t *md, const cx_cfg_t *cfg, bool resume)
     R.paused = false;
     R.req = 0;
     R.save_state = false;
+    R.force_exact = false;
     memset((void *)R.kbd, 0, sizeof R.kbd);
     memset((void *)R.ext, 0, sizeof R.ext);
     R.restore = R.caps = false;

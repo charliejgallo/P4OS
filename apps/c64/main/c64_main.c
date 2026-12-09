@@ -38,19 +38,19 @@ static inline void wr(c64_t *m, uint16_t a, uint8_t v)
 static inline void wrz(c64_t *m, uint8_t a, uint8_t v)
 {
     if (a < 2) c64_io_write(m, a, v);
-    else m->ram[a] = v;
+    else m->zp[a] = v;
 }
 
 #define CPU_FN       cpu_exec
 #define CPU_T        c64_t
 #define CPU_S(m)     (&(m)->cpu)
 #define CPU_CLK(m)   ((m)->clk)
-#define CPU_DONE(m)  c64_after((m)->clk, (m)->next_ev)
+#define CPU_DONE(m)  (c64_after((m)->clk, (m)->next_ev) || (m)->z80_on)
 #define CPU_RD(m, a) rd((m), (a))
 #define CPU_WR(m, a, v) wr((m), (a), (v))
-#define CPU_RDZ(m, a) ((m)->ram[(uint8_t)(a)])
+#define CPU_RDZ(m, a) ((m)->zp[(uint8_t)(a)])
 #define CPU_WRZ(m, a, v) wrz((m), (uint8_t)(a), (v))
-#define CPU_STK(m)   ((m)->ram + 0x100)
+#define CPU_STK(m)   ((m)->stkp)
 #define CPU_IRQ(m)   ((m)->irq)
 #define CPU_NMI(m)   ((m)->nmi)
 #define CPU_JAM(m)   c64_trap((m), (m)->cpu.pc)
@@ -92,6 +92,7 @@ void c64_run_frame(c64_t *m)
     while (!m->vic.frame_done) {
         c64_sched(m);
         if (c64_after(m->clk, m->next_ev)) events(m);
+        else if (m->z80_on) c128_z80_run(m);
         else cpu_exec(m);
     }
     c64_sid_catch_up(m);
@@ -194,6 +195,9 @@ void c64_reset(c64_t *m)
     m->iec_atn = m->iec_clk = m->iec_data = 0;
     m->c128 = m->c128_hw;
     m->fast = m->half = 0;
+    m->z80_on = 0;
+    m->zp = m->ram;
+    m->stkp = m->ram + 0x100;
     m->kext = 0xFF;
     memset(m->kbd_ext, 0, sizeof m->kbd_ext);
     if (m->c128_hw) {

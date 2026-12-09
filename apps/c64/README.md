@@ -172,16 +172,28 @@ In the list, **BASIC 7.0 (C128)** starts a C128; any program can be run on
 one (the menu's "Computer": its own setting). A C128 disk autostarts with
 `RUN"*"`; a C128 program (`$1C01`) is put in memory and RUN.
 
-**Not there:** the Z80 and so **CP/M** (the machine starts straight in the
-8502; the real one boots the Z80 first, which hands over at once unless a
-CP/M disk is in); the relocation of pages 0 and 1 (kept, not applied:
-BASIC and the KERNAL never move them, CP/M does); the 1571 and its burst
-mode (a 1541 is used, as on a C128 with one); the function ROM sockets.
-CP/M would need a Z80 core, the MMU's Z80 side (its BIOS at `$0000`, I/O
-through IN/OUT), handing the bus between the two CPUs, and a CP/M boot
-disk the user brings; with the exact 1541, slowly, as on the real thing.
-By the measures below there is room for it (a Z80 at 4 MHz costs about
-what the 8502 at 2 MHz does).
+**The Z80 and CP/M.** The C128 starts as the real one does: the Z80 has
+the bus first and runs its BIOS (the Z80 part of the C128's KERNAL ROM),
+which hands over to the 8502. A disk with a boot sector boots by itself
+(nothing is typed), and a CP/M system disk hands the bus back to the Z80:
+CP/M 3.0 comes up in 80 columns (or 40, by the 40/80 key), reads the
+keyboard itself, and asks the 8502 for every disk sector. The Z80
+(`main/cz80.c`, written for the app) has every instruction, the
+undocumented ones and flags, and passes Frank Cringle's ZEXDOC and
+ZEXALL (`tools/cz80test.c` runs them on the Mac). Its side of the MMU is
+VICE's: its BIOS at `$0000-$0FFF` of bank 0 (writes there go to the RAM
+at `$D000`), the colour RAM at `$1000` with the I/O on, the chips only as
+I/O ports (`$0xxx` ports reach the RAM at `$D000`), pages 0 and 1 where
+P0 and P1 put them. A C128 boot disk always gets the exact 1541 (with
+its ROM in `bios/`): the boot sector and CP/M talk to the drive. Loading
+CP/M from a 1541 is slow, as on the real machine (some 100 s); the warp
+hurries it.
+
+**Not there:** the 1571 and its burst mode (a 1541 is used, as on a C128
+with one: CP/M reads 1541 disks); the function ROM sockets; CP/M disks
+in the 1571's or MFM formats. The CP/M system disk is the user's to
+bring (Commodore's BIOS on it is not free); tested with the 28 May 87
+system disk.
 
 ## Speed
 
@@ -198,6 +210,8 @@ process; the board is not measured yet):
 | C128, BASIC 7 busy at 1 MHz, 40 columns | 187 |
 | C128, BASIC 7 busy at 2 MHz (FAST), 80 columns | 190 |
 | C128, printing all the time at 2 MHz in 80 columns (the VDC redrawn every frame) | 235 |
+| CP/M 3.0 on the Z80, at the prompt, DIR and HELP (reading the disk) | 190-215 |
+| the Z80 alone (ZEXDOC): about 1 GHz of Z80 on the Mac, 250 times its 4 MHz | |
 
 The Emulador's cores measured the same way give the ratio to the board:
 the Neo Geo's heavy frame is 0.24 ms on the Mac and Metal Slug runs at
@@ -230,7 +244,7 @@ every other frame's pixels while still counting the VIC's work.
 - The SID's combined waveforms are the AND of each (the real ones are
   quieter in places); no paddles; no REU, 1571, 1581 or GEOS's mouse.
 - Cartridge freezers and EasyFlash's flash writes are not there.
-- The C128: no CP/M, no 1571 (above).
+- The C128: no 1571 (above).
 
 ## Tests
 
@@ -248,8 +262,11 @@ every other frame's pixels while still counting the VIC's work.
   CIRCLE draw on the VIC, 80 columns on the VDC, the app's `c128.prg` in
   the VDC's colours, GO64 to the C64's BASIC. In the simulator: BASIC 7.0
   from the list, the C128's row of keys, the 40/80 key, upright and lying
-  down.
-- `tools/build_apps.sh c64`: `c64.so` 204 KB, every symbol in the
+  down. CP/M 3.0 (the 28 May 87 system disk, downloaded for the test and
+  not kept) boots to `A>` on the Mac and in the simulator; DIR and HELP
+  work, typed through the keyboard matrix (`c64host -K frame:text`).
+- The Z80: ZEXDOC and ZEXALL, all 67 groups OK.
+- `tools/build_apps.sh c64`: `c64.so` 212 KB, every symbol in the
   firmware's table.
 
 ## The app's own programs
