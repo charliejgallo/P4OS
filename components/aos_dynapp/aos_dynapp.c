@@ -324,16 +324,51 @@ static uint32_t s_last_code_n;
  * the image goes, the place and the buffer are side by side: freed, they
  * are one block again. */
 #define PLACE_MIN_BYTES   (256u * 1024)   /* smaller modules: not worth it */
-#define PLACE_SLACK_BYTES (64u * 1024)    /* the image is a little bigger than the file (.bss) */
+#define PLACE_SLACK_BYTES (16u * 1024)    /* the image's alignment, and a margin */
 static uint32_t s_place_file;             /* the size of the file being opened; 0 none */
+static uint32_t s_place_bytes;            /* and of the place for its image */
 static void    *s_place;
+
+/* The image's size before the file is read: the end of its last PT_LOAD
+ * segment, as esp_elf_load_segment() allocates it. Not the file's size: a
+ * module with a big .bss has an image bigger than its file (CAS: 5.4 MB of
+ * file, 5.55 MB of image), and a place of the file's size was too small
+ * for it, while the place and the buffer had taken the block it fitted in
+ * before (CAS left out on the board with 0.39.0). 0 when it cannot say. */
+static uint32_t elf_image_bytes(FILE *f)
+{
+    uint8_t eh[52];
+    if (fread(eh, 1, sizeof eh, f) != sizeof eh || memcmp(eh, "\177ELF", 4) || eh[4] != 1) return 0;
+    uint32_t phoff = (uint32_t)eh[28] | (uint32_t)eh[29] << 8 | (uint32_t)eh[30] << 16 | (uint32_t)eh[31] << 24;
+    uint16_t phentsize = (uint16_t)(eh[42] | eh[43] << 8), phnum = (uint16_t)(eh[44] | eh[45] << 8);
+    if (phentsize < 32 || !phnum || phnum > 64 || fseek(f, (long)phoff, SEEK_SET)) return 0;
+    uint32_t end = 0;
+    for (uint16_t i = 0; i < phnum; i++) {
+        uint8_t ph[64];
+        if (fread(ph, 1, phentsize, f) != phentsize) return 0;
+        uint32_t type = (uint32_t)ph[0] | (uint32_t)ph[1] << 8 | (uint32_t)ph[2] << 16 | (uint32_t)ph[3] << 24;
+        uint32_t vaddr = (uint32_t)ph[8] | (uint32_t)ph[9] << 8 | (uint32_t)ph[10] << 16 | (uint32_t)ph[11] << 24;
+        uint32_t memsz = (uint32_t)ph[20] | (uint32_t)ph[21] << 8 | (uint32_t)ph[22] << 16 | (uint32_t)ph[23] << 24;
+        if (type == 1 /* PT_LOAD */ && vaddr + memsz > end) end = vaddr + memsz;
+    }
+    return end;
+}
 
 static void place_begin(const char *full)
 {
     s_place_file = 0;
+    s_place_bytes = 0;
 #if AOS_CODE_IN_PSRAM
     struct stat st;
-    if (full && stat(full, &st) == 0 && st.st_size >= (off_t)PLACE_MIN_BYTES) s_place_file = (uint32_t)st.st_size;
+    if (!full || stat(full, &st) || st.st_size < (off_t)PLACE_MIN_BYTES) return;
+    uint32_t image = 0;
+    FILE *f = fopen(full, "rb");
+    if (f) {
+        image = elf_image_bytes(f);
+        fclose(f);
+    }
+    s_place_file = (uint32_t)st.st_size;
+    s_place_bytes = (image > s_place_file ? image : s_place_file) + PLACE_SLACK_BYTES;
 #else
     (void)full;
 #endif
@@ -350,7 +385,7 @@ void *__wrap_esp_elf_malloc(uint32_t n, bool exec)
 {
     if (!exec && s_place_file && n == s_place_file && !s_place) {
         /* the file's buffer is asked for: the image's place first */
-        s_place = heap_caps_aligned_alloc(128, n + PLACE_SLACK_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        s_place = heap_caps_aligned_alloc(128, s_place_bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
         s_place_file = 0;
     }
     void *place = NULL;

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **CAS loads again.** 0.39.0's loader kept a place of the file's size for
+  a big module's image, and CAS's image (5.55 MB, its .bss) is bigger than
+  its file (5.4 MB): it was left out at boot. The place is now the image's
+  own size, read from the ELF's segments.
+- **An app can say it is big** (`AOS_APP_FLAG_BIG`): the home screen and
+  its HD icons are let go when it opens, without waiting for the system to
+  see it take 3 MB. The Translator (an 11.3 MB model, which found 10.7 MB)
+  and Vision say so; the Translator lets the wallpaper's photo go too.
 - **The Translator reads out loud**: a speaker reads the translation in its
   language, and another what was typed (in the language detected, with
   "Detectar"); a second tap stops it. It uses the board's voices

@@ -913,7 +913,7 @@ bool aos_ui_open(const char *id)
      * screen's objects and its HD icons (~2 MB with a pack: measured on the
      * board, 2026-12-08) are no use behind it. Vision's text needs every
      * MB. Going home makes them again (leave_current), as after a game. */
-    bool big = !game_starts && need_of(app->desc.id) >= NEED_MIN_KB;
+    bool big = !game_starts && (need_of(app->desc.id) >= NEED_MIN_KB || (app->desc.flags & AOS_APP_FLAG_BIG));
     if (game_starts || big) {
         aos_home_suspend(true);
         aos_icon_pack_let_go();

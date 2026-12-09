@@ -1174,6 +1174,10 @@ static void timer_cb(lv_timer_t *t)
 static void *create(aos_app_t *self, lv_obj_t *root)
 {
     (void)self;
+    /* a model is 11.3 MB (README, "Memory"): the wallpaper's photo goes
+     * while the app is in front, as the home screen and its icons do
+     * (AOS_APP_FLAG_BIG) */
+    aos_ui_wall_photo_spare(true);
     memset(&U, 0, sizeof U);
     U.root = root;
     U.W = lv_obj_get_width(root);
@@ -1205,6 +1209,7 @@ static void destroy(aos_app_t *self, void *inst)
     (void)self;
     (void)inst;
     aos_hal_say_stop();                 /* what it was reading, if anything */
+    aos_ui_wall_photo_spare(false);
     if (s_timer) {
         lv_timer_delete(s_timer);
         s_timer = NULL;
@@ -1284,7 +1289,7 @@ static bool traductor_init(aos_app_t *app)
     app->desc.color_a  = 0x1D3557;
     app->desc.color_b  = 0x0B1622;
     app->desc.order    = 81;
-    app->desc.flags    = AOS_APP_FLAG_NONE;
+    app->desc.flags    = AOS_APP_FLAG_BIG;     /* an 11 MB model: see create() */
     aos_icon_set_ops(app, TRADUCTOR_ICON, sizeof TRADUCTOR_ICON);
 
     app->create  = create;

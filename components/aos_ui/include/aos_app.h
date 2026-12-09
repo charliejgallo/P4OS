@@ -70,6 +70,14 @@ typedef enum {
     /* Draw under the status bar: the app gets the whole screen and the bar
      * floats over it, transparent (wallpaper-like apps, maps, cameras). */
     AOS_APP_FLAG_UNDER_BAR  = 1u << 8,
+
+    /* Takes several MB of PSRAM (a model, a big module): the home screen
+     * and its HD icons are let go when it opens, as for an app the system
+     * saw taking 3 MB or more (aos_ui.c, need_learn). Without it an app
+     * whose big load fails is never seen taking them, and never gets them
+     * (the Translator's 11 MB model, 2026-12-09). Since 0.39.1; an older
+     * firmware ignores it. */
+    AOS_APP_FLAG_BIG        = 1u << 9,
 } aos_app_flags_t;
 
 

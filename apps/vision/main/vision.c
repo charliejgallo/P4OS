@@ -957,7 +957,7 @@ static bool vision_init(aos_app_t *app)
     app->desc.color_a = 0x30D158;
     app->desc.color_b = 0x0A6E3A;
     app->desc.order = 200;
-    app->desc.flags = AOS_APP_FLAG_KEEP_AWAKE;
+    app->desc.flags = AOS_APP_FLAG_KEEP_AWAKE | AOS_APP_FLAG_BIG;   /* the engine and its models */
     aos_icon_set_ops(app, VISION_ICON, sizeof VISION_ICON);
 
     app->create = vision_create;
