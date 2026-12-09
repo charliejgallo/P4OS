@@ -442,8 +442,8 @@ static void tab_controls(cx_app_t *a, cx_menu_t *m, lv_obj_t *col)
     keys_row(m, col, _("Botón B (y la primera tecla junto a FIRE)"), F_BTN_B, c->btn[CX_BTN_B]);
     keys_row(m, col, _("Botón L (la segunda)"), F_BTN_L, c->btn[CX_BTN_L]);
     keys_row(m, col, _("Botón R (la tercera)"), F_BTN_R, c->btn[CX_BTN_R]);
-    static const char *const SZ[] = { N_("Chico"), N_("Mediano"), N_("Grande") };
-    seg(m, col, _("Tamaño del joystick en la pantalla"), F_SIZE, SZ, 3, NULL, c->size);
+    static const char *const SZ[] = { N_("Chico"), N_("Mediano"), N_("Grande"), N_("Oculto") };
+    seg(m, col, _("El joystick en la pantalla"), F_SIZE, SZ, 4, NULL, c->size);
 }
 
 static void tab_picture(cx_app_t *a, cx_menu_t *m, lv_obj_t *col)

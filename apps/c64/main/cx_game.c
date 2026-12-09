@@ -48,6 +48,7 @@
 #define FB_N            3
 #define DIRTY_N         8
 #define PAD_SETTLE_MS   60
+#define REDO_SETTLE_MS  250             /* a rebuilt screen: copied whole a while */
 #define TAP_MS          60
 #define TAP_GAP_MS      40
 #define TAPS_MAX        16
@@ -124,6 +125,7 @@ struct cx_play {
 
     fbrec_t     fbr[FB_N];
     bool        redo, pad_refr;
+    uint32_t    redo_ms;        /* when the screen was rebuilt               */
     uint32_t    pad_ms;
     uint16_t   *cv_buf;
     lv_obj_t   *cv;
@@ -189,6 +191,7 @@ static void layout(cx_app_t *a, cx_play_t *g)
     g->kbd_on = want_kbd(g);
     bool menu = cx_menu_is_open(a);
     int pct = g->cfg.size == 0 ? 82 : g->cfg.size == 2 ? 118 : 100;
+    bool pad = g->cfg.size != CX_SIZE_HIDDEN;      /* the cross and FIRE on the screen */
     memset(&g->kb_r, 0, sizeof g->kb_r);
     memset(&g->dpad_r, 0, sizeof g->dpad_r);
     memset(&g->fire_r, 0, sizeof g->fire_r);
@@ -203,7 +206,7 @@ static void layout(cx_app_t *a, cx_play_t *g)
             /* at the bottom, where the thumbs are, as tall as there is room */
             int kh = (bot - top) < 560 ? bot - top : 560;
             g->kb_r = (rect_t){ 4, bot - kh, W - 8, kh };
-        } else {
+        } else if (pad) {
             int D = 300 * pct / 100, F = 170 * pct / 100;
             if (D > bot - top - 20) D = bot - top - 20;
             int cy = (top + bot) / 2;
@@ -227,6 +230,11 @@ static void layout(cx_app_t *a, cx_play_t *g)
             g->kb_r = (rect_t){ 6, H - kh - 6, W - 12, kh };
             g->pic = fit(g, side, 8, W - 2 * side, H - kh - 22, true);
             g->bar = (rect_t){ W - side, 8, side, H - kh - 22 };
+        } else if (!pad) {
+            /* no joystick on the screen: the toolbar in a column, the
+             * picture as big as the rest allows */
+            g->pic = fit(g, side, 8, W - 2 * side, H - 16, true);
+            g->bar = (rect_t){ W - side, 8, side, H - 16 };
         } else {
             int band = 250 * pct / 100;
             if (band > 300) band = 300;
@@ -242,7 +250,7 @@ static void layout(cx_app_t *a, cx_play_t *g)
             g->bar = (rect_t){ W - band, 10, band, B };
         }
         if (!menu) {
-            if (g->kbd_on) {
+            if (g->kbd_on || !pad) {
                 int bx = g->bar.x + (g->bar.w - 88) / 2;
                 g->r_menu = (rect_t){ bx, g->bar.y, 88, 72 };
                 g->r_kbd = (rect_t){ bx, g->bar.y + 84, 88, 72 };
@@ -505,7 +513,7 @@ static void screen_build(cx_app_t *a, cx_play_t *g)
         if (!g->land) {
             lv_obj_set_pos(g->led, g->w - 190, g->bar.y + g->bar.h / 2 - 8);
             lv_obj_set_pos(g->status, g->w - 160, g->bar.y + g->bar.h / 2 - 14);
-        } else if (g->kbd_on) {
+        } else if (g->kbd_on || g->cfg.size == CX_SIZE_HIDDEN) {
             rect_t last = g->r_80.w ? g->r_80 : g->r_port;
             lv_obj_set_pos(g->led, g->bar.x + 20, last.y + last.h + 24);
             lv_obj_set_pos(g->status, g->bar.x + 44, last.y + last.h + 18);
@@ -532,7 +540,11 @@ static void screen_build(cx_app_t *a, cx_play_t *g)
     g->shown_led = 0xFF;
     status_show(g, true);
     for (int i = 0; i < FB_N; i++) g->fbr[i] = (fbrec_t){ 0 };
+    /* everything LVGL drew before is gone: all of it drawn again, and
+     * copied whole into each frame buffer until it has surely landed */
+    lv_obj_invalidate(s);
     g->redo = true;
+    g->redo_ms = (uint32_t)aos_hal_uptime_ms();
     g->redraw = true;
 }
 
@@ -841,6 +853,30 @@ static void copy_box(cx_play_t *g, uint16_t *dst, const uint16_t *src, rect_t s,
     }
 }
 
+/* What the PPA fills of 'box' pixels from 'src': its scale in 16ths,
+ * rounded down, times the source (a pixel more for the rounding, which the
+ * rim painted around it covers). */
+static int ppa_len(int box, int src)
+{
+    int s16 = box * 16 / src;
+    if (s16 < 1) return box;
+    int n = (src * s16 + 15) / 16;
+    return n > box ? box : n;
+}
+
+static void fill_box(cx_play_t *g, uint16_t *dst, rect_t s, int rot, uint16_t c)
+{
+    s.x += g->ox;
+    s.y += g->oy;
+    rect_t p = to_panel(s, rot);
+    if (p.w <= 0 || p.h <= 0) return;
+    if (p.x < 0 || p.y < 0 || p.x + p.w > AOS_PANEL_W || p.y + p.h > AOS_PANEL_H) return;
+    for (int y = 0; y < p.h; y++) {
+        uint16_t *o = dst + (size_t)(p.y + y) * AOS_PANEL_W + p.x;
+        for (int x = 0; x < p.w; x++) o[x] = c;
+    }
+}
+
 static fbrec_t *fb_rec(cx_play_t *g, uint16_t *fb)
 {
     for (int i = 0; i < FB_N; i++)
@@ -862,7 +898,13 @@ static bool present_flip(cx_play_t *g, int fw, int fh)
     fbrec_t *r = fb ? fb_rec(g, fb) : NULL;
     uint32_t age = 0;
     if (!r || !aos_hal_display_back_age(fb, &age, NULL)) return false;
-    if (g->redo) {
+    /* A rebuilt screen (the keyboard shown or hidden, the menu, a turn):
+     * what LVGL draws reaches the buffer on screen a little after
+     * lv_refr_now(), as the dirty rectangles' settling says, so for a while
+     * every buffer is brought up to date whole, not once. Without it the
+     * board kept the old cross and FIRE under the new keyboard in one of
+     * its three buffers. */
+    if (g->redo || (uint32_t)aos_hal_uptime_ms() - g->redo_ms < REDO_SETTLE_MS) {
         g->redo = false;
         for (int i = 0; i < FB_N; i++) g->fbr[i].whole = false;
     }
@@ -873,7 +915,23 @@ static bool present_flip(cx_play_t *g, int fw, int fh)
     }
     int rot = aos_hal_display_get_rotation();
     rect_t p = g->pic;
-    if (!aos_hal_display_blit_into_fit(fb, p.x + g->ox, p.y + g->oy, p.w, p.h, g->img, fw, fh, fw, false))
+    /* The PPA scales in steps of 1/16 (rounded down), so a box between two
+     * steps came out up to 1/16 short: a strip inside the box that neither
+     * the blit nor the copies below drew, which kept bits of earlier
+     * screens in each buffer (lying down, along two edges). The picture is
+     * asked at the size the PPA really makes, centred in the box, and the
+     * margin around it, with a pixel's rim for the rounding, is painted
+     * black (the well's colour) in every frame. */
+    rect_t o = p;
+    o.w = ppa_len(p.w, fw);
+    o.h = ppa_len(p.h, fh);
+    o.x = p.x + (p.w - o.w) / 2;
+    o.y = p.y + (p.h - o.h) / 2;
+    fill_box(g, fb, (rect_t){ p.x, p.y, p.w, o.y - p.y + 1 }, rot, 0);
+    fill_box(g, fb, (rect_t){ p.x, o.y + o.h - 1, p.w, p.y + p.h - (o.y + o.h) + 1 }, rot, 0);
+    fill_box(g, fb, (rect_t){ p.x, p.y, o.x - p.x + 1, p.h }, rot, 0);
+    fill_box(g, fb, (rect_t){ o.x + o.w - 1, p.y, p.x + p.w - (o.x + o.w) + 1, p.h }, rot, 0);
+    if (!aos_hal_display_blit_into_fit(fb, o.x + g->ox, o.y + g->oy, o.w, o.h, g->img, fw, fh, fw, false))
         return false;
     const uint16_t *front = NULL;
     int sw, sh;

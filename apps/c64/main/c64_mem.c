@@ -39,8 +39,8 @@ static void port_write(c64_t *m, uint16_t a, uint8_t v)
     else m->port_out = v;
     m->ram[0] = m->port_ddr;
     m->ram[1] = port_read(m);
-    c64_mem_remap(m);
     if (m->c128) c64_vic_remap(m);                  /* bit 2: the VIC's character ROM */
+    else c64_mem_remap(m);                          /* (the MMU maps the 128's memory) */
     c64_tape_motor(m);
 }
 
@@ -62,6 +62,8 @@ void c64_mem_remap(c64_t *m)
         c128_remap(m);
         return;
     }
+    m->rmap = m->map_r;
+    m->wmap = m->map_w;
     uint8_t cfg = (uint8_t)((m->port_out | ~m->port_ddr) & 7);
     bool lo = cfg & 1, hi = (cfg & 2) != 0, ch = (cfg & 4) != 0;
     bool game = !m->cart_on || m->cart_game;        /* true: the line is high (off) */

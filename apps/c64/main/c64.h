@@ -134,6 +134,15 @@ typedef struct {
     float    w0, q;
 } c64_sid_t;
 
+/* A SID register written, noted for the other core (c64_sid_defer). */
+typedef struct {
+    uint32_t clk;
+    uint8_t  reg, val;
+} c64_sidw_t;
+
+/* The most a frame can write: one every four cycles, at 2 MHz. */
+#define C64_SIDLOG_MAX  12288
+
 typedef struct {
     uint8_t  pra, prb, ddra, ddrb;      /* output registers                    */
     uint8_t  ira, irb;                  /* latched inputs                      */
@@ -283,10 +292,21 @@ struct c64 {
     uint8_t     basiclo[16384], basichi[16384], kernal128[16384], kernal128_orig[16384], chargen128[8192];
     bool        have_128;
     uint8_t     page_ff[256];           /* page $FF as read, with the MMU in it */
+    /* the C128's maps as each MMU configuration makes them, kept: BASIC 7
+     * goes back and forth between a few of them hundreds of times a frame */
+    struct {
+        uint32_t       key;             /* CR, RCR, P0, P1; 0: empty        */
+        const uint8_t *roml, *romh;
+        const uint8_t *ff_src;          /* what page $FF shows under the MMU */
+        uint8_t       *ff_ram;
+        const uint8_t *r[256];
+        uint8_t       *w[256];
+    }           maps[8];
+    int         maps_next;
     uint8_t    *pg_ram[2][256];         /* the pages of each bank, for remapping */
     uint8_t    *zp, *stkp;              /* pages 0 and 1, where the MMU puts them */
     uint8_t    *ff_ram;                 /* where writes to page $FF go         */
-    uint8_t     vdc_fb[C128_VDC_W * C128_VDC_H];
+    uint8_t     vdc_fb[C128_VDC_W * C128_VDC_H] __attribute__((aligned(4)));
     uint32_t    vdc_seq;                /* the VDC's picture changed            */
     bool        vic_hidden;             /* only the VDC is shown: the VIC's pixels
                                          * are not drawn (its counters, IRQs and
@@ -294,8 +314,10 @@ struct c64 {
 
     /* the memory map: a page table for reads and one for writes; NULL
      * means the I/O handlers (or the processor port, in page 0) */
-    const uint8_t *rmap[256];
-    uint8_t     *wmap[256];
+    const uint8_t **rmap;               /* the map in use: map_r/map_w, or one */
+    uint8_t     **wmap;                 /* of the C128's kept below            */
+    const uint8_t *map_r[256];
+    uint8_t     *map_w[256];
     uint8_t      dummy[256];            /* writes that go nowhere              */
     const uint8_t *vmap[64];            /* the VIC's 16 KB                     */
     const uint8_t *dmap[256];           /* the drive's reads                   */
@@ -305,7 +327,9 @@ struct c64 {
     uint32_t    vic_ev;
 
     /* the picture */
-    uint8_t     fb[C64_FB_W * C64_FB_H] __attribute__((aligned(4)));
+    uint8_t    *fb;                     /* where the VIC draws: fb_own, or the app's
+                                         * (C64_FB_W x C64_FB_H, set between frames) */
+    uint8_t     fb_own[C64_FB_W * C64_FB_H] __attribute__((aligned(4)));
     uint8_t     lbuf[520] __attribute__((aligned(4)));             /* a line: colours, x + 8              */
     uint8_t     lfg[520] __attribute__((aligned(4)));              /* foreground pixels (priority, coll.) */
     uint16_t    first_line, last_line;  /* the lines shown                     */
@@ -316,6 +340,15 @@ struct c64 {
     int         audio_n;
     uint32_t    audio_rate;
     uint32_t    sample_cycles;          /* 16.16 C64 cycles per sample         */
+    /* the sound made later (c64_sid_defer): the writes of the frame running
+     * (slog[slog_cur]) and of the one before, still to play, up to its
+     * last clock; the shadow answers the reads meanwhile */
+    c64_sidw_t *slog[2];
+    int         slog_n[2];
+    uint32_t    slog_end[2];
+    int         slog_cur;
+    bool        slog_pending;
+    c64_sid_t   sidsh;
 
     /* the media */
     uint8_t     *disk;                  /* a .d64, as it is now                */
@@ -465,6 +498,17 @@ void    c64_sid_rate(c64_t *m);
 uint8_t c64_sid_read(c64_t *m, uint8_t r);
 void    c64_sid_write(c64_t *m, uint8_t r, uint8_t v);
 void    c64_sid_catch_up(c64_t *m);
+/* The sound made on another core: c64_sid_defer() with two logs of
+ * C64_SIDLOG_MAX (NULL, NULL: made in the frame again). Then each frame,
+ * c64_sid_play() - on the other core, while c64_run_frame() runs the next -
+ * makes the previous frame's sound into m->audio, and c64_sid_frame_end(),
+ * once both are done, hands the frame just run over. c64_sid_flush() brings
+ * the SID up to the clock (a snapshot, a reset: the core does it itself
+ * where it needs to; the app before c64_state_save). */
+void    c64_sid_defer(c64_t *m, c64_sidw_t *log0, c64_sidw_t *log1);
+void    c64_sid_play(c64_t *m);
+void    c64_sid_frame_end(c64_t *m);
+void    c64_sid_flush(c64_t *m);
 
 void    c64_drive_reset(c64_t *m);
 void    c64_drive_reset_maps(c64_t *m);

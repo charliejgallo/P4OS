@@ -43,13 +43,14 @@ static int key_of(char c, bool *shift)
     if (c && p) return LK[p - L];
     if (c >= '0' && c <= '9') return DK[c - '0'];
     switch (c) {
-    case ' ': return C64K_SPACE;
+    case ' ': case '_': return C64K_SPACE;
     case '\n': return C64K_RETURN;
     case ':': return C64K_COLON;
     case '.': return C64K_PERIOD;
     case ',': return C64K_COMMA;
     case '*': return C64K_ASTERISK;
     case '"': *shift = true; return C64K_2;
+    case '#': return C64K_RUNSTOP;          /* for the tests */
     default: return -1;
     }
 }
@@ -209,9 +210,11 @@ int main(int argc, char **argv)
 {
     const char *romdir128 = NULL, *vdcout = NULL;
     const char *romdir = NULL, *disk = NULL, *prg = NULL, *crt = NULL, *tap = NULL, *t64 = NULL;
-    const char *out = NULL, *wav = NULL, *keys = NULL, *shots = NULL, *mkeys = NULL;
-    int mkeys_from = 0;
-    int eighty = 0;
+    const char *out = NULL, *wav = NULL, *keys = NULL, *shots = NULL;
+    const char *mkeys_l[8];
+    int mkeys_from_l[8], nmk = 0;
+    int eighty = 0, mfrom = 0, defer = 0, sw_at[8], nsw = 0;
+    double mtime = 0, ptime = 0;
     int frames = 300, ntsc = 0, sid8580 = 0, exact = 0, autostart = 0, every = 0;
     struct { int port, frame, bits, until; } joys[16];
     int njoy = 0;
@@ -229,11 +232,11 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "-o") && v) out = argv[++i];
         else if (!strcmp(a, "-w") && v) wav = argv[++i];
         else if (!strcmp(a, "-k") && v) keys = argv[++i];
-        else if (!strcmp(a, "-K") && v) {
-            /* frame:text */
-            mkeys_from = atoi(argv[++i]);
+        else if (!strcmp(a, "-K") && v && nmk < 8) {
+            /* frame:text, several times */
+            mkeys_from_l[nmk] = atoi(argv[++i]);
             const char *c = strchr(argv[i], ':');
-            mkeys = c ? c + 1 : "";
+            mkeys_l[nmk++] = c ? c + 1 : "";
         }
         else if (!strcmp(a, "-f") && v) frames = atoi(argv[++i]);
         else if (!strcmp(a, "-s") && v) {
@@ -246,6 +249,9 @@ int main(int argc, char **argv)
                    &joys[njoy].until);
             njoy++;
         } else if (!strcmp(a, "-E")) eighty = 1;
+        else if (!strcmp(a, "-m") && v) mfrom = atoi(argv[++i]);
+        else if (!strcmp(a, "-D")) defer = 1;
+        else if (!strcmp(a, "-X") && v && nsw < 8) sw_at[nsw++] = atoi(argv[++i]);
         else if (!strcmp(a, "-n")) ntsc = 1;
         else if (!strcmp(a, "-8")) sid8580 = 1;
         else if (!strcmp(a, "-x")) exact = 1;
@@ -344,7 +350,14 @@ int main(int argc, char **argv)
             if (f == joys[j].frame) c64_joy(m, joys[j].port, (uint8_t)joys[j].bits);
             if (f == joys[j].frame + joys[j].until) c64_joy(m, joys[j].port, 0);
         }
-        if (mkeys && f >= mkeys_from) {
+        const char *mkeys = NULL;
+        int mkeys_from = 0;
+        for (int q = 0; q < nmk; q++)
+            if (f >= mkeys_from_l[q]) {
+                mkeys = mkeys_l[q];
+                mkeys_from = mkeys_from_l[q];
+            }
+        if (mkeys) {
             int k = (f - mkeys_from) / 6, ph = (f - mkeys_from) % 6;
             const char *t = mkeys;
             int n = 0, idx = 0;
@@ -372,9 +385,34 @@ int main(int argc, char **argv)
             }
         }
         double a = now_s();
+#ifdef C64_SIDLOG_MAX
+        if (defer && !m->slog[0]) {
+            static c64_sidw_t l0[C64_SIDLOG_MAX], l1[C64_SIDLOG_MAX];
+            c64_sid_defer(m, l0, l1);
+        }
+#endif
+        for (int q = 0; q < nsw; q++)
+            if (f == sw_at[q] && m->c128_hw) {
+                /* the app's 40/80 button */
+                eighty = !eighty;
+                c64_key(m, C128K_4080, eighty);
+                m->vic_hidden = eighty;
+                m->vdc.dirty = 1;
+                if (m->c128 && !m->cpm) c64_type(m, "\x1b" "X", 0);
+            }
         c64_run_frame(m);
+#ifdef C64_SIDLOG_MAX
+        if (defer) {
+            /* as the app does it, but the sound of this frame at once */
+            c64_sid_frame_end(m);
+            double ps = now_s();
+            c64_sid_play(m);
+            if (f >= mfrom) ptime += now_s() - ps;
+        }
+#endif
         double dt = now_s() - a;
         if (dt > worst) worst = dt;
+        if (f >= mfrom) mtime += dt;
         if (wf) {
             fwrite(m->audio, 2, (size_t)m->audio_n, wf);
             samples += (uint32_t)m->audio_n;
@@ -392,6 +430,8 @@ int main(int argc, char **argv)
         }
     }
     double el = now_s() - t0;
+    if (mfrom) printf("frames %d-%d: %.1f us a frame\n", mfrom, frames, mtime * 1e6 / (frames - mfrom));
+    if (mfrom && defer) printf("of which the sound (the other core's): %.1f us\n", ptime * 1e6 / (frames - mfrom));
     printf("%d frames in %.3f s: %.1f us a frame (worst %.1f), %.1fx real time; pc %04X%s; drive pc %04X track %d\n",
            frames, el, el * 1e6 / frames, worst * 1e6, frames / el / c64_frame_hz(m), m->cpu.pc,
            m->cpu.jam ? " JAMMED" : "", m->drv.cpu.pc, m->drv.halftrack / 2);

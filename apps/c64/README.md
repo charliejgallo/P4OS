@@ -132,7 +132,9 @@ is the one put in the next time.
 - **The joystick:** the cross, FIRE and three keys (SPACE, F1 and RUN/STOP
   at first; the menu chooses from 16), in port 2 or 1 (the J2 key changes
   it on the fly). A USB gamepad (`aos_pad.h`): the directions and A are the
-  joystick, B, L and R the three keys, START the menu.
+  joystick, B, L and R the three keys, START the menu. On the screen it
+  comes in three sizes, or hidden (for a gamepad or a keyboard): then,
+  lying down, the toolbar goes to a column and the picture takes the room.
 - **The picture** (`cx_view.c`): palettes (Pepto's PAL and NTSC, Colodore,
   Community Colors, green and amber monitors, black and white), the border
   whole, thin or none, scanlines, a CRT shadow mask, the TV's soft colours,

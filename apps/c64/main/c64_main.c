@@ -86,7 +86,7 @@ static void events(c64_t *m)
 
 void c64_run_frame(c64_t *m)
 {
-    m->audio_n = 0;
+    if (!m->slog[0]) m->audio_n = 0;            /* else the other core's */
     m->vic.frame_done = 0;
     c64_feed_frame(m);
     while (!m->vic.frame_done) {
@@ -162,6 +162,9 @@ void c64_init(c64_t *m, const uint8_t *basic, const uint8_t *kernal, const uint8
               const uint8_t *d1541, uint32_t audio_rate)
 {
     memset(m, 0, sizeof *m);
+    m->rmap = m->map_r;
+    m->wmap = m->map_w;
+    m->fb = m->fb_own;
     m->audio_rate = audio_rate ? audio_rate : 44100;
     if (basic) memcpy(m->basic, basic, 8192);
     if (kernal) memcpy(m->kernal_orig, kernal, 8192);
@@ -208,6 +211,7 @@ void c64_reset(c64_t *m)
     c64_cia_reset(&m->cia1);
     c64_cia_reset(&m->cia2);
     m->cia1.tclk = m->cia2.tclk = m->clk;
+    c64_sid_flush(m);
     c64_sid_reset(&m->sid, m->sid_model);
     m->sid.clk = m->clk;
     c64_sid_rate(m);
@@ -391,6 +395,7 @@ bool c64_state_load(c64_t *m, const uint8_t *in, size_t len)
     memcpy(&magic, in, 4);
     if (magic != 0x43363401) return false;
     uint8_t drv_on = m->drv_on;
+    c64_sid_flush(m);                           /* the notes are of before */
     memcpy(&m->snap_magic, in, len);
     m->drv_on = drv_on && m->have_1541;
     c64_set_model(m, m->model, m->sid_model);
