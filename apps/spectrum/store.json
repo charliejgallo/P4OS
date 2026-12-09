@@ -1,0 +1,21 @@
+{
+ "cat": "juegos",
+ "about": {
+  "es": "La ZX Spectrum en la placa: el 48K, el 128K, el +2 y el +3, con sus cintas, snapshots y discos desde la tarjeta, su teclado en pantalla, joystick y efectos de televisor.",
+  "en": "The ZX Spectrum on the board: the 48K, the 128K, the +2 and the +3, with their tapes, snapshots and disks from the card, its keyboard on the screen, a joystick and TV effects."
+ },
+ "desc": {
+  "es": "Emula la Spectrum entera a su velocidad: el Z80, la pantalla con su borde y sus colores, el sonido del parlante y el chip AY del 128K, la cinta y la disquetera del +3. Trae las ROM de las cinco máquinas, que Amstrad deja distribuir con los emuladores; los programas no vienen con la app.\n\nPoné cintas (.tap, .tzx), snapshots (.z80, .sna) o discos del +3 (.dsk) en la carpeta spectrum/ de la tarjeta, sueltos o en zip. La lista los muestra con su pantalla de carga. La cinta carga sola y rápida, o a velocidad real con su sonido; al salir, el programa queda guardado donde lo dejaste. Arriba de la lista, las máquinas solas para escribir en BASIC.\n\nDebajo de la imagen va el teclado de la Spectrum, con sus palabras y símbolos, o un joystick con dos botones. El teclado se muestra siempre, nunca o sólo sin un teclado USB conectado, y se oculta con un toque. Un joystick USB es un Kempston, Sinclair, cursor o QAOP, y sus botones pueden ser teclas distintas en cada juego.\n\nEl menú tiene paletas, líneas de barrido, la máscara de un televisor, el brillo, el borde, el modelo y la escala, para todos los programas o sólo para uno.",
+  "en": "It emulates the whole Spectrum at its speed: the Z80, the screen with its border and colours, the beeper and the 128K's AY chip, the tape and the +3's disk drive. It brings the ROMs of the five machines, which Amstrad lets emulators distribute; the programs do not come with the app.\n\nPut tapes (.tap, .tzx), snapshots (.z80, .sna) or +3 disks (.dsk) in the card's spectrum/ folder, loose or zipped. The list shows them with their loading screens. A tape loads by itself and fast, or at its real speed with its sound; on leaving, the program is kept where you left it. Above the list, the bare machines to type BASIC into.\n\nUnder the picture goes the Spectrum's keyboard, with its keywords and symbols, or a joystick with two buttons. The keyboard shows always, never, or only without a USB keyboard plugged in, and hides with a tap. A USB gamepad is a Kempston, Sinclair, cursor or QAOP joystick, and its buttons can be different keys in each game.\n\nThe menu has palettes, scanlines, a TV's mask, brightness, the border, the model and the scale, for every program or just one."
+ },
+ "shots": [
+  "app-spectrum.png",
+  "land-spectrum.png",
+  "app-spectrum-lib.png",
+  "app-spectrum-menu.png"
+ ],
+ "user_files": {
+  "es": "Los programas no vienen con la app: poné cintas, snapshots o discos en la carpeta spectrum/ de la tarjeta. Hay muchos de libre distribución.",
+  "en": "The programs do not come with the app: put tapes, snapshots or disks in the card's spectrum/ folder. Many are freely distributable."
+ }
+}
