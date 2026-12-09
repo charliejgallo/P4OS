@@ -132,8 +132,9 @@ limpieza, y cuánto tarda PicoTTS leyendo de la tarjeta.
      3. en Texto, Visión decodifica un cuadro antes de armar el modelo (el
         motor JPEG toma ahí sus 600 KB) y reserva el lugar de los modelos
         sólo para Texto (1,9 MB, no los 2,9 de Objetos).
-     Falta: pasar a Texto desde otro modo con la app abierta (el lugar de
-     los modelos ya es de 2,9 MB y el modelo puede no entrar).
+     Pasar a Texto desde otro modo con la app abierta reinicia la corrida
+     sin soltar el motor (`vi_run_restart`): probado en la placa, Personas
+     → Texto → Objetos → Texto, el modelo se arma las dos veces.
 3. A medias: Charla por voz (el micrófono y la voz a texto por la red) está;
    la palabra de activación ("Hola ESP", ESP-SR: hay librerías para el P4
    anterior a la rev 3 y el modelo `wn10_es_holaesp`) falta.
