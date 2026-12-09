@@ -172,6 +172,10 @@ static uint8_t kbd_cols(const c64_t *m, uint8_t pa)
     uint8_t pb = 0xFF;
     for (int col = 0; col < 8; col++)
         if (!(pa & (1 << col))) pb &= (uint8_t)~m->kbd[col];
+    /* the C128's three more columns, driven by the VIC-IIe's $D02F */
+    if (m->c128_hw)
+        for (int k = 0; k < 3; k++)
+            if (!(m->kext & (1 << k))) pb &= (uint8_t)~m->kbd_ext[k];
     return pb;
 }
 

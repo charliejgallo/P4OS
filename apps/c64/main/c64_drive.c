@@ -889,7 +889,22 @@ static const struct {
     [T_LOAD]   = { 0xF4A5, { 0x85, 0x93 } },
 };
 
+static void traps_apply64(c64_t *m);
+
 void c64_traps_apply(c64_t *m)
+{
+    traps_apply64(m);
+    /* the C128's KERNAL: LOAD at its jump table */
+    memcpy(m->kernal128, m->kernal128_orig, sizeof m->kernal128);
+    m->trap128 = false;
+    if (m->have_128 && !m->drv_on && m->kernal128_orig[0x3FD5] == 0x4C) {
+        m->kernal128[0x3FD5] = 0x02;
+        m->trap128 = true;
+    }
+    if (m->c128) c64_mem_remap(m);                  /* page $FF is a copy */
+}
+
+static void traps_apply64(c64_t *m)
 {
     memcpy(m->kernal, m->kernal_orig, sizeof m->kernal);
     m->traps = false;
@@ -1132,7 +1147,10 @@ static bool fast_load(c64_t *m)
     int len = m->ram[0xB7];
     uint16_t np = (uint16_t)(m->ram[0xBB] | (m->ram[0xBC] << 8));
     uint8_t name[32];
-    for (int i = 0; i < len && i < 32; i++) name[i] = m->ram[np + i];
+    /* the C128 keeps the name in the bank of $C7 and loads into that of $C6 */
+    const uint8_t *nram = (m->c128 && (m->ram[0xC7] & 1)) ? m->ram1 : m->ram;
+    uint8_t *dram = (m->c128 && (m->ram[0xC6] & 1)) ? m->ram1 : m->ram;
+    for (int i = 0; i < len && i < 32; i++) name[i] = nram[(uint16_t)(np + i)];
     if (len > 32) len = 32;
     uint8_t *data = NULL;
     uint32_t dlen = 0;
@@ -1208,7 +1226,7 @@ static bool fast_load(c64_t *m)
                                         : (uint16_t)(data[0] | (data[1] << 8));
     uint32_t n = dlen - 2;
     if (addr + n > 0x10000) n = 0x10000 - addr;
-    memcpy(m->ram + addr, data + 2, n);
+    memcpy(dram + addr, data + 2, n);
     free(data);
     uint16_t end = (uint16_t)(addr + n);
     m->ram[0xAE] = (uint8_t)end;
@@ -1224,6 +1242,16 @@ static bool fast_load(c64_t *m)
 
 bool c64_trap(c64_t *m, uint16_t pc)
 {
+    if (m->c128) {
+        /* LOAD at $FFD5, with the KERNAL in the map */
+        if (!m->trap128 || pc != 0xFFD5 || ((m->mmu[0] >> 4) & 3) != 0) return false;
+        c64_cpu_t *c = &m->cpu;
+        m->ram[0xC3] = c->x;
+        m->ram[0xC4] = c->y;
+        if (fast_load(m)) return true;
+        c->pc = (uint16_t)(m->kernal128_orig[0x3FD6] | (m->kernal128_orig[0x3FD7] << 8));
+        return true;
+    }
     if (!m->traps || pc < 0xE000 || m->rmap[pc >> 8] != m->kernal + (pc & 0xFF00) - 0xE000) return false;
     int which = -1;
     if (m->trap_jt) {

@@ -1,21 +1,21 @@
 {
  "cat": "juegos",
  "about": {
-  "es": "La Commodore 64 en la placa: sus discos, cintas, cartuchos y programas desde la tarjeta, con el teclado del C64 en pantalla, joystick y el sonido del SID.",
-  "en": "The Commodore 64 on the board: its disks, tapes, cartridges and programs from the card, with the C64's keyboard on the screen, a joystick and the SID's sound."
+  "es": "La Commodore 64 (y la 128) en la placa: discos, cintas, cartuchos y programas desde la tarjeta, con el teclado del C64 en pantalla, joystick y el sonido del SID.",
+  "en": "The Commodore 64 (and the 128) on the board: disks, tapes, cartridges and programs from the card, with the C64's keyboard on the screen, a joystick and the SID's sound."
  },
  "desc": {
-  "es": "Emula la C64 entera, PAL o NTSC: el 6510, el VIC-II con sus sprites, barras de raster y bordes abiertos, los dos CIA, el SID 6581 u 8580 y la disquetera 1541. Carga discos .d64, cintas .tap y .t64, cartuchos .crt y programas .prg, sueltos o en .zip, desde la carpeta c64/ de la tarjeta. La carga rápida pone el programa en memoria al instante; la exacta corre el procesador de la 1541, para los juegos con cargador propio. Mientras carga, puede ir más rápido.\n\nLas ROM no vienen con la app: poné las tuyas (KERNAL, BASIC, CHARGEN y, para la carga exacta, la de la 1541) en c64/bios. Las Open ROMs libres de MEGA65 también sirven.\n\nEl teclado del C64 aparece en la pantalla siempre, nunca o sólo sin un teclado USB, y se esconde y muestra con un toque. Sin él, un joystick con FIRE y tres teclas a elección; el puerto se cambia al vuelo. También se juega con un mando USB.\n\nEl menú cambia el disco en caliente, maneja la datasette, guarda donde quedó y elige paleta (Pepto, Colodore, monitores verde y ámbar...), borde, líneas de barrido, máscara CRT y colores de TV.",
-  "en": "It emulates the whole C64, PAL or NTSC: the 6510, the VIC-II with its sprites, raster bars and opened borders, both CIAs, the 6581 or 8580 SID and the 1541 disk drive. It loads .d64 disks, .tap and .t64 tapes, .crt cartridges and .prg programs, loose or zipped, from the card's c64/ folder. The fast load puts the program in memory at once; the exact one runs the 1541's processor, for games with a loader of their own. While loading it can run ahead.\n\nThe ROMs do not come with the app: put yours (KERNAL, BASIC, CHARGEN and, for the exact load, the 1541's) in c64/bios. MEGA65's free Open ROMs will also do.\n\nThe C64's keyboard shows on the screen always, never or only without a USB keyboard, and hides or shows with a tap. Without it, a joystick with FIRE and three keys of your choice; its port changes on the fly. A USB gamepad works too.\n\nThe menu changes the disk while running, works the datasette, saves where you are and picks a palette (Pepto, Colodore, green and amber monitors...), the border, scanlines, a CRT mask and TV colours."
+  "es": "Emula la C64 entera, PAL o NTSC: el 6510, el VIC-II, los dos CIA, el SID 6581 u 8580 y la disquetera 1541. También la C128: BASIC 7.0, 128 KB, 2 MHz y 80 columnas. Carga discos .d64, cintas .tap y .t64, cartuchos .crt y programas .prg, sueltos o en .zip, desde la carpeta c64/ de la tarjeta. La carga rápida pone el programa en memoria al instante; la exacta corre el procesador de la 1541, para los juegos con cargador propio. Mientras carga, puede ir más rápido.\n\nLas ROM no vienen con la app: poné las tuyas (las del C64, las del C128 y la de la 1541) en c64/bios. Las Open ROMs libres de MEGA65 también sirven.\n\nEl teclado del C64 aparece en la pantalla siempre, nunca o sólo sin un teclado USB, y se esconde y muestra con un toque. Sin él, un joystick con FIRE y tres teclas a elección; el puerto se cambia al vuelo. También se juega con un mando USB.\n\nEl menú cambia el disco en caliente, maneja la datasette, guarda donde quedó y elige paleta (Pepto, Colodore, monitores verde y ámbar...), borde, líneas de barrido, máscara CRT y colores de TV.",
+  "en": "It emulates the whole C64, PAL or NTSC: the 6510, the VIC-II, both CIAs, the 6581 or 8580 SID and the 1541 disk drive. The C128 too: BASIC 7.0, 128 KB, 2 MHz and 80 columns. It loads .d64 disks, .tap and .t64 tapes, .crt cartridges and .prg programs, loose or zipped, from the card's c64/ folder. The fast load puts the program in memory at once; the exact one runs the 1541's processor, for games with a loader of their own. While loading it can run ahead.\n\nThe ROMs do not come with the app: put yours (the C64's, the C128's and the 1541's) in c64/bios. MEGA65's free Open ROMs will also do.\n\nThe C64's keyboard shows on the screen always, never or only without a USB keyboard, and hides or shows with a tap. Without it, a joystick with FIRE and three keys of your choice; its port changes on the fly. A USB gamepad works too.\n\nThe menu changes the disk while running, works the datasette, saves where you are and picks a palette (Pepto, Colodore, green and amber monitors...), the border, scanlines, a CRT mask and TV colours."
  },
  "shots": [
   "app-c64.png",
+  "app-c64-c128.png",
   "land-c64.png",
-  "app-c64-menu.png",
-  "app-c64-lib.png"
+  "app-c64-menu.png"
  ],
  "user_files": {
-  "es": "Las ROM del C64 (kernal, basic, chargen y la de la 1541) van en la carpeta c64/bios de la tarjeta, y los discos, cintas, cartuchos y programas en c64/.",
-  "en": "The C64's ROMs (kernal, basic, chargen and the 1541's) go in the card's c64/bios folder, and the disks, tapes, cartridges and programs in c64/."
+  "es": "Las ROM del C64 (kernal, basic, chargen), las del C128 (basiclo, basichi, su kernal y su chargen) y la de la 1541 van en la carpeta c64/bios de la tarjeta; los discos, cintas, cartuchos y programas en c64/.",
+  "en": "The C64's ROMs (kernal, basic, chargen), the C128's (basiclo, basichi, its kernal and its chargen) and the 1541's go in the card's c64/bios folder; the disks, tapes, cartridges and programs in c64/."
  }
 }

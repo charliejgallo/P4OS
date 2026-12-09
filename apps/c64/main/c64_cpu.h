@@ -19,6 +19,8 @@
  *                     handled it (registers are in the struct while it runs)
  *   CPU_SO(m)         before an instruction that reads V: the 1541 sets it
  *                     from its byte-ready line
+ *   CPU_TICK(m,n)     n cycles gone (optional: CPU_CLK(m) += n; the C128's
+ *                     8502 at 2 MHz counts them in halves)
  *
  * Every cycle is counted at the start of the instruction (its base count;
  * page crossings and branches add theirs as they happen), so a read or a
@@ -36,6 +38,10 @@ static const uint8_t CPU_CYC[256] = {
     2,6,2,8,3,3,5,5,2,2,2,2,4,4,6,6,  2,5,0,8,4,4,6,6,2,4,2,7,4,4,7,7,
     2,6,2,8,3,3,5,5,2,2,2,2,4,4,6,6,  2,5,0,8,4,4,6,6,2,4,2,7,4,4,7,7,
 };
+
+#ifndef CPU_TICK
+#define CPU_TICK(m, n) (CPU_CLK(m) += (n))
+#endif
 
 static void CPU_FN(CPU_T *m)
 {
@@ -71,7 +77,7 @@ static void CPU_FN(CPU_T *m)
         (uint16_t)(CPU_RDZ(m, _z) | (CPU_RDZ(m, (uint8_t)(_z + 1)) << 8)); })
 /* indexed, for reads: a page crossed costs a cycle */
 #define IDX_R(base, i) __extension__({ uint16_t _b = (base); uint16_t _e = (uint16_t)(_b + (i)); \
-        if ((_e ^ _b) & 0xFF00) CPU_CLK(m)++; _e; })
+        if ((_e ^ _b) & 0xFF00) CPU_TICK(m, 1); _e; })
 #define A_ABX_R() IDX_R(A_ABS(), x)
 #define A_ABY_R() IDX_R(A_ABS(), y)
 #define A_IZY_R() IDX_R(IZ_BASE(), y)
@@ -104,7 +110,7 @@ static void CPU_FN(CPU_T *m)
 #define OP_ROL(v) do { uint8_t _c = fc; fc = (v) >> 7; (v) = (uint8_t)(((v) << 1) | _c); NZ(v); } while (0)
 #define OP_ROR(v) do { uint8_t _c = fc; fc = (v) & 1; (v) = (uint8_t)(((v) >> 1) | (_c << 7)); NZ(v); } while (0)
 #define BRANCH(cond) do { int8_t _o = (int8_t)CPU_RD(m, pc++);                                    \
-        if (cond) { uint16_t _n = (uint16_t)(pc + _o); CPU_CLK(m) += ((_n ^ pc) & 0xFF00) ? 2 : 1; \
+        if (cond) { uint16_t _n = (uint16_t)(pc + _o); CPU_TICK(m, ((_n ^ pc) & 0xFF00) ? 2 : 1); \
             pc = _n; } } while (0)
 /* read-modify-write in memory: the 6502 writes the old value back first
  * (that is how INC $D019 acknowledges every VIC interrupt) */
@@ -134,7 +140,7 @@ static void CPU_FN(CPU_T *m)
                 PUSH(PSTATUS(0));
                 fi = 1;
                 pc = RD16(0xFFFA);
-                CPU_CLK(m) += 7;
+                CPU_TICK(m, 7);
                 cpu->jam = 0;
                 continue;
             }
@@ -144,14 +150,14 @@ static void CPU_FN(CPU_T *m)
                 PUSH(PSTATUS(0));
                 fi = 1;
                 pc = RD16(0xFFFE);
-                CPU_CLK(m) += 7;
+                CPU_TICK(m, 7);
                 continue;
             }
         }
 
         uint8_t op = CPU_RD(m, pc);
         pc++;
-        CPU_CLK(m) += CPU_CYC[op];
+        CPU_TICK(m, CPU_CYC[op]);
         switch (op) {
         /* ---- loads and stores ---- */
         case 0xA9: a = IMM(); NZ(a); break;
@@ -350,7 +356,7 @@ static void CPU_FN(CPU_T *m)
                 break;
             }
             cpu->jam = 1;
-            CPU_CLK(m) += 2;
+            CPU_TICK(m, 2);
             /* stuck: burn the time until an interrupt or a reset */
             break;
         }
@@ -391,3 +397,4 @@ static void CPU_FN(CPU_T *m)
 #undef RMWZ
 #undef SH_STORE
 }
+#undef CPU_TICK

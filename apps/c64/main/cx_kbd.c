@@ -30,7 +30,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define KEYS_MAX     72
+#define KEYS_MAX     96
 #define MIN_HOLD_MS  60
 #define K_SHLOCK     0xFE               /* SHIFT LOCK: the left SHIFT, locked */
 
@@ -78,6 +78,14 @@ static const kdef_t ROW4[] = {
     { C64K_SLASH, 4, "?", "/" }, { C64K_RSHIFT, 6, NULL, "SHIFT" }, { C64K_CRSR_DN, 4, "\xE2\x86\x91", "\xE2\x86\x93" },
     { C64K_CRSR_RT, 4, "\xE2\x86\x90", "\xE2\x86\x92" },
 };
+/* the C128's own, in a row above (its real place is a row above too) */
+static const kdef_t ROW128[] = {
+    { C128K_ESC, 6, NULL, "ESC" }, { C128K_TAB, 6, NULL, "TAB" }, { C128K_ALT, 6, NULL, "ALT" },
+    { C128K_CAPSLOCK, 8, "CAPS", "LOCK" }, { C128K_HELP, 6, NULL, "HELP" }, { C128K_LF, 6, "LINE", "FEED" },
+    { C128K_NOSCROLL, 8, "NO", "SCROLL" }, { 0xFD, 2, NULL, "" },
+    { C128K_UP, 6, NULL, "\xE2\x86\x91" }, { C128K_DOWN, 6, NULL, "\xE2\x86\x93" },
+    { C128K_LEFT, 6, NULL, "\xE2\x86\x90" }, { C128K_RIGHT, 6, NULL, "\xE2\x86\x92" },
+};
 static const kdef_t FKEYS[4] = {
     { C64K_F1, 6, "F2", "F1" }, { C64K_F3, 6, "F4", "F3" }, { C64K_F5, 6, "F6", "F5" }, { C64K_F7, 6, "F8", "F7" },
 };
@@ -101,6 +109,7 @@ struct cx_kbd {
     bool      pending[KEYS_MAX];        /* a modifier down alone so far        */
     uint32_t  unlatch_at;               /* when the waiting modifiers let go   */
     bool      lock;                     /* SHIFT LOCK                          */
+    bool      caps;                     /* the C128's CAPS LOCK                */
     uint32_t  col[KEYS_MAX];            /* the colour painted                  */
     bool      dirty;
     lv_area_t dirty_a;
@@ -128,7 +137,7 @@ static void paint(cx_kbd_t *k, int i)
     uint8_t code = b->d->code;
     uint32_t c = b->fkey ? C_FKEY : C_KEY;
     if (k->held[i] || k->rel_at[i]) c = C_KEY_ON;
-    else if (k->latched[i] || (code == K_SHLOCK && k->lock)) c = C_LATCH;
+    else if (k->latched[i] || (code == K_SHLOCK && k->lock) || (code == C128K_CAPSLOCK && k->caps)) c = C_LATCH;
     if (c == k->col[i]) return;
     k->col[i] = c;
     lv_obj_set_style_bg_color(b->o, lv_color_hex(c), 0);
@@ -190,6 +199,13 @@ static void add_key(cx_kbd_t *k, lv_obj_t *parent, const kdef_t *d, int x, int y
         }
     }
     bool sub = d->top && h >= 70 && (int)strlen(d->top) * 9 <= room;
+    char joined[24];
+    if (d->top && !sub && d->code >= C128K_HELP && (int)(strlen(d->top) + 1 + len) * 9 <= room) {
+        /* one line: CAPS LOCK, LINE FEED, NO SCROLL */
+        snprintf(joined, sizeof joined, "%s %s", d->top, d->label);
+        text = joined;
+        f = aos_font_tiny;
+    }
     lv_obj_t *l = lv_label_create(o);
     lv_label_set_text(l, text);
     lv_obj_set_style_text_font(l, f, 0);
@@ -214,7 +230,7 @@ static void add_key(cx_kbd_t *k, lv_obj_t *parent, const kdef_t *d, int x, int y
     k->n++;
 }
 
-cx_kbd_t *cx_kbd_new(lv_obj_t *parent, int x, int y, int w, int h)
+cx_kbd_t *cx_kbd_new(lv_obj_t *parent, int x, int y, int w, int h, bool c128)
 {
     cx_kbd_t *k = calloc(1, sizeof *k);
     if (!k) return NULL;
@@ -232,7 +248,18 @@ cx_kbd_t *cx_kbd_new(lv_obj_t *parent, int x, int y, int w, int h)
     /* 16 units of keys, half a unit of gap, 1.5 of the F column: 72 quarters */
     int pad = 8;
     int iw = w - 2 * pad, ih = h - 2 * pad;
-    int rowh = ih / 5;
+    int nrows = c128 ? 6 : 5;
+    int rowh = ih / nrows;
+    int top = pad;
+    if (c128) {
+        int q = 0;
+        for (unsigned i = 0; i < sizeof ROW128 / sizeof ROW128[0]; i++) {
+            int x0 = pad + q * iw / 72, x1 = pad + (q + ROW128[i].w) * iw / 72;
+            if (ROW128[i].code != 0xFD) add_key(k, k->box, &ROW128[i], x0, top, x1 - x0, rowh, true, &org);
+            q += ROW128[i].w;
+        }
+        top += rowh;
+    }
     const kdef_t *rows[4] = { ROW1, ROW2, ROW3, ROW4 };
     const int counts[4] = { sizeof ROW1 / sizeof ROW1[0], sizeof ROW2 / sizeof ROW2[0], sizeof ROW3 / sizeof ROW3[0],
                             sizeof ROW4 / sizeof ROW4[0] };
@@ -240,15 +267,15 @@ cx_kbd_t *cx_kbd_new(lv_obj_t *parent, int x, int y, int w, int h)
         int q = 0;
         for (int i = 0; i < counts[r]; i++) {
             int x0 = pad + q * iw / 72, x1 = pad + (q + rows[r][i].w) * iw / 72;
-            add_key(k, k->box, &rows[r][i], x0, pad + r * rowh, x1 - x0, rowh, false, &org);
+            add_key(k, k->box, &rows[r][i], x0, top + r * rowh, x1 - x0, rowh, false, &org);
             q += rows[r][i].w;
         }
         int fx = pad + 66 * iw / 72;
-        add_key(k, k->box, &FKEYS[r], fx, pad + r * rowh, pad + iw - fx, rowh, true, &org);
+        add_key(k, k->box, &FKEYS[r], fx, top + r * rowh, pad + iw - fx, rowh, true, &org);
     }
     static const kdef_t SPACE = { C64K_SPACE, 36, NULL, "" };
     int sx = pad + 14 * iw / 72;
-    add_key(k, k->box, &SPACE, sx, pad + 4 * rowh, 36 * iw / 72, rowh, false, &org);
+    add_key(k, k->box, &SPACE, sx, top + 4 * rowh, 36 * iw / 72, rowh, false, &org);
     return k;
 }
 
@@ -281,6 +308,11 @@ static void key_down(cx_kbd_t *k, int i)
     uint8_t c = k->k[i].d->code;
     if (c == K_SHLOCK) {
         k->lock = !k->lock;
+        paint(k, i);
+        return;
+    }
+    if (c == C128K_CAPSLOCK) {
+        k->caps = !k->caps;
         paint(k, i);
         return;
     }
@@ -350,7 +382,7 @@ void cx_kbd_release(cx_kbd_t *k)
     k->unlatch_at = 0;
 }
 
-void cx_kbd_matrix(cx_kbd_t *k, uint8_t kbd[8], bool *restore)
+void cx_kbd_matrix(cx_kbd_t *k, uint8_t kbd[8], uint8_t ext[3], bool *restore, bool *caps)
 {
     if (!k) return;
     uint32_t now = (uint32_t)aos_hal_uptime_ms();
@@ -371,8 +403,10 @@ void cx_kbd_matrix(cx_kbd_t *k, uint8_t kbd[8], bool *restore)
         uint8_t c = k->k[i].d->code;
         if (c == C64K_RESTORE) *restore = true;
         else if (c < 64) kbd[c >> 3] |= (uint8_t)(1 << (c & 7));
+        else if (c >= C128K_HELP && c <= C128K_NOSCROLL) ext[(c - C128K_HELP) >> 3] |= (uint8_t)(1 << ((c - C128K_HELP) & 7));
     }
     if (k->lock) kbd[C64K_LSHIFT >> 3] |= (uint8_t)(1 << (C64K_LSHIFT & 7));
+    if (k->caps) *caps = true;
 }
 
 /* ---------------------------------------------------------------------------
@@ -400,11 +434,46 @@ static void set_key(uint8_t kbd[8], int key)
     if (key >= 0 && key < 64) kbd[key >> 3] |= (uint8_t)(1 << (key & 7));
 }
 
-void cx_hwkbd_matrix(const uint8_t *usages, int n, uint8_t mods, uint8_t kbd[8], bool *restore, bool *menu)
+static void set_ext(uint8_t ext[3], int key)
+{
+    int k = key - C128K_HELP;
+    ext[k >> 3] |= (uint8_t)(1 << (k & 7));
+}
+
+/* the C128's own keys on a PC keyboard: false if the usage is not one */
+static bool hw128(uint8_t u, uint8_t kbd[8], uint8_t ext[3], bool *caps)
+{
+    static const struct { uint8_t usage, key; } M[] = {
+        { 0x29, C128K_ESC }, { 0x2B, C128K_TAB }, { 0x42, C128K_HELP }, { 0x43, C128K_LF },
+        { 0x47, C128K_NOSCROLL }, { 0x52, C128K_UP }, { 0x51, C128K_DOWN }, { 0x50, C128K_LEFT },
+        { 0x4F, C128K_RIGHT }, { 0x59, C128K_KP1 }, { 0x5A, C128K_KP2 }, { 0x5B, C128K_KP3 },
+        { 0x5C, C128K_KP4 }, { 0x5D, C128K_KP5 }, { 0x5E, C128K_KP6 }, { 0x5F, C128K_KP7 },
+        { 0x60, C128K_KP8 }, { 0x61, C128K_KP9 }, { 0x62, C128K_KP0 }, { 0x63, C128K_KPDOT },
+        { 0x57, C128K_KPPLUS }, { 0x56, C128K_KPMINUS }, { 0x58, C128K_ENTER },
+    };
+    if (u == 0x39) {
+        *caps = true;
+        return true;
+    }
+    if (u == 0x44 || u == 0x4D) {                   /* F11, End: RUN/STOP */
+        set_key(kbd, C64K_RUNSTOP);
+        return true;
+    }
+    for (unsigned i = 0; i < sizeof M / sizeof M[0]; i++) {
+        if (M[i].usage != u) continue;
+        set_ext(ext, M[i].key);
+        return true;
+    }
+    return false;
+}
+
+void cx_hwkbd_matrix(const uint8_t *usages, int n, uint8_t mods, bool c128, uint8_t kbd[8], uint8_t ext[3],
+                     bool *restore, bool *caps, bool *menu)
 {
     bool shift = (mods & 0x22) != 0;
     for (int i = 0; i < n; i++) {
         uint8_t u = usages[i];
+        if (c128 && hw128(u, kbd, ext, caps)) continue;
         if (u >= 0x04 && u <= 0x1D) {
             set_key(kbd, LETTERS[u - 0x04]);
         } else if (u >= 0x1E && u <= 0x27) {
@@ -425,8 +494,14 @@ void cx_hwkbd_matrix(const uint8_t *usages, int n, uint8_t mods, uint8_t kbd[8],
     }
     if (mods & 0x02) set_key(kbd, C64K_LSHIFT);
     if (mods & 0x20) set_key(kbd, C64K_RSHIFT);
-    if (mods & 0x45) set_key(kbd, C64K_CBM);       /* left Ctrl, the Alts */
-    if (mods & 0x10) set_key(kbd, C64K_CTRL);      /* right Ctrl          */
+    if (c128) {
+        if (mods & 0x01) set_key(kbd, C64K_CTRL);  /* left Ctrl              */
+        if (mods & 0x04) set_ext(ext, C128K_ALT);  /* left Alt               */
+        if (mods & 0xD8) set_key(kbd, C64K_CBM);   /* the GUIs, right Ctrl/Alt */
+    } else {
+        if (mods & 0x45) set_key(kbd, C64K_CBM);   /* left Ctrl, the Alts */
+        if (mods & 0x10) set_key(kbd, C64K_CTRL);  /* right Ctrl          */
+    }
 }
 
 /* ---------------------------------------------------------------------------

@@ -81,7 +81,12 @@ struct cx_play {
     int         w, h, ox, oy;
     bool        land;
     rect_t      pic, bar, kb_r, dpad_r, fire_r, x_r[3];
-    rect_t      r_menu, r_kbd, r_port;
+    rect_t      r_menu, r_kbd, r_port, r_80;
+    lv_obj_t   *b_80;
+    bool        c128;           /* the machine is a C128 (its keys, the 40/80 key) */
+    bool        vdc;            /* the frames are the VDC's: 80 columns          */
+    bool        caps_hw;        /* the USB keyboard's Caps Lock, held            */
+    bool        caps;           /* the C128's CAPS LOCK, locked                  */
     bool        kbd_on;
     int         kbd_user;       /* -1: as the setting says; 0/1: the user's   */
     bool        hw_kbd;
@@ -94,6 +99,7 @@ struct cx_play {
     uint32_t    seq;
     int         fb_h;
     bool        have_frame, redraw;
+    bool        frame_vdc;      /* the last frame taken is the VDC's             */
 
     uint8_t     fid[AOS_TOUCH_MAX];
     int         fown[AOS_TOUCH_MAX];
@@ -148,6 +154,11 @@ static rect_t fit(cx_play_t *g, int bx, int by, int bw, int bh, bool center_v)
 {
     int cx, cy, cw, ch;
     cx_view_crop(&g->cfg, g->fb_h, &cx, &cy, &cw, &ch);
+    if (g->vdc) {
+        /* 640x200 on a 4:3 monitor */
+        cw = 640;
+        ch = 480;
+    }
     int pw, ph;
     if (g->cfg.scale == CX_SCALE_INT) {
         int k = bw / cw < bh / ch ? bw / cw : bh / ch;
@@ -205,6 +216,7 @@ static void layout(cx_app_t *a, cx_play_t *g)
         g->r_menu = (rect_t){ bx, g->bar.y, 96, B };
         g->r_kbd = (rect_t){ bx + 108, g->bar.y, 96, B };
         g->r_port = (rect_t){ bx + 216, g->bar.y, 96, B };
+        g->r_80 = g->c128 ? (rect_t){ bx + 324, g->bar.y, 120, B } : (rect_t){ 0, 0, 0, 0 };
     } else {
         int side = 104;                             /* the toolbar's column */
         if (menu) {
@@ -235,16 +247,19 @@ static void layout(cx_app_t *a, cx_play_t *g)
                 g->r_menu = (rect_t){ bx, g->bar.y, 88, 72 };
                 g->r_kbd = (rect_t){ bx, g->bar.y + 84, 88, 72 };
                 g->r_port = (rect_t){ bx, g->bar.y + 168, 88, 72 };
+                g->r_80 = g->c128 ? (rect_t){ bx, g->bar.y + 252, 88, 72 } : (rect_t){ 0, 0, 0, 0 };
             } else {
                 int bw = (g->bar.w - 32) / 3;
                 g->r_menu = (rect_t){ g->bar.x + 8, g->bar.y, bw, 72 };
                 g->r_kbd = (rect_t){ g->bar.x + 16 + bw, g->bar.y, bw, 72 };
                 g->r_port = (rect_t){ g->bar.x + 24 + 2 * bw, g->bar.y, bw, 72 };
+                g->r_80 = g->c128 ? (rect_t){ g->bar.x + 8, g->bar.y + 84, g->bar.w - 32, 64 } : (rect_t){ 0, 0, 0, 0 };
             }
         } else {
             memset(&g->r_menu, 0, sizeof g->r_menu);
             memset(&g->r_kbd, 0, sizeof g->r_kbd);
             memset(&g->r_port, 0, sizeof g->r_port);
+            memset(&g->r_80, 0, sizeof g->r_80);
         }
     }
     int cx, cy;
@@ -253,7 +268,8 @@ static void layout(cx_app_t *a, cx_play_t *g)
     if (k != g->k || !g->img) {
         free(g->img);
         g->k = k;
-        g->img = cx_psram((size_t)C64_FB_W * k * C64_FB_H * k * 2);
+        size_t vic = (size_t)C64_FB_W * k * C64_FB_H * k * 2, vdc = (size_t)C128_VDC_W * C128_VDC_H * 2 * 2;
+        g->img = cx_psram(vic > vdc ? vic : vdc);
     }
     g->redraw = true;
 }
@@ -457,7 +473,7 @@ static void screen_build(cx_app_t *a, cx_play_t *g)
     for (int i = 0; i < 4; i++) g->arm[i] = NULL;
     for (int i = 0; i < 3; i++) g->x_o[i] = NULL;
     g->fire_o = g->led = g->status = NULL;
-    g->b_menu = g->b_kbd = g->b_port = NULL;
+    g->b_menu = g->b_kbd = g->b_port = g->b_80 = NULL;
     g->cv = NULL;
 
     lv_obj_set_style_bg_color(s, lv_color_hex(CX_C_BG), 0);
@@ -475,6 +491,11 @@ static void screen_build(cx_app_t *a, cx_play_t *g)
         if (g->kbd_on) lv_obj_set_style_bg_color(g->b_kbd, lv_color_hex(CX_C_ACCENT), 0);
         g->b_port = tool(g, g->r_port, NULL, "J2");
         port_label(g);
+        g->b_80 = NULL;
+        if (g->r_80.w) {
+            g->b_80 = tool(g, g->r_80, NULL, "40/80");
+            if (g->cfg.eighty) lv_obj_set_style_bg_color(g->b_80, lv_color_hex(CX_C_ACCENT), 0);
+        }
         /* the drive's LED and what runs */
         g->led = box(s);
         lv_obj_set_size(g->led, 16, 16);
@@ -485,14 +506,15 @@ static void screen_build(cx_app_t *a, cx_play_t *g)
             lv_obj_set_pos(g->led, g->w - 190, g->bar.y + g->bar.h / 2 - 8);
             lv_obj_set_pos(g->status, g->w - 160, g->bar.y + g->bar.h / 2 - 14);
         } else if (g->kbd_on) {
-            lv_obj_set_pos(g->led, g->bar.x + 20, g->r_port.y + g->r_port.h + 24);
-            lv_obj_set_pos(g->status, g->bar.x + 44, g->r_port.y + g->r_port.h + 18);
+            rect_t last = g->r_80.w ? g->r_80 : g->r_port;
+            lv_obj_set_pos(g->led, g->bar.x + 20, last.y + last.h + 24);
+            lv_obj_set_pos(g->status, g->bar.x + 44, last.y + last.h + 18);
         } else {
             lv_obj_set_pos(g->led, g->bar.x + 20, g->bar.y + g->bar.h + 20);
             lv_obj_set_pos(g->status, g->bar.x + 44, g->bar.y + g->bar.h + 14);
         }
         if (g->kbd_on && g->kb_r.w) {
-            g->kbd = cx_kbd_new(s, g->kb_r.x, g->kb_r.y, g->kb_r.w, g->kb_r.h);
+            g->kbd = cx_kbd_new(s, g->kb_r.x, g->kb_r.y, g->kb_r.w, g->kb_r.h, g->c128);
         } else if (g->dpad_r.w) {
             build_dpad(g);
             build_fire(g);
@@ -614,6 +636,7 @@ static bool in_rect(rect_t r, int x, int y, int grow)
 static void open_menu(cx_app_t *a);
 static void kbd_toggle(cx_app_t *a, cx_play_t *g);
 static void port_toggle(cx_play_t *g);
+static void eighty_toggle(cx_app_t *a, cx_play_t *g);
 
 static int claim(cx_app_t *a, cx_play_t *g, int x, int y)
 {
@@ -623,6 +646,10 @@ static int claim(cx_app_t *a, cx_play_t *g, int x, int y)
     }
     if (in_rect(g->r_kbd, x, y, 6)) {
         kbd_toggle(a, g);
+        return OWN_NONE;
+    }
+    if (in_rect(g->r_80, x, y, 6)) {
+        eighty_toggle(a, g);
         return OWN_NONE;
     }
     if (in_rect(g->r_port, x, y, 6)) {
@@ -741,11 +768,15 @@ static void input_poll(cx_app_t *a, cx_play_t *g)
         open_menu(a);
         return;
     }
-    uint8_t kbd[8] = { 0 };
-    bool restore = false, km = false;
+    uint8_t kbd[8] = { 0 }, ext[3] = { 0 };
+    bool restore = false, km = false, caps_hw = false, caps = false;
     uint8_t keys[16], mods = 0;
     int n = aos_hal_usb_kbd_held(keys, (int)sizeof keys, &mods);
-    cx_hwkbd_matrix(keys, n, mods, kbd, &restore, &km);
+    cx_hwkbd_matrix(keys, n, mods, g->c128, kbd, ext, &restore, &caps_hw, &km);
+    /* Caps Lock locks, as the C128's does */
+    if (caps_hw && !g->caps_hw) g->caps = !g->caps;
+    g->caps_hw = caps_hw;
+    caps = g->caps;
     if (km && !g->kmenu) {
         g->kmenu = true;
         open_menu(a);
@@ -753,7 +784,7 @@ static void input_poll(cx_app_t *a, cx_play_t *g)
     }
     g->kmenu = km;
     if (g->kbd) {
-        cx_kbd_matrix(g->kbd, kbd, &restore);
+        cx_kbd_matrix(g->kbd, kbd, ext, &restore, &caps);
         lv_area_t d;
         if (cx_kbd_take_dirty(g->kbd, &d))
             pad_mark(g, (rect_t){ d.x1 - g->ox, d.y1 - g->oy, d.x2 - d.x1 + 1, d.y2 - d.y1 + 1 });
@@ -777,7 +808,7 @@ static void input_poll(cx_app_t *a, cx_play_t *g)
         if (k == C64K_RESTORE) restore = true;
         else if (k < 64) kbd[k >> 3] |= (uint8_t)(1 << (k & 7));
     }
-    cx_run_keys(kbd, restore);
+    cx_run_keys(kbd, ext, restore, caps);
     if (g->cfg.port == 1) cx_run_joy(joy, 0);
     else cx_run_joy(0, joy);
     lit_update(g, g->t_joy, g->t_x);
@@ -898,8 +929,16 @@ static void present_canvas(cx_play_t *g, int fw, int fh)
 static void present(cx_play_t *g)
 {
     if (!g->img || !g->view || !g->frame) return;
-    cx_view_draw(g->view, g->frame, g->fb_h, g->img, g->k);
-    int fw = g->cw * g->k, fh = g->ch * g->k;
+    int fw, fh;
+    if (g->frame_vdc) {
+        cx_view_draw_vdc(g->view, g->frame, g->img);
+        fw = C128_VDC_W;
+        fh = C128_VDC_H * 2;
+    } else {
+        cx_view_draw(g->view, g->frame, g->fb_h, g->img, g->k);
+        fw = g->cw * g->k;
+        fh = g->ch * g->k;
+    }
     bool ok = !(g->over & AOS_UI_OVER_TOAST) && present_flip(g, fw, fh);
     if (!ok) {
         ok = aos_hal_display_blit_fit(g->pic.x + g->ox, g->pic.y + g->oy, g->pic.w, g->pic.h, g->img, fw, fh, fw,
@@ -994,7 +1033,7 @@ static void play_frame(cx_app_t *a, cx_play_t *g)
         if (hold) {
             touch_release(g);
             uint8_t none[8] = { 0 };
-            cx_run_keys(none, false);
+            cx_run_keys(none, NULL, false, g->caps);
             cx_run_joy(0, 0);
             lit_update(g, 0, 0);
         }
@@ -1018,14 +1057,17 @@ static void play_frame(cx_app_t *a, cx_play_t *g)
         g->st_ms = now;
         cx_run_status(&g->st);
         status_show(g, false);
-        if (g->st.fb_h && g->st.fb_h != g->fb_h) {
-            /* PAL and NTSC have different heights */
-            g->fb_h = g->st.fb_h;
+        bool vdc = g->st.vdc, c128 = g->st.c128;
+        if ((g->st.fb_h && g->st.fb_h != g->fb_h) || vdc != g->vdc || c128 != g->c128) {
+            /* PAL and NTSC have different heights; 80 columns another shape */
+            if (g->st.fb_h) g->fb_h = g->st.fb_h;
+            g->vdc = vdc;
+            g->c128 = c128;
             layout(a, g);
             screen_build(a, g);
         }
     }
-    if (cx_run_frame(g->frame, &g->seq)) {
+    if (cx_run_frame(g->frame, &g->seq, &g->frame_vdc)) {
         g->have_frame = true;
         present(g);
         g->redraw = false;
@@ -1075,6 +1117,17 @@ static void port_toggle(cx_play_t *g)
     aos_ui_toast(t, 1200);
 }
 
+static void eighty_toggle(cx_app_t *a, cx_play_t *g)
+{
+    (void)a;
+    g->cfg.eighty = !g->cfg.eighty;
+    cx_run_eighty(g->cfg.eighty);
+    cx_cfg_save(g->md.key, &g->cfg, g->own);
+    aos_ui_toast(g->cfg.eighty ? _("80 columnas (el VDC)") : _("40 columnas (el VIC)"), 1200);
+    soft_release(g);
+    g->rebuilt = true;
+}
+
 void cx_play_kbd_toggle(cx_app_t *a)
 {
     if (a->G && a->G->open) kbd_toggle(a, a->G);
@@ -1094,11 +1147,15 @@ bool cx_play_open(cx_app_t *a, const cx_media_t *md, bool resume)
     memset(g, 0, sizeof *g);
     g->img = keep_img;
     g->view = keep_view ? keep_view : cx_view_new();
-    g->frame = keep_frame ? keep_frame : cx_psram(C64_FB_W * C64_FB_H);
+    g->frame = keep_frame ? keep_frame : cx_psram(CX_FRAME_BYTES);
     if (!g->view || !g->frame) return false;
-    memset(g->frame, 0, C64_FB_W * C64_FB_H);
+    memset(g->frame, 0, CX_FRAME_BYTES);
     g->md = *md;
     g->own = cx_cfg_load(g->md.key, &g->cfg);
+    if (g->md.kind == CX_M_BASIC128) g->cfg.c128 = 1;
+    else if (g->md.kind == CX_M_BASIC) g->cfg.c128 = 0;
+    g->c128 = g->cfg.c128;
+    g->vdc = g->c128 && g->cfg.eighty;
     g->fb_h = g->cfg.ntsc ? C64_FB_H_NTSC : C64_FB_H;
     cx_view_config(g->view, &g->cfg);
     for (int i = 0; i < AOS_TOUCH_MAX; i++) g->fown[i] = OWN_NONE;

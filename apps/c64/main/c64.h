@@ -64,7 +64,13 @@ enum {
     C64K_1 = 0x38, C64K_LEFTARROW = 0x39, C64K_CTRL = 0x3A, C64K_2 = 0x3B,
     C64K_SPACE = 0x3C, C64K_CBM = 0x3D, C64K_Q = 0x3E, C64K_RUNSTOP = 0x3F,
     C64K_RESTORE = 0x40,                /* not in the matrix: the NMI line     */
-    C64K_N_KEYS = 0x41
+    /* the C128's: three more columns (VIC-IIe's $D02F), then two apart */
+    C128K_HELP = 0x48, C128K_KP8, C128K_KP5, C128K_TAB, C128K_KP2, C128K_KP4, C128K_KP7, C128K_KP1,
+    C128K_ESC = 0x50, C128K_KPPLUS, C128K_KPMINUS, C128K_LF, C128K_ENTER, C128K_KP6, C128K_KP9, C128K_KP3,
+    C128K_ALT = 0x58, C128K_KP0, C128K_KPDOT, C128K_UP, C128K_DOWN, C128K_LEFT, C128K_RIGHT, C128K_NOSCROLL,
+    C128K_CAPSLOCK = 0x60,              /* the 8502's port, bit 6              */
+    C128K_4080 = 0x61,                  /* the MMU's mode register, bit 7      */
+    C64K_N_KEYS = 0x62
 };
 
 /* Joystick bits, as the CIA reads them (active high here; inverted inside). */
@@ -170,6 +176,19 @@ typedef struct {
     uint32_t frame;
 } c64_vic_t;
 
+/* The C128's 8563 VDC: 80 columns on a screen of its own. */
+#define C128_VDC_W      640
+#define C128_VDC_H      200
+
+typedef struct {
+    uint8_t  reg[38];
+    uint8_t  sel;                       /* the register $D600 chose            */
+    uint16_t update;                    /* R18/R19, where R31 reads and writes */
+    uint8_t  dirty;
+    uint8_t  blink;                     /* frames, for the cursor and blinking */
+    uint8_t  cursor_on;
+} c64_vdc_t;
+
 /* The 1541. */
 #define C64_D64_TRACKS   42
 #define C64_GCR_MAX      7928           /* bytes in the longest track          */
@@ -234,6 +253,17 @@ struct c64 {
     c64_drive_t drv;
     uint8_t     drv_on;                 /* the real 1541 is emulated           */
     uint8_t     model, sid_model;
+    /* the C128 (c128_hw: the machine is one; c128: it is in its 128 mode) */
+    uint8_t     c128_hw, c128;
+    uint8_t     mmu[12];                /* CR, PCR A-D, MCR, RCR, P0L/H, P1L/H, VR */
+    uint8_t     p0h_latch, p1h_latch;
+    uint8_t     fast, half;             /* 2 MHz ($D030), the odd half cycle   */
+    uint8_t     kext;                   /* $D02F: the three extra key columns  */
+    uint8_t     kbd_ext[3];
+    uint8_t     caps, key4080;          /* CAPS LOCK and 40/80 held down       */
+    c64_vdc_t   vdc;
+    uint8_t     ram1[65536];            /* the second bank                     */
+    uint8_t     vram[65536];            /* the VDC's                           */
     uint32_t    snap_end;
     /* ---- the snapshot ends here ---- */
 
@@ -242,6 +272,18 @@ struct c64 {
     uint8_t     kernal_orig[8192];
     uint8_t     d1541[16384];
     bool        have_basic, have_kernal, have_chargen, have_1541;
+    /* the C128's ROMs: BASIC 7 low and high, its KERNAL (with the editor,
+     * the monitor and the Z80's BIOS), its character ROM (8 KB) */
+    uint8_t     basiclo[16384], basichi[16384], kernal128[16384], kernal128_orig[16384], chargen128[8192];
+    bool        have_128;
+    uint8_t     page_ff[256];           /* page $FF as read, with the MMU in it */
+    uint8_t    *pg_ram[2][256];         /* the pages of each bank, for remapping */
+    uint8_t    *ff_ram;                 /* where writes to page $FF go         */
+    uint8_t     vdc_fb[C128_VDC_W * C128_VDC_H];
+    uint32_t    vdc_seq;                /* the VDC's picture changed            */
+    bool        vic_hidden;             /* only the VDC is shown: the VIC's pixels
+                                         * are not drawn (its counters, IRQs and
+                                         * sprite collisions with the border go on) */
 
     /* the memory map: a page table for reads and one for writes; NULL
      * means the I/O handlers (or the processor port, in page 0) */
@@ -297,6 +339,7 @@ struct c64 {
     int          vd_status_pos;
     bool         traps;                 /* the KERNAL is patched               */
     bool         trap_jt;               /* only LOAD, at $FFD5 (another KERNAL) */
+    bool         trap128;               /* the C128's KERNAL: LOAD at $FFD5     */
 
     /* typing for the user (autostart): fed into the keyboard buffer */
     char         feed[96];
@@ -321,6 +364,14 @@ struct c64 {
 void c64_init(c64_t *m, const uint8_t *basic, const uint8_t *kernal, const uint8_t *chargen,
               const uint8_t *d1541, uint32_t audio_rate);
 void c64_set_model(c64_t *m, int video, int sid);
+/* The C128's ROMs (all four, or nothing changes), and whether the machine
+ * is a C128 from the next reset on. */
+bool c64_set_128_roms(c64_t *m, const uint8_t *basiclo, const uint8_t *basichi, const uint8_t *kernal,
+                      const uint8_t *chargen);
+void c64_set_machine(c64_t *m, bool c128);
+/* The VDC's picture (m->vdc_fb, C128_VDC_W x C128_VDC_H, RGBI indices) up
+ * to date; true when it changed. */
+bool c128_vdc_render(c64_t *m);
 void c64_reset(c64_t *m);
 /* One frame: 312 (PAL) or 263 (NTSC) lines. The picture is in m->fb
  * (m->fb_h lines of C64_FB_W palette indices), the sound in m->audio. */
@@ -373,6 +424,13 @@ uint8_t c64_io_read(c64_t *m, uint16_t a);
 void    c64_io_write(c64_t *m, uint16_t a, uint8_t v);
 void    c64_mem_remap(c64_t *m);
 void    c64_vic_remap(c64_t *m);
+void    c128_reset(c64_t *m);
+void    c128_remap(c64_t *m);
+uint8_t c128_io_read(c64_t *m, uint16_t a);
+bool    c128_io_write(c64_t *m, uint16_t a, uint8_t v);
+uint8_t c128_vdc_read(c64_t *m, uint8_t r);
+void    c128_vdc_write(c64_t *m, uint8_t r, uint8_t v);
+void    c128_vdc_reset(c64_t *m);
 void    c64_cpu_run(c64_t *m);
 void    c64_sched(c64_t *m);
 bool    c64_trap(c64_t *m, uint16_t pc);

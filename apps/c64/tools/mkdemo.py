@@ -9,7 +9,7 @@ without anybody's copyright:
                   sprite, a few lines of text and a tune on the SID
 
 and p4os-demo.d64, a disk with both, to try the drive (LOAD"$",8 lists it),
-and demo.tap, the demo on tape as the KERNAL saves it, to try the datasette.
+c128.prg, BASIC 7 for the C128 in 80 columns, and demo.tap, the demo on tape as the KERNAL saves it, to try the datasette.
 
     python3 apps/c64/tools/mkdemo.py <out dir>
 
@@ -191,10 +191,12 @@ def mode_of(arg, modes, labels, pc, npass):
 # BASIC
 # ---------------------------------------------------------------------------
 
-TOKENS = {'PRINT': 0x99, 'GOTO': 0x89, 'POKE': 0x97, 'CHR$': 0xC7, 'RND': 0xBB, 'SYS': 0x9E, '+': 0xAA}
+TOKENS = {'PRINT': 0x99, 'GOTO': 0x89, 'POKE': 0x97, 'CHR$': 0xC7, 'RND': 0xBB, 'SYS': 0x9E, '+': 0xAA,
+          'FOR': 0x81, 'NEXT': 0x82, 'TAB(': 0xA3, 'TO': 0xA4, '*': 0xAC, '=': 0xB2, '-': 0xAB}
+TOKENS7 = dict(TOKENS, COLOR=0xE7)                 # BASIC 7.0's
 
 
-def basic(lines, org=0x0801):
+def basic(lines, org=0x0801, tokens=TOKENS):
     out = bytearray(struct.pack('<H', org))
     addr = org
     body = bytearray()
@@ -205,7 +207,7 @@ def basic(lines, org=0x0801):
             if text[i] == '"':
                 quote = not quote
             if not quote:
-                for word, code in TOKENS.items():
+                for word, code in tokens.items():
                     if text.startswith(word, i):
                         tok.append(code)
                         i += len(word)
@@ -220,6 +222,15 @@ def basic(lines, org=0x0801):
         body += struct.pack('<HH', nxt, num) + tok + b'\0'
         addr = nxt
     return bytes(out + body + b'\0\0')
+
+
+def c128():
+    """BASIC 7 for the C128, in 80 columns: lines in the VDC's colours."""
+    return basic([
+        (10, 'PRINTCHR$(147)'),
+        (20, 'FORI=0TO14:COLOR5,I+2:PRINTTAB(I*3)"COMMODORE 128 EN P4OS":NEXT'),
+        (30, 'COLOR5,6:PRINT:PRINT"BASIC 7.0, EL VDC DE 80 COLUMNAS Y LA 8502"'),
+    ], org=0x1C01, tokens=TOKENS7)
 
 
 def maze():
@@ -573,6 +584,8 @@ def main():
         f.write(d)
     with open(os.path.join(out, 'p4os-demo.d64'), 'wb') as f:
         f.write(d64('P4OS DEMO', [('DEMO', d), ('LABERINTO', m)]))
+    with open(os.path.join(out, 'c128.prg'), 'wb') as f:
+        f.write(c128())
     with open(os.path.join(out, 'demo.tap'), 'wb') as f:
         f.write(tap('DEMO', d))
     print('laberinto.prg %d bytes, demo.prg %d bytes, p4os-demo.d64' % (len(m), len(d)))

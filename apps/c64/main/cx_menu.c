@@ -43,7 +43,7 @@ enum { TAB_MACHINE, TAB_MEDIA, TAB_CONTROLS, TAB_PICTURE, TAB_N };
 enum {
     F_PALETTE, F_BORDER, F_SCAN, F_CRT, F_BLUR, F_BRIGHT, F_SAT, F_SCALE,
     F_NTSC, F_SID, F_DRIVE, F_WARP, F_VOLUME, F_OWN,
-    F_PORT, F_KBD, F_BTN_B, F_BTN_L, F_BTN_R, F_SIZE,
+    F_PORT, F_KBD, F_BTN_B, F_BTN_L, F_BTN_R, F_SIZE, F_C128, F_EIGHTY,
     F_CONTINUE, F_RESET, F_QUIT, F_SAVE, F_LOAD,
     F_INSERT, F_EJECT, F_TAPE, F_TYPE, F_MORE,
 };
@@ -296,6 +296,21 @@ static void tab_machine(cx_app_t *a, cx_menu_t *m, lv_obj_t *col)
 
     static const char *const VOL[] = { N_("Mudo"), "1", "2", "3", "4" };
     seg(m, col, _("Volumen"), F_VOLUME, VOL, 5, NULL, c->volume);
+    static const char *const MACH[] = { "C64", "C128" };
+    seg(m, col, _("Computadora (cambiarla reinicia)"), F_C128, MACH, 2, NULL, c->c128);
+    char miss128[96];
+    cx_roms_check128(miss128, sizeof miss128);
+    if (miss128[0]) {
+        char t[200];
+        snprintf(t, sizeof t, _("Para el C128 faltan en c64/bios: %s."), miss128);
+        lv_obj_t *n128 = label(col, t, aos_font_caption, CX_C_DIM);
+        lv_obj_set_width(n128, LV_PCT(100));
+        lv_label_set_long_mode(n128, LV_LABEL_LONG_MODE_WRAP);
+    }
+    if (c->c128) {
+        static const char *const EIGHTY[] = { N_("40 columnas (VIC)"), N_("80 columnas (VDC)") };
+        seg(m, col, _("La pantalla del C128"), F_EIGHTY, EIGHTY, 2, NULL, c->eighty);
+    }
     static const char *const VID[] = { "PAL", "NTSC" };
     seg(m, col, _("Video (cambiarlo reinicia la máquina)"), F_NTSC, VID, 2, NULL, c->ntsc);
     static const char *const SID[] = { "SID 6581", "SID 8580" };
@@ -560,6 +575,8 @@ static void choice_cb(lv_event_t *e)
     case F_BTN_L: c->btn[CX_BTN_L] = (uint8_t)v; break;
     case F_BTN_R: c->btn[CX_BTN_R] = (uint8_t)v; break;
     case F_SIZE: c->size = (uint8_t)v; break;
+    case F_C128: c->c128 = (uint8_t)v; break;
+    case F_EIGHTY: c->eighty = (uint8_t)v; break;
     case F_OWN: {
         const cx_media_t *md = cx_play_media(a);
         *own = v != 0;

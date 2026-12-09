@@ -203,6 +203,33 @@ void cx_view_draw(cx_view_t *v, const uint8_t *frame, int fb_h, uint16_t *dst, i
     }
 }
 
+/* The VDC's 16 colours: red, green, blue and intensity, as a CGA monitor
+ * shows them (dark yellow is brown). */
+static const uint32_t RGBI[16] = {
+    0x000000, 0x555555, 0x0000AA, 0x5555FF, 0x00AA00, 0x55FF55, 0x00AAAA, 0x55FFFF,
+    0xAA0000, 0xFF5555, 0xAA00AA, 0xFF55FF, 0xAA5500, 0xFFFF55, 0xAAAAAA, 0xFFFFFF,
+};
+
+void cx_view_draw_vdc(cx_view_t *v, const uint8_t *frame, uint16_t *dst)
+{
+    uint16_t lut[2][16];
+    int scan = v->scan == 2 ? 120 : v->scan ? 64 : 0;
+    for (int i = 0; i < 16; i++) {
+        int r = (int)(RGBI[i] >> 16), g = (int)(RGBI[i] >> 8 & 255), b = (int)(RGBI[i] & 255);
+        lut[0][i] = rgb565(r, g, b);
+        lut[1][i] = rgb565(r * (256 - scan) / 256, g * (256 - scan) / 256, b * (256 - scan) / 256);
+    }
+    for (int y = 0; y < C128_VDC_H; y++) {
+        const uint8_t *src = frame + y * C128_VDC_W;
+        uint16_t *d0 = dst + (size_t)y * 2 * C128_VDC_W, *d1 = d0 + C128_VDC_W;
+        for (int x = 0; x < C128_VDC_W; x++) {
+            int c = src[x] & 15;
+            d0[x] = lut[0][c];
+            d1[x] = lut[1][c];
+        }
+    }
+}
+
 uint32_t cx_view_rgb(const cx_view_t *v, int index)
 {
     return v->rgb[index & 15];

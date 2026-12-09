@@ -88,4 +88,13 @@ tocar la placa. Después: probarla en la placa (la velocidad), los íconos
   compartible con las demás (shaders, lista, zip) quedó copiado de
   Arduboy, sin un lugar común todavía. **El C128** no salió natural como
   modo: necesita el Z80, el VDC y la MMU; el C64 de esta app es su base.
+- 2026-12-09: **Commodore 128**, como modo de la app del C64 (rama
+  `claude/app-c128-713f78`, que sale de la del C64 y la contiene): la MMU
+  con los dos bancos, la 8502 a 1 y 2 MHz, el teclado extendido, el VDC
+  de 80 columnas (se elige con la tecla 40/80 de la barra) y GO64. En la
+  Mac 0,19 ms por cuadro a 2 MHz y 0,24 ms en el peor caso (escribiendo en
+  80 columnas): como el Neo Geo, dentro de los 20 ms en el P4, **a medir
+  en la placa**. Modo y no app aparte porque comparte VIC, SID, CIA, 1541,
+  la lista, el menú y la imagen. Sin CP/M: falta el Z80 (anotado en el
+  README de la app qué haría falta).
 

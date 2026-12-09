@@ -29,6 +29,7 @@
 static uint8_t port_read(const c64_t *m)
 {
     uint8_t in = 0x07 | (m->tape_play ? 0 : 0x10);
+    if (m->c128_hw && !m->caps) in |= 0x40;          /* the C128's CAPS LOCK, up */
     return (uint8_t)((m->port_out & m->port_ddr) | (in & ~m->port_ddr));
 }
 
@@ -39,6 +40,7 @@ static void port_write(c64_t *m, uint16_t a, uint8_t v)
     m->ram[0] = m->port_ddr;
     m->ram[1] = port_read(m);
     c64_mem_remap(m);
+    if (m->c128) c64_vic_remap(m);                  /* bit 2: the VIC's character ROM */
     c64_tape_motor(m);
 }
 
@@ -56,6 +58,10 @@ static void map_range(c64_t *m, int first, int count, const uint8_t *rd, uint8_t
 
 void c64_mem_remap(c64_t *m)
 {
+    if (m->c128) {
+        c128_remap(m);
+        return;
+    }
     uint8_t cfg = (uint8_t)((m->port_out | ~m->port_ddr) & 7);
     bool lo = cfg & 1, hi = (cfg & 2) != 0, ch = (cfg & 4) != 0;
     bool game = !m->cart_on || m->cart_game;        /* true: the line is high (off) */
@@ -113,6 +119,15 @@ void c64_mem_remap(c64_t *m)
 void c64_vic_remap(c64_t *m)
 {
     uint16_t bank = m->vic.bank;
+    if (m->c128) {
+        /* the MMU's RCR chooses the 64 KB bank; the port's bit 2 low shows the ROM */
+        const uint8_t *ram = (m->mmu[6] & 0x40) ? m->ram1 : m->ram;
+        for (int p = 0; p < 64; p++) m->vmap[p] = ram + bank + p * 256;
+        bool rom = ((m->port_out | ~m->port_ddr) & 4) == 0;
+        if (rom && !(bank & 0x4000))
+            for (int p = 0; p < 16; p++) m->vmap[0x10 + p] = m->chargen128 + p * 256;
+        return;
+    }
     for (int p = 0; p < 64; p++) m->vmap[p] = m->ram + bank + p * 256;
     if (!(bank & 0x4000))
         for (int p = 0; p < 16; p++) m->vmap[0x10 + p] = m->chargen + p * 256;
@@ -131,8 +146,15 @@ uint8_t c64_io_read(c64_t *m, uint16_t a)
     if (a < 0xD000 || a >= 0xE000) return 0xFF;     /* open bus (Ultimax's holes) */
     switch ((a >> 8) & 0x0F) {
     case 0x0: case 0x1: case 0x2: case 0x3:
+        if (m->c128_hw && ((a & 0x3F) == 0x2F || (a & 0x3F) == 0x30)) return c128_io_read(m, a);
         return c64_vic_read(m, a & 0x3F);
-    case 0x4: case 0x5: case 0x6: case 0x7:
+    case 0x5:
+        if (m->c128) return c128_io_read(m, a);
+        return c64_sid_read(m, a & 0x1F);
+    case 0x6:
+        if (m->c128_hw) return c128_io_read(m, a);
+        return c64_sid_read(m, a & 0x1F);
+    case 0x4: case 0x7:
         return c64_sid_read(m, a & 0x1F);
     case 0x8: case 0x9: case 0xA: case 0xB:
         return (uint8_t)(m->cram[a & 0x3FF] | (m->vic.reg[0x21] << 4));
@@ -152,12 +174,25 @@ void c64_io_write(c64_t *m, uint16_t a, uint8_t v)
         else m->ram[a] = v;
         return;
     }
+    if (a >= 0xFF00 && m->c128) {
+        c128_io_write(m, a, v);
+        return;
+    }
     if (a < 0xD000 || a >= 0xE000) return;
     switch ((a >> 8) & 0x0F) {
     case 0x0: case 0x1: case 0x2: case 0x3:
+        if (m->c128_hw && c128_io_write(m, a, v)) break;
         c64_vic_write(m, a & 0x3F, v);
         break;
-    case 0x4: case 0x5: case 0x6: case 0x7:
+    case 0x5:
+        if (m->c128) c128_io_write(m, a, v);
+        else c64_sid_write(m, a & 0x1F, v);
+        break;
+    case 0x6:
+        if (m->c128_hw) c128_io_write(m, a, v);
+        else c64_sid_write(m, a & 0x1F, v);
+        break;
+    case 0x4: case 0x7:
         c64_sid_write(m, a & 0x1F, v);
         break;
     case 0x8: case 0x9: case 0xA: case 0xB:

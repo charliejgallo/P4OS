@@ -308,7 +308,7 @@ static void run_cycles(c64_t *m, int to)
 {
     c64_vic_t *v = &m->vic;
     if (to > v->line_cycles) to = v->line_cycles;
-    bool vis = v->line >= m->first_line && v->line <= m->last_line;
+    bool vis = v->line >= m->first_line && v->line <= m->last_line && !m->vic_hidden;
     /* a line the vertical border covers shows no graphics (only the top
      * compare line can open it, at the left edge) */
     bool draw = vis && !(v->vborder && v->line != 51 && v->line != 55);

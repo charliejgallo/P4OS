@@ -71,6 +71,9 @@ typedef struct {
     uint8_t  kbd;               /* the keyboard on the screen: CX_KBD_*         */
     uint8_t  btn[CX_BTN_N];     /* keys for B, L, R (C64K_*, 0xFF none)         */
     uint8_t  size;              /* the joystick's size: 0 small .. 2 big        */
+    /* the C128 */
+    uint8_t  c128;              /* the machine: 0 a C64, 1 a C128              */
+    uint8_t  eighty;            /* the C128 shows (and boots into) 80 columns  */
 } cx_cfg_t;
 
 void cx_cfg_default(cx_cfg_t *c);
@@ -83,7 +86,8 @@ const uint32_t *cx_palette(int p);
 /* ---------------------------------------------------------------------------
  * The card
  * ------------------------------------------------------------------------ */
-typedef enum { CX_M_NONE, CX_M_DISK, CX_M_TAPE, CX_M_T64, CX_M_PRG, CX_M_CART, CX_M_BASIC } cx_kind_t;
+typedef enum { CX_M_NONE, CX_M_DISK, CX_M_TAPE, CX_M_T64, CX_M_PRG, CX_M_CART, CX_M_BASIC,
+               CX_M_BASIC128 } cx_kind_t;
 
 typedef struct {
     char      path[CX_PATH_MAX];    /* the file (a zip, or what is in it)        */
@@ -112,13 +116,17 @@ cx_kind_t cx_kind_of(const char *name);
 /* The ROMs: which are on the card, and the machine's start. */
 typedef struct {
     uint8_t *kernal, *basic, *chargen, *d1541;
+    uint8_t *basiclo, *basichi, *kernal128, *chargen128;
     bool     open;                  /* the KERNAL/BASIC are MEGA65's Open ROMs */
     char     missing[96];           /* "KERNAL, BASIC" or ""                     */
+    char     missing128[96];        /* the C128's                                */
 } cx_roms_t;
-bool cx_roms_load(cx_roms_t *r);    /* true when the machine can start         */
+/* true when the machine can start (with c128, the C128's four too) */
+bool cx_roms_load(cx_roms_t *r, bool c128);
 void cx_roms_free(cx_roms_t *r);
 /* Only what is missing, without loading: for the list's screen. */
 void cx_roms_check(char *missing, size_t n, bool *have_1541, bool *open_roms);
+void cx_roms_check128(char *missing, size_t n);
 
 /* zip */
 typedef struct {
@@ -142,6 +150,8 @@ typedef struct {
     uint8_t  disk;                  /* a disk is in                             */
     uint8_t  exact;                 /* the real 1541 runs                       */
     uint8_t  fb_h;
+    uint8_t  c128;                  /* a C128 in its 128 mode                   */
+    uint8_t  vdc;                   /* the frames are the VDC's (80 columns)     */
     float    fps, load;
 } cx_status_t;
 
@@ -151,7 +161,9 @@ cx_run_state_t cx_run_state(void);
 const char *cx_run_error(void);
 void cx_run_pause(bool paused);
 /* the keyboard matrix as it should be (C64K_* bits by column), RESTORE */
-void cx_run_keys(const uint8_t kbd[8], bool restore);
+/* the C128's: its three more columns (C128K_HELP on) and CAPS LOCK */
+void cx_run_keys(const uint8_t kbd[8], const uint8_t ext[3], bool restore, bool caps);
+void cx_run_eighty(bool on);
 void cx_run_joy(uint8_t port1, uint8_t port2);
 void cx_run_config(const cx_cfg_t *cfg);
 void cx_run_reset(void);
@@ -160,7 +172,9 @@ void cx_run_eject(int kind);
 void cx_run_tape(int what);         /* 0 stop, 1 play, 2 rewind */
 void cx_run_type(const char *text);
 void cx_run_state_slot(bool save);  /* the menu's "save" / "load" where it was */
-bool cx_run_frame(uint8_t *out, uint32_t *seq);
+#define CX_FRAME_BYTES (C128_VDC_W * C128_VDC_H > C64_FB_W * C64_FB_H ? C128_VDC_W * C128_VDC_H : C64_FB_W * C64_FB_H)
+/* The newest picture: the VIC's (C64_FB_W wide) or, with *vdc, the VDC's. */
+bool cx_run_frame(uint8_t *out, uint32_t *seq, bool *vdc);
 void cx_run_status(cx_status_t *st);
 
 /* ---------------------------------------------------------------------------
@@ -176,24 +190,28 @@ void cx_view_crop(const cx_cfg_t *c, int fb_h, int *x, int *y, int *w, int *h);
 int  cx_view_factor(const cx_cfg_t *c, int fb_h, int w, int h);
 /* Draws the frame (palette indices) at factor k into dst (w*k x h*k). */
 void cx_view_draw(cx_view_t *v, const uint8_t *frame, int fb_h, uint16_t *dst, int k);
+/* The VDC's 640x200 at 640x400 (each line twice; scanlines on the second). */
+void cx_view_draw_vdc(cx_view_t *v, const uint8_t *frame, uint16_t *dst);
 uint32_t cx_view_rgb(const cx_view_t *v, int index);
 
 /* ---------------------------------------------------------------------------
  * The keyboard on the screen
  * ------------------------------------------------------------------------ */
 typedef struct cx_kbd cx_kbd_t;
-cx_kbd_t *cx_kbd_new(lv_obj_t *parent, int x, int y, int w, int h);
+/* with c128, a row of the C128's keys above (ESC, TAB, ALT, HELP...) */
+cx_kbd_t *cx_kbd_new(lv_obj_t *parent, int x, int y, int w, int h, bool c128);
 void cx_kbd_free(cx_kbd_t *k);
 /* A finger: its id, where (screen coordinates), down or up. */
 void cx_kbd_finger(cx_kbd_t *k, int slot, int x, int y, bool down);
 bool cx_kbd_owns(cx_kbd_t *k, int x, int y);
 /* The keys it holds now, ORed into kbd[8]; RESTORE. */
-void cx_kbd_matrix(cx_kbd_t *k, uint8_t kbd[8], bool *restore);
+void cx_kbd_matrix(cx_kbd_t *k, uint8_t kbd[8], uint8_t ext[3], bool *restore, bool *caps);
 void cx_kbd_release(cx_kbd_t *k);
 /* The part of the screen its keys changed since the last call. */
 bool cx_kbd_take_dirty(cx_kbd_t *k, lv_area_t *a);
 /* A real keyboard: the HID usages held and the modifiers, to the matrix. */
-void cx_hwkbd_matrix(const uint8_t *usages, int n, uint8_t mods, uint8_t kbd[8], bool *restore, bool *menu);
+void cx_hwkbd_matrix(const uint8_t *usages, int n, uint8_t mods, bool c128, uint8_t kbd[8], uint8_t ext[3],
+                     bool *restore, bool *caps, bool *menu);
 /* A key's name, for the menu's key choices. */
 const char *cx_key_name(int key);
 

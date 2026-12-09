@@ -56,7 +56,7 @@ struct cx_lib {
     aos_pad_t      pad;
     int            sel;
     bool           shown;
-    char           missing[96];
+    char           missing[96], missing128[96];
     bool           have_1541, open_roms;
 };
 
@@ -109,6 +109,7 @@ static void scan_start(cx_lib_t *L)
     L->built = false;
     L->scanning = true;
     cx_roms_check(L->missing, sizeof L->missing, &L->have_1541, &L->open_roms);
+    cx_roms_check128(L->missing128, sizeof L->missing128);
     if (!aos_hal_thread_start("c64_scan", scan_thread, L, 12 * 1024, 2)) {
         L->scanning = false;
         L->n = cx_scan(L->media, CX_MEDIA_MAX);
@@ -147,6 +148,7 @@ static const char *kind_name(const cx_media_t *md)
     case CX_M_PRG: return N_("Programa");
     case CX_M_CART: return N_("Cartucho");
     case CX_M_BASIC: return N_("La máquina sola, para escribir en BASIC");
+    case CX_M_BASIC128: return N_("Un C128: BASIC 7.0 en 40 u 80 columnas");
     default: return "";
     }
 }
@@ -157,7 +159,7 @@ static const char *kind_sym(int k)
     case CX_M_TAPE: case CX_M_T64: return AOS_SYM_RECORD;
     case CX_M_CART: return AOS_SYM_CHIP;
     case CX_M_PRG: return AOS_SYM_FILE_IMAGE_OUTLINE;
-    case CX_M_BASIC: return AOS_SYM_KEYBOARD;
+    case CX_M_BASIC: case CX_M_BASIC128: return AOS_SYM_KEYBOARD;
     default: return AOS_SYM_SD;
     }
 }
@@ -169,14 +171,14 @@ static void card_cb(lv_event_t *e)
     int i = (int)(intptr_t)lv_obj_get_user_data(lv_event_get_current_target(e));
     if (!L || i < 0 || i >= L->n) return;
     cx_media_t md = L->media[i];
-    if (i > 1 && !L->scanning) {
-        /* the played one goes up, under BASIC */
+    if (i > 2 && !L->scanning) {
+        /* the played one goes up, under the two BASICs */
         cx_media_t t = L->media[i];
         thumb_t th = L->thumbs[i];
-        memmove(&L->media[2], &L->media[1], sizeof(cx_media_t) * (size_t)(i - 1));
-        memmove(&L->thumbs[2], &L->thumbs[1], sizeof(thumb_t) * (size_t)(i - 1));
-        L->media[1] = t;
-        L->thumbs[1] = th;
+        memmove(&L->media[3], &L->media[2], sizeof(cx_media_t) * (size_t)(i - 2));
+        memmove(&L->thumbs[3], &L->thumbs[2], sizeof(thumb_t) * (size_t)(i - 2));
+        L->media[2] = t;
+        L->thumbs[2] = th;
     }
     L->sel = 0;
     if (L->scr) {
@@ -253,7 +255,7 @@ static void build_list(cx_app_t *a)
     int full = W - 48;
     if (L->count) {
         char t[48];
-        int progs = L->n > 0 ? L->n - 1 : 0;
+        int progs = L->n > 2 ? L->n - 2 : 0;
         snprintf(t, sizeof t, progs == 1 ? _("%d programa") : _("%d programas"), progs);
         lv_label_set_text(L->count, t);
     }
@@ -283,19 +285,20 @@ static void build_list(cx_app_t *a)
         lv_obj_t *fr = plain(c);
         lv_obj_set_pos(fr, 14, 14);
         lv_obj_set_size(fr, THUMB_W, THUMB_H);
-        bool basic = md->kind == CX_M_BASIC;
-        lv_obj_set_style_bg_color(fr, lv_color_hex(basic ? 0x352879 : 0x0C0B10), 0);
+        bool basic = md->kind == CX_M_BASIC || md->kind == CX_M_BASIC128;
+        bool b128 = md->kind == CX_M_BASIC128;
+        lv_obj_set_style_bg_color(fr, lv_color_hex(b128 ? 0x444444 : basic ? 0x352879 : 0x0C0B10), 0);
         lv_obj_set_style_bg_opa(fr, LV_OPA_COVER, 0);
         lv_obj_set_style_radius(fr, 10, 0);
         lv_obj_set_style_clip_corner(fr, true, 0);
         if (basic) {
             lv_obj_set_style_border_width(fr, 10, 0);
-            lv_obj_set_style_border_color(fr, lv_color_hex(0x6C5EB5), 0);
+            lv_obj_set_style_border_color(fr, lv_color_hex(b128 ? 0x9AD284 : 0x6C5EB5), 0);
         }
         lv_obj_remove_flag(fr, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_flag(fr, LV_OBJ_FLAG_EVENT_BUBBLE);
         if (basic) {
-            lv_obj_t *r = label(fr, "READY.\n\xE2\x96\x88", aos_font_caption, 0x6C5EB5);
+            lv_obj_t *r = label(fr, "READY.\n\xE2\x96\x88", aos_font_caption, b128 ? 0x9AD284 : 0x6C5EB5);
             lv_obj_align(r, LV_ALIGN_TOP_LEFT, 6, 6);
         } else {
             lv_obj_t *ph = label(fr, kind_sym(md->kind), &aos_sym_44, 0x3A3650);
@@ -330,7 +333,7 @@ static void build_list(cx_app_t *a)
             lv_obj_center(label(z, "ZIP", aos_font_caption, 0xDCD8FF));
         }
     }
-    if (L->n <= 1) {
+    if (L->n <= 2) {
         char p[300];
         snprintf(p, sizeof p,
                  _("Poné discos (.d64), cintas (.tap, .t64), cartuchos (.crt) o programas (.prg), sueltos o en "
@@ -338,6 +341,14 @@ static void build_list(cx_app_t *a)
                    "la escena del C64."),
                  "c64/");
         note_box(L, full, AOS_SYM_SD, CX_C_ACCENT, _("No hay programas en la tarjeta"), p);
+    }
+    if (L->missing128[0] && !L->missing[0]) {
+        char p[300];
+        snprintf(p, sizeof p,
+                 _("Para el C128 faltan %s en c64/bios (sirven los de otro emulador: basiclo, basichi, el kernal de "
+                   "16 KB y el chargen de 8 KB)."),
+                 L->missing128);
+        note_box(L, full, AOS_SYM_CHIP, CX_C_DIM, _("El C128"), p);
     }
     if (L->sel >= L->n) L->sel = 0;
     if (L->shown) mark(L, true);

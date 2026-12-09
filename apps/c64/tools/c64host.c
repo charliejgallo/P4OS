@@ -23,6 +23,11 @@ static const uint32_t PEPTO[16] = {
     0x6F4F25, 0x433900, 0x9A6759, 0x444444, 0x6C6C6C, 0x9AD284, 0x6C5EB5, 0x959595,
 };
 
+static const uint32_t RGBI[16] = {
+    0x000000, 0x555555, 0x0000AA, 0x5555FF, 0x00AA00, 0x55FF55, 0x00AAAA, 0x55FFFF,
+    0xAA0000, 0xFF5555, 0xAA00AA, 0xFF55FF, 0xAA5500, 0xFFFF55, 0xAAAAAA, 0xFFFFFF,
+};
+
 static uint8_t *slurp(const char *path, uint32_t *len)
 {
     FILE *f = fopen(path, "rb");
@@ -81,16 +86,22 @@ static void chunk(FILE *f, const char *type, const uint8_t *d, uint32_t n)
     be32(h, c);
     fwrite(h, 1, 4, f);
 }
+static void png_px(const char *path, const uint8_t *px, int w, int h, const uint32_t *pal);
+
 static void png(const char *path, const c64_t *m)
 {
-    int w = C64_FB_W, h = m->fb_h;
+    png_px(path, m->fb, C64_FB_W, m->fb_h, PEPTO);
+}
+
+static void png_px(const char *path, const uint8_t *px, int w, int h, const uint32_t *pal)
+{
     size_t raw_n = (size_t)h * (1 + w * 3);
     uint8_t *raw = malloc(raw_n);
     for (int y = 0; y < h; y++) {
         uint8_t *r = raw + y * (1 + w * 3);
         r[0] = 0;
         for (int x = 0; x < w; x++) {
-            uint32_t c = PEPTO[m->fb[y * C64_FB_W + x] & 15];
+            uint32_t c = pal[px[y * w + x] & 15];
             r[1 + x * 3] = c >> 16;
             r[2 + x * 3] = c >> 8;
             r[3 + x * 3] = c;
@@ -170,8 +181,10 @@ static double now_s(void)
 
 int main(int argc, char **argv)
 {
+    const char *romdir128 = NULL, *vdcout = NULL;
     const char *romdir = NULL, *disk = NULL, *prg = NULL, *crt = NULL, *tap = NULL, *t64 = NULL;
     const char *out = NULL, *wav = NULL, *keys = NULL, *shots = NULL;
+    int eighty = 0;
     int frames = 300, ntsc = 0, sid8580 = 0, exact = 0, autostart = 0, every = 0;
     struct { int port, frame, bits, until; } joys[16];
     int njoy = 0;
@@ -179,6 +192,8 @@ int main(int argc, char **argv)
         const char *a = argv[i];
         const char *v = i + 1 < argc ? argv[i + 1] : NULL;
         if (!strcmp(a, "-r") && v) romdir = argv[++i];
+        else if (!strcmp(a, "-R") && v) romdir128 = argv[++i];
+        else if (!strcmp(a, "-O") && v) vdcout = argv[++i];
         else if (!strcmp(a, "-d") && v) disk = argv[++i];
         else if (!strcmp(a, "-p") && v) prg = argv[++i];
         else if (!strcmp(a, "-c") && v) crt = argv[++i];
@@ -197,7 +212,8 @@ int main(int argc, char **argv)
             sscanf(argv[++i], "%d:%d:%d:%d", &joys[njoy].port, &joys[njoy].frame, &joys[njoy].bits,
                    &joys[njoy].until);
             njoy++;
-        } else if (!strcmp(a, "-n")) ntsc = 1;
+        } else if (!strcmp(a, "-E")) eighty = 1;
+        else if (!strcmp(a, "-n")) ntsc = 1;
         else if (!strcmp(a, "-8")) sid8580 = 1;
         else if (!strcmp(a, "-x")) exact = 1;
         else if (!strcmp(a, "-a")) autostart = 1;
@@ -226,6 +242,19 @@ int main(int argc, char **argv)
     c64_t *m = malloc(sizeof *m);
     c64_init(m, basic, kernal, chargen, d1541, 44100);
     c64_set_model(m, ntsc ? C64_NTSC : C64_PAL, sid8580 ? C64_SID_8580 : C64_SID_6581);
+    if (romdir128) {
+        uint8_t *lo = rom(romdir128, "basiclo", NULL, 16384), *hi = rom(romdir128, "basichi", NULL, 16384);
+        uint8_t *k = rom(romdir128, "kernal", NULL, 16384), *ch = rom(romdir128, "chargen", NULL, 8192);
+        if (!c64_set_128_roms(m, lo, hi, k, ch)) {
+            fprintf(stderr, "missing C128 ROMs in %s\n", romdir128);
+            return 1;
+        }
+        c64_set_machine(m, true);
+        if (eighty) {
+            c64_key(m, C128K_4080, true);
+            m->vic_hidden = true;
+        }
+    }
     if (exact && !c64_true_drive(m, true)) fprintf(stderr, "no 1541 ROM: fast drive\n");
     c64_reset(m);
     printf("traps %s, machine %zu bytes, state %zu bytes\n", m->traps ? "on" : "off", sizeof *m,
@@ -304,6 +333,18 @@ int main(int argc, char **argv)
         wav_header(wf, 44100, samples);
         fclose(wf);
     }
+    if (getenv("C64_DBG")) {
+        printf("port ddr %02X out %02X read %02X  d018 %02X d011 %02X dd00 %02X  mmu", m->port_ddr, m->port_out,
+               m->ram[1], m->vic.reg[0x18], m->vic.reg[0x11], m->cia2.pra);
+        for (int i = 0; i < 12; i++) printf(" %02X", m->mmu[i]);
+        printf("\n  vdc");
+        for (int i = 0; i < 38; i++) printf(" %02X", m->vdc.reg[i]);
+        printf("\n  $1C01:");
+        for (int i = 0; i < 48; i++) printf(" %02X", m->ram[0x1C01 + i]);
+        printf("\n  screen $0400:");
+        for (int i = 0; i < 16; i++) printf(" %02X", m->ram[0x400 + i]);
+        printf("\n");
+    }
     if (getenv("C64_DRV")) {
         printf("drive ram:");
         for (int i = 0; i < 0x30; i++) printf("%s%02X", i % 16 ? " " : "\n  ", m->drv.ram[i]);
@@ -312,5 +353,6 @@ int main(int argc, char **argv)
                m->drv.via1.ddrb, m->drv.via1.ier, m->drv.via1.ifr);
     }
     if (out) png(out, m);
+    if (vdcout) png_px(vdcout, m->vdc_fb, C128_VDC_W, C128_VDC_H, RGBI);
     return 0;
 }

@@ -276,6 +276,13 @@ int cx_scan(cx_media_t *out, int max)
         snprintf(out[n].title, sizeof out[n].title, "BASIC");
         n++;
     }
+    if (n < max) {
+        memset(&out[n], 0, sizeof out[n]);
+        out[n].kind = CX_M_BASIC128;
+        snprintf(out[n].key, sizeof out[n].key, "_basic128");
+        snprintf(out[n].title, sizeof out[n].title, "BASIC 7.0 (C128)");
+        n++;
+    }
     DIR *d = opendir(cx_root());
     if (!d) return n;
     struct dirent *e;
@@ -318,8 +325,8 @@ int cx_scan(cx_media_t *out, int max)
             if (!strcmp(r[k].key, out[i].key)) rank[i] = r[k].n;
     }
     cx_media_t tmp;
-    for (int i = 2; i < n && rank; i++) {
-        for (int j = i; j > 1; j--) {
+    for (int i = 3; i < n && rank; i++) {
+        for (int j = i; j > 2; j--) {
             bool before = rank[j] > rank[j - 1] ||
                           (rank[j] == rank[j - 1] && strcasecmp(out[j].title, out[j - 1].title) < 0);
             if (!before) break;
@@ -405,18 +412,22 @@ void cx_save_path(const char *key, const char *ext, char *out, size_t n)
  * The ROMs
  * ------------------------------------------------------------------------ */
 
-enum { R_KERNAL, R_BASIC, R_CHARGEN, R_1541, R_N };
-static const uint32_t ROM_SIZE[R_N] = { 8192, 8192, 4096, 16384 };
+enum { R_KERNAL, R_BASIC, R_CHARGEN, R_1541, R_BASICLO, R_BASICHI, R_KERNAL128, R_CHAR128, R_N };
+static const uint32_t ROM_SIZE[R_N] = { 8192, 8192, 4096, 16384, 16384, 16384, 16384, 8192 };
 
 static int rom_kind(const char *name, long size)
 {
-    /* by name, then by size where the name says nothing */
+    /* by name, and the size tells the C64's from the C128's */
     if (contains_ci(name, "1541") || contains_ci(name, "dos15") || contains_ci(name, "drive"))
         return size == 16384 || size == 32768 ? R_1541 : -1;
-    if (contains_ci(name, "kernal") || contains_ci(name, "kernel") || contains_ci(name, "901227"))
-        return size == 8192 ? R_KERNAL : -1;
+    if (contains_ci(name, "basiclo") || contains_ci(name, "318018")) return size == 16384 ? R_BASICLO : -1;
+    if (contains_ci(name, "basichi") || contains_ci(name, "318019")) return size == 16384 ? R_BASICHI : -1;
+    if (contains_ci(name, "kernal") || contains_ci(name, "kernel") || contains_ci(name, "901227") ||
+        contains_ci(name, "318020") || contains_ci(name, "318023"))
+        return size == 8192 ? R_KERNAL : size == 16384 ? R_KERNAL128 : -1;
     if (contains_ci(name, "basic") || contains_ci(name, "901226")) return size == 8192 ? R_BASIC : -1;
-    if (contains_ci(name, "char") || contains_ci(name, "901225")) return size == 4096 ? R_CHARGEN : -1;
+    if (contains_ci(name, "char") || contains_ci(name, "901225") || contains_ci(name, "390059"))
+        return size == 4096 ? R_CHARGEN : size == 8192 ? R_CHAR128 : -1;
     return -1;
 }
 
@@ -447,6 +458,20 @@ static void rom_scan(char paths[R_N][CX_PATH_MAX], bool *open)
     closedir(d);
 }
 
+void cx_roms_check128(char *missing, size_t n)
+{
+    char paths[R_N][CX_PATH_MAX];
+    bool open;
+    rom_scan(paths, &open);
+    static const char *const NAMES[4] = { "BASIC LO", "BASIC HI", "KERNAL 128", "CHARGEN 128" };
+    missing[0] = 0;
+    for (int i = 0; i < 4; i++) {
+        if (paths[R_BASICLO + i][0]) continue;
+        size_t l = strlen(missing);
+        snprintf(missing + l, n - l, "%s%s", l ? ", " : "", NAMES[i]);
+    }
+}
+
 void cx_roms_check(char *missing, size_t n, bool *have_1541, bool *open_roms)
 {
     char paths[R_N][CX_PATH_MAX];
@@ -463,14 +488,15 @@ void cx_roms_check(char *missing, size_t n, bool *have_1541, bool *open_roms)
     if (open_roms) *open_roms = open;
 }
 
-bool cx_roms_load(cx_roms_t *r)
+bool cx_roms_load(cx_roms_t *r, bool c128)
 {
     memset(r, 0, sizeof *r);
     char paths[R_N][CX_PATH_MAX];
     rom_scan(paths, &r->open);
-    uint8_t **dst[R_N] = { &r->kernal, &r->basic, &r->chargen, &r->d1541 };
+    uint8_t **dst[R_N] = { &r->kernal, &r->basic, &r->chargen, &r->d1541,
+                           &r->basiclo, &r->basichi, &r->kernal128, &r->chargen128 };
     for (int i = 0; i < R_N; i++) {
-        if (!paths[i][0]) continue;
+        if (!paths[i][0] || (i >= R_BASICLO && !c128)) continue;
         uint32_t len = 0;
         uint8_t *b = read_file(paths[i], &len);
         if (b && len == 32768 && i == R_1541) {
@@ -486,6 +512,8 @@ bool cx_roms_load(cx_roms_t *r)
         *dst[i] = b;
     }
     cx_roms_check(r->missing, sizeof r->missing, NULL, NULL);
+    cx_roms_check128(r->missing128, sizeof r->missing128);
+    if (c128) return r->basiclo && r->basichi && r->kernal128 && r->chargen128;
     return r->kernal && r->basic && r->chargen;
 }
 
@@ -495,6 +523,10 @@ void cx_roms_free(cx_roms_t *r)
     free(r->basic);
     free(r->chargen);
     free(r->d1541);
+    free(r->basiclo);
+    free(r->basichi);
+    free(r->kernal128);
+    free(r->chargen128);
     memset(r, 0, sizeof *r);
 }
 
@@ -606,6 +638,8 @@ static bool cfg_read(const char *path, cx_cfg_t *c)
         else if (!strcmp(k, "btn_l")) c->btn[CX_BTN_L] = (uint8_t)v;
         else if (!strcmp(k, "btn_r")) c->btn[CX_BTN_R] = (uint8_t)v;
         else if (!strcmp(k, "size")) c->size = clampv(v, 0, 2);
+        else if (!strcmp(k, "c128")) c->c128 = clampv(v, 0, 1);
+        else if (!strcmp(k, "eighty")) c->eighty = clampv(v, 0, 1);
     }
     fclose(f);
     return true;
@@ -639,7 +673,7 @@ void cx_cfg_save(const char *key, const cx_cfg_t *c, bool own)
             c->border, c->scan, c->crt, c->blur, c->bright, c->sat, c->scale);
     fprintf(f, "ntsc=%d\nsid8580=%d\ndrive=%d\nwarp=%d\nvolume=%d\nport=%d\nkbd=%d\n", c->ntsc, c->sid8580,
             c->drive, c->warp, c->volume, c->port, c->kbd);
-    fprintf(f, "btn_b=%d\nbtn_l=%d\nbtn_r=%d\nsize=%d\n", c->btn[CX_BTN_B], c->btn[CX_BTN_L], c->btn[CX_BTN_R],
-            c->size);
+    fprintf(f, "btn_b=%d\nbtn_l=%d\nbtn_r=%d\nsize=%d\nc128=%d\neighty=%d\n", c->btn[CX_BTN_B], c->btn[CX_BTN_L],
+            c->btn[CX_BTN_R], c->size, c->c128, c->eighty);
     fclose(f);
 }

@@ -35,7 +35,7 @@
 #define STACK_BYTES (24 * 1024)     /* PSRAM                              */
 #define STATS_MS    5000
 #define AUDIO_RATE  44100
-#define FB_BYTES    (C64_FB_W * C64_FB_H)
+#define FB_BYTES    CX_FRAME_BYTES
 #define STATE_MAGIC 0x53343643u     /* "C64S"                            */
 
 enum { SLOT_FREE = 0, SLOT_WRITING, SLOT_READY, SLOT_READING };
@@ -44,6 +44,7 @@ enum {
     REQ_RESET = 1 << 0, REQ_CONFIG = 1 << 1, REQ_INSERT = 1 << 2, REQ_EJECT_DISK = 1 << 3,
     REQ_EJECT_TAPE = 1 << 4, REQ_EJECT_CART = 1 << 5, REQ_TAPE_PLAY = 1 << 6, REQ_TAPE_STOP = 1 << 7,
     REQ_TAPE_REWIND = 1 << 8, REQ_TYPE = 1 << 9, REQ_STATE_SAVE = 1 << 10, REQ_STATE_LOAD = 1 << 11,
+    REQ_EIGHTY = 1 << 12,
 };
 
 static struct {
@@ -55,7 +56,10 @@ static struct {
 
     volatile bool        paused;
     volatile uint8_t     kbd[8];
-    volatile bool        restore;
+    volatile uint8_t     ext[3];
+    volatile bool        restore, caps;
+    volatile bool        eighty;
+    uint32_t             vdc_seen;
     volatile uint8_t     joy[2];
 
     volatile uint32_t    req;
@@ -71,6 +75,7 @@ static struct {
     uint8_t             *slot[SLOTS];
     volatile int         st[SLOTS];
     volatile uint32_t    seq[SLOTS];
+    volatile bool        vdc[SLOTS];
     uint32_t             frame_seq;
 
     bool                 spk, spk_seen;
@@ -106,16 +111,27 @@ static int grab_slot(void)
     return -1;
 }
 
+static bool showing_vdc(void) { return R.m->c128_hw && R.m->vic_hidden; }
+
 static void publish(void)
 {
+    /* the VDC's picture only when it changed: it is 125 KB */
+    bool vdc = showing_vdc();
+    if (vdc && R.m->vdc_seq == R.vdc_seen) return;
     int i = grab_slot();
     if (i < 0) return;
-    memcpy(R.slot[i], R.m->fb, (size_t)C64_FB_W * R.m->fb_h);
+    if (vdc) {
+        memcpy(R.slot[i], R.m->vdc_fb, (size_t)C128_VDC_W * C128_VDC_H);
+        R.vdc_seen = R.m->vdc_seq;
+    } else {
+        memcpy(R.slot[i], R.m->fb, (size_t)C64_FB_W * R.m->fb_h);
+    }
+    R.vdc[i] = vdc;
     R.seq[i] = ++R.frame_seq;
     __atomic_store_n(&R.st[i], SLOT_READY, __ATOMIC_RELEASE);
 }
 
-bool cx_run_frame(uint8_t *out, uint32_t *seq)
+bool cx_run_frame(uint8_t *out, uint32_t *seq, bool *vdc)
 {
     int best = -1;
     uint32_t bs = 0;
@@ -128,6 +144,7 @@ bool cx_run_frame(uint8_t *out, uint32_t *seq)
     if (best < 0 || !cas(&R.st[best], SLOT_READY, SLOT_READING)) return false;
     memcpy(out, R.slot[best], FB_BYTES);
     *seq = R.seq[best];
+    if (vdc) *vdc = R.vdc[best];
     __atomic_store_n(&R.st[best], SLOT_FREE, __ATOMIC_RELEASE);
     return true;
 }
@@ -237,7 +254,7 @@ static bool state_load(const char *key)
 static bool insert(const cx_media_t *md, bool autostart)
 {
     c64_t *m = R.m;
-    if (md->kind == CX_M_BASIC || md->kind == CX_M_NONE) return true;
+    if (md->kind == CX_M_BASIC || md->kind == CX_M_BASIC128 || md->kind == CX_M_NONE) return true;
     uint32_t len = 0;
     uint8_t *data = NULL;
     if (md->kind == CX_M_DISK) {
@@ -294,10 +311,47 @@ static bool insert(const cx_media_t *md, bool autostart)
     return ok;
 }
 
+/* The C128's ROMs into the machine (and the C64's character set from
+ * the C128's, if the C64's is not there: it is its first half). */
+static bool roms_128(void)
+{
+    c64_t *m = R.m;
+    if (!R.roms.kernal128) {
+        cx_roms_t r;
+        if (!cx_roms_load(&r, true)) {
+            snprintf(R.err, sizeof R.err, _("Faltan las ROM del C128: %s.\nPonelas en la carpeta c64/bios de la tarjeta."),
+                     r.missing128);
+            cx_roms_free(&r);
+            return false;
+        }
+        cx_roms_free(&R.roms);
+        R.roms = r;
+    }
+    c64_set_128_roms(m, R.roms.basiclo, R.roms.basichi, R.roms.kernal128, R.roms.chargen128);
+    if (!m->have_chargen) {
+        memcpy(m->chargen, R.roms.chargen128, 4096);
+        m->have_chargen = true;
+    }
+    return true;
+}
+
 static void apply_cfg(const cx_cfg_t *c, bool first)
 {
     c64_t *m = R.m;
     bool video = first || c->ntsc != R.cfg.ntsc;
+    if (!first && c->c128 != R.cfg.c128) {
+        if (c->c128 && !roms_128()) {
+            aos_hal_log(CX_TAG, "%s", R.err);
+        } else {
+            c64_set_machine(m, c->c128);
+            video = true;
+        }
+    }
+    if (m->c128_hw) {
+        c64_key(m, C128K_4080, c->eighty);
+        m->vic_hidden = c->eighty;
+        R.eighty = c->eighty;
+    }
     c64_set_model(m, c->ntsc ? C64_NTSC : C64_PAL, c->sid8580 ? C64_SID_8580 : C64_SID_6581);
     bool exact = c->drive == CX_DRIVE_EXACT && m->have_1541;
     if ((bool)m->drv_on != exact) c64_true_drive(m, exact);
@@ -326,9 +380,14 @@ static void free_all(void)
 
 static bool load(void)
 {
-    if (!cx_roms_load(&R.roms)) {
-        snprintf(R.err, sizeof R.err, _("Faltan las ROM del C64: %s.\nPonelas en la carpeta c64/bios de la tarjeta."),
-                 R.roms.missing);
+    bool c128 = R.cfg.c128 || R.md.kind == CX_M_BASIC128;
+    if (!cx_roms_load(&R.roms, c128)) {
+        if (c128)
+            snprintf(R.err, sizeof R.err, _("Faltan las ROM del C128: %s.\nPonelas en la carpeta c64/bios de la tarjeta."),
+                     R.roms.missing128);
+        else
+            snprintf(R.err, sizeof R.err, _("Faltan las ROM del C64: %s.\nPonelas en la carpeta c64/bios de la tarjeta."),
+                     R.roms.missing);
         return false;
     }
     c64_alloc = cx_psram;
@@ -338,6 +397,11 @@ static bool load(void)
         return false;
     }
     c64_init(R.m, R.roms.basic, R.roms.kernal, R.roms.chargen, R.roms.d1541, AUDIO_RATE);
+    if (c128) {
+        R.cfg.c128 = 1;
+        roms_128();
+        c64_set_machine(R.m, true);
+    }
     apply_cfg(&R.cfg, true);
     c64_reset(R.m);
     R.disk_key[0] = 0;
@@ -354,8 +418,8 @@ static bool load(void)
             else if (R.md.kind == CX_M_PRG) insert(&R.md, true);
         }
     }
-    aos_hal_log(CX_TAG, "%s: %s%s, KERNAL %s, 1541 %s, %s drive, traps %s", R.md.title,
-                R.cfg.ntsc ? "NTSC" : "PAL", resumed ? " (resumed)" : "", R.roms.open ? "Open ROMs" : "original",
+    aos_hal_log(CX_TAG, "%s: %s %s%s, KERNAL %s, 1541 %s, %s drive, traps %s", R.md.title,
+                R.m->c128_hw ? "C128" : "C64", R.cfg.ntsc ? "NTSC" : "PAL", resumed ? " (resumed)" : "", R.roms.open ? "Open ROMs" : "original",
                 R.roms.d1541 ? "yes" : "no", R.m->drv_on ? "exact" : "fast", R.m->traps ? "on" : "off");
     return true;
 }
@@ -406,6 +470,17 @@ static void requests(void)
     if (q & REQ_TAPE_PLAY) c64_tape_play(m, true);
     if (q & REQ_TAPE_STOP) c64_tape_play(m, false);
     if (q & REQ_TYPE) c64_type(m, R.req_text, 0);
+    if (q & REQ_EIGHTY) {
+        R.cfg.eighty = R.eighty;
+        if (m->c128_hw) {
+            c64_key(m, C128K_4080, R.eighty);
+            m->vic_hidden = R.eighty;
+            m->vdc.dirty = 1;
+            R.vdc_seen = m->vdc_seq - 1;
+            /* the editor writes to the other screen after ESC X, as typed */
+            if (m->c128) c64_type(m, "\x1b" "X", 0);
+        }
+    }
     if (q & REQ_STATE_SAVE) {
         char k[CX_NAME_MAX + 4];
         snprintf(k, sizeof k, "%.58s_1", R.md.key);
@@ -422,12 +497,16 @@ static void requests(void)
     R.status.tape_play = m->tape_play;
     R.status.disk = m->disk != NULL;
     R.status.exact = m->drv_on;
+    R.status.c128 = m->c128_hw;
+    R.status.vdc = showing_vdc();
 }
 
 static void inputs(void)
 {
     c64_t *m = R.m;
     for (int i = 0; i < 8; i++) m->kbd[i] = R.kbd[i];
+    for (int i = 0; i < 3; i++) m->kbd_ext[i] = R.ext[i];
+    if (R.caps != (bool)m->caps) c64_key(m, C128K_CAPSLOCK, R.caps);
     bool rs = R.restore;
     if (rs != (bool)m->restore) c64_key(m, C64K_RESTORE, rs);
     c64_joy(m, 0, R.joy[0]);
@@ -485,6 +564,8 @@ static void worker(void *arg)
         R.status.disk = m->disk != NULL;
         R.status.exact = m->drv_on;
         R.status.fb_h = (uint8_t)(m->fb_h > 255 ? 255 : m->fb_h);
+        R.status.c128 = m->c128_hw;
+        R.status.vdc = showing_vdc();
 
         if (warp) {
             next = aos_hal_uptime_us();
@@ -556,7 +637,10 @@ bool cx_run_start(const cx_media_t *md, const cx_cfg_t *cfg, bool resume)
     R.req = 0;
     R.save_state = false;
     memset((void *)R.kbd, 0, sizeof R.kbd);
-    R.restore = false;
+    memset((void *)R.ext, 0, sizeof R.ext);
+    R.restore = R.caps = false;
+    R.eighty = cfg->eighty;
+    R.vdc_seen = 0;
     R.joy[0] = R.joy[1] = 0;
     memset(&R.status, 0, sizeof R.status);
     for (int i = 0; i < SLOTS; i++) {
@@ -599,10 +683,18 @@ cx_run_state_t cx_run_state(void) { return R.state; }
 const char *cx_run_error(void) { return R.err; }
 void cx_run_pause(bool paused) { R.paused = paused; }
 
-void cx_run_keys(const uint8_t kbd[8], bool restore)
+void cx_run_keys(const uint8_t kbd[8], const uint8_t ext[3], bool restore, bool caps)
 {
     for (int i = 0; i < 8; i++) R.kbd[i] = kbd[i];
+    for (int i = 0; i < 3; i++) R.ext[i] = ext ? ext[i] : 0;
     R.restore = restore;
+    R.caps = caps;
+}
+
+void cx_run_eighty(bool on)
+{
+    R.eighty = on;
+    request(REQ_EIGHTY);
 }
 
 void cx_run_joy(uint8_t port1, uint8_t port2)

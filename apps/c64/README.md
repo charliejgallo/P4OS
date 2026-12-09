@@ -1,13 +1,13 @@
 # Commodore 64
 
-The Commodore 64 on the board: its disks, tapes, cartridges and programs
-from the card, with the C64's keyboard on the screen (or a USB one), a
+The Commodore 64 (and the 128) on the board: its disks, tapes, cartridges
+and programs from the card, with the C64's keyboard on the screen (or a USB one), a
 joystick of fingers or a gamepad, the SID's sound, and palettes and CRT
 effects for the picture. An app of the card (`c64.so`, id `demo.c64`).
 
-| Running, with the keyboard | The picture menu | The list |
-|---|---|---|
-| <img src="../../docs/img/app-c64.png" width="180"> | <img src="../../docs/img/app-c64-menu.png" width="180"> | <img src="../../docs/img/app-c64-lib.png" width="180"> |
+| Running, with the keyboard | A C128 in 80 columns | The picture menu | The list |
+|---|---|---|---|
+| <img src="../../docs/img/app-c64.png" width="180"> | <img src="../../docs/img/app-c64-c128.png" width="180"> | <img src="../../docs/img/app-c64-menu.png" width="180"> | <img src="../../docs/img/app-c64-lib.png" width="180"> |
 
 <img src="../../docs/img/land-c64.png" width="560">
 
@@ -30,6 +30,22 @@ that say what they are will do, as another emulator has them:
 
 VICE's files (`kernal`, `basic`, `chargen`, `dos1541`) are found as they
 are.
+
+**For the C128** (only to run it), its four more, told from the C64's by
+their size:
+
+| ROM | size | found by a name with |
+|---|---|---|
+| BASIC 7.0 low | 16 KB | `basiclo` or `318018` |
+| BASIC 7.0 high | 16 KB | `basichi` or `318019` |
+| KERNAL (with the editor, the monitor and the Z80's BIOS) | 16 KB | `kernal` or `318020`/`318023` |
+| CHARGEN | 8 KB | `char` or `390059` |
+
+VICE's C128 folder has `kernal` and `chargen` with the same names as the
+C64's: one of each pair needs another name in `bios/` (`kernal128.rom`,
+say); the size says which is which. VICE's `kernal64` and `basic64` are
+the C64's and serve as such. Its C64 mode (GO64) uses the C64's ROMs; the
+character set comes from the C128's if the C64's is not there.
 
 **MEGA65's Open ROMs** (free, `kernal_generic.rom`, `basic_generic.rom`,
 `chargen_openroms.rom`, found by `open`, `generic` or `mega65` in the name
@@ -123,6 +139,50 @@ is the one put in the next time.
   brightness, saturation, filling or whole scale. Settings for everything
   or for one program.
 
+## The Commodore 128
+
+A mode of the same app, not an app of its own, because a C128 *is* a C64
+with more around it: the same VIC (the VIC-IIe), SID, CIAs and 1541, the
+same list, menu, picture and controls. What it adds is one file,
+`main/c64_c128.c`, and a few lines where the machines differ:
+
+- **The MMU** (`$D500` and `$FF00`): the configuration register and its
+  four preconfigurations, the mode register, the common RAM, the second
+  64 KB bank (BASIC 7.0 says 122365 bytes free) and the VIC's bank. BASIC
+  7 changes the configuration twice for each byte it takes from bank 1,
+  some 300 times a frame, so the map is rebuilt from prepared page tables.
+- **The 8502** is the 6510 with its port's bit 6 the CAPS LOCK key, and
+  **2 MHz** (`$D030`, BASIC's FAST): two of its cycles to one of the VIC's.
+- **The extended keyboard**: the VIC-IIe's three more key columns (ESC,
+  TAB, ALT, HELP, LINE FEED, NO SCROLL, the four cursor keys, the keypad),
+  CAPS LOCK and 40/80. On the screen they are a row above the C64's keys;
+  on a USB keyboard Esc, Tab, Alt, Caps Lock, the arrows, the keypad, F9
+  (HELP), F10 (LINE FEED) and Scroll Lock (NO SCROLL), with F11 or End for
+  RUN/STOP and the left Ctrl for CTRL.
+- **The VDC** (8563): its registers, 16 or 64 KB of its own memory, the
+  block copy and fill, text with attributes (colour, blink, underline,
+  reverse, the second character set), the bitmap mode, the cursor; drawn
+  whole at 640x200 when something changed, shown on a 4:3 box. The 40/80
+  key in the bar switches what is shown, sets the 40/80 key for the next
+  reset, and types ESC X so the editor writes on that screen.
+- **C64 mode**: GO64 (or a C64 cartridge) turns the machine into the C64
+  of the rest of the app, with the C64's ROMs; a reset goes back to 128.
+
+In the list, **BASIC 7.0 (C128)** starts a C128; any program can be run on
+one (the menu's "Computer": its own setting). A C128 disk autostarts with
+`RUN"*"`; a C128 program (`$1C01`) is put in memory and RUN.
+
+**Not there:** the Z80 and so **CP/M** (the machine starts straight in the
+8502; the real one boots the Z80 first, which hands over at once unless a
+CP/M disk is in); the relocation of pages 0 and 1 (kept, not applied:
+BASIC and the KERNAL never move them, CP/M does); the 1571 and its burst
+mode (a 1541 is used, as on a C128 with one); the function ROM sockets.
+CP/M would need a Z80 core, the MMU's Z80 side (its BIOS at `$0000`, I/O
+through IN/OUT), handing the bus between the two CPUs, and a CP/M boot
+disk the user brings; with the exact 1541, slowly, as on the real thing.
+By the measures below there is room for it (a Z80 at 4 MHz costs about
+what the 8502 at 2 MHz does).
+
 ## Speed
 
 Measured on the Mac (`tools/c64host.c`, Apple silicon, -O2, CPU time of the
@@ -135,13 +195,19 @@ process; the board is not measured yet):
 | Bruce Lee, Aliens playing | 190-200 |
 | the exact 1541 loading, on top | +90 |
 | the app's demo (raster bars, a sprite, the SID) | 150 |
+| C128, BASIC 7 busy at 1 MHz, 40 columns | 187 |
+| C128, BASIC 7 busy at 2 MHz (FAST), 80 columns | 190 |
+| C128, printing all the time at 2 MHz in 80 columns (the VDC redrawn every frame) | 235 |
 
 The Emulador's cores measured the same way give the ratio to the board:
 the Neo Geo's heavy frame is 0.24 ms on the Mac and Metal Slug runs at
 13-17 ms a frame on the board; Snes9x is 0.07-0.17 ms on the Mac and plays
 at full speed there. A C64 frame at 0.15-0.22 ms on the Mac should be
 some 10-15 ms on the P4, of the 20 ms a PAL frame has (16.7 NTSC): it
-should run at full speed, with the exact drive the tighter case. The app
+should run at full speed, with the exact drive the tighter case. The C128
+at its worst (2 MHz and the VDC changing every frame) is 0.24 ms, the
+Neo Geo's heavy frame: some 14-17 ms on the P4, still inside the 20 ms;
+the VIC's pixels are not drawn while the 80 columns are shown. The app
 logs it every five seconds (`ms a frame`, `cpu % of real time`): **to be
 confirmed on the board**.
 
@@ -164,9 +230,7 @@ every other frame's pixels while still counting the VIC's work.
 - The SID's combined waveforms are the AND of each (the real ones are
   quieter in places); no paddles; no REU, 1571, 1581 or GEOS's mouse.
 - Cartridge freezers and EasyFlash's flash writes are not there.
-- The C128 is not a mode of this app: it would need the Z80, the 8563 VDC
-  and the C128's MMU, a machine of its own (RETRO.md, number 7). The C64
-  side here is the base for it.
+- The C128: no CP/M, no 1571 (above).
 
 ## Tests
 
@@ -179,14 +243,21 @@ every other frame's pixels while still counting the VIC's work.
 - The simulator (`sim/build-c64`, port 8164): the list, BASIC typed on the
   screen's keyboard (`LIST`), the demo and the maze, the menu's four tabs,
   the joystick, upright and lying down, the keyboard shown and hidden.
-- `tools/build_apps.sh c64`: `c64.so` 192 KB, every symbol in the
+- The C128 on the Mac (`c64host -R <its ROMs>`, `-E` for 80 columns):
+  BASIC 7.0 boots with 122365 bytes free, types, FAST, GRAPHIC 1 and
+  CIRCLE draw on the VIC, 80 columns on the VDC, the app's `c128.prg` in
+  the VDC's colours, GO64 to the C64's BASIC. In the simulator: BASIC 7.0
+  from the list, the C128's row of keys, the 40/80 key, upright and lying
+  down.
+- `tools/build_apps.sh c64`: `c64.so` 204 KB, every symbol in the
   firmware's table.
 
 ## The app's own programs
 
 `tools/mkdemo.py <dir>` assembles (with the 6502 assembler in it) and writes
 `demo.prg` (raster bars, a bouncing sprite, a tune), `laberinto.prg` (the
-one-line maze in BASIC), `p4os-demo.d64` with both and `demo.tap`. They are
+one-line maze in BASIC), `c128.prg` (BASIC 7 in the VDC's colours, for a
+C128 in 80 columns), `p4os-demo.d64` with the first two and `demo.tap`. They are
 the app's, Apache-2.0, free to share; the screenshots show them.
 
 ## Licences
@@ -198,6 +269,6 @@ the app's, Apache-2.0, free to share; the screenshots show them.
   the VNC viewer carry it.
 - The palettes' colours: Philip "Pepto" Timmermann's measurements (PAL,
   NTSC and Colodore) and the Community Colors palette, as published.
-- The C64's and the 1541's ROMs: Commodore's, the user's own copies, not
-  here. MEGA65's Open ROMs are under their own licence, also the user's to
+- The C64's, the C128's and the 1541's ROMs: Commodore's, the user's own
+  copies, not here. MEGA65's Open ROMs are under their own licence, also the user's to
   bring.

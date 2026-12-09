@@ -55,6 +55,9 @@ static inline void wrz(c64_t *m, uint8_t a, uint8_t v)
 #define CPU_NMI(m)   ((m)->nmi)
 #define CPU_JAM(m)   c64_trap((m), (m)->cpu.pc)
 #define CPU_SO(m)    ((void)0)
+/* the C128's 2 MHz: two of the 8502's cycles to one of the VIC's */
+#define CPU_TICK(m, n) do { if ((m)->fast) { (m)->half += (n); (m)->clk += (m)->half >> 1; (m)->half &= 1; } \
+                            else (m)->clk += (n); } while (0)
 #include "c64_cpu.h"
 
 void c64_cpu_run(c64_t *m) { cpu_exec(m); }
@@ -92,6 +95,7 @@ void c64_run_frame(c64_t *m)
         else cpu_exec(m);
     }
     c64_sid_catch_up(m);
+    if (m->c128_hw) c128_vdc_render(m);
     c64_cia_tod_tick(m, 0);
     c64_cia_tod_tick(m, 1);
     m->led = m->drv_on ? m->drv.led : (m->vd_talk || m->vd_listen);
@@ -135,6 +139,24 @@ void c64_set_model(c64_t *m, int video, int sid)
     m->drv.frac = (uint32_t)((1000000ull << 16) / (video == C64_NTSC ? C64_NTSC_CLOCK : C64_PAL_CLOCK));
 }
 
+bool c64_set_128_roms(c64_t *m, const uint8_t *basiclo, const uint8_t *basichi, const uint8_t *kernal,
+                      const uint8_t *chargen)
+{
+    if (!basiclo || !basichi || !kernal || !chargen) return false;
+    memcpy(m->basiclo, basiclo, sizeof m->basiclo);
+    memcpy(m->basichi, basichi, sizeof m->basichi);
+    memcpy(m->kernal128_orig, kernal, sizeof m->kernal128_orig);
+    memcpy(m->kernal128, kernal, sizeof m->kernal128);
+    memcpy(m->chargen128, chargen, sizeof m->chargen128);
+    m->have_128 = true;
+    return true;
+}
+
+void c64_set_machine(c64_t *m, bool c128)
+{
+    m->c128_hw = c128 && m->have_128;
+}
+
 void c64_init(c64_t *m, const uint8_t *basic, const uint8_t *kernal, const uint8_t *chargen,
               const uint8_t *d1541, uint32_t audio_rate)
 {
@@ -170,6 +192,14 @@ void c64_reset(c64_t *m)
     m->restore = 0;
     memset(m->kbd, 0, sizeof m->kbd);
     m->iec_atn = m->iec_clk = m->iec_data = 0;
+    m->c128 = m->c128_hw;
+    m->fast = m->half = 0;
+    m->kext = 0xFF;
+    memset(m->kbd_ext, 0, sizeof m->kbd_ext);
+    if (m->c128_hw) {
+        for (int i = 0; i < 65536; i++) m->ram1[i] = (i & 64) ? 0xFF : 0x00;
+        c128_reset(m);
+    }
 
     c64_cia_reset(&m->cia1);
     c64_cia_reset(&m->cia2);
@@ -206,6 +236,21 @@ void c64_key(c64_t *m, int key, bool down)
         c64_nmi_set(m, C64_NMI_RESTORE, down);
         return;
     }
+    if (key >= C128K_HELP && key <= C128K_NOSCROLL) {
+        int k = key - C128K_HELP;
+        if (down) m->kbd_ext[k >> 3] |= (uint8_t)(1 << (k & 7));
+        else m->kbd_ext[k >> 3] &= (uint8_t)~(1 << (k & 7));
+        return;
+    }
+    if (key == C128K_CAPSLOCK) {
+        m->caps = down;
+        m->ram[1] = (uint8_t)((m->ram[1] & ~0x40) | ((m->port_ddr & 0x40) ? (m->port_out & 0x40) : (down ? 0 : 0x40)));
+        return;
+    }
+    if (key == C128K_4080) {
+        m->key4080 = down;
+        return;
+    }
     if (key < 0 || key >= 64) return;
     if (down) m->kbd[key >> 3] |= (uint8_t)(1 << (key & 7));
     else m->kbd[key >> 3] &= (uint8_t)~(1 << (key & 7));
@@ -214,6 +259,7 @@ void c64_key(c64_t *m, int key, bool down)
 void c64_keys_clear(c64_t *m)
 {
     memset(m->kbd, 0, sizeof m->kbd);
+    memset(m->kbd_ext, 0, sizeof m->kbd_ext);
     if (m->restore) c64_key(m, C64K_RESTORE, false);
 }
 
@@ -251,22 +297,27 @@ void c64_feed_frame(c64_t *m)
         return;
     }
     if (m->prg_inject) {
-        if (!at_ready(m) && m->frames < 400) return;
+        if (m->c128 ? m->frames < 150 : (!at_ready(m) && m->frames < 400)) return;
         uint16_t load = (uint16_t)(m->prg_inject[0] | (m->prg_inject[1] << 8));
         uint32_t n = m->prg_len - 2;
         if (load + n > 0x10000) n = 0x10000 - load;
         memcpy(m->ram + load, m->prg_inject + 2, n);
         uint16_t end = (uint16_t)(load + n);
-        if (load == 0x0801) {
+        if (load == 0x0801 && !m->c128) {
             m->ram[0x2D] = m->ram[0x2F] = m->ram[0x31] = (uint8_t)end;
             m->ram[0x2E] = m->ram[0x30] = m->ram[0x32] = (uint8_t)(end >> 8);
+        }
+        if (load == 0x1C01 && m->c128) {
+            /* BASIC 7's end of the program */
+            m->ram[0x1210] = (uint8_t)end;
+            m->ram[0x1211] = (uint8_t)(end >> 8);
         }
         m->ram[0xAE] = (uint8_t)end;
         m->ram[0xAF] = (uint8_t)(end >> 8);
         free(m->prg_inject);
         m->prg_inject = NULL;
         if (m->prg_run) {
-            if (load == 0x0801) c64_type(m, "RUN\r", 0);
+            if (load == 0x0801 || (m->c128 && load == 0x1C01)) c64_type(m, "RUN\r", 0);
             else {
                 char buf[16];
                 static const char hex[] = "0123456789";
@@ -289,14 +340,17 @@ void c64_feed_frame(c64_t *m)
         /* the first keys wait for BASIC to be up */
         if (m->frames < 150) return;
     }
-    if (m->ram[0xC6] != 0) return;                  /* the buffer is not empty yet */
+    /* the keyboard buffer: the C64's at $0277 counted in $C6, the C128's
+     * at $034A counted in $D0 */
+    uint16_t buf = m->c128 ? 0x34A : 0x277, cnt = m->c128 ? 0xD0 : 0xC6;
+    if (m->ram[cnt] != 0) return;                   /* the buffer is not empty yet */
     int n = 0;
     while (n < 10 && m->feed[m->feed_pos]) {
         char ch = m->feed[m->feed_pos++];
         if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 32);
-        m->ram[0x277 + n++] = (uint8_t)ch;
+        m->ram[buf + n++] = (uint8_t)ch;
     }
-    m->ram[0xC6] = (uint8_t)n;
+    m->ram[cnt] = (uint8_t)n;
 }
 
 bool c64_load_prg(c64_t *m, const uint8_t *data, uint32_t len, bool run)
