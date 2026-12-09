@@ -74,7 +74,7 @@ What the boot takes from the heap, stage by stage:
 | panel | 18635 | **5.4 MB**: the panel's three frame buffers (below) |
 | lvgl | 18267 | 0.37 MB: LVGL's two draw buffers (2 x 180 KB) |
 | touch, network, audio | 18246 | ~20 KB |
-| apps | 13698 | **4.5 MB**: MQTT's tables (365 KB), the emoji pack's index, the language catalogue (8000 strings), the menu, the icon pack, the Zigbee stack, the audio rings, the home screen. Not split further yet |
+| apps | 13698 | **4.5 MB**, split on 2026-12-08 (`aos_hal_mem_mark`): the wallpaper photo's slot **1824 KB** (one photo; two with a different lock screen photo), the language catalogue **932 KB** (English, 8067 strings), the home screen **926 KB** (its objects and the first page's HD icons), the built-in apps registered 592 KB (MQTT's tables 365 KB among them), the theme 249 KB (fonts, the emoji pack's index), the boot screen 23 KB |
 | portal | 13680 | small |
 | card's apps | 11707 | **1.9 MB**: the HD icons decoded for the home screen (1.8 MB "new") and the apps' scan |
 | usb, up | 11681 | small |
@@ -102,8 +102,14 @@ is ~10.5 MB. The levers, largest first:
    stays: it is what lets P4OS keep its stacks in PSRAM and the flash
    usable at any time.** The profile is kept as the way to reproduce the
    C6's failure.
-2. **The third frame buffer only for the apps that draw their own frames**
-   (`aos_hal_display_back`): 1.8 MB for the rest.
+2. **Two frame buffers instead of three** (pref `fbs` = 2, 2026-12-08): 1.8
+   MB more for everyone. Only for the apps that need the third is not
+   possible: esp_lcd builds a DMA link list per buffer when the panel is
+   made, and 24 apps flip (most games, Video, Maps, Cameras). With two,
+   `back()` waits until the refresh took the last flip. Measured on the
+   board: Doom (capped at 35) the same, 35.0 fps, with 7.8 MB free instead
+   of 6.3; **Monster Hop, uncapped, 20.8 -> 18.2 fps** (47 -> 54 ms a frame,
+   the wait included). The default stays 3: a choice for the user.
 3. **The HD icons let go while an app is in front**: done on 2026-12-08 for
    the apps known to take 3 MB or more (`need_learn`, the "app_need"
    preference), as it was for games: the home screen's objects and the icon
