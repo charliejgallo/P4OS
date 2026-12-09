@@ -61,16 +61,14 @@
   const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
 
   async function openCard(id, push) {
-    const btn = document.querySelector(`.applist .app[data-id="${CSS.escape(id)}"]`);
-    if (!card || !btn) return;
+    if (!card) return;
     let a;
     try { a = (await loadCards())[id]; } catch { a = null; }
     if (!a) return;
 
     const ico = card.querySelector("canvas.ico");
-    const src = btn.querySelector("canvas.ico");
-    ico.style.background = src.style.background;
-    for (const k of ["aic", "path", "text"]) { if (src.dataset[k]) ico.dataset[k] = src.dataset[k]; else delete ico.dataset[k]; }
+    ico.style.background = a.icon.bg;
+    for (const k of ["aic", "path", "text"]) { if (a.icon[k]) ico.dataset[k] = a.icon[k]; else delete ico.dataset[k]; }
     drawIcon(ico);
 
     card.querySelector("#ac-name").textContent = a.name;
@@ -109,6 +107,7 @@
 
   if (card) {
     document.querySelectorAll(".applist .app").forEach(b => b.addEventListener("click", () => openCard(b.dataset.id)));
+    document.querySelectorAll("[data-open-app]").forEach(b => b.addEventListener("click", () => openCard(b.dataset.openApp)));
     card.querySelector(".ac-close").addEventListener("click", () => card.close());
     // a tap on the dark around the card closes it
     // (the dialog's own padding is the dialog too: so by where, not by target)
