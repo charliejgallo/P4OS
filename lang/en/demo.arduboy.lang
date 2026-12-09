@@ -1,0 +1,195 @@
+# amoledos-lang 1   es -> en
+# demo.arduboy.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/arduboy/main/ab_files.c:559
+OLED	OLED
+
+#: apps/arduboy/main/ab_files.c:560
+Blanco y negro	Black and white
+
+#: apps/arduboy/main/ab_files.c:561
+Ámbar	Amber
+
+#: apps/arduboy/main/ab_files.c:562
+Verde de monitor	Monitor green
+
+#: apps/arduboy/main/ab_files.c:563
+Game Boy	Game Boy
+
+#: apps/arduboy/main/ab_files.c:564
+LCD azul	Blue LCD
+
+#: apps/arduboy/main/ab_files.c:565
+Papel	Paper
+
+#: apps/arduboy/main/ab_files.c:566
+A medida	Custom
+
+#: apps/arduboy/main/ab_game.c:826
+#: apps/arduboy/main/ab_game.c:944
+Tocá para volver	Tap to go back
+
+#: apps/arduboy/main/ab_game.c:938
+#: apps/arduboy/main/ab_game.c:986
+Cargando...	Loading...
+
+#: apps/arduboy/main/ab_lib.c:178
+#: apps/arduboy/main/ab_lib.c:369
+Buscando juegos...	Looking for games...
+
+#: apps/arduboy/main/ab_lib.c:206
+%d juego	%d game
+
+#: apps/arduboy/main/ab_lib.c:206
+%d juegos	%d games
+
+#: apps/arduboy/main/ab_lib.c:220
+No hay juegos en la tarjeta	No games on the card
+
+#: apps/arduboy/main/ab_lib.c:224
+Poné los juegos (.hex o .arduboy) en la carpeta %s de la tarjeta, sueltos o una carpeta por juego. Hay muchos libres en la comunidad de Arduboy.	Put the games (.hex or .arduboy) in the card's %s folder, loose or one folder per game. The Arduboy community has many free ones.
+
+#: apps/arduboy/main/ab_menu.c:275
+Seguir	Continue
+
+#: apps/arduboy/main/ab_menu.c:276
+Reiniciar	Restart
+
+#: apps/arduboy/main/ab_menu.c:277
+Salir	Quit
+
+#: apps/arduboy/main/ab_menu.c:279
+Mudo	Mute
+
+#: apps/arduboy/main/ab_menu.c:280
+Volumen	Volume
+
+#: apps/arduboy/main/ab_menu.c:282
+Todos los juegos	All games
+
+#: apps/arduboy/main/ab_menu.c:282
+Sólo este juego	This game only
+
+#: apps/arduboy/main/ab_menu.c:283
+Estos ajustes valen para	These settings apply to
+
+#: apps/arduboy/main/ab_menu.c:285
+Joystick: A elige, B vuelve, START sigue jugando.	Gamepad: A picks, B goes back, START keeps playing.
+
+#: apps/arduboy/main/ab_menu.c:294
+Paleta	Palette
+
+#: apps/arduboy/main/ab_menu.c:316
+Tinta (lo encendido)	Ink (lit pixels)
+
+#: apps/arduboy/main/ab_menu.c:317
+Fondo (lo apagado)	Background (dark pixels)
+
+#: apps/arduboy/main/ab_menu.c:319
+#: apps/arduboy/main/ab_menu.c:321
+#: apps/arduboy/main/ab_menu.c:323
+No	Off
+
+#: apps/arduboy/main/ab_menu.c:319
+Suave	Soft
+
+#: apps/arduboy/main/ab_menu.c:319
+Marcada	Strong
+
+#: apps/arduboy/main/ab_menu.c:320
+Grilla de LCD	LCD grid
+
+#: apps/arduboy/main/ab_menu.c:321
+Suaves	Soft
+
+#: apps/arduboy/main/ab_menu.c:321
+Marcadas	Strong
+
+#: apps/arduboy/main/ab_menu.c:322
+Líneas de barrido	Scanlines
+
+#: apps/arduboy/main/ab_menu.c:323
+Poco	A little
+
+#: apps/arduboy/main/ab_menu.c:323
+Medio	Medium
+
+#: apps/arduboy/main/ab_menu.c:323
+Mucho	A lot
+
+#: apps/arduboy/main/ab_menu.c:324
+Fantasma (estela de LCD)	Ghosting (LCD trail)
+
+#: apps/arduboy/main/ab_menu.c:327
+Brillo	Brightness
+
+#: apps/arduboy/main/ab_menu.c:328
+Entera (nítida)	Whole (sharp)
+
+#: apps/arduboy/main/ab_menu.c:328
+Llenar	Fill
+
+#: apps/arduboy/main/ab_menu.c:329
+Escala	Scale
+
+#: apps/arduboy/main/ab_menu.c:335
+Cuerpo	Body
+
+#: apps/arduboy/main/ab_menu.c:336
+Botones A y B	A and B buttons
+
+#: apps/arduboy/main/ab_menu.c:337
+Cruz	D-pad
+
+#: apps/arduboy/main/ab_menu.c:338
+Chicos	Small
+
+#: apps/arduboy/main/ab_menu.c:338
+Medianos	Medium
+
+#: apps/arduboy/main/ab_menu.c:338
+Grandes	Large
+
+#: apps/arduboy/main/ab_menu.c:339
+Tamaño de los controles	Size of the controls
+
+#: apps/arduboy/main/ab_menu.c:343
+Altura de los controles (acostada)	Height of the controls (lying down)
+
+#: apps/arduboy/main/ab_menu.c:343
+Altura de los controles (de pie)	Height of the controls (upright)
+
+#: apps/arduboy/main/ab_menu.c:346
+Cruz a la izquierda	D-pad on the left
+
+#: apps/arduboy/main/ab_menu.c:346
+Cruz a la derecha	D-pad on the right
+
+#: apps/arduboy/main/ab_menu.c:347
+Lados	Sides
+
+#: apps/arduboy/main/ab_menu.c:490
+Juego	Game
+
+#: apps/arduboy/main/ab_menu.c:490
+Imagen	Picture
+
+#: apps/arduboy/main/ab_menu.c:490
+Consola	Console
+
+#: apps/arduboy/main/ab_run.c:260
+#: apps/arduboy/main/ab_run.c:405
+Falta memoria	Not enough memory
+
+#: apps/arduboy/main/ab_run.c:269
+No se pudo leer el juego	The game could not be read
+
+#: apps/arduboy/main/ab_run.c:276
+El archivo .hex está dañado	The .hex file is damaged
+
+#: apps/arduboy/main/ab_run.c:416
+Otra app está usando el procesador	Another app is using the processor

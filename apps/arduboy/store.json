@@ -1,0 +1,21 @@
+{
+ "cat": "juegos",
+ "about": {
+  "es": "La consolita Arduboy en la placa: sus juegos de 128x64 desde la tarjeta, con paletas y efectos de pantalla, y la consola en tus colores.",
+  "en": "The tiny Arduboy console on the board: its 128x64 games from the card, with palettes and screen effects, and the console in your colours."
+ },
+ "desc": {
+  "es": "Emula la Arduboy entera: su procesador ATmega32U4 a 16 MHz, la pantalla de 128x64, los seis botones, el sonido de dos pines y la memoria EEPROM donde los juegos guardan sus récords. También la flash de la Arduboy FX, para los juegos que traen datos. Ningún juego viene con la app: poné los .hex o los paquetes .arduboy en la carpeta arduboy/ de la tarjeta; la comunidad de Arduboy tiene cientos libres.\n\nLa lista muestra cada juego con la imagen de su paquete. Al salir, el juego queda guardado donde lo dejaste y sigue desde ahí la próxima vez.\n\nEl menú de pausa deja la imagen a la vista mientras elegís: paletas (OLED, ámbar, verde de monitor, Game Boy, LCD azul, papel o dos colores tuyos), grilla de LCD, líneas de barrido, fantasma, brillo y escala entera o llena. Y la consola: el color del cuerpo, de los botones A y B y de la cruz, el tamaño de los controles y su altura, de pie o acostada. Los ajustes valen para todos los juegos o sólo para uno.\n\nSe juega con los dedos, con un joystick USB o con un teclado.",
+  "en": "It emulates the whole Arduboy: its ATmega32U4 processor at 16 MHz, the 128x64 screen, the six buttons, the two-pin sound and the EEPROM where games keep their high scores. Also the Arduboy FX's flash, for the games that bring data. No game comes with the app: put the .hex files or .arduboy packages in the card's arduboy/ folder; the Arduboy community has hundreds of free ones.\n\nThe list shows each game with its package's picture. On leaving, the game is kept where you left it and carries on from there next time.\n\nThe pause menu keeps the picture in sight while you choose: palettes (OLED, amber, monitor green, Game Boy, blue LCD, paper or two colours of your own), an LCD grid, scanlines, ghosting, brightness and a whole or filling scale. And the console: the colour of its body, of the A and B buttons and of the D-pad, the controls' size and their height, upright or lying down. The settings apply to every game or to just one.\n\nIt plays with the fingers, a USB gamepad or a keyboard."
+ },
+ "shots": [
+  "app-arduboy.png",
+  "app-arduboy-menu.png",
+  "land-arduboy.png",
+  "app-arduboy-lib.png"
+ ],
+ "user_files": {
+  "es": "Los juegos no vienen con la app: poné los .hex o .arduboy en la carpeta arduboy/ de la tarjeta, sueltos o una carpeta por juego.",
+  "en": "The games do not come with the app: put the .hex or .arduboy files in the card's arduboy/ folder, loose or one folder per game."
+ }
+}
