@@ -925,3 +925,46 @@ def rover_b(mini):
 
 
 MODELS["demo.rover"] = {"a": rover_a, "b": rover_b}
+
+
+# -- AI Chat (aos.charla): chat with language models, by voice too ---------
+# Not Mensajes' two bubbles nor Bot's robot; no provider's mark.
+
+CH_TOP, CH_BOT = "#9A7DFF", "#3A1F9E"
+
+
+def _sparkle(x, y, z, r, m):
+    pts = []
+    for i in range(8):
+        rr = r if i % 2 == 0 else r * 0.28
+        a = math.radians(90 + i * 45)
+        pts.append((x + rr * math.cos(a), y + rr * math.sin(a)))
+    return slab([rounded_poly(pts, [r * 0.05 if i % 2 == 0 else r * 0.12 for i in range(8)])], 0.05, 0.015, m, z=z)
+
+
+def charla_a(mini):
+    """A speech bubble with sparkles: a chat with an AI."""
+    tile(CH_TOP, CH_BOT)
+    parts = [_bubble(-0.04, -0.04, 0.66, 0.48, glossy("#FFFFFF"), z=0.04, tail=-1, depth=0.12),
+             _sparkle(-0.06, -0.02, 0.16, 0.16 if not mini else 0.19, glossy("#7D5BF6"))]
+    if not mini:
+        parts += [_sparkle(0.12, 0.09, 0.16, 0.07, glossy("#B89EFF")), _sparkle(0.27, 0.3, 0.06, 0.08, glow("#FFE07A", 1.5))]
+    group(parts, loc=(0, 0.02, 0.04), rot=(-16, 10, 0), scale=1.0)
+
+
+def charla_b(mini):
+    """A speech bubble and a microphone in front of it: talk to the AI."""
+    tile(CH_TOP, CH_BOT)
+    parts = [_bubble(0.08, 0.12, 0.6, 0.44, glossy("#FFFFFF"), z=0.04, tail=1, depth=0.1),
+             _sparkle(0.08, 0.14, 0.15, 0.13 if not mini else 0.16, glossy("#7D5BF6"))]
+    mic = [capsule((0, 0.08, 0.0), (0, -0.04, 0.0), 0.1, glossy("#2C2F36")),
+           tube([(-0.13, 0.0, 0.0), (-0.13, -0.15, 0.0), (0.13, -0.15, 0.0), (0.13, 0.0, 0.0)], 0.018, metal(), order=2),
+           capsule((0, -0.14, 0.0), (0, -0.24, 0.0), 0.018, metal()),
+           rbox((0, -0.25, 0.0), (0.16, 0.03, 0.03), 0.012, metal())]
+    if not mini:
+        mic.append(ball((0, 0.1, 0.08), 0.02, glow("#FF6BC2", 2.0)))
+    parts.append(group(mic, loc=(-0.2, -0.12, 0.18), name="mic"))
+    group(parts, loc=(0, 0, 0.04), rot=(-16, 10, 0), scale=1.0)
+
+
+MODELS["aos.charla"] = {"a": charla_a, "b": charla_b}

@@ -1695,6 +1695,19 @@
     "a": "el todoterreno con su torreta y un planeta con anillo",
     "b": "el todoterreno disparándole a un platillo"
    }
+  },
+  {
+   "id": "aos.charla",
+   "name": "Charla",
+   "group": "nuevas",
+   "colors": [
+    "#7D5BF6",
+    "#3A1F9E"
+   ],
+   "juguete": {
+    "a": "un globo de diálogo con destellos",
+    "b": "un globo y un micrófono adelante"
+   }
   }
  ]
 }
