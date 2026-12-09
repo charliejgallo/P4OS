@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.39.1 — 2026-12-09
 
 - **CAS loads again.** 0.39.0's loader kept a place of the file's size for
   a big module's image, and CAS's image (5.55 MB, its .bss) is bigger than
   its file (5.4 MB): it was left out at boot. The place is now the image's
-  own size, read from the ELF's segments.
+  size, read from the ELF's segments, and one size class above it, where
+  the heap looks for it.
 - **An app can say it is big** (`AOS_APP_FLAG_BIG`): the home screen and
   its HD icons are let go when it opens, without waiting for the system to
   see it take 3 MB. The Translator (an 11.3 MB model, which found 10.7 MB)
