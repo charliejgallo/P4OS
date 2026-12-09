@@ -114,6 +114,12 @@ limpieza, y cuánto tarda PicoTTS leyendo de la tarjeta.
      queda atrás, junto a lo libre, para cualquier módulo grande) y que el
      motor no copie el cuadro entero a RGB (0,9 MB). Visión en Texto pide
      unos 13 MB a la vez de los ~15 que hay: está en el límite.
+   - **2026-12-09, deshecho:** tomar el bloque primero y armar el modelo
+     antes que la cámara dejaba al decodificador JPEG sin sus 600 KB
+     (`jpeg.decoder: no mem for 614400 bytes`): en Texto la cámara abría
+     pero no mostraba nada. Visión volvió al orden de antes (motor, lugar
+     de los modelos, cuadros, cámara, modelo); queda el registro de la
+     memoria al armar el modelo. El modo Texto, en espera del cargador.
 3. A medias: Charla por voz (el micrófono y la voz a texto por la red) está;
    la palabra de activación ("Hola ESP", ESP-SR: hay librerías para el P4
    anterior a la rev 3 y el modelo `wn10_es_holaesp`) falta.

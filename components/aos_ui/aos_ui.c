@@ -204,7 +204,7 @@ void aos_ui_hold_home(bool hold)
 #define BG_LOW_KB       (8 * 1024)  /* below this much free PSRAM, hidden apps go */
 
 static uint32_t s_psram_at_create_kb[AOS_MAX_APPS];
-static uint32_t s_lent_kb[AOS_MAX_APPS];         /* what the wallpaper let go for it when it opened */
+static uint32_t s_lent_kb[AOS_MAX_APPS];         /* what the wallpaper and the home screen let go for it */
 static uint32_t s_held_kb[AOS_MAX_APPS];
 static uint32_t s_min_free_kb[AOS_MAX_APPS];      /* the least free PSRAM seen while it was in front */
 static bool s_busy[AOS_MAX_APPS];
@@ -955,7 +955,10 @@ bool aos_ui_open(const char *id)
          * "kept" the 1.9 MB of the photos (Air Hockey, Vuelos and Juegos de
          * mesa on the board, 2026-11-22), and a real leak of that size
          * would have looked the same. */
-        uint32_t before_kb = game_starts ? home_kb : psram_free_kb();
+        /* a big app had the home screen and its HD icons let go too (above):
+         * they come back on the way home, and the check counted them as the
+         * app's (Vision "kept" 4.8 MB on the board, 2026-12-09) */
+        uint32_t before_kb = (game_starts || big) ? home_kb : psram_free_kb();
         if (is_game(app)) aos_wall_photo_for_game(true);
         uint32_t after_kb = psram_free_kb();
         s_lent_kb[slot_of_app(app)] = after_kb > before_kb ? after_kb - before_kb : 0;
