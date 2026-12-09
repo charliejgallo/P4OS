@@ -53,7 +53,7 @@ sesión.
 | 3 | **ScummVM** (no es una máquina: los motores de las aventuras, nativos) | LucasArts, Sierra, Revolution... | muy bien: no emula una PC, corre el juego | ScummVM (GPL-3), con una selección de motores (SCUMM, AGI, SCI, Sky, Queen, Lure, Drascula) | no hay ROM; los juegos los pone el usuario | **con juegos libres que se pueden ofrecer**: Beneath a Steel Sky, Flight of the Amazon Queen, Lure of the Temptress, Drascula; más los que el usuario tenga |
 | 4 | **DOS (PC XT/AT)** | 8086/286 con CGA/EGA, Sound Blaster básico | posible para la era XT/286 (juegos de 1981-1990); un 386 con VGA no | FabGL PCEmulator (GPL-3, ya corre FreeDOS en un ESP32), 8086tiny (MIT), o el núcleo de DOSBox (GPL-2, más pesado) | FreeDOS (libre) va incluido | juegos de CGA/EGA, Alley Cat, los shareware de la época; la parte "DOS" de lo que pidió el usuario, junto con ScummVM |
 | 5 | **TI-99/4A** | con la expansión de 32K y el disco | fácil-medio: TMS9900 a 3 MHz y el VDP TMS9918 | ti99sim (GPL-2) o propio (el TMS9918 se comparte con ColecoVision y MSX) | **las pone el usuario** (copyright de TI) | cartuchos `.rpk`/`.bin`, discos `.dsk` |
-| 6 | **Amiga** | A500 (68000, OCS/ECS) | **el límite**: UAE4ALL lo hacía en ARM de 200 MHz con un 68000 en ensamblador; en RISC-V sin eso, a medir | UAE4ALL / UAE (GPL-2) | Kickstart con copyright: **la pone el usuario**; AROS ROM (libre) con compatibilidad parcial | `.adf`; demos y juegos de la época. **Primero una prueba de velocidad** antes de la app entera |
+| 6 | **Amiga** | A500 (68000, OCS/ECS) | **el límite**, medido: da (abajo). UAE4ALL lo hacía en ARM de 200 MHz con un 68000 en ensamblador; esp32ami ya corre a velocidad real en dos placas con un P4 | esp32ami + Musashi (MIT), no UAE | Kickstart con copyright: **la pone el usuario**; AROS ROM (libre) con compatibilidad parcial | `.adf`; demos y juegos de la época. **Primero una prueba de velocidad** antes de la app entera |
 | 7 | **Commodore 128** | C128 en modo 128 y CP/M (Z80, VDC de 80 columnas) | difícil: dos CPU y el VDC; el modo C64 ya lo da la app 2 | VICE `x128` (GPL-2), pesado | las pone el usuario | se deja para después de la 2; puede ser un modo de la misma app |
 
 Otras que el P4 hace bien y se pueden sumar al listado: **MSX** (C-BIOS,
@@ -79,3 +79,20 @@ tocar la placa. Después: probarla en la placa (la velocidad), los íconos
   `claude/app-c64-713f78`, `claude/app-scummvm-0c3570`), andando en el
   simulador, sin probar en la placa ni mergear; Arduboy igual
   (`claude/app-arduboy-2aa5c9`). Lanzadas la 4 (DOS) y la 5 (TI-99/4A).
+- 2026-12-09: **Amiga, la prueba de velocidad: da.** En vez de UAE4ALL (su
+  68000 rápido es Cyclone, en ensamblador de ARM) se tomó esp32ami (MIT),
+  un Amiga hecho para el ESP32-P4 con el 68000 de Musashi en C, que ya
+  corre al 100 % en la Tab5 de M5Stack (360 MHz) y en el Tanmatsu (sus
+  parches, MIT, vienen también). En la Mac (M2, un núcleo) el peor caso
+  propio (`carga.adf`: CPU a fondo, blitter, 5 planos, copper por línea, 4
+  canales) cuesta 0,14 ms por cuadro de emulación y 0,06 ms de imagen; con
+  la relación Mac/placa de Neo Geo (55-70 veces) son 6-11 ms de los 20 de
+  un cuadro PAL en un núcleo, y la imagen 3-7 ms en el otro. Lo que se
+  cortaría si la placa dice otra cosa: dibujar la mitad de los cuadros (ya
+  en el menú), la imagen siempre en lores, el sonido a 22 kHz. Detalle en
+  `apps/amiga/README.md`.
+- 2026-12-09: Amiga terminada en su rama (`claude/app-amiga-7b1088`):
+  Kickstart del usuario o AROS libre, .adf/.adz/zip con DF0: y DF1: en
+  caliente, teclado A500 en pantalla configurable, la imagen como
+  touchpad y mouse USB, joystick en el puerto 2, scanlines y máscara CRT,
+  guardar y seguir; andando en el simulador, sin probar en la placa.

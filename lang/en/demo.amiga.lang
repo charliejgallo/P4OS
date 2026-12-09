@@ -1,0 +1,329 @@
+# amoledos-lang 1   es -> en
+# demo.amiga.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/amiga/main/am_files.c:284
+Sin disco	No disk
+
+#: apps/amiga/main/am_files.c:463
+No es un disco de Amiga (.adf)	Not an Amiga disk (.adf)
+
+#: apps/amiga/main/am_files.c:466
+No se pudo leer el disco	The disk could not be read
+
+#: apps/amiga/main/am_files.c:600
+512 KB chip + 512 KB slow (A500)	512 KB chip + 512 KB slow (A500)
+
+#: apps/amiga/main/am_files.c:600
+1 MB chip (A500 Plus)	1 MB chip (A500 Plus)
+
+#: apps/amiga/main/am_files.c:600
+1 MB chip + 512 KB slow	1 MB chip + 512 KB slow
+
+#: apps/amiga/main/am_files.c:601
+512 KB + 512 KB + 2 MB fast	512 KB + 512 KB + 2 MB fast
+
+#: apps/amiga/main/am_game.c:464
+Deslizá para mover el mouse. Un toque es un clic; tocá y volvé a apoyar para arrastrar; el dedo quieto (o dos dedos) es el botón derecho	Slide to move the mouse. A tap is a click; tap and touch again to drag; a finger held still (or two fingers) is the right button
+
+#: apps/amiga/main/am_game.c:472
+Botón izquierdo	Left button
+
+#: apps/amiga/main/am_game.c:473
+Botón derecho	Right button
+
+#: apps/amiga/main/am_game.c:1163
+#: apps/amiga/main/am_game.c:1302
+#: apps/amiga/main/am_game.c:1357
+Tocá para volver	Tap to go back
+
+#: apps/amiga/main/am_game.c:1297
+#: apps/amiga/main/am_game.c:1353
+#: apps/amiga/main/am_game.c:1370
+Cargando...	Loading...
+
+#: apps/amiga/main/am_kbd.c:443
+Clic	Click
+
+#: apps/amiga/main/am_kbd.c:443
+Clic der.	Right click
+
+#: apps/amiga/main/am_lib.c:153
+#: apps/amiga/main/am_menu.c:645
+Discos	Disks
+
+#: apps/amiga/main/am_lib.c:153
+Disco	Disk
+
+#: apps/amiga/main/am_lib.c:154
+La disquetera vacía: el Kickstart pide un disco (AROS arranca solo)	The drive empty: Kickstart asks for a disk (AROS starts by itself)
+
+#: apps/amiga/main/am_lib.c:205
+#: apps/amiga/main/am_lib.c:446
+Buscando en la tarjeta...	Looking on the card...
+
+#: apps/amiga/main/am_lib.c:259
+%d disco	%d disk
+
+#: apps/amiga/main/am_lib.c:259
+%d discos	%d disks
+
+#: apps/amiga/main/am_lib.c:267
+Falta el Kickstart	No Kickstart
+
+#: apps/amiga/main/am_lib.c:268
+El Kickstart del Amiga tiene dueño (Cloanto) y no viene con la app: copiá el de tu Amiga a la carpeta amiga/bios de la tarjeta (el 1.3 de un A500 es el que más juegos arranca; también sirven 2.04, 2.05 y el 3.1 del A500/A600; cualquier nombre). La alternativa libre es AROS: sus dos mitades, aros-rom.bin y aros-ext.bin, de aros.sourceforge.io (licencia APL). Con AROS anda el Workbench libre y bastantes juegos, no todos.	The Amiga's Kickstart is owned (by Cloanto) and does not come with the app: copy your Amiga's to the card's amiga/bios folder (an A500's 1.3 starts the most games; 2.04, 2.05 and the A500/A600's 3.1 also do; any name). The free alternative is AROS: its two halves, aros-rom.bin and aros-ext.bin, from aros.sourceforge.io (APL licence). AROS runs its free Workbench and many games, not all.
+
+#: apps/amiga/main/am_lib.c:356
+Poné discos de Amiga (.adf, .adz), sueltos o en .zip, en la carpeta %s de la tarjeta, o una carpeta por juego con sus discos. Hay demos, juegos y el Workbench libre de AROS para bajar.	Put Amiga disks (.adf, .adz), loose or zipped, in the card's %s folder, or a folder per game with its disks. There are demos, games and AROS's free Workbench to download.
+
+#: apps/amiga/main/am_lib.c:359
+No hay discos en la tarjeta	No disks on the card
+
+#: apps/amiga/main/am_menu.c:325
+Seguir	Continue
+
+#: apps/amiga/main/am_menu.c:326
+Reiniciar	Reset
+
+#: apps/amiga/main/am_menu.c:327
+Salir	Quit
+
+#: apps/amiga/main/am_menu.c:330
+Guardar aquí	Save here
+
+#: apps/amiga/main/am_menu.c:331
+Volver a lo guardado	Back to the save
+
+#: apps/amiga/main/am_menu.c:333
+Mudo	Mute
+
+#: apps/amiga/main/am_menu.c:334
+Volumen	Volume
+
+#: apps/amiga/main/am_menu.c:341
+Automático	Automatic
+
+#: apps/amiga/main/am_menu.c:341
+ninguno	none
+
+#: apps/amiga/main/am_menu.c:346
+ (del A1200: no sirve)	 (an A1200's: won't do)
+
+#: apps/amiga/main/am_menu.c:347
+ (falta aros-ext)	 (aros-ext missing)
+
+#: apps/amiga/main/am_menu.c:350
+Kickstart (cambiarlo reinicia la máquina)	Kickstart (changing it restarts the machine)
+
+#: apps/amiga/main/am_menu.c:354
+Memoria (cambiarla reinicia la máquina)	Memory (changing it restarts the machine)
+
+#: apps/amiga/main/am_menu.c:356
+Video (cambiarlo reinicia la máquina)	Video (changing it restarts the machine)
+
+#: apps/amiga/main/am_menu.c:357
+Como la real	Like the real one
+
+#: apps/amiga/main/am_menu.c:357
+Rápida	Fast
+
+#: apps/amiga/main/am_menu.c:358
+Disquetera	Floppy drive
+
+#: apps/amiga/main/am_menu.c:359
+La rápida gira ocho veces más ligero con los discos de AmigaDOS; los que tienen cargador propio van siempre a la velocidad real. Vale desde el próximo disco que se pone.	Fast turns eight times quicker with AmigaDOS disks; those with a loader of their own always go at the real speed. It counts from the next disk put in.
+
+#: apps/amiga/main/am_menu.c:361
+Todos los discos	Every disk
+
+#: apps/amiga/main/am_menu.c:361
+Sólo este	Only this one
+
+#: apps/amiga/main/am_menu.c:362
+Estos ajustes valen para	These settings are for
+
+#: apps/amiga/main/am_menu.c:363
+Joystick: A elige, B vuelve, L y R cambian de pestaña. Ctrl y las dos teclas Amiga juntas reinician el Amiga, como el de verdad.	Gamepad: A picks, B goes back, L and R change the tab. Ctrl and both Amiga keys together reset the Amiga, as on the real one.
+
+#: apps/amiga/main/am_menu.c:382
+Un disco	A disk
+
+#: apps/amiga/main/am_menu.c:388
+Sacarlo	Eject
+
+#: apps/amiga/main/am_menu.c:390
+Vacía.	Empty.
+
+#: apps/amiga/main/am_menu.c:398
+Los discos de este juego	This game's disks
+
+#: apps/amiga/main/am_menu.c:401
+Poner otro de la tarjeta	Put in another from the card
+
+#: apps/amiga/main/am_menu.c:410
+No hay otros discos en la carpeta amiga de la tarjeta.	There are no other disks in the card's amiga folder.
+
+#: apps/amiga/main/am_menu.c:415
+Ver más	See more
+
+#: apps/amiga/main/am_menu.c:418
+El disco como vino	The disk as it came
+
+#: apps/amiga/main/am_menu.c:419
+El Amiga escribe en una copia del disco (los puntajes, lo que se guarda): el de la tarjeta queda como estaba. Esto tira la copia y lo guardado y arranca de cero.	The Amiga writes to a copy of the disk (high scores, saved games): the card's own stays as it was. This throws the copy and the save away and starts from scratch.
+
+#: apps/amiga/main/am_menu.c:424
+Empezar de cero con el disco original	Start from scratch with the original disk
+
+#: apps/amiga/main/am_menu.c:431
+Touchpad	Touchpad
+
+#: apps/amiga/main/am_menu.c:431
+Joystick	Joystick
+
+#: apps/amiga/main/am_menu.c:431
+Nada	Nothing
+
+#: apps/amiga/main/am_menu.c:433
+Debajo de la imagen, sin teclado	Under the picture, without the keyboard
+
+#: apps/amiga/main/am_menu.c:434
+La imagen misma es un touchpad siempre: deslizá para mover el mouse y tocá para hacer clic (dos toques, doble clic). Para arrastrar, tocá y volvé a apoyar el dedo. El dedo quieto medio segundo, o dos dedos, aprietan el botón derecho: los menús del Workbench se abren así, se desliza hasta la opción y se suelta. Un mouse USB también anda. El joystick va en el puerto 2.	The picture itself is always a touchpad: slide to move the mouse and tap to click (two taps, a double click). To drag, tap and touch again. A finger held still half a second, or two fingers, press the right button: Workbench's menus open that way, slide to the item and lift. A USB mouse works too. The joystick is in port 2.
+
+#: apps/amiga/main/am_menu.c:439
+Sin teclado USB	Without a USB keyboard
+
+#: apps/amiga/main/am_menu.c:439
+Siempre	Always
+
+#: apps/amiga/main/am_menu.c:439
+Nunca	Never
+
+#: apps/amiga/main/am_menu.c:440
+El teclado en la pantalla	The keyboard on the screen
+
+#: apps/amiga/main/am_menu.c:441
+Lento	Slow
+
+#: apps/amiga/main/am_menu.c:441
+#: apps/amiga/main/am_menu.c:454
+Normal	Normal
+
+#: apps/amiga/main/am_menu.c:441
+Rápido	Fast
+
+#: apps/amiga/main/am_menu.c:441
+Muy rápido	Very fast
+
+#: apps/amiga/main/am_menu.c:443
+Velocidad del touchpad	Touchpad speed
+
+#: apps/amiga/main/am_menu.c:444
+Botón B (y la primera tecla junto a FIRE)	Button B (and the first key beside FIRE)
+
+#: apps/amiga/main/am_menu.c:445
+Botón L (la segunda)	Button L (the second)
+
+#: apps/amiga/main/am_menu.c:446
+Botón R (la tercera)	Button R (the third)
+
+#: apps/amiga/main/am_menu.c:447
+Chico	Small
+
+#: apps/amiga/main/am_menu.c:447
+Mediano	Medium
+
+#: apps/amiga/main/am_menu.c:447
+Grande	Large
+
+#: apps/amiga/main/am_menu.c:448
+Tamaño del joystick en la pantalla	The on-screen joystick's size
+
+#: apps/amiga/main/am_menu.c:454
+Todo	All
+
+#: apps/amiga/main/am_menu.c:454
+Justo	Tight
+
+#: apps/amiga/main/am_menu.c:455
+Overscan (el borde alrededor)	Overscan (the border around)
+
+#: apps/amiga/main/am_menu.c:456
+#: apps/amiga/main/am_menu.c:458
+No	No
+
+#: apps/amiga/main/am_menu.c:456
+Suaves	Soft
+
+#: apps/amiga/main/am_menu.c:456
+Marcadas	Strong
+
+#: apps/amiga/main/am_menu.c:457
+Líneas de barrido	Scanlines
+
+#: apps/amiga/main/am_menu.c:458
+Sí	Yes
+
+#: apps/amiga/main/am_menu.c:459
+Máscara de monitor CRT	CRT monitor mask
+
+#: apps/amiga/main/am_menu.c:460
+Colores de un monitor PAL	A PAL monitor's colours
+
+#: apps/amiga/main/am_menu.c:461
+Llenar	Fill
+
+#: apps/amiga/main/am_menu.c:461
+Entera (nítida)	Whole (sharp)
+
+#: apps/amiga/main/am_menu.c:462
+Escala	Scale
+
+#: apps/amiga/main/am_menu.c:463
+Todos	All
+
+#: apps/amiga/main/am_menu.c:463
+La mitad	Half
+
+#: apps/amiga/main/am_menu.c:465
+Cuadros que se dibujan	Frames drawn
+
+#: apps/amiga/main/am_menu.c:466
+El Amiga corre siempre a su velocidad; dibujar la mitad de los cuadros alivia al procesador en las demos más pesadas.	The Amiga always runs at its own speed; drawing half the frames eases the processor in the heaviest demos.
+
+#: apps/amiga/main/am_menu.c:570
+Guardado	Saved
+
+#: apps/amiga/main/am_menu.c:645
+Máquina	Machine
+
+#: apps/amiga/main/am_menu.c:645
+Controles	Controls
+
+#: apps/amiga/main/am_menu.c:645
+Imagen	Picture
+
+#: apps/amiga/main/am_run.c:116
+La disquetera no pudo leer el disco	The drive could not read the disk
+
+#: apps/amiga/main/am_run.c:194
+Falta la otra mitad de AROS: aros-ext.bin, al lado de aros-rom.bin en amiga/bios.	AROS's other half is missing: aros-ext.bin, beside aros-rom.bin in amiga/bios.
+
+#: apps/amiga/main/am_run.c:197
+Los Kickstart de amiga/bios son de un A1200 o un A4000, que tienen un 68020: hace falta el de un A500 (1.3, 2.04 o 3.1 del A500/A600) o AROS.	The Kickstarts in amiga/bios are an A1200's or an A4000's, which have a 68020: an A500's is needed (1.3, 2.04 or the A500/A600's 3.1) or AROS.
+
+#: apps/amiga/main/am_run.c:201
+Falta el Kickstart. Copiá el de tu Amiga (kick13.rom, por ejemplo) o las dos mitades libres de AROS a la carpeta amiga/bios de la tarjeta.	No Kickstart. Copy your Amiga's (kick13.rom, for instance) or AROS's two free halves to the card's amiga/bios folder.
+
+#: apps/amiga/main/am_run.c:222
+Falta memoria	Out of memory
+
+#: apps/amiga/main/am_run.c:253
+%s no arranca en este Amiga.	%s does not start on this Amiga.
+
+#: apps/amiga/main/am_run.c:442
+Otra app está usando el procesador	Another app is using the processor
