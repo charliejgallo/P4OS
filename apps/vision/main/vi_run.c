@@ -47,6 +47,23 @@ static void set_state(vi_state_t st, const char *err)
     if (err && err[0]) aos_hal_log("vision", "%s", err);
 }
 
+/* Text's detector wants its activations in one block (4.5 MB at 512 x
+ * 384), and on the board the opening carves PSRAM's big block: the engine's
+ * loader reads engine.so whole into a buffer it frees after copying the
+ * code, and the models' room takes 2.9 MB of what is left; with 9.9 MB free
+ * the largest block was 2.6 MB (2026-12-08). So in text the block is taken
+ * first of all, before the engine, and let go just before the model is
+ * built, which then finds it whole. The room is not reserved in text: its
+ * two models are allocated alone. */
+#define TEXT_HOLD_BYTES (4800u * 1024)
+static void *s_text_hold;
+
+static void text_hold_free(void)
+{
+    vi_free(s_text_hold);
+    s_text_hold = NULL;
+}
+
 static void net_free(void)
 {
     if (s_net && s_api) s_api->close(s_net);
@@ -58,6 +75,7 @@ static void net_free(void)
 /* the mode asked for, ready to run: false keeps the state saying why not */
 static bool switch_mode(vi_mode_t m)
 {
+    if (m != VI_M_TEXT) text_hold_free();
     net_free();
     vi_codes_free();
     lock();
@@ -74,8 +92,9 @@ static bool switch_mode(vi_mode_t m)
         return false;
     }
     set_state(VI_ST_LOADING, "");
-    /* a pack bigger than the room may have come from the Store meanwhile */
-    vi_models_reserve();
+    /* a pack bigger than the room may have come from the Store meanwhile
+     * (text does without it: see TEXT_HOLD_BYTES) */
+    if (m != VI_M_TEXT) vi_models_reserve();
     if (!s_api && !(s_api = vi_engine(err, sizeof err))) {
         set_state(VI_ST_NO_ENGINE, err);
         return false;
@@ -103,6 +122,7 @@ static bool switch_mode(vi_mode_t m)
             aos_hal_log("vision", "building %s: PSRAM free %u KB, largest block %u KB", vi_mode_pack(m),
                         (unsigned)(si.mem[AOS_MEM_SPIRAM].free / 1024), (unsigned)(si.mem[AOS_MEM_SPIRAM].largest / 1024));
     }
+    text_hold_free();                   /* its block, for the activations */
     uint64_t t0 = aos_hal_uptime_ms();
     s_net = s_api->open(KIND[m], s_blobs, lens, s_nblobs, err, sizeof err);
     if (!s_net) {
@@ -450,12 +470,13 @@ bool vi_run_start(void)
      * on the board although 7 MB were free in pieces ("no PSRAM block",
      * 2026-12-08). Here the app's big block is still whole. The codes do
      * not need it: their first switch to a detector loads it as before. */
+    if (vi.want == VI_M_TEXT && !s_text_hold) s_text_hold = vi_alloc(TEXT_HOLD_BYTES);
     if (vi.want != VI_M_CODES) {
         char err[96] = "";
         if (!vi_engine(err, sizeof err)) aos_hal_log("vision", "engine.so not loaded at the start: %s", err);
     }
     /* then the models' room, while PSRAM has its big blocks (vi_pack.c) */
-    vi_models_reserve();
+    if (vi.want != VI_M_TEXT) vi_models_reserve();
     /* the frames: the worker takes them, after its first model */
     vi.shown = vi.ready = -1;
     vi.stop = false;
@@ -467,7 +488,21 @@ bool vi_run_start(void)
 }
 
 /* waits for the worker: the module and this code go away after destroy() */
-void vi_run_stop(void)
+static bool run_stop(bool keep_engine);
+void vi_run_stop(void) { run_stop(false); }
+
+/* Again from the start but with the engine kept: going into text with the
+ * camera running. Loading engine.so again would want its 2.5 MB twice at
+ * once (the loader reads the file whole, then makes the image) out of a
+ * PSRAM in pieces: "no PSRAM block" on the board, 2026-12-08. Kept, the
+ * place in front of it is free again for text's block. */
+bool vi_run_restart(void)
+{
+    if (!run_stop(true)) return false;  /* the worker still runs: not a second one */
+    return vi_run_start();
+}
+
+static bool run_stop(bool keep_engine)
 {
     if (vi.running) {
         vi.stop = true;
@@ -476,15 +511,17 @@ void vi_run_stop(void)
             /* it still holds the frames and the engine: leave them to it */
             aos_hal_log("vision", "the worker did not stop");
             vi.running = false;
-            return;
+            return false;
         }
     }
     vi.running = false;
     s_api = NULL;
-    vi_engine_close();
+    text_hold_free();
+    if (!keep_engine) vi_engine_close();
     for (int i = 0; i < 3; i++) {
         vi_free(vi.fr[i].px);
         vi.fr[i].px = NULL;
     }
     vi_models_release();
+    return true;
 }

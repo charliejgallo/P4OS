@@ -99,7 +99,21 @@ limpieza, y cuánto tarda PicoTTS leyendo de la tarjeta.
      como las ve la webcam): el de Espressif lee el 90,9 % de los renglones,
      el nuestro el 91,5 %; en el cartel y la foto de ejemplo de Espressif
      leen lo mismo. El modelo, un 30 % más rápido (196 contra 292 ms en el
-     simulador). Falta medir en la placa.
+     simulador).
+   - **En la placa no entró a 640 × 480 (7,2 MB) ni a 512 × 384 (4,5 MB):**
+     el pack lleva el de 512 × 384 (lee el 90,8 %, lo mismo). El sistema
+     no es el problema (al abrir Visión el bloque libre más grande es de
+     10,5 MB); lo es el orden de Visión: el cargador de módulos lee
+     `engine.so` (2,5 MB) entero a un búfer, arma la imagen al lado y
+     suelta el búfer, y el lugar de los modelos (2,9 MB) parte lo que
+     queda: con 9,9 MB libres, el bloque más grande era de 2,6 MB. Probado:
+     tomar el bloque del modelo antes del motor (anduvo una vez; otra, con
+     Vuelos en el medio, no hubo lugar ni para el reconocedor) y reiniciar
+     la corrida sin soltar el motor al pasar a Texto. Lo que sigue: que el
+     cargador reserve la imagen antes de leer el archivo (el hueco del búfer
+     queda atrás, junto a lo libre, para cualquier módulo grande) y que el
+     motor no copie el cuadro entero a RGB (0,9 MB). Visión en Texto pide
+     unos 13 MB a la vez de los ~15 que hay: está en el límite.
 3. A medias: Charla por voz (el micrófono y la voz a texto por la red) está;
    la palabra de activación ("Hola ESP", ESP-SR: hay librerías para el P4
    anterior a la rev 3 y el modelo `wn10_es_holaesp`) falta.

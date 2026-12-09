@@ -376,6 +376,26 @@ static void check_alert(const vi_frame_t *f)
     U->prev_count = n;
 }
 
+/* Into text with the camera running: the run starts again, so that the
+ * detector's block is taken before the engine loads (vi_run.c,
+ * TEXT_HOLD_BYTES); out of PSRAM's pieces it would not build. */
+static void set_want(vi_mode_t m)
+{
+    if (m == VI_M_TEXT && vi.want != VI_M_TEXT && vi.running) {
+        if (U->timer) lv_timer_pause(U->timer);
+        lv_obj_add_flag(U->canvas, LV_OBJ_FLAG_HIDDEN);
+        for (int i = 0; i < VI_MAX_BOXES; i++) lv_obj_add_flag(U->box[i], LV_OBJ_FLAG_HIDDEN);
+        vi.want = m;
+        vi.shown = vi.ready = -1;
+        U->seq_shown = 0;
+        U->img_w = U->img_h = 0;
+        if (!vi_run_restart()) aos_ui_toast(_("Sin memoria para la cámara"), 2000);
+        if (U->timer) lv_timer_resume(U->timer);
+        return;
+    }
+    vi.want = m;
+}
+
 static void apply_portal(void)
 {
     char msg[AOS_LIVE_MSG_MAX];
@@ -385,7 +405,7 @@ static void apply_portal(void)
         if (strncmp(msg, "mode=", 5) == 0) {
             int m = atoi(msg + 5);
             if (m >= 0 && m < VI_M_COUNT) {
-                vi.want = (vi_mode_t)m;
+                set_want((vi_mode_t)m);
                 pref_set_int("vi_mode", m);
                 for (int i = 0; i < VI_M_COUNT; i++)
                     if (i == m) lv_obj_add_state(U->mode_btn[i], LV_STATE_CHECKED);
@@ -459,7 +479,7 @@ static void mode_clicked(lv_event_t *e)
         U->prev_count = 0;
         U->empty_since = (uint32_t)aos_hal_uptime_ms();
     }
-    vi.want = (vi_mode_t)m;
+    set_want((vi_mode_t)m);
     pref_set_int("vi_mode", m);
 }
 

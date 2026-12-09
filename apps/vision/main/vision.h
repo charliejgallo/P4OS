@@ -126,6 +126,7 @@ extern vi_shared_t vi;
 /* vi_run.c */
 bool vi_run_start(void);
 void vi_run_stop(void);
+bool vi_run_restart(void);      /* stop and start, the engine kept */
 
 /* vi_src.c: a frame's JPEG, newest first; 1 got one, 0 none yet, -1 gone */
 bool vi_src_open(bool prefer_test);
