@@ -294,6 +294,9 @@ int aos_ui_app_count(void) { return s_count; }
 const aos_app_t *aos_ui_app_at(int index) { return (index >= 0 && index < s_count) ? &s_apps[s_order[index]] : NULL; }
 aos_app_t *aos_ui_app_find(const char *id) { int s = id ? slot_of(id) : -1; return s >= 0 ? &s_apps[s] : NULL; }
 const char *aos_ui_current_app(void) { return s_cur ? s_cur->desc.id : NULL; }
+/* an app is in front, or being made (its create() runs before it is s_cur) */
+static aos_app_t *s_creating;
+const char *aos_ui_in_app(void) { return s_cur ? s_cur->desc.id : s_creating ? s_creating->desc.id : NULL; }
 lv_obj_t *aos_ui_app_root(aos_app_t *app) { return app ? app->root : NULL; }
 
 int aos_ui_alive(aos_app_t **out, int max)
@@ -962,7 +965,9 @@ bool aos_ui_open(const char *id)
         s_creates++;
         app->running = true;
         app->created_rot = aos_hal_display_get_rotation();
+        s_creating = app;
         app->inst = app->create ? app->create(app, app->root) : NULL;
+        s_creating = NULL;
     }
     s_cur = app;
     app->last_used_ms = (uint32_t)aos_hal_uptime_ms();

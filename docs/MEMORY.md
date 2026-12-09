@@ -110,6 +110,13 @@ is ~10.5 MB. The levers, largest first:
    board: Doom (capped at 35) the same, 35.0 fps, with 7.8 MB free instead
    of 6.3; **Monster Hop, uncapped, 20.8 -> 18.2 fps** (47 -> 54 ms a frame,
    the wait included). The default stays 3: a choice for the user.
+3. **The wallpaper's photos for the apps that ask** (2026-12-08):
+   `aos_ui_wall_photo_spare(true)` works from the app's `create()` on and
+   lets the lock screen's own photo go too; Vision asks for it (its models
+   want PSRAM in big pieces), Cameras in HD and Bastion's battles did
+   already. 1.8 MB a photo, back on the way home. Not enough for Vision's
+   text detector: it wants 12.4 MB in one piece, and with the photo gone
+   the largest piece under Vision's engine and models is 8 MB.
 3. **The HD icons let go while an app is in front**: done on 2026-12-08 for
    the apps known to take 3 MB or more (`need_learn`, the "app_need"
    preference), as it was for games: the home screen's objects and the icon

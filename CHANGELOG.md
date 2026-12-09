@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **More PSRAM for the big apps.** Vision lets the wallpaper's photos go
+  while it is in front (1.8 MB each, back on the way home), as Cameras in
+  HD and Bastion did; any app can ask for it from the start
+  (`aos_ui_wall_photo_spare`). Two frame buffers instead of three are an
+  option (`fbs` = 2 in `/api/tune`): 1.8 MB more for everything, Doom the
+  same at 35 fps, Monster Hop 20.8 -> 18.2. The default stays three.
 - **A search in the Store**, on the board and on the portal's Store page:
   every word typed is looked for in each app's name and what it is, in
   every language the catalogue has ("ajedrez" finds Chess on a board in

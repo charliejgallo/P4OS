@@ -417,8 +417,17 @@ bool aos_wall_photo_release(int which)
 
 void aos_ui_wall_photo_spare(bool spare)
 {
-    if (!spare) aos_wall_photo_want(AOS_WALL_HOME, true);      /* back, before the way home */
-    else if (aos_ui_current_app()) aos_wall_photo_release(AOS_WALL_HOME);
+    if (!spare) {
+        aos_wall_photo_want(AOS_WALL_HOME, true);               /* back, before the way home */
+        return;
+    }
+    const char *who = aos_ui_in_app();  /* also from the app's create() */
+    if (!who) return;
+    int n = aos_wall_photo_release(AOS_WALL_HOME);
+    /* a lock screen photo of its own sits in its slot too; it comes back
+     * when the board locks */
+    if (!aos_lock_is_locked() && !lock_shares()) n += aos_wall_photo_release(AOS_WALL_LOCK);
+    if (n) aos_hal_log("ui", "wallpaper photos let go: %s asked for their memory", who);
 }
 
 uint32_t aos_wall_photo_tint(int which)

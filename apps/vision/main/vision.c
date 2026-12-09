@@ -869,6 +869,9 @@ static void *vision_create(aos_app_t *self, lv_obj_t *root)
     vi.photo_seq = 0;
     U->photo_seq = 0;
     build(root);
+    /* the models want PSRAM in big pieces: the wallpaper's photos (1.8 MB
+     * each) go while Vision is in front */
+    aos_ui_wall_photo_spare(true);
     if (!vi_run_start()) aos_ui_toast(_("Sin memoria para la cámara"), 2000);
     U->timer = lv_timer_create(tick_cb, TICK_MS, NULL);
     return U;
@@ -881,6 +884,7 @@ static void vision_destroy(aos_app_t *self, void *inst)
     if (!U) return;
     if (U->timer) lv_timer_delete(U->timer);
     vi_run_stop();
+    aos_ui_wall_photo_spare(false);
     lv_free(U);
     U = NULL;
 }
@@ -894,6 +898,7 @@ static void vision_hide(aos_app_t *self, void *inst)
     if (U->timer) lv_timer_pause(U->timer);
     lv_obj_add_flag(U->canvas, LV_OBJ_FLAG_HIDDEN);
     vi_run_stop();
+    aos_ui_wall_photo_spare(false);
 }
 
 static void vision_show(aos_app_t *self, void *inst)
@@ -908,6 +913,7 @@ static void vision_show(aos_app_t *self, void *inst)
      * until the first new one */
     lv_obj_add_flag(U->canvas, LV_OBJ_FLAG_HIDDEN);
     for (int i = 0; i < VI_MAX_BOXES; i++) lv_obj_add_flag(U->box[i], LV_OBJ_FLAG_HIDDEN);
+    aos_ui_wall_photo_spare(true);
     if (!vi_run_start()) aos_ui_toast(_("Sin memoria para la cámara"), 2000);
     if (U->timer) lv_timer_resume(U->timer);
 }

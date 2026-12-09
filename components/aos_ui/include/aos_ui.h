@@ -270,8 +270,9 @@ bool aos_ui_wall_photo(int which, char *out, size_t len);   /* false: none */
 void aos_ui_lock_album_set(const char *dir);
 /* The home screen's photo stays in PSRAM (1.8 MB) while an app is in front,
  * so the way home shows it at once. An app that needs every megabyte (a
- * 1920x1080 stream) has it let go with true, and back with false; going
- * home brings it back anyway, a moment later. */
+ * 1920x1080 stream, Vision's models) has it let go with true, the lock
+ * screen's own photo too if it has one, and back with false; going home
+ * brings it back anyway, a moment later. True works from create() on. */
 void aos_ui_wall_photo_spare(bool spare);
 bool aos_ui_lock_album(char *out, size_t len);               /* false: none */
 
