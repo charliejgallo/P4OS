@@ -1,0 +1,36 @@
+{
+ "cat": "juegos",
+ "about": {
+  "es": "Las aventuras gráficas de los noventa con ScummVM: LucasArts, Sierra, Revolution y más, con el dedo, un mouse o un joystick.",
+  "en": "The graphic adventures of the nineties with ScummVM: LucasArts, Sierra, Revolution and more, by finger, mouse or joystick."
+ },
+ "desc": {
+  "es": "ScummVM no emula una PC: corre cada juego con un motor escrito para él, así que andan a su velocidad. Trae los motores de LucasArts (SCUMM, de Maniac Mansion a Sam & Max), de Sierra (AGI y SCI, de King's Quest a Space Quest), Beneath a Steel Sky, Lure of the Temptress, Flight of the Amazon Queen y Drascula. Cada motor se carga sólo mientras se juega uno de sus juegos.\n\nCopiá cada juego en su propia carpeta dentro de scummvm/ en la tarjeta: la app lo reconoce y lo pone en la lista con su nombre. En la Tienda están, como paquetes aparte, los cuatro juegos que ScummVM puede repartir gratis, con música y voces.\n\nCon el dedo, tocar es hacer clic, arrastrar mueve el puntero sin hacer clic y mantener apretado o tocar con dos dedos es el botón derecho; de pie, debajo de la imagen hay un panel táctil. También anda un mouse USB o Bluetooth y un joystick. El teclado en pantalla aparece cuando el juego pide texto, siempre, nunca o sólo sin un teclado conectado, y se muestra y oculta con un botón.\n\nEl menú de ScummVM guarda y carga partidas. La imagen llena la pantalla o escala por un número entero, en 4:3 y con suavizado si querés.",
+  "en": "ScummVM does not emulate a PC: it runs each game with an engine written for it, so they play at their own speed. It brings the engines of LucasArts (SCUMM, from Maniac Mansion to Sam & Max), Sierra (AGI and SCI, from King's Quest to Space Quest), Beneath a Steel Sky, Lure of the Temptress, Flight of the Amazon Queen and Drascula. Each engine is loaded only while one of its games plays.\n\nCopy each game into a folder of its own inside scummvm/ on the card: the app recognises it and lists it by name. The Store has, as separate packs, the four games ScummVM may give away for free, with music and voices.\n\nBy finger, a tap is a click, dragging moves the pointer without clicking, and a long press or two fingers are the right button; upright there is a touchpad under the picture. A USB or Bluetooth mouse and a joystick work too. The on-screen keyboard shows when the game asks for text, always, never or only without a keyboard plugged in, and a button shows and hides it.\n\nScummVM's menu saves and loads games. The picture fills the screen or scales by a whole number, at 4:3 and smoothed if you like."
+ },
+ "shots": [
+  "app-scummvm.jpg",
+  "land-scummvm.jpg",
+  "app-scummvm-list.png",
+  "app-scummvm-keyboard.jpg"
+ ],
+ "packs": [
+  {"file": "scummvm_sky_p4.pak", "need": false,
+   "name": {"es": "Beneath a Steel Sky (CD, con voces)", "en": "Beneath a Steel Sky (CD, with voices)"}},
+  {"file": "scummvm_queen_p4.pak", "need": false,
+   "name": {"es": "Flight of the Amazon Queen (CD, con voces)", "en": "Flight of the Amazon Queen (CD, with voices)"}},
+  {"file": "scummvm_lure_p4.pak", "need": false,
+   "name": {"es": "Lure of the Temptress (inglés)", "en": "Lure of the Temptress (English)"}},
+  {"file": "scummvm_lure_es_p4.pak", "need": false,
+   "name": {"es": "Lure of the Temptress (castellano)", "en": "Lure of the Temptress (Spanish)"}},
+  {"file": "scummvm_drascula_p4.pak", "need": false,
+   "name": {"es": "Drascula (cinco idiomas, con música)", "en": "Drascula (five languages, with music)"}},
+  {"file": "scummvm_datos_p4.pak", "need": false,
+   "name": {"es": "Datos de los motores, para tus copias", "en": "Engine data, for your own copies"}}
+ ],
+ "user_files": {
+  "es": "Fuera de los juegos libres de la Tienda, los juegos los traés vos: cada uno en su carpeta dentro de scummvm/ en la tarjeta.",
+  "en": "Besides the Store's free games, you bring the games: each one in a folder of its own inside scummvm/ on the card."
+ },
+ "license": "GPL-3.0"
+}
