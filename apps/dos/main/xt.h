@@ -1,0 +1,418 @@
+/*
+ * P4OS - DOS: the PC itself, which knows nothing of the app around it.
+ *
+ *   xt_cpu.c     the 8088, or a 286 in real mode (the 80186's instructions
+ *                and the 286's way with the flags)
+ *   xt_mach.c    memory, the ports, the 8259 interrupt controllers, the
+ *                8253 timer, the keyboard, the CMOS clock, the DMA's channel
+ *                for the Sound Blaster, the game port, COM1 with a serial
+ *                mouse on it; and the run loop, a video frame at a time
+ *   xt_bios.c    the BIOS, written in C: each interrupt of the ROM is a
+ *                small stub that traps into it (the F1 opcode, only from
+ *                the ROM's segment); the boot
+ *   xt_video.c   CGA, EGA, VGA and Hercules: their registers, memory and
+ *                the picture each frame; the video BIOS (INT 10h)
+ *   xt_disk.c    disks: floppy and hard disk images, and a folder of the
+ *                card shown as a hard disk (xt_vfat.c)
+ *   xt_sound.c   the speaker, the AdLib (an OPL2 of its own, xt_opl.c) and
+ *                a Sound Blaster 2.0's DSP
+ *
+ * Time: the master clock counts the 8253's ticks (1,193,182 a second); the
+ * CPU runs a budget of cycles between events, at the speed set.
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#define XT_MEM_SIZE     0x100000u
+#define XT_PIT_HZ       1193182u
+#define XT_AUDIO_RATE   44100
+#define XT_FB_W         720             /* the biggest picture: 720x400 text */
+#define XT_FB_H         480             /* ... and 640x480 */
+#define XT_DRIVES       4               /* A: B: and two hard disks (C: D:) */
+
+enum { XT_CPU_8088, XT_CPU_286 };
+enum { XT_VID_CGA, XT_VID_EGA, XT_VID_VGA, XT_VID_HGC };
+enum { XT_VK_TEXT, XT_VK_CGA4, XT_VK_CGA2, XT_VK_PLANAR, XT_VK_VGA256, XT_VK_HGC };
+
+/* flags */
+#define XF_CF 0x0001
+#define XF_PF 0x0004
+#define XF_AF 0x0010
+#define XF_ZF 0x0040
+#define XF_SF 0x0080
+#define XF_TF 0x0100
+#define XF_IF 0x0200
+#define XF_DF 0x0400
+#define XF_OF 0x0800
+
+/* segment registers, in the order the instructions number them */
+enum { XS_ES, XS_CS, XS_SS, XS_DS };
+/* word registers */
+enum { XR_AX, XR_CX, XR_DX, XR_BX, XR_SP, XR_BP, XR_SI, XR_DI };
+
+typedef struct xt xt_t;
+
+/* the platform's: memory for the machine (PSRAM on the board), freed with
+ * free(); xt_free_buf() frees what the disks hand out */
+void *xt_alloc(size_t n);
+void xt_free_buf(void *p);
+typedef struct xt_disk xt_disk_t;
+typedef struct xt_opl xt_opl_t;
+
+/* ---------------------------------------------------------------------------
+ * Devices
+ * ------------------------------------------------------------------------ */
+typedef struct {
+    uint8_t irr, isr, imr;
+    uint8_t vec;                /* ICW2: the vector of IRQ 0          */
+    uint8_t icw_step, icw4;     /* initialisation in progress         */
+    bool    read_isr;           /* OCW3: port reads the ISR           */
+    bool    auto_eoi;
+} xt_pic_t;
+
+typedef struct {
+    uint16_t reload;
+    uint8_t  mode, rw;          /* rw: 1 LSB, 2 MSB, 3 LSB then MSB   */
+    bool     wr_msb, rd_msb;    /* the next byte is the MSB           */
+    bool     latched;
+    uint16_t latch;
+    uint8_t  status;            /* the 8254's read-back status        */
+    bool     status_latched;
+    bool     gate;
+    bool     armed;             /* counting (after the reload)        */
+    uint64_t start;             /* tick the count began               */
+    uint16_t lsb;               /* the half of the reload written     */
+} xt_pit_ch_t;
+
+typedef struct {
+    uint8_t  q[64];             /* scancodes waiting                  */
+    int      qh, qn;
+    uint8_t  latch;             /* port 60h                           */
+    bool     full;              /* the latch holds one not yet read   */
+    uint64_t next;              /* when the next one may be sent      */
+    uint8_t  cmd;               /* an 8042 command awaiting its byte  */
+    bool     xt_ack;            /* XT: port 61h bit 7 held            */
+} xt_kbd_t;
+
+typedef struct {
+    uint8_t  rbr, ier, lcr, mcr, lsr, scr, dll, dlm;
+    uint8_t  q[32];             /* bytes the mouse sent, waiting      */
+    int      qh, qn;
+    uint64_t next;              /* the next byte's arrival            */
+    bool     thre_irq;          /* the transmitter's empty interrupt  */
+    int      dx, dy;            /* motion not sent yet                */
+    uint8_t  btn, btn_sent;
+} xt_uart_t;
+
+typedef struct {
+    uint16_t addr[4], count[4], base_addr[4], base_count[4];
+    uint8_t  page[4], mode[4];
+    uint8_t  mask;              /* bit n: channel n masked            */
+    uint8_t  status;
+    bool     flip;
+} xt_dma_t;
+
+/* the video card's state (xt_video.c) */
+typedef struct {
+    int      card;              /* XT_VID_*                          */
+    int      mode;              /* the BIOS mode set last            */
+    /* CGA / MDA / Hercules */
+    uint8_t  crtc[32], crtc_idx;
+    uint8_t  cga_mode, cga_color;   /* 3D8, 3D9                      */
+    uint8_t  hgc_mode, hgc_cfg;     /* 3B8, 3BF                      */
+    /* EGA / VGA */
+    uint8_t  seq[8], seq_idx;
+    uint8_t  gc[16], gc_idx;
+    uint8_t  attr[32], attr_idx;
+    bool     attr_flip;             /* 3C0: index (false) or data    */
+    uint8_t  misc;
+    uint8_t  dac[256][3];           /* 6 bits each                    */
+    uint8_t  dac_rd, dac_wr, dac_sub, dac_state, dac_mask;
+    uint32_t latch;                 /* the four planes' latches       */
+    uint8_t  feature;
+    /* the mode as the BIOS set it, and what drawing it needs */
+    int      kind;                  /* XT_VK_*                        */
+    int      gw, gh;                /* graphics: the picture's size   */
+    uint8_t  font[256 * 16];        /* the text font in use (INT 10h 11h) */
+    int      font_h;
+    bool     font_user;             /* a program loaded its own       */
+    uint8_t  last_blink;
+    /* the frame */
+    uint64_t frame_start;           /* tick                           */
+    uint32_t frame_ticks, line_ticks, lines, vis_lines;
+    bool     dirty;                 /* something changed: draw again  */
+    int      blink;                 /* frames, for the cursor and blink */
+} xt_video_t;
+
+typedef struct {
+    /* the speaker */
+    uint8_t  port61;
+    int32_t  hp_x, hp_y;            /* its DC filter                   */
+    /* AdLib */
+    xt_opl_t *opl;
+    uint8_t  opl_idx, opl_status, opl_mask, opl_r2, opl_r3;
+    uint64_t opl_t1, opl_t2;        /* the timers' expiries (ticks)   */
+    /* Sound Blaster */
+    uint8_t  sb_reset, sb_cmd, sb_need, sb_args[4], sb_nargs;
+    uint8_t  sb_out[16], sb_last, sb_test;
+    int      sb_on_n, sb_oh;
+    uint8_t  sb_tc;                 /* time constant                  */
+    uint16_t sb_block;
+    bool     sb_auto, sb_exit_auto, sb_dma, sb_halt, sb_spk, sb_irq;
+    int32_t  sb_left;               /* bytes left in the block        */
+    uint32_t sb_silence;            /* samples of silence left        */
+    uint32_t sb_pos;                /* 16.16, toward the next sample  */
+    int16_t  sb_prev, sb_cur;
+    uint8_t  sb_dac;                /* the last sample                 */
+    uint32_t sb_rate;
+    /* output */
+    int16_t *pcm;
+    int32_t *mix;
+    int      pcm_n, pcm_max;
+    uint64_t samples;               /* made since the start            */
+} xt_sound_t;
+
+typedef struct {
+    uint8_t  pos[4];                /* 0..255 each axis, 128 centre   */
+    uint8_t  btn;                   /* bit n: button n held            */
+    uint64_t fired;                 /* tick of the last write to 201h */
+    bool     on;
+} xt_joy_t;
+
+/* ---------------------------------------------------------------------------
+ * The machine
+ * ------------------------------------------------------------------------ */
+typedef struct {
+    int      cpu;                   /* XT_CPU_*                       */
+    uint32_t khz;                   /* the CPU's clock, 0: as fast as it goes */
+    int      video;                 /* XT_VID_*                       */
+    int      mem_kb;                /* 256..640                       */
+    bool     adlib, sb, mouse, joy;
+    int      boot;                  /* drive: 0 A:, 2 C:              */
+} xt_config_t;
+
+struct xt {
+    /* the CPU */
+    union { uint16_t w[8]; uint8_t b[16]; } r;
+    uint16_t s[4];
+    uint32_t base[4];               /* s << 4                         */
+    uint16_t ip, fl;
+    uint16_t ip0;                   /* the instruction's start         */
+    int32_t  cyc;                   /* the budget left (8088 cycles)  */
+    int      cscale;                /* 256: an 8088; less: a 286      */
+    bool     halted;
+    bool     irq_ready;             /* the PIC has one to give         */
+    bool     no_irq;                /* after MOV SS / POP SS           */
+    bool     is286;
+    uint32_t icount;                /* instructions, for the stats     */
+
+    /* memory: 64 KB pages; NULL goes through xt_mem_rd/wr */
+    uint8_t *mem;
+    uint8_t *rd[16];
+    uint8_t *wr[16];
+    uint8_t *vram;                  /* EGA/VGA: 4 planes x 64 KB      */
+    uint8_t *rom;                   /* F0000-FFFFF                     */
+
+    xt_config_t cfg;
+
+    /* time */
+    uint64_t ticks;                 /* the 8253's ticks so far         */
+    uint64_t slice_end;
+    int32_t  slice_cyc;             /* the budget the slice began with */
+    uint32_t cpt;                   /* 8088 cycles a tick, 16.16       */
+    uint32_t cfrac;
+
+    xt_pic_t    pic[2];
+    xt_pit_ch_t pit[3];
+    uint64_t    pit0_next;          /* the next IRQ 0 (tick)          */
+    xt_kbd_t    kbd;
+    xt_uart_t   uart;
+    xt_dma_t    dma;
+    xt_joy_t    joy;
+    xt_video_t  v;
+    xt_sound_t  snd;
+    uint8_t     cmos[128], cmos_idx;
+    uint8_t     sysctl;             /* port 92h                        */
+    uint8_t     ppi_b;              /* XT: port 61h                    */
+
+    /* disks */
+    xt_disk_t  *disk[XT_DRIVES];
+    uint8_t     disk_status[XT_DRIVES];
+    bool        changed[2];         /* floppy changed since the last look */
+
+    /* the picture: palette indices, and their colours */
+    uint8_t    *fb;                 /* XT_FB_W * XT_FB_H              */
+    int         fb_w, fb_h;
+    int         fb_aspect;          /* 0: 4:3; 1: as the pixels are   */
+    uint32_t    pal[256];           /* 0xRRGGBB                        */
+    bool        mono;               /* MDA/Hercules: the monitor's phosphor */
+    uint32_t    frame_seq;
+
+    /* the BIOS's own */
+    bool        reboot;             /* Ctrl+Alt+Del                    */
+    bool        boot_failed;
+    char        msg[96];            /* something for the app to say    */
+    uint32_t    hle_count[256];
+    void       *user;               /* the app's                        */
+};
+
+/* ---------------------------------------------------------------------------
+ * xt_mach.c
+ * ------------------------------------------------------------------------ */
+bool xt_init(xt_t *m, const xt_config_t *cfg);      /* allocates; false: no memory */
+void xt_free(xt_t *m);
+void xt_reset(xt_t *m);                             /* power on (cold)  */
+void xt_set_speed(xt_t *m, int cpu, uint32_t khz);
+/* runs a video frame's worth of time; the picture is in m->fb when it
+ * returns true (it changed) */
+bool xt_frame(xt_t *m);
+uint64_t xt_now(xt_t *m);                           /* the tick now, mid-slice */
+void xt_irq(xt_t *m, int n);                        /* raise an IRQ's line */
+void xt_irq_lower(xt_t *m, int n);
+int  xt_pic_ack(xt_t *m);                           /* the vector, -1 none */
+uint8_t xt_in(xt_t *m, uint16_t port);
+void xt_out(xt_t *m, uint16_t port, uint8_t v);
+uint8_t xt_mem_rd(xt_t *m, uint32_t a);             /* the pages without a pointer */
+void xt_mem_wr(xt_t *m, uint32_t a, uint8_t v);
+void xt_map(xt_t *m);                               /* the pages again, after a video mode */
+
+/* the keyboard: a key's set 1 scancode (with 0xE0 for the extended ones), down or up */
+void xt_key(xt_t *m, uint16_t sc, bool down);
+/* the mouse: motion and buttons (bit 0 left, 1 right) */
+void xt_mouse(xt_t *m, int dx, int dy, uint8_t buttons);
+/* the joystick: axes -32768..32767, buttons */
+void xt_joystick(xt_t *m, int x, int y, int x2, int y2, uint8_t buttons);
+
+/* memory helpers for the BIOS */
+static inline uint8_t xt_rb(xt_t *m, uint32_t a)
+{
+    a &= 0xFFFFF;
+    uint8_t *p = m->rd[a >> 16];
+    return p ? p[a & 0xFFFF] : xt_mem_rd(m, a);
+}
+static inline void xt_wb(xt_t *m, uint32_t a, uint8_t v)
+{
+    a &= 0xFFFFF;
+    uint8_t *p = m->wr[a >> 16];
+    if (p) p[a & 0xFFFF] = v;
+    else xt_mem_wr(m, a, v);
+}
+static inline uint16_t xt_rw(xt_t *m, uint32_t a) { return (uint16_t)(xt_rb(m, a) | xt_rb(m, a + 1) << 8); }
+static inline void xt_ww(xt_t *m, uint32_t a, uint16_t v)
+{
+    xt_wb(m, a, (uint8_t)v);
+    xt_wb(m, a + 1, (uint8_t)(v >> 8));
+}
+#define XT_SEGOFF(s, o) ((((uint32_t)(s) << 4) + (uint16_t)(o)) & 0xFFFFF)
+
+/* ---------------------------------------------------------------------------
+ * xt_cpu.c
+ * ------------------------------------------------------------------------ */
+void xt_cpu_reset(xt_t *m);
+void xt_cpu_run(xt_t *m);                           /* until m->cyc runs out */
+void xt_cpu_int(xt_t *m, uint8_t n);                /* an interrupt, now */
+void xt_cpu_setseg(xt_t *m, int s, uint16_t v);
+void xt_cpu_push(xt_t *m, uint16_t v);
+uint16_t xt_cpu_pop(xt_t *m);
+uint16_t xt_cpu_flags(xt_t *m);                     /* as PUSHF pushes them */
+
+/* ---------------------------------------------------------------------------
+ * xt_bios.c
+ * ------------------------------------------------------------------------ */
+void xt_bios_init(xt_t *m);                         /* the ROM, the vectors, the BDA */
+void xt_bios_hle(xt_t *m, uint8_t id);              /* the F1 trap */
+/* the flags the interrupt will return (at SS:SP+4) */
+void xt_bios_set_cf(xt_t *m, bool cf);
+void xt_bios_set_zf(xt_t *m, bool zf);
+/* the fonts in the ROM (offsets in F000) */
+#define XT_ROM_FONT8    0xFA6E          /* the first 128, where IBM's are */
+#define XT_ROM_FONT8HI  0xB800          /* the upper 128 (INT 1Fh)        */
+#define XT_ROM_FONT14   0xD000
+#define XT_ROM_FONT16   0xC000
+extern const uint8_t xt_font8[256 * 8];
+extern const uint8_t xt_font14[256 * 14];
+extern const uint8_t xt_font16[256 * 16];
+
+/* ---------------------------------------------------------------------------
+ * xt_video.c
+ * ------------------------------------------------------------------------ */
+void xt_video_init(xt_t *m);
+void xt_video_reset(xt_t *m);
+uint8_t xt_video_in(xt_t *m, uint16_t port);
+void xt_video_out(xt_t *m, uint16_t port, uint8_t v);
+uint8_t xt_vga_rd(xt_t *m, uint32_t a);
+void xt_vga_wr(xt_t *m, uint32_t a, uint8_t v);
+bool xt_video_render(xt_t *m);                      /* into m->fb; false: nothing new */
+void xt_video_int10(xt_t *m);
+void xt_video_set_mode(xt_t *m, int mode, bool clear);
+bool xt_video_vretrace(xt_t *m);
+void xt_video_frame_timing(xt_t *m);
+
+/* ---------------------------------------------------------------------------
+ * xt_sound.c
+ * ------------------------------------------------------------------------ */
+void xt_sound_init(xt_t *m);
+void xt_sound_free(xt_t *m);
+void xt_sound_reset(xt_t *m);
+void xt_sound_spk(xt_t *m);                         /* the speaker's input changed */
+void xt_sound_run(xt_t *m);                         /* samples up to now */
+uint8_t xt_sound_in(xt_t *m, uint16_t port);
+void xt_sound_out(xt_t *m, uint16_t port, uint8_t v);
+uint64_t xt_sound_next(xt_t *m);                    /* the next event (tick) */
+void xt_sound_tick(xt_t *m);
+/* the PIT channel 2's output now */
+bool xt_pit2_out(xt_t *m, uint64_t t);
+
+/* the OPL2 */
+xt_opl_t *xt_opl_new(int rate);
+void xt_opl_free(xt_opl_t *o);
+void xt_opl_reset(xt_opl_t *o);
+void xt_opl_write(xt_opl_t *o, uint8_t reg, uint8_t v);
+void xt_opl_mix(xt_opl_t *o, int32_t *out, int n);  /* adds n samples */
+bool xt_opl_quiet(const xt_opl_t *o);
+
+/* ---------------------------------------------------------------------------
+ * xt_disk.c
+ * ------------------------------------------------------------------------ */
+enum { XT_DISK_FLOPPY, XT_DISK_HD };
+struct xt_disk {
+    int      kind;                  /* XT_DISK_*                       */
+    uint32_t cyl, heads, spt, total;
+    uint8_t  ftype;                 /* floppy: the BIOS's drive type   */
+    bool     ro;
+    bool     dirty;
+    bool     lba_mbr;               /* a partition without its MBR: one made up */
+    uint32_t lba_off;               /* sectors in front of the image  */
+    /* the image: in memory (floppies), or a file (hard disks), or a folder */
+    uint8_t *img;
+    size_t   img_len;
+    void    *file;
+    struct xt_vfat *vfat;
+    char     path[320];
+};
+xt_disk_t *xt_disk_open(const char *path, bool floppy);
+xt_disk_t *xt_disk_folder(const char *dir, uint32_t mb);
+void xt_disk_close(xt_disk_t *d);                   /* writes back what changed */
+bool xt_disk_flush(xt_disk_t *d);
+bool xt_disk_read(xt_disk_t *d, uint32_t lba, uint8_t *buf, int n);
+bool xt_disk_write(xt_disk_t *d, uint32_t lba, const uint8_t *buf, int n);
+/* the folder's files written back now (the app pauses, closes) */
+void xt_disk_sync(xt_disk_t *d);
+bool xt_disk_busy(const xt_disk_t *d);              /* writes waiting to go to the card */
+void xt_disk_idle(xt_disk_t *d, uint32_t now_ms);   /* writes them after a pause */
+
+/* the folder drive (xt_vfat.c) */
+struct xt_vfat;
+struct xt_vfat *xt_vfat_open(const char *dir, uint32_t mb);
+void xt_vfat_close(struct xt_vfat *f);
+uint32_t xt_vfat_sectors(const struct xt_vfat *f);
+bool xt_vfat_read(struct xt_vfat *f, uint32_t lba, uint8_t *buf);
+bool xt_vfat_write(struct xt_vfat *f, uint32_t lba, const uint8_t *buf);
+int  xt_vfat_sync(struct xt_vfat *f);               /* files changed on the card */
+bool xt_vfat_pending(const struct xt_vfat *f);
+uint32_t xt_vfat_last_write(const struct xt_vfat *f);
+/* the boot: KERNEL.SYS read straight from the folder */
+uint8_t *xt_vfat_file(struct xt_vfat *f, const char *name, size_t *len);
