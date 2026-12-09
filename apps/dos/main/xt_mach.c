@@ -32,6 +32,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef XT_TRACE
+#include <stdio.h>
+#endif
 
 #define SLICE_MAX   1193            /* a millisecond                     */
 #define KBD_GAP     480             /* between two scancodes: 0.4 ms     */
@@ -647,6 +650,9 @@ static uint8_t uart_in(xt_t *m, int r)
 static void uart_out(xt_t *m, int r, uint8_t v)
 {
     xt_uart_t *u = &m->uart;
+#ifdef XT_TRACE
+    if (getenv("XT_UART")) fprintf(stderr, "uart out %d = %02X at %04X:%04X\n", r, v, m->s[XS_CS], m->ip);
+#endif
     if (!m->cfg.mouse) return;
     switch (r) {
     case 0:
@@ -712,7 +718,17 @@ static uint8_t joy_in(xt_t *m)
  * Ports
  * ------------------------------------------------------------------------ */
 
+static uint8_t xt_in_(xt_t *m, uint16_t port);
 uint8_t xt_in(xt_t *m, uint16_t port)
+{
+    uint8_t v = xt_in_(m, port);
+#ifdef XT_TRACE
+    if (getenv("XT_PORTS")) fprintf(stderr, "in  %03X = %02X at %04X:%04X\n", port, v, m->s[XS_CS], m->ip);
+#endif
+    return v;
+}
+
+static uint8_t xt_in_(xt_t *m, uint16_t port)
 {
     if (port < 0x10) return dma_in(m, port);
     switch (port) {
@@ -751,6 +767,9 @@ uint8_t xt_in(xt_t *m, uint16_t port)
 
 void xt_out(xt_t *m, uint16_t port, uint8_t v)
 {
+#ifdef XT_TRACE
+    if (getenv("XT_PORTS")) fprintf(stderr, "out %03X = %02X at %04X:%04X\n", port, v, m->s[XS_CS], m->ip);
+#endif
     if (port < 0x10) {
         dma_out(m, port, v);
         return;

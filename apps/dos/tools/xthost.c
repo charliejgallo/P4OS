@@ -251,6 +251,11 @@ int main(int argc, char **argv)
             break;
         }
 #endif
+        case 'u':
+            printf("uart mcr %02X ier %02X lcr %02X lsr %02X qn %d dx %d dy %d btn %d/%d | pic imr %02X irr %02X isr %02X\n",
+                   m->uart.mcr, m->uart.ier, m->uart.lcr, m->uart.lsr, m->uart.qn, m->uart.dx, m->uart.dy,
+                   m->uart.btn, m->uart.btn_sent, m->pic[0].imr, m->pic[0].irr, m->pic[0].isr);
+            break;
         case 'i':
             printf("CS:IP %04X:%04X SS:SP %04X:%04X AX %04X BX %04X CX %04X DX %04X FL %04X halted %d mode %02X\n",
                    m->s[XS_CS], m->ip, m->s[XS_SS], m->r.w[XR_SP], m->r.w[0], m->r.w[3], m->r.w[1], m->r.w[2], m->fl,
