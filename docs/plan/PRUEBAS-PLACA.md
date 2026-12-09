@@ -16,7 +16,10 @@ se prueba.
       **Jugado por el usuario:** en plena acción no llega a tiempo real (el
       núcleo AVR al 100 % de un núcleo): Ardu-Racer 35-38 pasos por
       segundo (~60 %), Hollow Seeker 36-42, CastleBoy 49-53; en menús, 60.
-      Pedida la optimización a la sesión de Arduboy.
+      Pedida la optimización a la sesión de Arduboy. **Con el intérprete
+      rápido** (rama `claude/arduboy-rapido`, instalado a mano para medir):
+      Ardu-Racer en la misma pantalla, sin dormir, a 60 pasos por segundo
+      (antes 35-38), la CPU al 94-99 %: llega justo.
 - [x] **ZX Spectrum** (`apps/spectrum`, mergeada a `main`): en la placa,
       GLAZX en el 128K a 50 cuadros por segundo con la CPU emulada al 55 %
       de un núcleo; GLAZX y Znake en `/spectrum/`. Falta que el usuario
