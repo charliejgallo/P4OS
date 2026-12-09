@@ -47,6 +47,51 @@ file lists what cannot, and why, so that new code follows it.
   PSRAM. What the rest is, and whether it can move, is not looked at yet.
   Off, it costs nothing.
 
+## Where the 32 MB of PSRAM go (2026-12-08)
+
+Measured on the board (`v0.38.0-34`, the firmware's ELF and the PSRAM left
+at each boot stage, which `aos_hal_boot_stage()` logs since this day), with
+the user's hub, webcam and pendrive plugged in:
+
+| | MB | What |
+|---|---|---|
+| The firmware's code | 3.87 | `.flash.text`, copied to PSRAM at boot and run from there (`CONFIG_SPIRAM_XIP_FROM_PSRAM`) |
+| The firmware's constants | 2.84 | `.flash.rodata`, copied too: 1.6 MB of it are fonts (`glyph_bitmap`); then esp-serial-flasher's stubs (113 KB), the portal's files (109 KB), the built-in English (91 KB), esp_hosted (70 KB), the apps' symbol table (30 KB) |
+| Statics in PSRAM | 1.60 | `.ext_ram.bss` (1.39: the menu 170 KB, Photos 168, the portal 159, the home screen 89, Zigbee ~130 in pieces, USB device mode 57...) and `.ext_ram_noinit` (0.26, what survives a restart) |
+| **The heap** | **24.2** | `/api/sysmon`, `memory.spiram.total` |
+
+What the boot takes from the heap, stage by stage:
+
+| Stage | Free after (KB) | Taken |
+|---|---|---|
+| (start) | 24146 | |
+| panel | 18635 | **5.4 MB**: the panel's three frame buffers (below) |
+| lvgl | 18267 | 0.37 MB: LVGL's two draw buffers (2 x 180 KB) |
+| touch, network, audio | 18246 | ~20 KB |
+| apps | 13698 | **4.5 MB**: MQTT's tables (365 KB), the emoji pack's index, the language catalogue (8000 strings), the menu, the icon pack, the Zigbee stack, the audio rings, the home screen. Not split further yet |
+| portal | 13680 | small |
+| card's apps | 11707 | **1.9 MB**: the HD icons decoded for the home screen (1.8 MB "new") and the apps' scan |
+| usb, up | 11681 | small |
+
+So an app that opens with the board idle has ~11 MB, and the largest block
+is ~10.5 MB. The levers, largest first:
+
+1. **The firmware from flash, not PSRAM** (`CONFIG_SPIRAM_XIP_FROM_PSRAM`
+   off): 6.7 MB more. It has been on since 0.5.0, with no note of why
+   (Espressif recommends it on the P4 for speed). Flash operations suspend
+   the cache either way (above), so what it would cost is speed: code and
+   fonts fetched from the QIO flash when not in the cache. To measure
+   before deciding: games' fps, a full redraw, the 3D viewer. It would also
+   take traffic off PSRAM, which the panel's refresh competes for.
+2. **The third frame buffer only for the apps that draw their own frames**
+   (`aos_hal_display_back`): 1.8 MB for the rest.
+3. **The HD icons let go while an app is in front**: up to 1.8 MB.
+4. The 4.5 MB of the apps stage, once split.
+
+Vision's text detector (PP-OCRv6 det at 736 x 736) wants 12.4 MB in one
+block for its activations: it fits only with the first lever, or a detector
+exported for a smaller picture.
+
 ## The panel's three frame buffers (2026-09-29)
 
 The DPI has three frame buffers of 1.8 MB each in PSRAM, 5.5 MB in all:

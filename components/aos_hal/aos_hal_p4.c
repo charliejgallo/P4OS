@@ -2010,7 +2010,11 @@ static esp_timer_handle_t s_hang_timer;
 void aos_hal_boot_stage(const char *stage)
 {
     snprintf(s_boot_stage, sizeof s_boot_stage, "%s", stage ? stage : "?");
-    ESP_LOGI(TAG, "boot stage: %s", s_boot_stage);
+    /* with the PSRAM each stage leaves, for docs/MEMORY.md's breakdown */
+    ESP_LOGI(TAG, "boot stage: %s (PSRAM free %u KB, largest %u KB; internal %u KB)", s_boot_stage,
+             (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
+             (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024),
+             (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
 }
 
 void aos_hal_alive(void)
