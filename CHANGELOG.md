@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.39.0 — 2026-12-09
 
 - **Vision reads text on the board.** The detector exported here at
   512 x 384 (the same PP-OCRv6 model, 40 % faster than Espressif's 736 x
@@ -35,7 +35,8 @@
   included (`docs/C6.md`). Also: the apps' cache goes with an update, and
   a lost interrupt of the C6's SDIO is found within 100 ms.
 - **The board speaks** (`aos_hal_say()`, `docs/VOICE.md`): PicoTTS with
-  its voices on the card (castellano, English, Deutsch, français, italiano),
+  its voices on the card (castellano, English, Deutsch, français, italiano;
+  each one a part of the system in the Store),
   loaded when it first speaks and let go after 30 s. Charla reads answers
   out loud, and its microphone button sends what is said to a
   speech-to-text service (OpenAI, Groq, whisper on the LAN) and reads the
@@ -46,7 +47,7 @@
   each copies with a tap, and all of them are read out loud or sent to the
   Translator, which opens on them and translates from "Detectar". Its models
   are an extra pack, `vision_texto_p4.pak` (1.9 MB).
-- **Charla** (Chat), a new app: a chat with language models over the
+- **AI Chat** (Charla), a new app: a chat with language models over the
   network, Anthropic's and OpenAI's protocols, so also OpenRouter, Groq,
   Gemini, Mistral, DeepSeek and a model on a computer of the LAN (Ollama,
   LM Studio, llama.cpp). The answer is drawn as it is written and can be
@@ -67,6 +68,9 @@
   USB host three different ways and roll a new firmware back. There is one
   enumerator; a hub's ports now wait their turn as the root ports did, and
   the three places it fell tolerate the case too (`components/usb/P4OS.md`).
+- **The icon packs** (3D toy and Line) with AI Chat: 126 apps each. AI
+  Chat, Monitor's memory cards and Vision's text mode in Portuguese,
+  French and Italian too.
 - `docs/USB.md`: why a transaction translator cannot be added to
   ESP-IDF's host (its descriptor DMA cannot do split transactions), and how
   to wire slow and fast devices meanwhile.

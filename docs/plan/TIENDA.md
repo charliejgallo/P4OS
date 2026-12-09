@@ -1475,6 +1475,17 @@ proyecto).
   (`docs/internal/RELEASE-0.38.0.md`). Publicada, `releases/latest` sirve
   su catálogo.
 
+- **Para la 0.39.0 (2026-12-09), los packs nuevos:** `juguete.pak` y
+  `linea.pak` con 126 apps (AI Chat), `vision_texto_p4.pak` (el detector de
+  texto exportado acá a 512 × 384) y **las voces de PicoTTS**, diez
+  archivos `voz_<idioma>_<nombre>.bin`, subidos a `v0.38.0` (la última
+  publicada), bajados de nuevo y comparados por SHA-256, y anotados con
+  `gen_store.py packs --tag v0.38.0`; `c6.bin` quedó en `v0.33.0` (otra
+  vez lo quiso mover). Las voces son cinco partes del sistema nuevas
+  (`sys-voice-es`, `-en`, `-de`, `-fr`, `-it`) que van a `tts/`: una ruta
+  que la Tienda acepta desde el firmware 0.39 (`sys_allowed()`; uno más
+  viejo las saltea sin romperse). Todos entraron a `CARRIED_PACKS`.
+
 ## Preguntas abiertas
 
 1. **El nombre.** "Tienda" se entiende, pero no se vende nada. Alternativas:

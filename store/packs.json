@@ -110,14 +110,14 @@
   "sha256": "1da5fb3b4f682c4bab066033afe6770ad6573d4f88f9a35603004bc5e22a669c"
  },
  "juguete.pak": {
-  "tag": "v0.37.0",
-  "size": 5197646,
-  "sha256": "618e53c77747c2191ca1493f4b59ae26057a97441d64e13ac9b5b8a2de21122f"
+  "tag": "v0.38.0",
+  "size": 5234190,
+  "sha256": "4b80a58a6fa788032c7bec2608a63b9ba6f41dd424d9a003716be5b01526766b"
  },
  "linea.pak": {
-  "tag": "v0.37.0",
-  "size": 3877851,
-  "sha256": "60f298aef0310ad3e1216ef5c41a9564ec7ae90e1824c7b22116922947c51419"
+  "tag": "v0.38.0",
+  "size": 3910399,
+  "sha256": "2c22a41b50b1476b954f76dc60b1e5ded1d1f8a7afa7bf885db24b3d34a703a3"
  },
  "lumbre_p4.pak": {
   "tag": "v0.35.1",
@@ -478,6 +478,61 @@
   "tag": "v0.34.2",
   "size": 626768,
   "sha256": "60ed3eac7c4e72284007d21f33f32c10c5e47ba8fd7c2fcc08305bd6bd476762"
+ },
+ "vision_texto_p4.pak": {
+  "tag": "v0.38.0",
+  "size": 1912208,
+  "sha256": "fbc0ec981413371bc2efa6aeaa3e58e5bb46f85ed856654ec89a824f9931f23d"
+ },
+ "voz_de_de_gl0_sg.bin": {
+  "tag": "v0.38.0",
+  "size": 634996,
+  "sha256": "39147b816d08bbbe64b23797804cf691a761ab73a7689ca9e2b6f87ace722654"
+ },
+ "voz_de_de_ta.bin": {
+  "tag": "v0.38.0",
+  "size": 440732,
+  "sha256": "df292826754713d5efb6c95d60582c17753e95856b4c735c3150db722b2c218a"
+ },
+ "voz_en_us_lh0_sg.bin": {
+  "tag": "v0.38.0",
+  "size": 777396,
+  "sha256": "d6946526696d9eb085f7b23b1fbdf7a9986caca658b645e9eb73c6514fd4789d"
+ },
+ "voz_en_us_ta.bin": {
+  "tag": "v0.38.0",
+  "size": 650668,
+  "sha256": "3a2a4d23de2a44dbbff50f69dcb9486be53b6d0a871d77cdc35f45c3e25e82aa"
+ },
+ "voz_es_es_ta.bin": {
+  "tag": "v0.38.0",
+  "size": 256744,
+  "sha256": "b18c60baf249466bf8785d333d8cb4cf1f6b62e5545986f621c66568f1851961"
+ },
+ "voz_es_es_zl0_sg.bin": {
+  "tag": "v0.38.0",
+  "size": 605280,
+  "sha256": "82e724d3c788767ec95f0d22b0ab738e677ad397f26ec0bbbf2c07aafdf29000"
+ },
+ "voz_fr_fr_nk0_sg.bin": {
+  "tag": "v0.38.0",
+  "size": 833236,
+  "sha256": "85e2d63cf9f5522ea2a483d25ddd1cb0c6bfeecc39c92884aecfe7d3f179837a"
+ },
+ "voz_fr_fr_ta.bin": {
+  "tag": "v0.38.0",
+  "size": 381936,
+  "sha256": "d9da5eb3cd7aac7071ab8ff7fee8d716f58572ee5393c1f0a8db946d6bf32f97"
+ },
+ "voz_it_it_cm0_sg.bin": {
+  "tag": "v0.38.0",
+  "size": 628268,
+  "sha256": "c48be4dc1f5a3c77a3dc4c8a457949b69bc433d674fac4fac91d49c01770e7e4"
+ },
+ "voz_it_it_ta.bin": {
+  "tag": "v0.38.0",
+  "size": 252044,
+  "sha256": "9b243c3470660293691d0d4e000901d7c5d0fa71976b33986e92e93a860ade33"
  },
  "vuelos_p4.pak": {
   "tag": "v0.30.0",

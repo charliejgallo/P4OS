@@ -412,7 +412,9 @@ static bool allowed(const char *path, const char *file)
  * the portal's translations; fonts/<name>.pak, the colour emoji;
  * icons/<name>.pak, the HD icons (aos_icon_pack.h); zigbee/<name>.bin or
  * .txt, the Zigbee app's tables (the makers of radios, aos_154.c; what each
- * Tuya device is, aos_zigbee_tuya.c); and
+ * Tuya device is, aos_zigbee_tuya.c); tts/<lang>_<name>.bin, the voices
+ * the board speaks with (aos_tts.c, as the Android sources name them:
+ * "es-ES_ta.bin", since 0.39.0); and
  * firmware/<name>.bin, the radio's firmware, which Settings installs. */
 static bool sys_allowed(const char *path)
 {
@@ -428,6 +430,7 @@ static bool sys_allowed(const char *path)
         return !b && (ends(a + 1, ".bin") || ends(a + 1, ".txt")) && name_ok(a + 1, strlen(a + 1), "_.") && a[1] != '.';
     if (!strncmp(path, "icons/", 6)) return !b && ends(a + 1, ".pak") && name_ok(a + 1, strlen(a + 1), "_.") && a[1] != '.';
     if (!strncmp(path, "firmware/", 9)) return !b && ends(a + 1, ".bin") && name_ok(a + 1, strlen(a + 1), "_.") && a[1] != '.';
+    if (!strncmp(path, "tts/", 4)) return !b && ends(a + 1, ".bin") && name_ok(a + 1, strlen(a + 1), "_-.") && a[1] != '.';
     return false;
 }
 

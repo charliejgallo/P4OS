@@ -20,7 +20,11 @@ them; the board picks a language's two by their prefix:
 
 There is no Portuguese voice. "en" is en-US, or en-GB when only that one is
 there. They come with esp-picotts (`pico/lang`, Apache-2.0); they are not in
-git.
+git. **Since 0.39.0 the Store offers them** as parts of the system (`Voz en
+castellano`, `English voice`... in `store/system.json`, `sys-voice-<code>`):
+the files are assets of the release (`voz_es_es_ta.bin`...) that go to
+`tts/` with their Android names, a path the Store accepts since that
+firmware (`sys_allowed()` in `aos_store.c`). en-GB is not offered.
 
 ## How it works (`components/aos_hal/aos_tts.c`)
 
