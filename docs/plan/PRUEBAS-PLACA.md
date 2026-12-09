@@ -37,7 +37,11 @@ se prueba.
       (81-92 %). **Con la versión rápida** (rama `claude/c64-speed-713f78`,
       instalada a mano): Arkanoid jugándose a 50 cuadros por segundo con
       7,6-8,2 ms por cuadro (38-41 %), el sonido en el otro núcleo
-      (espera 0,03-0,10 ms). El C128 no se midió: faltan sus ROM. Falta: los
+      (espera 0,03-0,10 ms). El C128 no se midió: faltan sus ROM. **Los
+      bordes** acostada (`7a62663b`, la imagen pedida al tamaño que da el
+      PPA y el margen pintado en cada cuadro): en ocho capturas, las cuatro
+      bandas alrededor de la imagen sin un píxel cambiado, sólo negro y el
+      fondo. **El joystick oculto** anda (lo probó el usuario). Falta: los
       programas del usuario con las ROM originales, el C128 (sus ROM), la
       1541 exacta, el SID.
 
