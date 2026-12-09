@@ -75,3 +75,17 @@ tocar la placa. Después: probarla en la placa (la velocidad), los íconos
 
 - 2026-12-09: el listado. Lanzadas las tres primeras (ZX Spectrum,
   Commodore 64, ScummVM), cada una en su rama.
+- 2026-12-09: **Commodore 64** (`apps/c64`, rama `claude/app-c64-713f78`):
+  máquina propia en C (6510, VIC-II por líneas dibujado hasta el ciclo de
+  cada cambio, CIA por eventos, SID por muestra, la 1541 exacta con su
+  6502 y GCR, y una rápida por trampas del KERNAL), .d64/.t64/.tap/.prg/
+  .crt y zip, el teclado del C64 en pantalla (siempre, nunca o sin teclado
+  USB) y USB mapeado, joystick en el puerto 1 o 2, paletas y efectos de
+  CRT. En la Mac, 0,14-0,22 ms por cuadro (el Neo Geo hace 0,24 en la Mac
+  y 13-17 ms en la placa): se estima 10-15 ms de los 20 de un cuadro PAL,
+  **a medir en la placa**. Probada con discos del usuario (fuera de git),
+  una .tap y una .t64, y con programas propios (`tools/mkdemo.py`). Lo
+  compartible con las demás (shaders, lista, zip) quedó copiado de
+  Arduboy, sin un lugar común todavía. **El C128** no salió natural como
+  modo: necesita el Z80, el VDC y la MMU; el C64 de esta app es su base.
+

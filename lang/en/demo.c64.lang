@@ -1,0 +1,311 @@
+# amoledos-lang 1   es -> en
+# demo.c64.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/c64/main/cx_files.c:533
+Pepto (PAL)	Pepto (PAL)
+
+#: apps/c64/main/cx_files.c:536
+Colodore	Colodore
+
+#: apps/c64/main/cx_files.c:539
+Colores de la comunidad	Community colours
+
+#: apps/c64/main/cx_files.c:542
+Pepto (NTSC)	Pepto (NTSC)
+
+#: apps/c64/main/cx_files.c:545
+Monitor verde	Green monitor
+
+#: apps/c64/main/cx_files.c:546
+Monitor ámbar	Amber monitor
+
+#: apps/c64/main/cx_files.c:547
+Blanco y negro	Black and white
+
+#: apps/c64/main/cx_game.c:959
+#: apps/c64/main/cx_game.c:1122
+Tocá para volver	Tap to go back
+
+#: apps/c64/main/cx_game.c:1073
+Joystick en el puerto %d	Joystick in port %d
+
+#: apps/c64/main/cx_game.c:1117
+#: apps/c64/main/cx_game.c:1165
+Cargando...	Loading...
+
+#: apps/c64/main/cx_lib.c:144
+Discos	Disks
+
+#: apps/c64/main/cx_lib.c:144
+Disco	Disk
+
+#: apps/c64/main/cx_lib.c:145
+Cinta	Tape
+
+#: apps/c64/main/cx_lib.c:146
+Cinta (T64)	Tape (T64)
+
+#: apps/c64/main/cx_lib.c:147
+Programa	Program
+
+#: apps/c64/main/cx_lib.c:148
+#: apps/c64/main/cx_menu.c:395
+Cartucho	Cartridge
+
+#: apps/c64/main/cx_lib.c:149
+La máquina sola, para escribir en BASIC	The machine alone, to write in BASIC
+
+#: apps/c64/main/cx_lib.c:203
+#: apps/c64/main/cx_lib.c:427
+Buscando en la tarjeta...	Looking on the card...
+
+#: apps/c64/main/cx_lib.c:257
+%d programa	%d program
+
+#: apps/c64/main/cx_lib.c:257
+%d programas	%d programs
+
+#: apps/c64/main/cx_lib.c:263
+Faltan %s. Las ROM del C64 tienen dueño y no vienen con la app: copialas a la carpeta c64/bios de la tarjeta (sirven los archivos de otro emulador, como kernal, basic y chargen; también las Open ROMs libres de MEGA65). Para la carga exacta, además, la de la 1541.	Missing: %s. The C64's ROMs are copyrighted and do not come with the app: copy them to the card's c64/bios folder (another emulator's files will do, such as kernal, basic and chargen; so will MEGA65's free Open ROMs). For the exact load, the 1541's as well.
+
+#: apps/c64/main/cx_lib.c:267
+Faltan las ROM	The ROMs are missing
+
+#: apps/c64/main/cx_lib.c:336
+Poné discos (.d64), cintas (.tap, .t64), cartuchos (.crt) o programas (.prg), sueltos o en .zip, en la carpeta %s de la tarjeta, o una carpeta por juego. Hay mucho software libre de la escena del C64.	Put disks (.d64), tapes (.tap, .t64), cartridges (.crt) or programs (.prg), loose or in a .zip, in the card's %s folder, or a folder per game. The C64 scene has plenty of free software.
+
+#: apps/c64/main/cx_lib.c:340
+No hay programas en la tarjeta	No programs on the card
+
+#: apps/c64/main/cx_menu.c:289
+Seguir	Continue
+
+#: apps/c64/main/cx_menu.c:290
+Reiniciar	Reset
+
+#: apps/c64/main/cx_menu.c:291
+Salir	Quit
+
+#: apps/c64/main/cx_menu.c:294
+Guardar aquí	Save here
+
+#: apps/c64/main/cx_menu.c:295
+Volver a lo guardado	Back to the save
+
+#: apps/c64/main/cx_menu.c:297
+Mudo	Mute
+
+#: apps/c64/main/cx_menu.c:298
+Volumen	Volume
+
+#: apps/c64/main/cx_menu.c:300
+Video (cambiarlo reinicia la máquina)	Video (changing it resets the machine)
+
+#: apps/c64/main/cx_menu.c:302
+Sonido	Sound
+
+#: apps/c64/main/cx_menu.c:306
+Rápida	Fast
+
+#: apps/c64/main/cx_menu.c:306
+Exacta (1541)	Exact (1541)
+
+#: apps/c64/main/cx_menu.c:307
+Carga de disco	Disk loading
+
+#: apps/c64/main/cx_menu.c:309
+La exacta necesita la ROM de la 1541 en c64/bios.	The exact one needs the 1541's ROM in c64/bios.
+
+#: apps/c64/main/cx_menu.c:310
+Con las Open ROMs la carga rápida sólo hace LOAD; para lo demás, la exacta.	With the Open ROMs the fast drive only does LOAD; for the rest, the exact one.
+
+#: apps/c64/main/cx_menu.c:311
+La rápida carga al instante; si un juego se cuelga cargando, probá la exacta.	The fast one loads at once; if a game hangs while loading, try the exact one.
+
+#: apps/c64/main/cx_menu.c:315
+#: apps/c64/main/cx_menu.c:468
+#: apps/c64/main/cx_menu.c:470
+No	Off
+
+#: apps/c64/main/cx_menu.c:315
+#: apps/c64/main/cx_menu.c:470
+Sí	On
+
+#: apps/c64/main/cx_menu.c:316
+Acelerar mientras carga	Hurry while loading
+
+#: apps/c64/main/cx_menu.c:317
+Todos los programas	All programs
+
+#: apps/c64/main/cx_menu.c:317
+Sólo este	Only this one
+
+#: apps/c64/main/cx_menu.c:318
+Estos ajustes valen para	These settings are for
+
+#: apps/c64/main/cx_menu.c:319
+Joystick: A elige, B vuelve, L y R cambian de pestaña.	Gamepad: A picks, B goes back, L and R change the tab.
+
+#: apps/c64/main/cx_menu.c:341
+Disquetera	Disk drive
+
+#: apps/c64/main/cx_menu.c:349
+Sacar el disco	Take the disk out
+
+#: apps/c64/main/cx_menu.c:351
+No hay un disco puesto.	No disk in the drive.
+
+#: apps/c64/main/cx_menu.c:358
+Los discos de este juego	This game's disks
+
+#: apps/c64/main/cx_menu.c:362
+Poner otro de la tarjeta	Put in another from the card
+
+#: apps/c64/main/cx_menu.c:376
+Ver más	See more
+
+#: apps/c64/main/cx_menu.c:379
+Datasette	Datasette
+
+#: apps/c64/main/cx_menu.c:390
+Sacar la cinta	Take the tape out
+
+#: apps/c64/main/cx_menu.c:392
+No hay una cinta puesta.	No tape in.
+
+#: apps/c64/main/cx_menu.c:402
+Sacar el cartucho (reinicia)	Take the cartridge out (resets)
+
+#: apps/c64/main/cx_menu.c:404
+Escribir por vos	Typed for you
+
+#: apps/c64/main/cx_menu.c:418
+Puerto 1	Port 1
+
+#: apps/c64/main/cx_menu.c:418
+Puerto 2	Port 2
+
+#: apps/c64/main/cx_menu.c:420
+El joystick está en el	The joystick is in
+
+#: apps/c64/main/cx_menu.c:421
+Casi todos los juegos usan el puerto 2; si el tuyo no se mueve, probá el 1.	Most games use port 2; if yours does not move, try port 1.
+
+#: apps/c64/main/cx_menu.c:425
+Sin teclado USB	Without a USB keyboard
+
+#: apps/c64/main/cx_menu.c:425
+Siempre	Always
+
+#: apps/c64/main/cx_menu.c:425
+Nunca	Never
+
+#: apps/c64/main/cx_menu.c:426
+El teclado en la pantalla	The keyboard on the screen
+
+#: apps/c64/main/cx_menu.c:427
+Botón B (y la primera tecla junto a FIRE)	Button B (and the first key beside FIRE)
+
+#: apps/c64/main/cx_menu.c:428
+Botón L (la segunda)	Button L (the second)
+
+#: apps/c64/main/cx_menu.c:429
+Botón R (la tercera)	Button R (the third)
+
+#: apps/c64/main/cx_menu.c:430
+Chico	Small
+
+#: apps/c64/main/cx_menu.c:430
+Mediano	Medium
+
+#: apps/c64/main/cx_menu.c:430
+Grande	Large
+
+#: apps/c64/main/cx_menu.c:431
+Tamaño del joystick en la pantalla	Size of the on-screen joystick
+
+#: apps/c64/main/cx_menu.c:437
+Paleta	Palette
+
+#: apps/c64/main/cx_menu.c:466
+Completo	Full
+
+#: apps/c64/main/cx_menu.c:466
+Fino	Thin
+
+#: apps/c64/main/cx_menu.c:466
+Sin borde	No border
+
+#: apps/c64/main/cx_menu.c:467
+Borde	Border
+
+#: apps/c64/main/cx_menu.c:468
+Suaves	Soft
+
+#: apps/c64/main/cx_menu.c:468
+Marcadas	Strong
+
+#: apps/c64/main/cx_menu.c:469
+Líneas de barrido	Scanlines
+
+#: apps/c64/main/cx_menu.c:471
+Máscara de monitor CRT	CRT shadow mask
+
+#: apps/c64/main/cx_menu.c:472
+Colores suaves de TV	Soft TV colours
+
+#: apps/c64/main/cx_menu.c:475
+Brillo	Brightness
+
+#: apps/c64/main/cx_menu.c:478
+Saturación	Saturation
+
+#: apps/c64/main/cx_menu.c:479
+Llenar	Fill
+
+#: apps/c64/main/cx_menu.c:479
+Entera (nítida)	Whole (sharp)
+
+#: apps/c64/main/cx_menu.c:480
+Escala	Scale
+
+#: apps/c64/main/cx_menu.c:577
+Guardado	Saved
+
+#: apps/c64/main/cx_menu.c:593
+Puesto	In
+
+#: apps/c64/main/cx_menu.c:656
+Máquina	Machine
+
+#: apps/c64/main/cx_menu.c:656
+Medios	Media
+
+#: apps/c64/main/cx_menu.c:656
+Controles	Controls
+
+#: apps/c64/main/cx_menu.c:656
+Imagen	Picture
+
+#: apps/c64/main/cx_run.c:251
+No se pudo leer el archivo	The file could not be read
+
+#: apps/c64/main/cx_run.c:288
+Este cartucho no se puede usar	This cartridge cannot be used
+
+#: apps/c64/main/cx_run.c:290
+El archivo está dañado o no es de C64	The file is damaged or not a C64 one
+
+#: apps/c64/main/cx_run.c:330
+Faltan las ROM del C64: %s.\nPonelas en la carpeta c64/bios de la tarjeta.	The C64's ROMs are missing: %s.\nPut them in the card's c64/bios folder.
+
+#: apps/c64/main/cx_run.c:337
+#: apps/c64/main/cx_run.c:565
+Falta memoria	Not enough memory
+
+#: apps/c64/main/cx_run.c:576
+Otra app está usando el procesador	Another app is using the processor
