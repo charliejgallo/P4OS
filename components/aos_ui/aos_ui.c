@@ -846,6 +846,10 @@ void aos_ui_boot_start_run(void)
 
 /* A game: full screen, the screen kept on, not kept in the background. It
  * gets the wallpaper photos' memory while it runs (aos_wallpaper.c). */
+/* the home screen and the icon pack's pictures were let go for the app in
+ * front (a game, or an app known to take much): made again when it leaves */
+static bool s_home_let_go;
+
 static bool is_game(const aos_app_t *app)
 {
     uint32_t f = app->desc.flags;
@@ -862,8 +866,9 @@ static void leave_current(bool destroy_now)
     if (app->running) need_learn(app);      /* also when it stays in the background */
     if (destroy_now || !keepable(app) || !keep_on_leaving(app)) destroy_app(app);
     else if (app->root) lv_obj_add_flag(app->root, LV_OBJ_FLAG_HIDDEN);
-    if (is_game(app) && !app->running) {
-        aos_wall_photo_for_game(false);
+    if (is_game(app) && !app->running) aos_wall_photo_for_game(false);
+    if (s_home_let_go) {
+        s_home_let_go = false;
         aos_home_suspend(false);
     }
     aos_hal_app_context_set(NULL);
@@ -901,10 +906,16 @@ bool aos_ui_open(const char *id)
                     app->desc.id, (unsigned)need, (unsigned)home_kb);
         trim_for_game(app);
     }
-    if (game_starts) {
+    /* A big app too (one seen taking 3 MB or more, need_learn): the home
+     * screen's objects and its HD icons (~2 MB with a pack: measured on the
+     * board, 2026-12-08) are no use behind it. Vision's text needs every
+     * MB. Going home makes them again (leave_current), as after a game. */
+    bool big = !game_starts && need_of(app->desc.id) >= NEED_MIN_KB;
+    if (game_starts || big) {
         aos_home_suspend(true);
         aos_icon_pack_let_go();
-        trim_for_game(app);
+        if (game_starts) trim_for_game(app);
+        s_home_let_go = true;
         aos_hal_log("ui", "home screen let go for %s: %u KB of PSRAM free (%u before)", app->desc.id,
                     (unsigned)psram_free_kb(), (unsigned)home_kb);
     }

@@ -77,15 +77,24 @@ So an app that opens with the board idle has ~11 MB, and the largest block
 is ~10.5 MB. The levers, largest first:
 
 1. **The firmware from flash, not PSRAM** (`CONFIG_SPIRAM_XIP_FROM_PSRAM`
-   off): 6.7 MB more. It has been on since 0.5.0, with no note of why
-   (Espressif recommends it on the P4 for speed). Flash operations suspend
+   off): 6.7 MB more. Looked for on 2026-12-08: it came in with the very
+   first firmware skeleton (`f67af5e9`, "the shell on the P4 board"), as
+   Espressif's P4 examples have it, with no reason written and nothing
+   measured against running from flash; since then it was only mentioned
+   in passing (flash operations suspend the cache either way, `0541e481`;
+   the PSRAM copy checked byte for byte against the flash, `951abe7c`). Flash operations suspend
    the cache either way (above), so what it would cost is speed: code and
    fonts fetched from the QIO flash when not in the cache. To measure
    before deciding: games' fps, a full redraw, the 3D viewer. It would also
    take traffic off PSRAM, which the panel's refresh competes for.
 2. **The third frame buffer only for the apps that draw their own frames**
    (`aos_hal_display_back`): 1.8 MB for the rest.
-3. **The HD icons let go while an app is in front**: up to 1.8 MB.
+3. **The HD icons let go while an app is in front**: done on 2026-12-08 for
+   the apps known to take 3 MB or more (`need_learn`, the "app_need"
+   preference), as it was for games: the home screen's objects and the icon
+   pack's pictures go when one opens and come back when it leaves
+   (`s_home_let_go`, `aos_ui.c`). Games went from ~10 to ~14 MB free with
+   this and the background apps closed.
 4. The 4.5 MB of the apps stage, once split.
 
 Vision's text detector (PP-OCRv6 det at 736 x 736) wants 12.4 MB in one

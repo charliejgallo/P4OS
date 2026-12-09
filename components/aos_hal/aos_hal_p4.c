@@ -610,9 +610,14 @@ static volatile int s_c6_link;          /* 0 coming up, 1 up, -1 failed */
  * (CMakeLists.txt); nothing else on the board waits on an SDIO interrupt. */
 esp_err_t __real_sdmmc_io_wait_int(sdmmc_card_t *card, TickType_t timeout_ticks);
 static uint32_t s_sdio_found;           /* answers found by looking again, not by their edge */
+/* EXPERIMENT (2026-12-08): /data/sdio_slice with "0" turns the slices off,
+ * to compare how often the link fails with and without them; read once by
+ * c6_link_task() before the link comes up */
+static bool s_sdio_slices = true;
 
 esp_err_t __wrap_sdmmc_io_wait_int(sdmmc_card_t *card, TickType_t timeout_ticks)
 {
+    if (!s_sdio_slices) return __real_sdmmc_io_wait_int(card, timeout_ticks);
     const TickType_t slice = pdMS_TO_TICKS(100);
     bool forever = timeout_ticks >= (TickType_t)0xFFFFFFFFu;
     bool timed_out = false;
@@ -645,6 +650,13 @@ static void c6_link_task(void *arg)
     extern int eh_host_init(const void *cfg);
     extern int eh_host_connect_to_slave(void);
     int64_t t0 = esp_timer_get_time();
+    FILE *sf = fopen(SD_ROOT "/data/sdio_slice", "r");
+    if (sf) {
+        int ch = fgetc(sf);
+        fclose(sf);
+        s_sdio_slices = ch != '0';
+    }
+    ESP_LOGI(TAG, "the C6's SDIO: the wait %s", s_sdio_slices ? "in slices of 100 ms" : "as ESP-IDF's (no slices)");
     int a = eh_host_init(NULL), b = a == 0 ? eh_host_connect_to_slave() : a;
     s_c6_link = (a == 0 && b == 0) ? 1 : -1;
     ESP_LOGI(TAG, "the C6's link, after the card: %s (%d/%d), %lld ms", s_c6_link > 0 ? "up" : "FAILED", a, b,
