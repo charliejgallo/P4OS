@@ -7,6 +7,10 @@ An iPhone-style operating system for the
 32 MB of PSRAM) and an ESP32-C6 that does the Wi-Fi, the Bluetooth and,
 since 0.34, the Zigbee radio.
 
+**[The project page](https://charliejgallo.github.io/P4OS/)** has the
+pictures, every app in the Store, and an installer that flashes the board
+from Chrome or Edge over USB, with no tools to install.
+
 It has a home screen with pages, folders and a dock, a control centre and
 notifications, and a lock screen with an optional code, and it runs in
 portrait or landscape. There are twenty-five built-in apps and, since
@@ -112,6 +116,9 @@ A new board needs a cable once, and nothing after that.
    [latest release](https://github.com/charliejgallo/P4OS/releases/latest),
    unpack it and, from inside the folder,
    `esptool.py --chip esp32p4 -p <port> write_flash @flash_args`.
+   Or, in Chrome or Edge, with the
+   [project page's installer](https://charliejgallo.github.io/P4OS/#install),
+   which also tells which chip the board has.
 2. **Put a microSD in**, formatted as FAT32. An empty one is fine.
 3. **Join the Wi-Fi** in Settings → Networks, and pick the language.
 4. **Open the Store** and get the apps you want. They install and open

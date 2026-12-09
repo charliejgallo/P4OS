@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P4OS – an iPhone-style operating system for the ESP32-P4</title>
+<meta name="description" content="P4OS is an open-source, iPhone-style operating system for the ESP32-P4 (Waveshare ESP32-P4-WIFI6-Touch-LCD-5): home screen, control centre, lock screen, an app Store with 80+ apps and games, a web portal, Zigbee, Bluetooth and USB. Install it from Chrome over USB.">
+<meta name="keywords" content="P4OS, ESP32-P4, ESP32-P4 operating system, Waveshare ESP32-P4-WIFI6-Touch-LCD-5, ESP32 OS, ESP-IDF, LVGL, ESP32-C6, web installer">
+<link rel="canonical" href="@@BASE@@">
+<meta name="theme-color" content="#0b0b12">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="P4OS">
+<meta property="og:title" content="P4OS – an iPhone-style operating system for the ESP32-P4">
+<meta property="og:description" content="Open-source firmware for the Waveshare ESP32-P4-WIFI6-Touch-LCD-5: a phone-like UI, an app Store with 80+ apps and games, installed from the browser over USB.">
+<meta property="og:url" content="@@BASE@@">
+<meta property="og:image" content="@@BASE@@og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="P4OS: the Store, the home screen and a game on the ESP32-P4 board">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="P4OS – an iPhone-style operating system for the ESP32-P4">
+<meta name="twitter:description" content="Open-source firmware for the Waveshare ESP32-P4-WIFI6-Touch-LCD-5, with an app Store and a browser installer.">
+<meta name="twitter:image" content="@@BASE@@og.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "P4OS",
+  "alternateName": "P4 OS",
+  "description": "An iPhone-style operating system for the ESP32-P4 (Waveshare ESP32-P4-WIFI6-Touch-LCD-5).",
+  "applicationCategory": "OperatingSystem",
+  "operatingSystem": "ESP32-P4",
+  "softwareVersion": "@@VERSION@@",
+  "license": "https://opensource.org/licenses/MIT",
+  "url": "@@BASE@@",
+  "downloadUrl": "https://github.com/charliejgallo/P4OS/releases/latest",
+  "codeRepository": "https://github.com/charliejgallo/P4OS",
+  "image": "@@BASE@@og.png",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+  "author": {"@type": "Person", "name": "Charlie Gallo", "url": "https://github.com/charliejgallo"}
+}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#">P4OS</a>
+  <nav>
+    <a href="#install">Install</a>
+    <a href="#apps">Apps</a>
+    <a href="#docs">Docs</a>
+    <a href="https://github.com/charliejgallo/P4OS">GitHub</a>
+  </nav>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="hero-text">
+    <h1>P4OS</h1>
+    <p class="lead">An iPhone-style operating system for the <strong class="nw">ESP32-P4</strong>, made for the
+      <a href="https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-5.htm">Waveshare <span class="nw">ESP32-P4-WIFI6-Touch-LCD-5</span></a>.</p>
+    <p>A home screen with pages, folders and a dock, a control centre, notifications and a lock screen,
+      in portrait or landscape. Twenty-five built-in apps, and a Store on the board that installs
+      @@APP_COUNT@@ more from the microSD card, @@GAME_COUNT@@ of them games. Open source, MIT licence.</p>
+    <div class="cta">
+      <a class="btn primary" href="#install">Install from the browser</a>
+      <a class="btn" href="https://github.com/charliejgallo/P4OS">Source on GitHub</a>
+      <a class="btn" href="https://github.com/charliejgallo/P4OS/releases/latest">Release @@VERSION@@</a>
+    </div>
+  </div>
+  <div class="hero-shots" aria-hidden="false">
+    <img class="phone back" src="img/app-store.png" width="720" height="1280" alt="The Store on the board, listing apps to get">
+    <img class="phone front" src="img/sim-home.png" width="360" height="640" alt="The P4OS home screen: Home Assistant, Terminal, Flasher, Bus, Clock, Photos, Calendar and a dock">
+    <img class="phone back right" src="img/app-monsterhop.jpg" width="720" height="1280" alt="Monster Hop, one of the games">
+  </div>
+</section>
+
+<section class="board">
+  <h2>The board</h2>
+  <p>The Waveshare ESP32-P4-WIFI6-Touch-LCD-5 is a 5" 720×1280 touch board with an
+    ESP32-P4 (two RISC-V cores at 400 MHz, 32 MB of PSRAM, 32 MB of flash) and an ESP32-C6 that
+    does the Wi-Fi 6, the Bluetooth and the Zigbee radio. P4OS runs on both kinds of P4 silicon, chip
+    v1.x and v3.x, with one image for each.</p>
+</section>
+
+<section class="features">
+  <h2>What it does</h2>
+  <div class="grid">
+    <article><h3>A Store of its own</h3>
+      <p>The board lists, installs and updates its apps from a catalogue published with each release,
+      and fetches its own next firmware. Apps open right away, with no restart.</p></article>
+    <article><h3>Games</h3>
+      <p>Mila, a Sokoban in Blender 3D, Monster Hop, golf, pool, a 3D pinball with six tables, a tower
+      defense, Doom at 35 fps, Duke Nukem 3D, and an emulator of fourteen consoles.</p></article>
+    <article><h3>Tools</h3>
+      <p>Notes, offline maps, internet radio, IP cameras, video, a VNC viewer, 3D printers, a computer
+      algebra system, a data logger, Lua and MicroPython.</p></article>
+    <article><h3>The workshop</h3>
+      <p>I2C, SPI, 1-Wire and GPIO on the 40-pin header with 112 kinds of sensor, LED strips, a serial
+      terminal, an ESP32/Arduino/SWD programmer, RS485 and Modbus, DMX512, CAN, a logic analyser.</p></article>
+    <article><h3>Wireless</h3>
+      <p>A Zigbee hub of its own, the iPhone's notifications and music over Bluetooth, the board as a
+      Bluetooth keyboard, AirPlay, Google Cast and DLNA speakers, a Wi-Fi network joined by QR code.</p></article>
+    <article><h3>USB</h3>
+      <p>The board as a keyboard, mouse, gamepad, MIDI device, network or disk for a computer, and as a
+      USB host for pendrives, gamepads, webcams, sound cards and an RTL-SDR radio.</p></article>
+    <article><h3>A web portal</h3>
+      <p>Files, firmware updates, the log and a page for every app that wants one, at
+      <code>p4os.local</code>. A phone on the portal is also a gamepad.</p></article>
+    <article><h3>Messages and cameras</h3>
+      <p>Telegram with your own account, mail over IMAP and SMTP, Meshtastic, a Telegram bot of the
+      board's own; a USB webcam as a security camera for Frigate, or one that sees faces and objects.</p></article>
+  </div>
+</section>
+
+<section class="gallery" aria-label="Screens">
+  <h2>Screens</h2>
+  <div class="strip land">
+    <figure><img loading="lazy" src="img/sim-home-landscape.png" width="960" height="540" alt="The home screen in landscape"><figcaption>The home screen, in landscape</figcaption></figure>
+    <figure><img loading="lazy" src="img/sim-settings-landscape.png" width="960" height="540" alt="Settings, USB, in landscape"><figcaption>Settings</figcaption></figure>
+    <figure><img loading="lazy" src="img/land-doom.jpg" width="800" height="450" alt="Doom running on the ESP32-P4"><figcaption>Doom at 35 fps</figcaption></figure>
+    <figure><img loading="lazy" src="img/land-vision.png" width="1280" height="720" alt="Vision detecting hands in a photo with esp-dl"><figcaption>Vision, with Espressif's esp-dl</figcaption></figure>
+    <figure><img loading="lazy" src="img/land-golf.jpg" width="800" height="450" alt="Golf, a 3D golf game"><figcaption>Golf</figcaption></figure>
+    <figure><img loading="lazy" src="img/land-mesa.jpg" width="800" height="450" alt="Chess on the board games app"><figcaption>Board games</figcaption></figure>
+    <figure><img loading="lazy" src="img/land-oficina.png" width="1280" height="720" alt="Office, a spreadsheet with formulas"><figcaption>Office</figcaption></figure>
+    <figure><img loading="lazy" src="img/land-turbo.jpg" width="800" height="450" alt="Turbo, a racing game"><figcaption>Turbo</figcaption></figure>
+  </div>
+  <div class="strip port">
+    <figure><img loading="lazy" src="img/sys-lock-widgets.jpg" width="720" height="1280" alt="The lock screen with widgets"><figcaption>Lock screen</figcaption></figure>
+    <figure><img loading="lazy" src="img/sys-library.jpg" width="720" height="1280" alt="The App Library"><figcaption>App Library</figcaption></figure>
+    <figure><img loading="lazy" src="img/app-store-app.jpg" width="720" height="1280" alt="An app's page in the Store"><figcaption>An app in the Store</figcaption></figure>
+    <figure><img loading="lazy" src="img/sys-clock-faces.png" width="720" height="1280" alt="Clock faces"><figcaption>Clock faces</figcaption></figure>
+    <figure><img loading="lazy" src="img/sim-mila.jpg" width="360" height="640" alt="Mila, a Sokoban with a black cat"><figcaption>Mila</figcaption></figure>
+  </div>
+  <p class="note">The captures come from the desktop simulator, which draws the same pixels as the board.</p>
+</section>
+
+<section id="install" class="install">
+  <h2>Install it from the browser</h2>
+  <p>This flashes P4OS @@VERSION@@ over USB, straight from this page, with
+    <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a>. It takes a couple of minutes
+    and is the only time the board needs a cable: later versions arrive by themselves, from
+    Settings → Update.</p>
+
+  <ol class="steps">
+    <li><strong>A computer with Chrome or Edge</strong> (Web Serial; Firefox and Safari do not have it).</li>
+    <li><strong>A USB-C data cable</strong> to the board's <em>UART</em> port, the one behind the CH340
+      chip. The other USB-C port is the OTG one and does not flash. On Windows, the CH340 may need its
+      driver.</li>
+    <li><strong>Which chip?</strong> The ESP32-P4 comes in two kinds of silicon, and an image for one does
+      not boot on the other. Let this page ask the board, or read it with
+      <code>esptool --chip esp32p4 chip_id</code>.</li>
+  </ol>
+
+  <div class="installer" id="installer">
+    <div class="detect">
+      <button class="btn" id="detect" type="button">Check my chip</button>
+      <span id="detect-out" role="status" aria-live="polite"></span>
+    </div>
+    <div class="buttons">
+      <div class="choice" id="choice-rev1_3">
+        <esp-web-install-button manifest="firmware/manifest-rev1_3.json">
+          <button slot="activate" class="btn primary" type="button">Install for chip v1.x</button>
+          <span slot="unsupported" class="warn">This browser cannot talk to a serial port. Use Chrome or Edge on a computer.</span>
+          <span slot="not-allowed" class="warn">The page must be served over HTTPS to use the serial port.</span>
+        </esp-web-install-button>
+        <span class="sub">image <code>rev1_3</code></span>
+      </div>
+      <div class="choice" id="choice-rev3_x">
+        <esp-web-install-button manifest="firmware/manifest-rev3_x.json">
+          <button slot="activate" class="btn primary" type="button">Install for chip v3.x</button>
+          <span slot="unsupported" class="warn">This browser cannot talk to a serial port. Use Chrome or Edge on a computer.</span>
+          <span slot="not-allowed" class="warn">The page must be served over HTTPS to use the serial port.</span>
+        </esp-web-install-button>
+        <span class="sub">image <code>rev3_x</code></span>
+      </div>
+    </div>
+    <p class="small">A board that already runs P4OS keeps its settings unless you choose to erase it when
+      asked. Nothing on the microSD card is touched. If the board does not boot after the install, it was
+      the other image: flash again with the other button.</p>
+  </div>
+
+  <h3>After the install</h3>
+  <ol class="steps">
+    <li>Put in a <strong>microSD card formatted as FAT32</strong> (an empty one is fine; exFAT is not read).</li>
+    <li>Join a <strong>2.4 GHz Wi-Fi network</strong> in Settings → Networks, and pick the language:
+      Spanish and English are in the firmware; German, French, Italian and Portuguese come from the
+      Store's System parts.</li>
+    <li>Open the <strong>Store</strong> and get the apps you want.</li>
+  </ol>
+
+  <details>
+    <summary>Flashing with esptool instead</summary>
+    <p>Download <code>p4os-rev1_3-full.zip</code> or <code>p4os-rev3_x-full.zip</code> from the
+      <a href="https://github.com/charliejgallo/P4OS/releases/latest">latest release</a>, unpack it,
+      and from inside the folder:</p>
+    <pre><code>esptool --chip esp32p4 -p &lt;port&gt; -b 460800 write_flash @flash_args</code></pre>
+    <p>The whole guide, including a board coming from 0.2x, is in
+      <a href="https://github.com/charliejgallo/P4OS/blob/main/docs/INSTALL.md">docs/INSTALL.md</a>.</p>
+  </details>
+</section>
+
+<section id="apps" class="apps">
+  <h2>The apps in the Store</h2>
+  <p>The catalogue of release @@VERSION@@. Each one is installed on the board from the Store, with its
+    own pictures, description and size.</p>
+<!-- @@APPS@@ -->
+</section>
+
+<section id="docs" class="docs">
+  <h2>Documentation</h2>
+  <ul class="links">
+    <li><a href="https://github.com/charliejgallo/P4OS#readme">README</a> — the whole tour, with pictures</li>
+    <li><a href="https://github.com/charliejgallo/P4OS/blob/main/docs/INSTALL.md">Installing and updating</a></li>
+    <li><a href="https://github.com/charliejgallo/P4OS/blob/main/docs/STORE.md">The Store</a>, and publishing apps of your own</li>
+    <li><a href="https://github.com/charliejgallo/P4OS/blob/main/docs/BUILDING.md">Building from source</a> with ESP-IDF, and the desktop simulator</li>
+    <li><a href="https://github.com/charliejgallo/P4OS/blob/main/docs/MODULES.md">Sensors and modules</a> on the 40-pin header</li>
+    <li><a href="https://github.com/charliejgallo/P4OS/blob/main/docs/SECURITY.md">Security</a> of the web portal</li>
+    <li><a href="https://github.com/charliejgallo/P4OS/blob/main/CHANGELOG.md">Changelog</a> and
+      <a href="https://github.com/charliejgallo/P4OS/releases">releases</a></li>
+    <li><a href="https://github.com/charliejgallo/P4OS/issues">Issues</a> — questions and bug reports</li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  <p>P4OS is open source under the MIT licence, by
+    <a href="https://github.com/charliejgallo">Charlie Gallo</a>. It descends from
+    <a href="https://github.com/charliejgallo/ESP32S3_AmoledOS">AmoledOS</a>.</p>
+  <p class="small">Not affiliated with Apple, Espressif or Waveshare. "iPhone-style" describes the look;
+    the names belong to their owners.</p>
+</footer>
+
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+<script type="module" src="install.js"></script>
+</body>
+</html>
