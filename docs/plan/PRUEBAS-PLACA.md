@@ -29,7 +29,11 @@ se prueba.
       `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
       `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
       de 20, la CPU emulada al 78-84 %. En vertical, el teclado en pantalla
-      tapa la cruz y el FIRE (pedido a la sesión del C64). Falta: los
+      tapa la cruz y el FIRE (pedido a la sesión del C64; **arreglado** en
+      `claude/c64-kbd-layout-713f78`: mostrar y ocultar el teclado en la
+      placa deja la pantalla limpia). Los 28 juegos del backup del usuario
+      en `/c64/`; Arkanoid carga con las Open ROMs, su intro a 50 cuadros
+      por segundo y hasta 18,5 ms por cuadro (93 %). Falta: los
       programas del usuario con las ROM originales, el C128 (sus ROM), la
       1541 exacta, el SID.
 
