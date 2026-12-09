@@ -468,7 +468,20 @@ bool vi_run_start(void)
 }
 
 /* waits for the worker: the module and this code go away after destroy() */
-void vi_run_stop(void)
+static bool run_stop(bool keep_engine);
+void vi_run_stop(void) { run_stop(false); }
+
+/* Into text with the app open: the run starts again as when the app opens
+ * in text (the room at text's size, a frame decoded before the model), so
+ * that the detector finds the block it finds then. The engine is kept: it
+ * stays in its place, and loading it again would want its 2.5 MB twice. */
+bool vi_run_restart(void)
+{
+    if (!run_stop(true)) return false;  /* the worker still runs: not a second one */
+    return vi_run_start();
+}
+
+static bool run_stop(bool keep_engine)
 {
     if (vi.running) {
         vi.stop = true;
@@ -477,15 +490,16 @@ void vi_run_stop(void)
             /* it still holds the frames and the engine: leave them to it */
             aos_hal_log("vision", "the worker did not stop");
             vi.running = false;
-            return;
+            return false;
         }
     }
     vi.running = false;
     s_api = NULL;
-    vi_engine_close();
+    if (!keep_engine) vi_engine_close();
     for (int i = 0; i < 3; i++) {
         vi_free(vi.fr[i].px);
         vi.fr[i].px = NULL;
     }
     vi_models_release();
+    return true;
 }
