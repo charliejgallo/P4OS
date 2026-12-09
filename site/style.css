@@ -123,14 +123,18 @@ summary { cursor: pointer; color: #9d93ff; }
 .cat { margin: 26px 0 0; }
 .cat h3 { color: var(--muted); font-weight: 600; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; }
 .applist { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.applist li {
-  display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: start;
+.applist li { display: flex; }
+.applist .app {
+  display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: start; width: 100%;
   background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
+.applist .app:hover { border-color: #4a4a66; background: #1e1e2e; }
+.applist .app:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* the rounded square of make_base() in aos_icon.c: corners at 22.5 % */
 .applist .ico { width: 52px; height: 52px; border-radius: 22.5%; display: block; }
 .applist b { display: block; font-size: 15px; }
-.applist div span { display: block; color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+.applist .t span { display: block; color: var(--muted); font-size: 13.5px; line-height: 1.4; }
 
 /* the workshop: text on one side, the bench's pictures on the other */
 .workshop .intro { max-width: 860px; color: var(--muted); }
@@ -166,6 +170,36 @@ summary { cursor: pointer; color: #9d93ff; }
 .lightbox p { color: var(--text); margin: 12px 0 0; text-align: center; max-width: 720px; font-size: 15px; }
 body.noscroll { overflow: hidden; }
 
+/* an app's card, as the Store shows it */
+#appcard {
+  width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow-y: auto;
+  background: var(--bg2); color: var(--text); border: 1px solid var(--line); border-radius: 20px;
+  padding: 22px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+}
+#appcard::backdrop { background: rgba(0, 0, 0, .7); }
+.ac-head { display: grid; grid-template-columns: 72px 1fr auto; gap: 16px; align-items: center; }
+.ico.big { width: 72px; height: 72px; border-radius: 22.5%; display: block; }
+#appcard h3 { font-size: 24px; margin: 0; }
+.ac-meta { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.ac-close {
+  width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--card); color: var(--text);
+  font-size: 22px; line-height: 1; cursor: pointer; align-self: start;
+}
+.ac-about { margin: 16px 0 10px; font-size: 16px; }
+.ac-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ac-chips span {
+  font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--card);
+  border: 1px solid var(--line); color: var(--muted);
+}
+.ac-chips span.need { color: var(--warn); border-color: #5a4220; }
+.ac-shots { display: flex; gap: 10px; overflow-x: auto; margin: 16px 0 6px; padding-bottom: 8px; scroll-snap-type: x mandatory; }
+.ac-shots img {
+  flex: none; height: 380px; width: auto; border-radius: 12px; border: 1px solid var(--line);
+  background: #000; scroll-snap-align: start;
+}
+.ac-desc p { color: var(--muted); font-size: 15px; margin: 10px 0; }
+.ac-extras:empty, .ac-links:empty { display: none; }
+
 .links { padding-left: 20px; }
 .links li { margin: 6px 0; }
 
@@ -195,4 +229,9 @@ footer { border-top: 1px solid var(--line); margin-top: 56px; padding-top: 18px;
   .strip.port figure { width: 150px; }
   .tool { padding: 16px; }
   .tool-shots img { height: 250px; }
+  #appcard { padding: 16px; }
+  .ac-head { grid-template-columns: 56px 1fr auto; gap: 12px; }
+  .ico.big { width: 56px; height: 56px; }
+  #appcard h3 { font-size: 20px; }
+  .ac-shots img { height: 300px; }
 }

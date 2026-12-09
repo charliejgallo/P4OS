@@ -8,6 +8,9 @@
 # run copies the bootloader, the partition table, the OTA data and the app of
 # both chip profiles out of the release's p4os-<profile>-full.zip.
 #
+# The apps' cards read their pictures from shots/, copied from the
+# releases each picture is in.
+#
 # Needs Settings → Pages → Source: "GitHub Actions", once.
 name: pages
 
@@ -58,7 +61,8 @@ jobs:
             -p 'p4os-rev1_3-full.zip' -p 'p4os-rev3_x-full.zip' -p 'p4os-store.ndjson'
           for p in rev1_3 rev3_x; do unzip -q "rel/p4os-$p-full.zip" -d "rel/$p"; done
       - name: the page
-        run: python3 tools/gen_site.py --release "$tag" --store rel/p4os-store.ndjson --fw rel --out _site
+        # --shots: the Store's pictures of every app, copied next to the page (about 10 MB)
+        run: python3 tools/gen_site.py --release "$tag" --store rel/p4os-store.ndjson --fw rel --out _site --shots
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
