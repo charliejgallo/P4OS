@@ -340,6 +340,14 @@ segments, counted by the loader) and the UI (`aos_ui_mem_wallpaper`,
 of the heap's used part. The internal RAM from its sections and a walk of
 its heap: task stacks (the block holding `pxStackBase`), the DMA reserve,
 blocks under 1 KB, other blocks. `aos_hal_mem_book()`, every other second.
+On the board, 2026-12-08, Monitor open, nothing else, webcam plugged in:
+PSRAM frame buffers 5.3 MB, code 3.9, constants 2.8, variables 1.6, LVGL's
+drawing 0.36, wallpaper photo 1.8, HD icons 2.5, language 0.9, the rest
+2.2, free 10.7. Internal: IRAM code 88 KB, variables 85, **task stacks 110**
+(46 tasks; lvgl 12, flashop 8, zigbee 8, aos_aout 6, USB-UVC 6,
+nimble_host 5), the DMA reserve 32, blocks under 1 KB 90, other blocks 16,
+free 118. The stacks were ~58 KB in the audit above: Zigbee, NimBLE and
+the USB camera's tasks came since.
 
 **Who holds the internal RAM now** (`GET /api/heap`, home screen):
 
