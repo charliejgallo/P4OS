@@ -1,0 +1,152 @@
+# amoledos-lang 1   es -> de
+# demo.scummvm.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/scummvm/main/svm_game.c:710
+Tocá de nuevo para salir del juego (lo que no guardaste se pierde)	Nochmal tippen, um das Spiel zu verlassen (nicht Gespeichertes geht verloren)
+
+#: apps/scummvm/main/svm_game.c:774
+Menú	Menü
+
+#: apps/scummvm/main/svm_game.c:775
+Teclado	Tastatur
+
+#: apps/scummvm/main/svm_game.c:776
+Derecho	Rechts
+
+#: apps/scummvm/main/svm_game.c:777
+Saltar	Überspringen
+
+#: apps/scummvm/main/svm_game.c:778
+Salir	Beenden
+
+#: apps/scummvm/main/svm_game.c:805
+Panel táctil\n\nMové el puntero y tocá para hacer clic.\nDos dedos o mantener apretado: botón derecho.	Touchpad\n\nZeiger bewegen, tippen zum Klicken.\nZwei Finger oder lang drücken: rechte Taste.
+
+#: apps/scummvm/main/svm_game.c:862
+Abriendo %s...	%s wird geöffnet...
+
+#: apps/scummvm/main/svm_game.c:870
+#: apps/scummvm/main/svm_game.c:889
+#: apps/scummvm/main/svm_game.c:1020
+Tocá para volver	Zum Zurückgehen tippen
+
+#: apps/scummvm/main/svm_game.c:888
+No se pudo arrancar ScummVM	ScummVM konnte nicht starten
+
+#: apps/scummvm/main/svm_game.c:1020
+ScummVM se detuvo	ScummVM wurde angehalten
+
+#: apps/scummvm/main/svm_lib.c:135
+ScummVM no reconoce los archivos de esta carpeta	ScummVM erkennt die Dateien in diesem Ordner nicht
+
+#: apps/scummvm/main/svm_lib.c:296
+No reconocido	Nicht erkannt
+
+#: apps/scummvm/main/svm_lib.c:308
+1 juego	1 Spiel
+
+#: apps/scummvm/main/svm_lib.c:309
+%d juegos	%d Spiele
+
+#: apps/scummvm/main/svm_lib.c:319
+No hay juegos todavía.\n\nCopiá cada juego en una carpeta propia dentro de scummvm/ en la tarjeta (por ejemplo scummvm/monkey/), con sus archivos tal como vienen: ScummVM lo reconoce solo.\n\nEn la Tienda están los juegos libres que ScummVM puede repartir: Beneath a Steel Sky, Flight of the Amazon Queen, Lure of the Temptress y Drascula.	Noch keine Spiele.\n\nKopiere jedes Spiel in einen eigenen Ordner in scummvm/ auf der Karte (zum Beispiel scummvm/monkey/), mit seinen Dateien, wie sie sind: ScummVM erkennt es von selbst.\n\nIm Store gibt es die freien Spiele, die ScummVM weitergeben darf: Beneath a Steel Sky, Flight of the Amazon Queen, Lure of the Temptress und Drascula.
+
+#: apps/scummvm/main/svm_lib.c:346
+Desempacando %s... %d%%	%s wird entpackt... %d%%
+
+#: apps/scummvm/main/svm_lib.c:347
+Reconociendo %s...	%s wird erkannt...
+
+#: apps/scummvm/main/svm_lib.c:348
+Buscando juegos...	Spiele werden gesucht...
+
+#: apps/scummvm/main/svm_set.c:181
+Ajustes	Einstellungen
+
+#: apps/scummvm/main/svm_set.c:189
+Cuando el juego pide texto	Wenn das Spiel Text verlangt
+
+#: apps/scummvm/main/svm_set.c:190
+Siempre	Immer
+
+#: apps/scummvm/main/svm_set.c:191
+Sin teclado conectado	Ohne angeschlossene Tastatur
+
+#: apps/scummvm/main/svm_set.c:192
+Nunca	Nie
+
+#: apps/scummvm/main/svm_set.c:193
+Teclado en pantalla	Bildschirmtastatur
+
+#: apps/scummvm/main/svm_set.c:194
+Con un teclado USB o Bluetooth conectado se escribe con él. El botón del teclado en la barra del juego lo muestra y lo oculta en cualquier momento.	Mit einer USB- oder Bluetooth-Tastatur tippst du auf ihr. Die Tastatur-Taste in der Leiste des Spiels blendet sie jederzeit ein und aus.
+
+#: apps/scummvm/main/svm_set.c:199
+Tocar es hacer clic	Tippen ist Klicken
+
+#: apps/scummvm/main/svm_set.c:200
+Como un trackpad	Wie ein Trackpad
+
+#: apps/scummvm/main/svm_set.c:201
+El dedo	Der Finger
+
+#: apps/scummvm/main/svm_set.c:202
+Tocar hace clic donde tocás; arrastrar mueve el puntero sin hacer clic; mantener apretado o tocar con dos dedos es el botón derecho. Como trackpad, el dedo mueve el puntero y un toque hace clic donde está. Un mouse USB o Bluetooth anda siempre.	Tippen klickt dort, wo du tippst; Ziehen bewegt den Zeiger ohne Klick; lang drücken oder mit zwei Fingern tippen ist die rechte Taste. Als Trackpad bewegt der Finger den Zeiger und ein Tippen klickt, wo er ist. Eine USB- oder Bluetooth-Maus funktioniert immer.
+
+#: apps/scummvm/main/svm_set.c:208
+Llenar	Füllen
+
+#: apps/scummvm/main/svm_set.c:209
+Entera	Ganzzahlig
+
+#: apps/scummvm/main/svm_set.c:210
+Imagen	Bild
+
+#: apps/scummvm/main/svm_set.c:210
+Llenar usa toda la pantalla; entera escala por un número entero, con los píxeles parejos.	Füllen nutzt den ganzen Bildschirm; ganzzahlig skaliert um eine ganze Zahl, mit gleichmäßigen Pixeln.
+
+#: apps/scummvm/main/svm_set.c:214
+Apagado	Aus
+
+#: apps/scummvm/main/svm_set.c:215
+Encendido	An
+
+#: apps/scummvm/main/svm_set.c:217
+Proporción 4:3, como en un monitor de la época	Seitenverhältnis 4:3, wie auf einem Monitor jener Zeit
+
+#: apps/scummvm/main/svm_set.c:222
+Suavizado	Glättung
+
+#: apps/scummvm/main/svm_set.c:227
+Sonido	Ton
+
+#: apps/scummvm/main/svm_set.c:230
+Parlante de PC	PC-Lautsprecher
+
+#: apps/scummvm/main/svm_set.c:231
+Sin música	Keine Musik
+
+#: apps/scummvm/main/svm_set.c:234
+Volumen	Lautstärke
+
+#: apps/scummvm/main/svm_set.c:239
+Subtítulos	Untertitel
+
+#: apps/scummvm/main/svm_set.c:244
+Voces	Stimmen
+
+#: apps/scummvm/main/svm_set.c:249
+Velocidad del puntero	Zeigergeschwindigkeit
+
+#: apps/scummvm/main/svm_set.c:249
+Con el panel táctil y el joystick.	Mit dem Touchpad und dem Joystick.
+
+#: apps/scummvm/main/svm_set.c:252
+Joystick	Joystick (Gamepad)
+
+#: apps/scummvm/main/svm_set.c:253
+La cruz o la palanca mueven el puntero; A es el clic y B el botón derecho; START abre el menú de ScummVM (guardar, cargar, opciones, salir); L saltea una escena (Esc) y R muestra el teclado.	Steuerkreuz oder Stick bewegen den Zeiger; A ist der Klick und B die rechte Taste; START öffnet das ScummVM-Menü (speichern, laden, Optionen, beenden); L überspringt eine Szene (Esc) und R zeigt die Tastatur.

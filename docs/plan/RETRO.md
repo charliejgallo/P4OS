@@ -109,3 +109,10 @@ tocar la placa. Después: probarla en la placa (la velocidad), los íconos
   con CP/M andando: como el C128 en BASIC. Falta la 1571 (y su modo
   rápido): CP/M carga lento desde una 1541, como en la máquina real.
 
+- 2026-12-09: ScummVM (`apps/scummvm`, rama `claude/app-scummvm-0c3570`):
+  ScummVM 2.9.1 con SCUMM v0-v6, AGI, SCI 0-1.1, Sky, Queen, Lure y
+  Drascula, un módulo por motor (1,8 a 3,4 MB) más `detect.so`; Vorbis
+  (Tremor) y MP3 (minimp3); dedo, panel táctil, mouse y joystick; el
+  teclado en pantalla con los cuatro modos. Los cuatro juegos libres andan
+  en el simulador; packs opcionales de la Tienda (`tools/make_packs.py`).
+  Falta probarla en la placa.

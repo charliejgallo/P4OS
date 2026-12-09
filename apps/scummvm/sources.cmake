@@ -1,0 +1,650 @@
+# P4OS - ScummVM: the sources of ScummVM 2.9.1 this port builds, for the
+# board (CMakeLists.txt) and the simulator (sim.cmake). Made from the list of
+# objects of ScummVM's own build ("./configure --backend=null" with the seven
+# engines and the options in README.md, then "make -n"), less the backends
+# this port replaces (port/). Sets:
+#   SVM_SRCS_BASE          ScummVM's common code: common, base, graphics,
+#                          audio, gui, image, video, math, engines/*.cpp and
+#                          the backends' generic pieces
+#   SVM_SRCS_<ENGINE>      an engine, without its detection
+#   SVM_SRCS_DET_<ENGINE>  its detection (detect.so and the engine's module)
+#   SVM_SRCS_PORT          the backend for P4OS (port/)
+#   SVM_INCLUDES           the include directories, port/include first
+#   SVM_DEFINES            what every file is built with
+set(SVM_SRC ${CMAKE_CURRENT_LIST_DIR}/scummvm)
+set(SVM_PORT ${CMAKE_CURRENT_LIST_DIR}/port)
+set(SVM_ENGINE_LIST scumm agi sci sky queen lure drascula)
+
+set(SVM_SRCS_BASE
+    ${SVM_SRC}/common/formats/markdown.cpp
+    ${SVM_SRC}/graphics/blit/blit-generic.cpp
+    ${SVM_SRC}/graphics/macgui/mactext-md.cpp
+    ${SVM_SRC}/graphics/image-archive.cpp
+    ${SVM_SRC}/graphics/macgui/mactext-canvas.cpp
+    ${SVM_SRC}/graphics/nine_patch.cpp
+    ${SVM_SRC}/graphics/macgui/mactext.cpp
+    ${SVM_SRC}/gui/themebrowser.cpp
+    ${SVM_SRC}/gui/textviewer.cpp
+    ${SVM_SRC}/graphics/transform_tools.cpp
+    ${SVM_SRC}/graphics/pixelformat.cpp
+    ${SVM_SRC}/graphics/macgui/macwindowborder.cpp
+    ${SVM_SRC}/graphics/macgui/mactextwindow.cpp
+    ${SVM_SRC}/graphics/blit/blit-alpha.cpp
+    ${SVM_SRC}/common/formats/winexe_ne.cpp
+    ${SVM_SRC}/audio/adlib.cpp
+    ${SVM_SRC}/audio/adlib_ms.cpp
+    ${SVM_SRC}/audio/audiostream.cpp
+    ${SVM_SRC}/audio/casio.cpp
+    ${SVM_SRC}/audio/chip.cpp
+    ${SVM_SRC}/audio/cms.cpp
+    ${SVM_SRC}/audio/decoders/3do.cpp
+    ${SVM_SRC}/audio/decoders/adpcm.cpp
+    ${SVM_SRC}/audio/decoders/aiff.cpp
+    ${SVM_SRC}/audio/decoders/g711.cpp
+    ${SVM_SRC}/audio/decoders/mac_snd.cpp
+    ${SVM_SRC}/audio/decoders/quicktime.cpp
+    ${SVM_SRC}/audio/decoders/raw.cpp
+    ${SVM_SRC}/audio/decoders/voc.cpp
+    ${SVM_SRC}/audio/decoders/vorbis.cpp
+    ${SVM_SRC}/audio/decoders/wave.cpp
+    ${SVM_SRC}/audio/decoders/xan_dpcm.cpp
+    ${SVM_SRC}/audio/fmopl.cpp
+    ${SVM_SRC}/audio/mac_plugin.cpp
+    ${SVM_SRC}/audio/mididrv.cpp
+    ${SVM_SRC}/audio/mididrv_ms.cpp
+    ${SVM_SRC}/audio/midiparser.cpp
+    ${SVM_SRC}/audio/midiparser_smf.cpp
+    ${SVM_SRC}/audio/midiparser_xmidi.cpp
+    ${SVM_SRC}/audio/midiplayer.cpp
+    ${SVM_SRC}/audio/miles_adlib.cpp
+    ${SVM_SRC}/audio/mixer.cpp
+    ${SVM_SRC}/audio/mods/paula.cpp
+    ${SVM_SRC}/audio/mods/rjp1.cpp
+    ${SVM_SRC}/audio/mods/tfmx.cpp
+    ${SVM_SRC}/audio/mpu401.cpp
+    ${SVM_SRC}/audio/mt32gm.cpp
+    ${SVM_SRC}/audio/musicplugin.cpp
+    ${SVM_SRC}/audio/null.cpp
+    ${SVM_SRC}/audio/rate.cpp
+    ${SVM_SRC}/audio/softsynth/appleiigs.cpp
+    ${SVM_SRC}/audio/softsynth/cms.cpp
+    ${SVM_SRC}/audio/softsynth/fmtowns_pc98/pc98_audio.cpp
+    ${SVM_SRC}/audio/softsynth/fmtowns_pc98/pcm_common.cpp
+    ${SVM_SRC}/audio/softsynth/fmtowns_pc98/towns_audio.cpp
+    ${SVM_SRC}/audio/softsynth/fmtowns_pc98/towns_euphony.cpp
+    ${SVM_SRC}/audio/softsynth/fmtowns_pc98/towns_pc98_fmsynth.cpp
+    ${SVM_SRC}/audio/softsynth/fmtowns_pc98/towns_pc98_plugins.cpp
+    ${SVM_SRC}/audio/softsynth/opl/dbopl.cpp
+    ${SVM_SRC}/audio/softsynth/opl/dosbox.cpp
+    ${SVM_SRC}/audio/softsynth/opl/mame.cpp
+    ${SVM_SRC}/audio/softsynth/pcspk.cpp
+    ${SVM_SRC}/audio/softsynth/sid.cpp
+    ${SVM_SRC}/audio/softsynth/wave6581.cpp
+    ${SVM_SRC}/audio/timestamp.cpp
+    ${SVM_SRC}/backends/audiocd/default/default-audiocd.cpp
+    ${SVM_SRC}/backends/base-backend.cpp
+    ${SVM_SRC}/backends/events/default/default-events.cpp
+    ${SVM_SRC}/backends/fs/abstract-fs.cpp
+    ${SVM_SRC}/backends/fs/stdiostream.cpp
+    ${SVM_SRC}/backends/keymapper/action.cpp
+    ${SVM_SRC}/backends/keymapper/hardware-input.cpp
+    ${SVM_SRC}/backends/keymapper/input-watcher.cpp
+    ${SVM_SRC}/backends/keymapper/keymap.cpp
+    ${SVM_SRC}/backends/keymapper/keymapper.cpp
+    ${SVM_SRC}/backends/keymapper/remap-widget.cpp
+    ${SVM_SRC}/backends/keymapper/standard-actions.cpp
+    ${SVM_SRC}/backends/keymapper/virtual-mouse.cpp
+    ${SVM_SRC}/backends/modular-backend.cpp
+    ${SVM_SRC}/backends/saves/default/default-saves.cpp
+    ${SVM_SRC}/backends/saves/savefile.cpp
+    ${SVM_SRC}/backends/timer/default/default-timer.cpp
+    ${SVM_SRC}/base/commandLine.cpp
+    ${SVM_SRC}/base/main.cpp
+    ${SVM_SRC}/base/version.cpp
+    ${SVM_SRC}/common/archive.cpp
+    ${SVM_SRC}/common/compression/clickteam.cpp
+    ${SVM_SRC}/common/compression/dcl.cpp
+    ${SVM_SRC}/common/compression/gzio.cpp
+    ${SVM_SRC}/common/compression/installshield_cab.cpp
+    ${SVM_SRC}/common/compression/installshieldv3_archive.cpp
+    ${SVM_SRC}/common/compression/rnc_deco.cpp
+    ${SVM_SRC}/common/compression/unarj.cpp
+    ${SVM_SRC}/common/compression/unzip.cpp
+    ${SVM_SRC}/common/config-manager.cpp
+    ${SVM_SRC}/common/debug.cpp
+    ${SVM_SRC}/common/encodings/singlebyte.cpp
+    ${SVM_SRC}/common/error.cpp
+    ${SVM_SRC}/common/events.cpp
+    ${SVM_SRC}/common/file.cpp
+    ${SVM_SRC}/common/formats/cue.cpp
+    ${SVM_SRC}/common/formats/disk_image.cpp
+    ${SVM_SRC}/common/formats/iff_container.cpp
+    ${SVM_SRC}/common/formats/ini-file.cpp
+    ${SVM_SRC}/common/formats/quicktime.cpp
+    ${SVM_SRC}/common/formats/winexe.cpp
+    ${SVM_SRC}/common/formats/winexe_pe.cpp
+    ${SVM_SRC}/common/formats/xmlparser.cpp
+    ${SVM_SRC}/common/fs.cpp
+    ${SVM_SRC}/common/gui_options.cpp
+    ${SVM_SRC}/common/hashmap.cpp
+    ${SVM_SRC}/common/language.cpp
+    ${SVM_SRC}/common/localization.cpp
+    ${SVM_SRC}/common/macresman.cpp
+    ${SVM_SRC}/common/md5.cpp
+    ${SVM_SRC}/common/memory.cpp
+    ${SVM_SRC}/common/memorypool.cpp
+    ${SVM_SRC}/common/mutex.cpp
+    ${SVM_SRC}/common/osd_message_queue.cpp
+    ${SVM_SRC}/common/path.cpp
+    ${SVM_SRC}/common/platform.cpp
+    ${SVM_SRC}/common/punycode.cpp
+    ${SVM_SRC}/common/random.cpp
+    ${SVM_SRC}/common/rational.cpp
+    ${SVM_SRC}/common/rendermode.cpp
+    ${SVM_SRC}/common/rotationmode.cpp
+    ${SVM_SRC}/common/str-base.cpp
+    ${SVM_SRC}/common/str-enc.cpp
+    ${SVM_SRC}/common/str.cpp
+    ${SVM_SRC}/common/stream.cpp
+    ${SVM_SRC}/common/system.cpp
+    ${SVM_SRC}/common/text-to-speech.cpp
+    ${SVM_SRC}/common/textconsole.cpp
+    ${SVM_SRC}/common/tokenizer.cpp
+    ${SVM_SRC}/common/unicode-bidi.cpp
+    ${SVM_SRC}/common/ustr.cpp
+    ${SVM_SRC}/common/util.cpp
+    ${SVM_SRC}/common/zip-set.cpp
+    ${SVM_SRC}/engines/achievements.cpp
+    ${SVM_SRC}/engines/advancedDetector.cpp
+    ${SVM_SRC}/engines/dialogs.cpp
+    ${SVM_SRC}/engines/engine.cpp
+    ${SVM_SRC}/engines/game.cpp
+    ${SVM_SRC}/engines/metaengine.cpp
+    ${SVM_SRC}/engines/obsolete.cpp
+    ${SVM_SRC}/engines/savestate.cpp
+    ${SVM_SRC}/graphics/VectorRenderer.cpp
+    ${SVM_SRC}/graphics/VectorRendererSpec.cpp
+    ${SVM_SRC}/graphics/big5.cpp
+    ${SVM_SRC}/graphics/blit/blit-scale.cpp
+    ${SVM_SRC}/graphics/blit/blit.cpp
+    ${SVM_SRC}/graphics/cursorman.cpp
+    ${SVM_SRC}/graphics/font.cpp
+    ${SVM_SRC}/graphics/fontman.cpp
+    ${SVM_SRC}/graphics/fonts/amigafont.cpp
+    ${SVM_SRC}/graphics/fonts/bdf.cpp
+    ${SVM_SRC}/graphics/fonts/consolefont.cpp
+    ${SVM_SRC}/graphics/fonts/dosfont.cpp
+    ${SVM_SRC}/graphics/fonts/macfont.cpp
+    ${SVM_SRC}/graphics/fonts/newfont.cpp
+    ${SVM_SRC}/graphics/fonts/newfont_big.cpp
+    ${SVM_SRC}/graphics/fonts/winfont.cpp
+    ${SVM_SRC}/graphics/korfont.cpp
+    ${SVM_SRC}/graphics/maccursor.cpp
+    ${SVM_SRC}/graphics/macgui/datafiles.cpp
+    ${SVM_SRC}/graphics/macgui/macfontmanager.cpp
+    ${SVM_SRC}/graphics/macgui/macmenu.cpp
+    ${SVM_SRC}/graphics/macgui/macwidget.cpp
+    ${SVM_SRC}/graphics/macgui/macwindow.cpp
+    ${SVM_SRC}/graphics/macgui/macwindowmanager.cpp
+    ${SVM_SRC}/graphics/managed_surface.cpp
+    ${SVM_SRC}/graphics/opengl/debug.cpp
+    ${SVM_SRC}/graphics/palette.cpp
+    ${SVM_SRC}/graphics/pm5544.cpp
+    ${SVM_SRC}/graphics/primitives.cpp
+    ${SVM_SRC}/graphics/renderer.cpp
+    ${SVM_SRC}/graphics/scaler/normal.cpp
+    ${SVM_SRC}/graphics/scaler/thumbnail_intern.cpp
+    ${SVM_SRC}/graphics/screen.cpp
+    ${SVM_SRC}/graphics/sjis.cpp
+    ${SVM_SRC}/graphics/surface.cpp
+    ${SVM_SRC}/graphics/svg.cpp
+    ${SVM_SRC}/graphics/thumbnail.cpp
+    ${SVM_SRC}/graphics/wincursor.cpp
+    ${SVM_SRC}/graphics/yuv_to_rgb.cpp
+    ${SVM_SRC}/gui/ThemeEngine.cpp
+    ${SVM_SRC}/gui/ThemeEval.cpp
+    ${SVM_SRC}/gui/ThemeLayout.cpp
+    ${SVM_SRC}/gui/ThemeParser.cpp
+    ${SVM_SRC}/gui/Tooltip.cpp
+    ${SVM_SRC}/gui/about.cpp
+    ${SVM_SRC}/gui/browser.cpp
+    ${SVM_SRC}/gui/console.cpp
+    ${SVM_SRC}/gui/debugger.cpp
+    ${SVM_SRC}/gui/dialog.cpp
+    ${SVM_SRC}/gui/error.cpp
+    ${SVM_SRC}/gui/gui-manager.cpp
+    ${SVM_SRC}/gui/message.cpp
+    ${SVM_SRC}/gui/object.cpp
+    ${SVM_SRC}/gui/options.cpp
+    ${SVM_SRC}/gui/predictivedialog.cpp
+    ${SVM_SRC}/gui/saveload-dialog.cpp
+    ${SVM_SRC}/gui/saveload.cpp
+    ${SVM_SRC}/gui/shaderbrowser-dialog.cpp
+    ${SVM_SRC}/gui/widget.cpp
+    ${SVM_SRC}/gui/widgets/editable.cpp
+    ${SVM_SRC}/gui/widgets/edittext.cpp
+    ${SVM_SRC}/gui/widgets/grid.cpp
+    ${SVM_SRC}/gui/widgets/list.cpp
+    ${SVM_SRC}/gui/widgets/popup.cpp
+    ${SVM_SRC}/gui/widgets/scrollbar.cpp
+    ${SVM_SRC}/gui/widgets/scrollcontainer.cpp
+    ${SVM_SRC}/gui/widgets/tab.cpp
+    ${SVM_SRC}/image/bmp.cpp
+    ${SVM_SRC}/image/codecs/bmp_raw.cpp
+    ${SVM_SRC}/image/codecs/cdtoons.cpp
+    ${SVM_SRC}/image/codecs/cinepak.cpp
+    ${SVM_SRC}/image/codecs/codec.cpp
+    ${SVM_SRC}/image/codecs/indeo/indeo.cpp
+    ${SVM_SRC}/image/codecs/indeo/indeo_dsp.cpp
+    ${SVM_SRC}/image/codecs/indeo/mem.cpp
+    ${SVM_SRC}/image/codecs/indeo/vlc.cpp
+    ${SVM_SRC}/image/codecs/indeo3.cpp
+    ${SVM_SRC}/image/codecs/indeo4.cpp
+    ${SVM_SRC}/image/codecs/indeo5.cpp
+    ${SVM_SRC}/image/codecs/jyv1.cpp
+    ${SVM_SRC}/image/codecs/mjpeg.cpp
+    ${SVM_SRC}/image/codecs/msrle.cpp
+    ${SVM_SRC}/image/codecs/msrle4.cpp
+    ${SVM_SRC}/image/codecs/msvideo1.cpp
+    ${SVM_SRC}/image/codecs/qtrle.cpp
+    ${SVM_SRC}/image/codecs/rpza.cpp
+    ${SVM_SRC}/image/codecs/smc.cpp
+    ${SVM_SRC}/image/codecs/svq1.cpp
+    ${SVM_SRC}/image/codecs/xan.cpp
+    ${SVM_SRC}/image/iff.cpp
+    ${SVM_SRC}/image/jpeg.cpp
+    ${SVM_SRC}/image/pcx.cpp
+    ${SVM_SRC}/image/pict.cpp
+    ${SVM_SRC}/video/avi_decoder.cpp
+    ${SVM_SRC}/video/qt_decoder.cpp
+    ${SVM_SRC}/video/video_decoder.cpp
+)
+set(SVM_SRCS_SCUMM
+    ${SVM_SRC}/engines/scumm/actor.cpp
+    ${SVM_SRC}/engines/scumm/akos.cpp
+    ${SVM_SRC}/engines/scumm/base-costume.cpp
+    ${SVM_SRC}/engines/scumm/bomp.cpp
+    ${SVM_SRC}/engines/scumm/boxes.cpp
+    ${SVM_SRC}/engines/scumm/camera.cpp
+    ${SVM_SRC}/engines/scumm/cdda.cpp
+    ${SVM_SRC}/engines/scumm/charset-fontdata.cpp
+    ${SVM_SRC}/engines/scumm/charset.cpp
+    ${SVM_SRC}/engines/scumm/costume.cpp
+    ${SVM_SRC}/engines/scumm/cursor.cpp
+    ${SVM_SRC}/engines/scumm/debugger.cpp
+    ${SVM_SRC}/engines/scumm/dialogs.cpp
+    ${SVM_SRC}/engines/scumm/gfx.cpp
+    ${SVM_SRC}/engines/scumm/gfx_gui.cpp
+    ${SVM_SRC}/engines/scumm/gfx_mac.cpp
+    ${SVM_SRC}/engines/scumm/gfx_towns.cpp
+    ${SVM_SRC}/engines/scumm/he/mixer_he.cpp
+    ${SVM_SRC}/engines/scumm/he/resource_he.cpp
+    ${SVM_SRC}/engines/scumm/he/script_v60he.cpp
+    ${SVM_SRC}/engines/scumm/he/script_v70he.cpp
+    ${SVM_SRC}/engines/scumm/he/sound_he.cpp
+    ${SVM_SRC}/engines/scumm/help.cpp
+    ${SVM_SRC}/engines/scumm/imuse/drivers/amiga.cpp
+    ${SVM_SRC}/engines/scumm/imuse/drivers/fmtowns.cpp
+    ${SVM_SRC}/engines/scumm/imuse/drivers/mac_m68k.cpp
+    ${SVM_SRC}/engines/scumm/imuse/drivers/midi.cpp
+    ${SVM_SRC}/engines/scumm/imuse/drivers/pcspk.cpp
+    ${SVM_SRC}/engines/scumm/imuse/imuse.cpp
+    ${SVM_SRC}/engines/scumm/imuse/imuse_part.cpp
+    ${SVM_SRC}/engines/scumm/imuse/imuse_player.cpp
+    ${SVM_SRC}/engines/scumm/imuse/instrument.cpp
+    ${SVM_SRC}/engines/scumm/imuse/sysex_samnmax.cpp
+    ${SVM_SRC}/engines/scumm/imuse/sysex_scumm.cpp
+    ${SVM_SRC}/engines/scumm/input.cpp
+    ${SVM_SRC}/engines/scumm/ks_check.cpp
+    ${SVM_SRC}/engines/scumm/macgui/macgui.cpp
+    ${SVM_SRC}/engines/scumm/macgui/macgui_dialogwindow.cpp
+    ${SVM_SRC}/engines/scumm/macgui/macgui_impl.cpp
+    ${SVM_SRC}/engines/scumm/macgui/macgui_indy3.cpp
+    ${SVM_SRC}/engines/scumm/macgui/macgui_loom.cpp
+    ${SVM_SRC}/engines/scumm/macgui/macgui_strings.cpp
+    ${SVM_SRC}/engines/scumm/macgui/macgui_v5.cpp
+    ${SVM_SRC}/engines/scumm/macgui/macgui_widgets.cpp
+    ${SVM_SRC}/engines/scumm/metaengine.cpp
+    ${SVM_SRC}/engines/scumm/midiparser_ro.cpp
+    ${SVM_SRC}/engines/scumm/object.cpp
+    ${SVM_SRC}/engines/scumm/palette.cpp
+    ${SVM_SRC}/engines/scumm/players/player_ad.cpp
+    ${SVM_SRC}/engines/scumm/players/player_apple2.cpp
+    ${SVM_SRC}/engines/scumm/players/player_he.cpp
+    ${SVM_SRC}/engines/scumm/players/player_mac_indy3.cpp
+    ${SVM_SRC}/engines/scumm/players/player_mac_loom_monkey.cpp
+    ${SVM_SRC}/engines/scumm/players/player_mac_new.cpp
+    ${SVM_SRC}/engines/scumm/players/player_mod.cpp
+    ${SVM_SRC}/engines/scumm/players/player_nes.cpp
+    ${SVM_SRC}/engines/scumm/players/player_sid.cpp
+    ${SVM_SRC}/engines/scumm/players/player_towns.cpp
+    ${SVM_SRC}/engines/scumm/players/player_v1.cpp
+    ${SVM_SRC}/engines/scumm/players/player_v2.cpp
+    ${SVM_SRC}/engines/scumm/players/player_v2a.cpp
+    ${SVM_SRC}/engines/scumm/players/player_v2base.cpp
+    ${SVM_SRC}/engines/scumm/players/player_v2cms.cpp
+    ${SVM_SRC}/engines/scumm/players/player_v3a.cpp
+    ${SVM_SRC}/engines/scumm/players/player_v4a.cpp
+    ${SVM_SRC}/engines/scumm/resource.cpp
+    ${SVM_SRC}/engines/scumm/resource_v2.cpp
+    ${SVM_SRC}/engines/scumm/resource_v3.cpp
+    ${SVM_SRC}/engines/scumm/resource_v4.cpp
+    ${SVM_SRC}/engines/scumm/room.cpp
+    ${SVM_SRC}/engines/scumm/saveload.cpp
+    ${SVM_SRC}/engines/scumm/script.cpp
+    ${SVM_SRC}/engines/scumm/script_v0.cpp
+    ${SVM_SRC}/engines/scumm/script_v2.cpp
+    ${SVM_SRC}/engines/scumm/script_v3.cpp
+    ${SVM_SRC}/engines/scumm/script_v4.cpp
+    ${SVM_SRC}/engines/scumm/script_v5.cpp
+    ${SVM_SRC}/engines/scumm/script_v6.cpp
+    ${SVM_SRC}/engines/scumm/scumm.cpp
+    ${SVM_SRC}/engines/scumm/sound.cpp
+    ${SVM_SRC}/engines/scumm/string.cpp
+    ${SVM_SRC}/engines/scumm/usage_bits.cpp
+    ${SVM_SRC}/engines/scumm/util.cpp
+    ${SVM_SRC}/engines/scumm/vars.cpp
+    ${SVM_SRC}/engines/scumm/verbs.cpp
+)
+set(SVM_SRCS_DET_SCUMM
+    ${SVM_SRC}/engines/scumm/detection.cpp
+    ${SVM_SRC}/engines/scumm/file.cpp
+    ${SVM_SRC}/engines/scumm/file_nes.cpp
+)
+set(SVM_SRCS_AGI
+    ${SVM_SRC}/engines/agi/agi.cpp
+    ${SVM_SRC}/engines/agi/checks.cpp
+    ${SVM_SRC}/engines/agi/console.cpp
+    ${SVM_SRC}/engines/agi/cycle.cpp
+    ${SVM_SRC}/engines/agi/font.cpp
+    ${SVM_SRC}/engines/agi/global.cpp
+    ${SVM_SRC}/engines/agi/graphics.cpp
+    ${SVM_SRC}/engines/agi/inv.cpp
+    ${SVM_SRC}/engines/agi/keyboard.cpp
+    ${SVM_SRC}/engines/agi/loader.cpp
+    ${SVM_SRC}/engines/agi/loader_a2.cpp
+    ${SVM_SRC}/engines/agi/loader_gal.cpp
+    ${SVM_SRC}/engines/agi/loader_gal_a2.cpp
+    ${SVM_SRC}/engines/agi/loader_v1.cpp
+    ${SVM_SRC}/engines/agi/loader_v2.cpp
+    ${SVM_SRC}/engines/agi/loader_v3.cpp
+    ${SVM_SRC}/engines/agi/logic.cpp
+    ${SVM_SRC}/engines/agi/lzw.cpp
+    ${SVM_SRC}/engines/agi/menu.cpp
+    ${SVM_SRC}/engines/agi/metaengine.cpp
+    ${SVM_SRC}/engines/agi/motion.cpp
+    ${SVM_SRC}/engines/agi/objects.cpp
+    ${SVM_SRC}/engines/agi/op_cmd.cpp
+    ${SVM_SRC}/engines/agi/op_dbg.cpp
+    ${SVM_SRC}/engines/agi/op_test.cpp
+    ${SVM_SRC}/engines/agi/opcodes.cpp
+    ${SVM_SRC}/engines/agi/picture.cpp
+    ${SVM_SRC}/engines/agi/preagi/mickey.cpp
+    ${SVM_SRC}/engines/agi/preagi/picture_mickey_winnie.cpp
+    ${SVM_SRC}/engines/agi/preagi/picture_troll.cpp
+    ${SVM_SRC}/engines/agi/preagi/preagi.cpp
+    ${SVM_SRC}/engines/agi/preagi/troll.cpp
+    ${SVM_SRC}/engines/agi/preagi/winnie.cpp
+    ${SVM_SRC}/engines/agi/saveload.cpp
+    ${SVM_SRC}/engines/agi/sound.cpp
+    ${SVM_SRC}/engines/agi/sound_2gs.cpp
+    ${SVM_SRC}/engines/agi/sound_a2.cpp
+    ${SVM_SRC}/engines/agi/sound_coco3.cpp
+    ${SVM_SRC}/engines/agi/sound_midi.cpp
+    ${SVM_SRC}/engines/agi/sound_pcjr.cpp
+    ${SVM_SRC}/engines/agi/sound_sarien.cpp
+    ${SVM_SRC}/engines/agi/sprite.cpp
+    ${SVM_SRC}/engines/agi/systemui.cpp
+    ${SVM_SRC}/engines/agi/text.cpp
+    ${SVM_SRC}/engines/agi/view.cpp
+    ${SVM_SRC}/engines/agi/words.cpp
+)
+set(SVM_SRCS_DET_AGI
+    ${SVM_SRC}/engines/agi/detection.cpp
+    ${SVM_SRC}/engines/agi/disk_image.cpp
+    ${SVM_SRC}/engines/agi/wagparser.cpp
+)
+set(SVM_SRCS_SCI
+    ${SVM_SRC}/engines/sci/console.cpp
+    ${SVM_SRC}/engines/sci/dialogs.cpp
+    ${SVM_SRC}/engines/sci/engine/features.cpp
+    ${SVM_SRC}/engines/sci/engine/file.cpp
+    ${SVM_SRC}/engines/sci/engine/gc.cpp
+    ${SVM_SRC}/engines/sci/engine/guest_additions.cpp
+    ${SVM_SRC}/engines/sci/engine/kernel.cpp
+    ${SVM_SRC}/engines/sci/engine/kevent.cpp
+    ${SVM_SRC}/engines/sci/engine/kfile.cpp
+    ${SVM_SRC}/engines/sci/engine/kgraphics.cpp
+    ${SVM_SRC}/engines/sci/engine/klists.cpp
+    ${SVM_SRC}/engines/sci/engine/kmath.cpp
+    ${SVM_SRC}/engines/sci/engine/kmenu.cpp
+    ${SVM_SRC}/engines/sci/engine/kmisc.cpp
+    ${SVM_SRC}/engines/sci/engine/kmovement.cpp
+    ${SVM_SRC}/engines/sci/engine/kparse.cpp
+    ${SVM_SRC}/engines/sci/engine/kpathing.cpp
+    ${SVM_SRC}/engines/sci/engine/kscripts.cpp
+    ${SVM_SRC}/engines/sci/engine/ksound.cpp
+    ${SVM_SRC}/engines/sci/engine/kstring.cpp
+    ${SVM_SRC}/engines/sci/engine/kvideo.cpp
+    ${SVM_SRC}/engines/sci/engine/message.cpp
+    ${SVM_SRC}/engines/sci/engine/object.cpp
+    ${SVM_SRC}/engines/sci/engine/savegame.cpp
+    ${SVM_SRC}/engines/sci/engine/script.cpp
+    ${SVM_SRC}/engines/sci/engine/script_patches.cpp
+    ${SVM_SRC}/engines/sci/engine/scriptdebug.cpp
+    ${SVM_SRC}/engines/sci/engine/seg_manager.cpp
+    ${SVM_SRC}/engines/sci/engine/segment.cpp
+    ${SVM_SRC}/engines/sci/engine/selector.cpp
+    ${SVM_SRC}/engines/sci/engine/state.cpp
+    ${SVM_SRC}/engines/sci/engine/static_selectors.cpp
+    ${SVM_SRC}/engines/sci/engine/tts.cpp
+    ${SVM_SRC}/engines/sci/engine/vm.cpp
+    ${SVM_SRC}/engines/sci/engine/vm_types.cpp
+    ${SVM_SRC}/engines/sci/engine/workarounds.cpp
+    ${SVM_SRC}/engines/sci/event.cpp
+    ${SVM_SRC}/engines/sci/graphics/animate.cpp
+    ${SVM_SRC}/engines/sci/graphics/cache.cpp
+    ${SVM_SRC}/engines/sci/graphics/compare.cpp
+    ${SVM_SRC}/engines/sci/graphics/controls16.cpp
+    ${SVM_SRC}/engines/sci/graphics/coordadjuster.cpp
+    ${SVM_SRC}/engines/sci/graphics/cursor.cpp
+    ${SVM_SRC}/engines/sci/graphics/fontkorean.cpp
+    ${SVM_SRC}/engines/sci/graphics/fontsjis.cpp
+    ${SVM_SRC}/engines/sci/graphics/gfxdrivers.cpp
+    ${SVM_SRC}/engines/sci/graphics/macfont.cpp
+    ${SVM_SRC}/engines/sci/graphics/maciconbar.cpp
+    ${SVM_SRC}/engines/sci/graphics/menu.cpp
+    ${SVM_SRC}/engines/sci/graphics/paint16.cpp
+    ${SVM_SRC}/engines/sci/graphics/palette.cpp
+    ${SVM_SRC}/engines/sci/graphics/picture.cpp
+    ${SVM_SRC}/engines/sci/graphics/portrait.cpp
+    ${SVM_SRC}/engines/sci/graphics/ports.cpp
+    ${SVM_SRC}/engines/sci/graphics/remap.cpp
+    ${SVM_SRC}/engines/sci/graphics/scifont.cpp
+    ${SVM_SRC}/engines/sci/graphics/scifx.cpp
+    ${SVM_SRC}/engines/sci/graphics/screen.cpp
+    ${SVM_SRC}/engines/sci/graphics/text16.cpp
+    ${SVM_SRC}/engines/sci/graphics/transitions.cpp
+    ${SVM_SRC}/engines/sci/graphics/view.cpp
+    ${SVM_SRC}/engines/sci/metaengine.cpp
+    ${SVM_SRC}/engines/sci/parser/grammar.cpp
+    ${SVM_SRC}/engines/sci/parser/said.cpp
+    ${SVM_SRC}/engines/sci/parser/vocabulary.cpp
+    ${SVM_SRC}/engines/sci/resource/decompressor.cpp
+    ${SVM_SRC}/engines/sci/resource/resource.cpp
+    ${SVM_SRC}/engines/sci/resource/resource_audio.cpp
+    ${SVM_SRC}/engines/sci/resource/resource_patcher.cpp
+    ${SVM_SRC}/engines/sci/sci.cpp
+    ${SVM_SRC}/engines/sci/sound/audio.cpp
+    ${SVM_SRC}/engines/sci/sound/drivers/adlib.cpp
+    ${SVM_SRC}/engines/sci/sound/drivers/amigamac0.cpp
+    ${SVM_SRC}/engines/sci/sound/drivers/amigamac1.cpp
+    ${SVM_SRC}/engines/sci/sound/drivers/casio.cpp
+    ${SVM_SRC}/engines/sci/sound/drivers/cms.cpp
+    ${SVM_SRC}/engines/sci/sound/drivers/fb01.cpp
+    ${SVM_SRC}/engines/sci/sound/drivers/fmtowns.cpp
+    ${SVM_SRC}/engines/sci/sound/drivers/midi.cpp
+    ${SVM_SRC}/engines/sci/sound/drivers/pc9801.cpp
+    ${SVM_SRC}/engines/sci/sound/drivers/pcjr.cpp
+    ${SVM_SRC}/engines/sci/sound/midiparser_sci.cpp
+    ${SVM_SRC}/engines/sci/sound/music.cpp
+    ${SVM_SRC}/engines/sci/sound/soundcmd.cpp
+    ${SVM_SRC}/engines/sci/sound/sync.cpp
+    ${SVM_SRC}/engines/sci/util.cpp
+    ${SVM_SRC}/engines/sci/video/seq_decoder.cpp
+)
+set(SVM_SRCS_DET_SCI
+    ${SVM_SRC}/engines/sci/detection.cpp
+    ${SVM_SRC}/engines/sci/detection_internal.cpp
+)
+set(SVM_SRCS_SKY
+    ${SVM_SRC}/engines/sky/autoroute.cpp
+    ${SVM_SRC}/engines/sky/compact.cpp
+    ${SVM_SRC}/engines/sky/control.cpp
+    ${SVM_SRC}/engines/sky/debug.cpp
+    ${SVM_SRC}/engines/sky/disk.cpp
+    ${SVM_SRC}/engines/sky/grid.cpp
+    ${SVM_SRC}/engines/sky/hufftext.cpp
+    ${SVM_SRC}/engines/sky/intro.cpp
+    ${SVM_SRC}/engines/sky/logic.cpp
+    ${SVM_SRC}/engines/sky/metaengine.cpp
+    ${SVM_SRC}/engines/sky/mouse.cpp
+    ${SVM_SRC}/engines/sky/music/adlibchannel.cpp
+    ${SVM_SRC}/engines/sky/music/adlibmusic.cpp
+    ${SVM_SRC}/engines/sky/music/gmchannel.cpp
+    ${SVM_SRC}/engines/sky/music/gmmusic.cpp
+    ${SVM_SRC}/engines/sky/music/mt32music.cpp
+    ${SVM_SRC}/engines/sky/music/musicbase.cpp
+    ${SVM_SRC}/engines/sky/screen.cpp
+    ${SVM_SRC}/engines/sky/sky.cpp
+    ${SVM_SRC}/engines/sky/sound.cpp
+    ${SVM_SRC}/engines/sky/text.cpp
+)
+set(SVM_SRCS_DET_SKY
+    ${SVM_SRC}/engines/sky/detection.cpp
+)
+set(SVM_SRCS_QUEEN
+    ${SVM_SRC}/engines/queen/bankman.cpp
+    ${SVM_SRC}/engines/queen/command.cpp
+    ${SVM_SRC}/engines/queen/credits.cpp
+    ${SVM_SRC}/engines/queen/cutaway.cpp
+    ${SVM_SRC}/engines/queen/debug.cpp
+    ${SVM_SRC}/engines/queen/display.cpp
+    ${SVM_SRC}/engines/queen/graphics.cpp
+    ${SVM_SRC}/engines/queen/grid.cpp
+    ${SVM_SRC}/engines/queen/input.cpp
+    ${SVM_SRC}/engines/queen/journal.cpp
+    ${SVM_SRC}/engines/queen/logic.cpp
+    ${SVM_SRC}/engines/queen/metaengine.cpp
+    ${SVM_SRC}/engines/queen/midiadlib.cpp
+    ${SVM_SRC}/engines/queen/music.cpp
+    ${SVM_SRC}/engines/queen/musicdata.cpp
+    ${SVM_SRC}/engines/queen/queen.cpp
+    ${SVM_SRC}/engines/queen/resource.cpp
+    ${SVM_SRC}/engines/queen/restables.cpp
+    ${SVM_SRC}/engines/queen/sound.cpp
+    ${SVM_SRC}/engines/queen/state.cpp
+    ${SVM_SRC}/engines/queen/talk.cpp
+    ${SVM_SRC}/engines/queen/walk.cpp
+)
+set(SVM_SRCS_DET_QUEEN
+    ${SVM_SRC}/engines/queen/detection.cpp
+    ${SVM_SRC}/engines/queen/version.cpp
+)
+set(SVM_SRCS_LURE
+    ${SVM_SRC}/engines/lure/animseq.cpp
+    ${SVM_SRC}/engines/lure/debugger.cpp
+    ${SVM_SRC}/engines/lure/decode.cpp
+    ${SVM_SRC}/engines/lure/disk.cpp
+    ${SVM_SRC}/engines/lure/events.cpp
+    ${SVM_SRC}/engines/lure/fights.cpp
+    ${SVM_SRC}/engines/lure/game.cpp
+    ${SVM_SRC}/engines/lure/hotspots.cpp
+    ${SVM_SRC}/engines/lure/intro.cpp
+    ${SVM_SRC}/engines/lure/lure.cpp
+    ${SVM_SRC}/engines/lure/memory.cpp
+    ${SVM_SRC}/engines/lure/menu.cpp
+    ${SVM_SRC}/engines/lure/metaengine.cpp
+    ${SVM_SRC}/engines/lure/palette.cpp
+    ${SVM_SRC}/engines/lure/res.cpp
+    ${SVM_SRC}/engines/lure/res_struct.cpp
+    ${SVM_SRC}/engines/lure/room.cpp
+    ${SVM_SRC}/engines/lure/screen.cpp
+    ${SVM_SRC}/engines/lure/scripts.cpp
+    ${SVM_SRC}/engines/lure/sound.cpp
+    ${SVM_SRC}/engines/lure/strings.cpp
+    ${SVM_SRC}/engines/lure/surface.cpp
+)
+set(SVM_SRCS_DET_LURE
+    ${SVM_SRC}/engines/lure/detection.cpp
+)
+set(SVM_SRCS_DRASCULA
+    ${SVM_SRC}/engines/drascula/actors.cpp
+    ${SVM_SRC}/engines/drascula/animation.cpp
+    ${SVM_SRC}/engines/drascula/console.cpp
+    ${SVM_SRC}/engines/drascula/converse.cpp
+    ${SVM_SRC}/engines/drascula/drascula.cpp
+    ${SVM_SRC}/engines/drascula/graphics.cpp
+    ${SVM_SRC}/engines/drascula/interface.cpp
+    ${SVM_SRC}/engines/drascula/metaengine.cpp
+    ${SVM_SRC}/engines/drascula/objects.cpp
+    ${SVM_SRC}/engines/drascula/palette.cpp
+    ${SVM_SRC}/engines/drascula/resource.cpp
+    ${SVM_SRC}/engines/drascula/rooms.cpp
+    ${SVM_SRC}/engines/drascula/saveload.cpp
+    ${SVM_SRC}/engines/drascula/sound.cpp
+    ${SVM_SRC}/engines/drascula/talk.cpp
+)
+set(SVM_SRCS_DET_DRASCULA
+    ${SVM_SRC}/engines/drascula/detection.cpp
+)
+
+# base/plugins.cpp is built once per module, with the engines that module
+# links (port/include/engines/*_table.h)
+set(SVM_SRC_PLUGINS ${SVM_SRC}/base/plugins.cpp)
+
+set(SVM_SRCS_PORT
+    ${SVM_PORT}/p4os_fs.cpp
+    ${SVM_PORT}/p4os_gfx.cpp
+    ${SVM_PORT}/p4os_mp3.cpp
+    ${SVM_PORT}/p4os_system.cpp
+    ${SVM_PORT}/p4os_module.cpp)
+
+# Tremor and libogg (third/): Ogg Vorbis, the music and voices of many
+# games' compressed versions
+set(SVM_THIRD ${CMAKE_CURRENT_LIST_DIR}/third)
+set(SVM_SRCS_THIRD
+    ${SVM_THIRD}/ogg/src/bitwise.c
+    ${SVM_THIRD}/ogg/src/framing.c
+    ${SVM_THIRD}/tremor/block.c
+    ${SVM_THIRD}/tremor/codebook.c
+    ${SVM_THIRD}/tremor/floor0.c
+    ${SVM_THIRD}/tremor/floor1.c
+    ${SVM_THIRD}/tremor/info.c
+    ${SVM_THIRD}/tremor/mapping0.c
+    ${SVM_THIRD}/tremor/mdct.c
+    ${SVM_THIRD}/tremor/registry.c
+    ${SVM_THIRD}/tremor/res012.c
+    ${SVM_THIRD}/tremor/sharedbook.c
+    ${SVM_THIRD}/tremor/synthesis.c
+    ${SVM_THIRD}/tremor/vorbisfile.c
+    ${SVM_THIRD}/tremor/window.c)
+
+set(SVM_INCLUDES
+    ${SVM_PORT}/include
+    ${SVM_PORT}
+    ${CMAKE_CURRENT_LIST_DIR}/main
+    ${SVM_SRC}
+    ${SVM_SRC}/engines
+    ${SVM_THIRD}
+    ${SVM_THIRD}/ogg/include)
+
+# every engine's ENABLE_ is defined everywhere: shared code (graphics/sjis.h,
+# audio/mods/tfmx.h, base/commandLine.cpp) builds what any of them needs;
+# which engines a module links is SVM_MOD_<ENGINE>, read by base/plugins.cpp
+set(SVM_DEFINES HAVE_CONFIG_H NDEBUG RELEASE_BUILD
+    DATA_PATH="" PLUGIN_DIRECTORY="")
+foreach(_e ${SVM_ENGINE_LIST})
+    string(TOUPPER ${_e} _E)
+    list(APPEND SVM_DEFINES ENABLE_${_E}=STATIC_PLUGIN)
+endforeach()
