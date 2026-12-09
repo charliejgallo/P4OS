@@ -12,7 +12,14 @@
   Web Tools manifest is written for each. The binaries have to be on the
   page's own site: GitHub's release downloads send no CORS headers, so a
   page cannot fetch them from there.
-- The screenshots the page names (`img/<name>`) are copied from docs/img.
+- Each app's icon is drawn as the board draws it, by default (without the
+  3D toy or Line packs): the rounded square with the app's two colours, and
+  on it the app's AIC blob from the catalogue, or the firmware's own table
+  for its `icon_vec` (components/aos_ui/aos_icon_tables.c, assembled with
+  tools/aic.py), or its glyph. The page interprets the blobs with the
+  portal's own components/aos_web/aic.js, copied as it is.
+- The pictures the page names (`img/<name>`) are copied from docs/img, made
+  smaller for the web (Pillow).
 
 .github/workflows/pages.yml runs it when a release is published. Locally,
 the same with the release's files downloaded, and
@@ -20,18 +27,40 @@ the same with the release's files downloaded, and
 HTTPS or localhost).
 """
 import argparse
+import base64
 import datetime
 import html
 import json
 import os
 import re
 import shutil
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import aic  # noqa: E402  the C macros -> AIC bytes
+import gen_store  # noqa: E402  icon_names(): AOS_ICON_* -> its number
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "site")
 IMG = os.path.join(ROOT, "docs", "img")
 BASE = "https://charliejgallo.github.io/P4OS/"
 PROFILES = ["rev1_3", "rev3_x"]
+AIC_JS = os.path.join(ROOT, "components", "aos_web", "aic.js")
+TABLES = os.path.join(ROOT, "components", "aos_ui", "aos_icon_tables.c")
+
+# The Material Design Icons an app of the catalogue uses as its glyph (MDI
+# 7.4.47, Pictogrammers Free License), by codepoint. The board draws them
+# from its glyph font; the page needs their outline.
+MDI = {
+    0xF07AE: "M6.03 12.03L8.03 15.5L5.5 18.68L2 12.62L6.03 12.03M17 18V15.29C17.88 14.9 18.5 14.03 18.5 13"
+             "C18.5 12.43 18.3 11.9 17.97 11.5L19.94 10.35C20.95 9.76 21.3 8.47 20.71 7.46L19.33 5.06C18.74 4.05 "
+             "17.45 3.7 16.44 4.28L8.31 9C7.36 9.53 7.03 10.75 7.58 11.71L9.08 14.31C9.63 15.26 10.86 15.59 11.81 "
+             "15.04L13.69 13.96C13.94 14.55 14.41 15.03 15 15.29V18C15 19.1 15.9 20 17 20H22V18H17Z",  # cctv
+}
+
+# Pictures: the longest side a portrait or a landscape one keeps on the page
+MAX_PORTRAIT_W = 720
+MAX_LANDSCAPE_W = 960
 
 
 def en(d):
@@ -49,7 +78,43 @@ def read_store(path):
     return head, cats, apps
 
 
-def apps_html(cats, apps):
+def builtin_icons():
+    """AOS_ICON_* number -> its AIC bytes, from the firmware's tables."""
+    text = open(TABLES, encoding="utf-8").read()
+    arrays = {m.group(1): m.group(2) for m in
+              re.finditer(r"static const uint8_t (ICON_\w+)\[\] = \{(.*?)\};", text, re.S)}
+    nums = gen_store.icon_names()
+    out = {}
+    for enum, arr in re.findall(r"\[(AOS_ICON_\w+)\]\s*=\s*\{\s*(ICON_\w+)\s*,", text):
+        blob = bytes(aic.assemble(arrays[arr], arr))
+        if len(blob) > 5:              # more than the header and END
+            out[nums[enum]] = blob
+    return out
+
+
+def icon_html(a, builtin):
+    """The tile of an app's icon: a canvas the page draws on (site.js), with
+    the gradient behind it in CSS so that it is a tile with no script too."""
+    c = a.get("colors") or ["6A5AF0", "3A2FB0"]
+    c1, c2 = c[0], c[1] if len(c) > 1 else c[0]
+    attrs = ""
+    if a.get("icon"):
+        attrs = f' data-aic="{a["icon"]}"'
+    elif a.get("icon_vec") in builtin:
+        attrs = f' data-aic="{base64.b64encode(builtin[a["icon_vec"]]).decode()}"'
+    elif a.get("glyph"):
+        g = a["glyph"]
+        if len(g) == 1 and ord(g) in MDI:
+            attrs = f' data-path="{MDI[ord(g)]}"'
+        elif len(g) == 1 and ord(g) >= 0xF0000:
+            print(f"{a['id']}: glyph U+{ord(g):X} has no outline in gen_site.MDI: a plain tile", file=sys.stderr)
+        else:
+            attrs = f' data-text="{html.escape(g)}"'
+    return (f'<canvas class="ico" width="52" height="52" style="background:linear-gradient(#{c1},#{c2})"'
+            f'{attrs} aria-hidden="true"></canvas>')
+
+
+def apps_html(cats, apps, builtin):
     by = {}
     for a in apps:
         by.setdefault(a["cat"], []).append(a)
@@ -62,14 +127,29 @@ def apps_html(cats, apps):
         for a in group:
             name = en(a["name"])
             about = en(a.get("about"))
-            c = a.get("colors") or ["6A5AF0", "3A2FB0"]
-            c1, c2 = c[0], c[1] if len(c) > 1 else c[0]
-            letter = html.escape(name[:1].upper() or "?")
-            out.append(
-                f'    <li><span class="ico" style="background:linear-gradient(135deg,#{c1},#{c2})" aria-hidden="true">{letter}</span>'
-                f'<div><b>{html.escape(name)}</b><span>{html.escape(about)}</span></div></li>')
+            out.append(f'    <li>{icon_html(a, builtin)}'
+                       f'<div><b>{html.escape(name)}</b><span>{html.escape(about)}</span></div></li>')
         out.append("  </ul></div>")
     return "\n".join(out)
+
+
+def picture(src, dst):
+    """A picture of docs/img, no larger than the page shows it (twice, for a
+    sharp screen). JPEGs are encoded again, which also drops their EXIF;
+    GIFs and SVGs go as they are."""
+    ext = os.path.splitext(src)[1].lower()
+    if ext not in (".jpg", ".jpeg", ".png"):
+        shutil.copyfile(src, dst)
+        return
+    from PIL import Image
+    im = Image.open(src)
+    top = MAX_PORTRAIT_W if im.height > im.width else MAX_LANDSCAPE_W
+    if im.width > top:
+        im = im.resize((top, round(im.height * top / im.width)), Image.LANCZOS)
+    if ext == ".png":
+        im.save(dst, optimize=True)
+    else:
+        im.convert("RGB").save(dst, quality=82, optimize=True, progressive=True)
 
 
 def firmware(fw_dir, out, version):
@@ -122,7 +202,7 @@ def main():
     page = os.path.join(a.out, "index.html")
     with open(page, encoding="utf-8") as f:
         s = f.read()
-    s = s.replace("<!-- @@APPS@@ -->", apps_html(cats, apps))
+    s = s.replace("<!-- @@APPS@@ -->", apps_html(cats, apps, builtin_icons()))
     s = s.replace("@@APP_COUNT@@", count).replace("@@GAME_COUNT@@", str(games))
     s = s.replace("@@VERSION@@", html.escape(a.release)).replace("@@BASE@@", a.base)
     left = re.findall(r"@@[A-Z_]+@@", s)
@@ -131,9 +211,10 @@ def main():
     with open(page, "w", encoding="utf-8") as f:
         f.write(s)
 
-    for name in sorted(set(re.findall(r'src="img/([^"]+)"', s))):
+    shutil.copyfile(AIC_JS, os.path.join(a.out, "aic.js"))
+    for name in sorted(set(re.findall(r'(?:src|href)="img/([^"]+)"', s))):
         os.makedirs(os.path.join(a.out, "img"), exist_ok=True)
-        shutil.copyfile(os.path.join(IMG, name), os.path.join(a.out, "img", name))
+        picture(os.path.join(IMG, name), os.path.join(a.out, "img", name))
 
     rob = os.path.join(a.out, "robots.txt")
     with open(rob) as f:
