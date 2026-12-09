@@ -14,9 +14,16 @@
  * its time, and the MHz are raised or lowered every half second to fill
  * about 85% of it.
  *
- * Frames: after each frame whose picture changed, the picture goes into
- * one of three slots, FREE -> WRITING -> READY -> READING -> FREE, and the
- * screen takes the newest. The worker never waits for it.
+ * Two cores: the PC has this one to itself. The picture leaves it as a
+ * snapshot of the card (the registers and the memory shown, xt_video_snap)
+ * in one of three slots, FREE -> WRITING -> READY -> READING -> FREE; the
+ * screen takes the newest and draws it on LVGL's core. The AdLib's writes
+ * are noted with their sample and played on the other core while the next
+ * frame runs (aos_hal_worker_split): a frame later, the same samples.
+ *
+ * Doing nothing: when DOS (or a program) only asks the keyboard again and
+ * again, the BIOS lets the CPU sleep until the next interrupt (xt_bios.c),
+ * and the frame costs next to nothing.
  *
  * The folder that is C: goes back to the card after a pause in DOS's
  * writing (xt_disk_idle), when the menu opens and when the app closes.
@@ -32,7 +39,6 @@
 #include <sys/stat.h>
 
 #define SLOTS        3
-#define FB_BYTES     (XT_FB_W * XT_FB_H)
 #define PACE_MS      60             /* sound kept queued ahead            */
 #define STACK_BYTES  (24 * 1024)    /* PSRAM                               */
 #define STATS_MS     5000
@@ -42,11 +48,9 @@
 
 enum { SLOT_FREE = 0, SLOT_WRITING, SLOT_READY, SLOT_READING };
 
+/* a slot holds the card's snapshot; the screen draws it on its own core */
 typedef struct {
-    uint8_t  *px;
-    uint32_t  pal[256];
-    int       w, h;
-    bool      mono;
+    xt_vsnap_t snap;
 } slot_t;
 
 static struct {
@@ -113,19 +117,19 @@ static int grab_slot(void)
 
 static void publish(void)
 {
-    int i = grab_slot();
-    if (i < 0) return;
     xt_t *m = R.m;
-    slot_t *s = &R.slot[i];
-    s->w = m->fb_w;
-    s->h = m->fb_h;
-    s->mono = m->mono;
-    memcpy(s->px, m->fb, (size_t)s->w * s->h);
-    memcpy(s->pal, m->pal, sizeof s->pal);
+    if (!xt_video_pending(m)) return;
+    int i = grab_slot();
+    if (i < 0) return;                      /* the screen holds them all: next time */
+    if (!xt_video_snap(m, &R.slot[i].snap)) {
+        __atomic_store_n(&R.st[i], SLOT_FREE, __ATOMIC_RELEASE);
+        return;
+    }
     R.seq[i] = ++R.frame_seq;
     __atomic_store_n(&R.st[i], SLOT_READY, __ATOMIC_RELEASE);
 }
 
+/* the newest picture, drawn here (LVGL's core) from its snapshot */
 bool ds_run_frame(ds_frame_t *out, uint32_t *seq)
 {
     int best = -1;
@@ -137,12 +141,11 @@ bool ds_run_frame(ds_frame_t *out, uint32_t *seq)
         }
     }
     if (best < 0 || !cas(&R.st[best], SLOT_READY, SLOT_READING)) return false;
-    slot_t *s = &R.slot[best];
-    out->w = s->w;
-    out->h = s->h;
-    out->mono = s->mono;
-    memcpy(out->px, s->px, (size_t)s->w * s->h);
-    memcpy(out->pal, s->pal, sizeof out->pal);
+    xt_vout_t o = { out->px, out->pal, 0, 0, false };
+    xt_video_draw(&R.slot[best].snap, &o);
+    out->w = o.w;
+    out->h = o.h;
+    out->mono = o.mono;
     *seq = R.seq[best];
     __atomic_store_n(&R.st[best], SLOT_FREE, __ATOMIC_RELEASE);
     return true;
@@ -217,6 +220,7 @@ static bool power_on(void)
         return fail(_("Falta memoria"));
     }
     xt_t *m = R.m;
+    if (!xt_sound_defer(m) && (c->adlib || c->sb)) aos_hal_log(DS_TAG, "the AdLib stays on this core");
     for (int i = 0; i < XT_DRIVES; i++) {
         m->disk[i] = open_drive(i, c->drive[i]);
         if (c->drive[i][0] && !m->disk[i]) aos_hal_log(DS_TAG, "drive %c: cannot open %s", 'A' + i, c->drive[i]);
@@ -292,6 +296,16 @@ static void requests(uint32_t now_ms)
     }
 }
 
+/* A frame in two halves: the PC here, the AdLib of the frame before on
+ * the other core (or both here, one after the other, where there is no
+ * other: the simulator). */
+static void halves(void *arg, int part)
+{
+    (void)arg;
+    if (part == 0) xt_frame_cpu(R.m);
+    else xt_sound_opl_play(R.m);
+}
+
 static void worker(void *arg)
 {
     (void)arg;
@@ -326,13 +340,21 @@ static void worker(void *arg)
             continue;
         }
         uint64_t t = aos_hal_uptime_us();
-        bool changed = xt_frame(m);
+        if (xt_sound_opl_busy(m)) {
+            if (!aos_hal_worker_split(halves, NULL)) {
+                halves(NULL, 0);
+                halves(NULL, 1);
+            }
+        } else {
+            xt_frame_cpu(m);
+        }
+        xt_sound_frame_end(m);
         if (m->reboot) {
             m->reboot = false;
             for (int i = 0; i < XT_DRIVES; i++) xt_disk_flush(m->disk[i]);
             xt_reset(m);
         }
-        if (changed) publish();
+        publish();
         sound_out();
         uint64_t spent = aos_hal_uptime_us() - t;
         busy_us += spent;
@@ -425,8 +447,10 @@ bool ds_run_start(const ds_cfg_t *c)
     R.boot_failed = false;
     R.mode = 3;
     for (int i = 0; i < SLOTS; i++) {
-        if (!R.slot[i].px) R.slot[i].px = ds_psram(FB_BYTES);
-        if (!R.slot[i].px) {
+        xt_vsnap_t *sn = &R.slot[i].snap;
+        if (!sn->bmem) sn->bmem = ds_psram(0x10000);
+        if (!sn->vram) sn->vram = ds_psram(0x40000);
+        if (!sn->bmem || !sn->vram) {
             snprintf(R.err, sizeof R.err, "%s", _("Falta memoria"));
             R.state = DS_RUN_ERROR;
             return false;
@@ -451,8 +475,9 @@ void ds_run_stop(void)
     if (R.m) power_off();
     R.state = DS_RUN_IDLE;
     for (int i = 0; i < SLOTS; i++) {
-        free(R.slot[i].px);
-        R.slot[i].px = NULL;
+        free(R.slot[i].snap.bmem);
+        free(R.slot[i].snap.vram);
+        R.slot[i].snap.bmem = R.slot[i].snap.vram = NULL;
     }
 }
 

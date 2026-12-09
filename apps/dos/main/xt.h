@@ -140,6 +140,8 @@ typedef struct {
     int      font_h;
     bool     font_user;             /* a program loaded its own       */
     uint8_t  last_blink;
+    uint32_t spin_icount;           /* the last status read (a spin)   */
+    int      spin_n;
     /* the frame */
     uint64_t frame_start;           /* tick                           */
     uint32_t frame_ticks, line_ticks, lines, vis_lines;
@@ -168,6 +170,16 @@ typedef struct {
     int16_t  sb_prev, sb_cur;
     uint8_t  sb_dac;                /* the last sample                 */
     uint32_t sb_rate;
+    /* the AdLib on another core: its writes this frame, with the sample each
+     * came at, are played a frame later (xt_sound_opl_play) */
+    bool     opl_defer;
+    struct xt_oplw *olog[2];
+    int      olog_n[2], olog_cur;
+    int      pend_n;                /* the log waiting to be played    */
+    uint32_t pend_len;              /* its frame's samples             */
+    uint64_t frame_s0;              /* the frame's first sample        */
+    int16_t *oring;                 /* the AdLib's samples, made       */
+    uint32_t or_head, or_tail;
     /* output */
     int16_t *pcm;
     int32_t *mix;
@@ -199,7 +211,12 @@ struct xt {
     union { uint16_t w[8]; uint8_t b[16]; } r;
     uint16_t s[4];
     uint32_t base[4];               /* s << 4                         */
+    uint8_t *srd[4], *swr[4];       /* the segment's window, if plain memory */
     uint16_t ip, fl;
+    /* the arithmetic flags, lazily: the last operation that set them, its
+     * operands and result; worked out when something reads them */
+    uint8_t  lop, lcf;
+    uint32_t lres, la, lb;
     uint16_t ip0;                   /* the instruction's start         */
     int32_t  cyc;                   /* the budget left (8088 cycles)  */
     int      cscale;                /* 256: an 8088; less: a 286      */
@@ -208,6 +225,11 @@ struct xt {
     bool     no_irq;                /* after MOV SS / POP SS           */
     bool     is286;
     uint32_t icount;                /* instructions, for the stats     */
+    uint32_t poll_icount;           /* the last empty keyboard poll    */
+    int      poll_n;                /* how many in a row, close together */
+    uint32_t idle_halts;            /* the times it slept, for the log */
+    uint32_t activity;              /* video memory and port writes     */
+    uint32_t poll_activity;
 
     /* memory: 64 KB pages; NULL goes through xt_mem_rd/wr */
     uint8_t *mem;
@@ -223,6 +245,7 @@ struct xt {
     uint64_t slice_end;
     int32_t  slice_cyc;             /* the budget the slice began with */
     uint32_t cpt;                   /* 8088 cycles a tick, 16.16       */
+    uint64_t tpc;                   /* ticks a cycle, 2^48 / cpt       */
     uint32_t cfrac;
 
     xt_pic_t    pic[2];
@@ -269,6 +292,7 @@ void xt_set_speed(xt_t *m, int cpu, uint32_t khz);
 /* runs a video frame's worth of time; the picture is in m->fb when it
  * returns true (it changed) */
 bool xt_frame(xt_t *m);
+void xt_frame_cpu(xt_t *m);                         /* the same without drawing */
 uint64_t xt_now(xt_t *m);                           /* the tick now, mid-slice */
 void xt_irq(xt_t *m, int n);                        /* raise an IRQ's line */
 void xt_irq_lower(xt_t *m, int n);
@@ -315,6 +339,7 @@ void xt_cpu_reset(xt_t *m);
 void xt_cpu_run(xt_t *m);                           /* until m->cyc runs out */
 void xt_cpu_int(xt_t *m, uint8_t n);                /* an interrupt, now */
 void xt_cpu_setseg(xt_t *m, int s, uint16_t v);
+void xt_cpu_remap(xt_t *m);                         /* the pages changed */
 void xt_cpu_push(xt_t *m, uint16_t v);
 uint16_t xt_cpu_pop(xt_t *m);
 uint16_t xt_cpu_flags(xt_t *m);                     /* as PUSHF pushes them */
@@ -348,6 +373,23 @@ void xt_vga_wr(xt_t *m, uint32_t a, uint8_t v);
 bool xt_video_render(xt_t *m);                      /* into m->fb; false: nothing new */
 void xt_video_int10(xt_t *m);
 void xt_video_set_mode(xt_t *m, int mode, bool clear);
+/* The picture apart from the PC: a snapshot of the card (its registers and
+ * the memory it shows) taken in the PC's thread, drawn on another core. */
+typedef struct {
+    xt_video_t v;
+    uint16_t   cols, rows;          /* the BIOS's, for EGA/VGA text     */
+    uint8_t   *bmem;                /* B0000-BFFFF, 64 KB               */
+    uint8_t   *vram;                /* the planes, 256 KB               */
+} xt_vsnap_t;
+typedef struct {
+    uint8_t  *fb;                   /* XT_FB_W * XT_FB_H palette indices */
+    uint32_t *pal;                  /* 256 colours, 0xRRGGBB            */
+    int       w, h;
+    bool      mono;
+} xt_vout_t;
+bool xt_video_pending(const xt_t *m);               /* something to snap */
+bool xt_video_snap(xt_t *m, xt_vsnap_t *s);         /* false: nothing changed */
+void xt_video_draw(const xt_vsnap_t *s, xt_vout_t *o);
 bool xt_video_vretrace(xt_t *m);
 void xt_video_frame_timing(xt_t *m);
 
@@ -360,6 +402,12 @@ void xt_sound_reset(xt_t *m);
 void xt_sound_spk(xt_t *m);                         /* the speaker's input changed */
 void xt_sound_run(xt_t *m);                         /* samples up to now */
 uint8_t xt_sound_in(xt_t *m, uint16_t port);
+/* the AdLib apart: xt_sound_defer() once; each frame, opl_play() (on any
+ * core, beside the frame) then frame_end() after both */
+bool xt_sound_defer(xt_t *m);
+bool xt_sound_opl_busy(const xt_t *m);              /* something to play */
+void xt_sound_opl_play(xt_t *m);
+void xt_sound_frame_end(xt_t *m);
 void xt_sound_out(xt_t *m, uint16_t port, uint8_t v);
 uint64_t xt_sound_next(xt_t *m);                    /* the next event (tick) */
 void xt_sound_tick(xt_t *m);

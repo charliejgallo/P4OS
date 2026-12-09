@@ -29,6 +29,13 @@
 #define SB_IRQ    7
 #define SB_DMA    1
 #define SPK_AMP   6000
+#define OLOG_MAX  4096              /* AdLib writes a frame               */
+#define ORING     8192              /* the AdLib's samples, a power of two */
+
+typedef struct xt_oplw {
+    uint32_t at;                    /* the sample in the frame            */
+    uint8_t  reg, val;
+} xt_oplw_t;
 
 int xt_dma_read(xt_t *m, int ch);
 
@@ -44,6 +51,12 @@ void xt_sound_init(xt_t *m)
 void xt_sound_free(xt_t *m)
 {
     xt_sound_t *s = &m->snd;
+    free(s->olog[0]);
+    free(s->olog[1]);
+    free(s->oring);
+    s->olog[0] = s->olog[1] = NULL;
+    s->oring = NULL;
+    s->opl_defer = false;
     free(s->pcm);
     free(s->mix);
     s->pcm = NULL;
@@ -73,6 +86,87 @@ void xt_sound_reset(xt_t *m)
     s->sb_block = 0x7FF;
     s->sb_silence = 0;
     if (s->opl) xt_opl_reset(s->opl);
+    s->olog_n[0] = s->olog_n[1] = 0;
+    s->pend_n = 0;
+    s->pend_len = 0;
+    s->frame_s0 = s->samples;
+    s->or_head = s->or_tail = 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * The AdLib on another core
+ * ------------------------------------------------------------------------ */
+
+bool xt_sound_defer(xt_t *m)
+{
+    xt_sound_t *s = &m->snd;
+    if (!s->opl) return false;
+    s->olog[0] = xt_alloc(OLOG_MAX * sizeof(xt_oplw_t));
+    s->olog[1] = xt_alloc(OLOG_MAX * sizeof(xt_oplw_t));
+    s->oring = xt_alloc(ORING * sizeof(int16_t));
+    if (!s->olog[0] || !s->olog[1] || !s->oring) return false;
+    s->opl_defer = true;
+    s->frame_s0 = s->samples;
+    return true;
+}
+
+bool xt_sound_opl_busy(const xt_t *m)
+{
+    const xt_sound_t *s = &m->snd;
+    return s->opl_defer && (s->pend_n || !xt_opl_quiet(s->opl));
+}
+
+/* the last frame's AdLib, its writes at their samples, into the ring */
+void xt_sound_opl_play(xt_t *m)
+{
+    xt_sound_t *s = &m->snd;
+    if (!s->opl_defer || !s->pend_len) return;
+    const xt_oplw_t *w = s->olog[s->olog_cur ^ 1];
+    int32_t buf[256];
+    uint32_t at = 0;
+    int k = 0;
+    while (at < s->pend_len) {
+        while (k < s->pend_n && w[k].at <= at) {
+            xt_opl_write(s->opl, w[k].reg, w[k].val);
+            k++;
+        }
+        uint32_t upto = k < s->pend_n && w[k].at < s->pend_len ? w[k].at : s->pend_len;
+        uint32_t n = upto - at;
+        if (n > 256) n = 256;
+        if (!n) n = 1;
+        memset(buf, 0, n * sizeof buf[0]);
+        xt_opl_mix(s->opl, buf, (int)n);
+        for (uint32_t i = 0; i < n; i++) {
+            int32_t v = buf[i];
+            if (v > 32767) v = 32767;
+            if (v < -32767) v = -32767;
+            if (s->or_head - s->or_tail < ORING) s->oring[s->or_head++ & (ORING - 1)] = (int16_t)v;
+        }
+        at += n;
+    }
+    for (; k < s->pend_n; k++) xt_opl_write(s->opl, w[k].reg, w[k].val);
+}
+
+/* the frame's log becomes the one to play; the AdLib's samples of the
+ * frame before go into this frame's output */
+void xt_sound_frame_end(xt_t *m)
+{
+    xt_sound_t *s = &m->snd;
+    if (!s->opl_defer) return;
+    xt_sound_run(m);
+    s->pend_n = s->olog_n[s->olog_cur];
+    s->pend_len = (uint32_t)(s->samples - s->frame_s0);
+    s->olog_cur ^= 1;
+    s->olog_n[s->olog_cur] = 0;
+    s->frame_s0 = s->samples;
+    for (int i = 0; i < s->pcm_n && s->or_tail != s->or_head; i++) {
+        int32_t v = s->pcm[i] + s->oring[s->or_tail++ & (ORING - 1)];
+        if (v > 32767) v = 32767;
+        if (v < -32767) v = -32767;
+        s->pcm[i] = (int16_t)v;
+    }
+    /* a ring that runs ahead (frames of different lengths) is let go */
+    if (s->or_head - s->or_tail > 2048) s->or_tail = s->or_head - 1024;
 }
 
 /* ---------------------------------------------------------------------------
@@ -138,25 +232,29 @@ void xt_sound_run(xt_t *m)
     bool on = s->port61 & 2;
     bool gate = s->port61 & 1;
     if (on || s->hp_y || s->hp_x) {
+        /* the samples' times in ticks: one division, then 16.16 steps */
+        uint64_t t_base = s->samples * XT_PIT_HZ / XT_AUDIO_RATE;
+        uint32_t t_frac = (uint32_t)(((s->samples * XT_PIT_HZ) % XT_AUDIO_RATE) * 65536u / XT_AUDIO_RATE);
+        const uint32_t step = (uint32_t)(((uint64_t)XT_PIT_HZ << 16) / XT_AUDIO_RATE), quarter = step / 4;
         for (int i = 0; i < n; i++) {
-            uint64_t k = s->samples + (uint64_t)i;
             int lv = 0;
             if (on) {
                 if (!gate) lv = 4;
                 else {
-                    uint64_t t0 = k * XT_PIT_HZ / XT_AUDIO_RATE;
-                    for (int q = 0; q < 4; q++) lv += xt_pit2_out(m, t0 + (uint64_t)q * XT_PIT_HZ / (XT_AUDIO_RATE * 4));
+                    uint32_t f = t_frac + (uint32_t)i * step;
+                    for (int q = 0; q < 4; q++, f += quarter) lv += xt_pit2_out(m, t_base + (f >> 16));
                 }
             }
             int32_t x = lv * SPK_AMP / 4;
             int32_t y = x - s->hp_x + ((s->hp_y * 252) >> 8);
+            if (y > -4 && y < 4 && !x) y = 0;   /* the shift would hold it at -1 forever */
             s->hp_x = x;
             s->hp_y = y;
             mix[i] += y;
         }
     }
-    /* the AdLib */
-    if (s->opl) xt_opl_mix(s->opl, mix, n);
+    /* the AdLib (here, unless it is made on another core) */
+    if (s->opl && !s->opl_defer) xt_opl_mix(s->opl, mix, n);
     /* the Sound Blaster */
     if (m->cfg.sb && (s->sb_dma || s->sb_silence || s->sb_dac != 0x80)) {
         uint32_t step = (uint32_t)(((uint64_t)s->sb_rate << 16) / XT_AUDIO_RATE);
@@ -316,6 +414,16 @@ static void opl_write(xt_t *m, uint8_t v)
     }
     if (!s->opl) return;
     xt_sound_run(m);
+    if (s->opl_defer) {
+        int c = s->olog_cur;
+        if (s->olog_n[c] < OLOG_MAX) {
+            xt_oplw_t *w = &s->olog[c][s->olog_n[c]++];
+            w->at = (uint32_t)(s->samples - s->frame_s0);
+            w->reg = r;
+            w->val = v;
+        }
+        return;
+    }
     xt_opl_write(s->opl, r, v);
 }
 

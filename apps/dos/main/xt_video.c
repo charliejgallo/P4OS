@@ -263,6 +263,32 @@ static bool in_retrace(xt_t *m, bool *hblank)
     return vr;
 }
 
+/* A program that reads the status again and again (waiting for the
+ * retrace, as most games do) gets there at once: the cycles until the
+ * status next changes are spent in one go, as the loop would have spent
+ * them. The time it sees is the same; the host does not turn the loop. */
+#define SPIN_GAP   24               /* instructions between two reads   */
+#define SPIN_READS 4
+
+static void status_spin(xt_t *m)
+{
+    xt_video_t *v = &m->v;
+    if (m->icount - v->spin_icount < SPIN_GAP) v->spin_n++;
+    else v->spin_n = 0;
+    v->spin_icount = m->icount;
+    if (v->spin_n < SPIN_READS || !m->cpt) return;
+    uint64_t now = xt_now(m);
+    uint64_t pos = now >= v->frame_start ? (now - v->frame_start) % v->frame_ticks : 0;
+    uint32_t line = (uint32_t)(pos / v->line_ticks), in = (uint32_t)(pos % v->line_ticks);
+    uint32_t hb = v->line_ticks * 4 / 5 + 1, wait;
+    if (line >= v->vis_lines) wait = (uint32_t)(v->frame_ticks - pos);
+    else if (in < hb) wait = hb - in;
+    else wait = v->line_ticks - in;
+    /* the cycles those ticks are, at the CPU's clock */
+    int32_t cyc = (int32_t)(((uint64_t)wait * m->cpt) >> 16) + 1;
+    m->cyc -= cyc;
+}
+
 bool xt_video_vretrace(xt_t *m)
 {
     bool hb;
@@ -278,6 +304,7 @@ uint8_t xt_video_in(xt_t *m, uint16_t port)
     case 0x3B5: case 0x3D5: return v->crtc[v->crtc_idx & 31];
     case 0x3BA:
         if (v->card != XT_VID_HGC) return 0xFF;
+        status_spin(m);
         {
             bool vr = in_retrace(m, &hb);
             /* bit 7 low during the vertical retrace: how a Hercules is found */
@@ -285,6 +312,7 @@ uint8_t xt_video_in(xt_t *m, uint16_t port)
         }
     case 0x3DA: {
         if (v->card == XT_VID_HGC) return 0xFF;
+        status_spin(m);
         bool vr = in_retrace(m, &hb);
         v->attr_flip = false;
         return (uint8_t)((vr ? 0x08 : 0) | (hb ? 0x01 : 0));
@@ -417,27 +445,29 @@ void xt_video_frame_timing(xt_t *m)
 }
 
 /* ---------------------------------------------------------------------------
- * Drawing
+ * Drawing. From a snapshot of the card (its registers and the memory the
+ * picture shows), so it can happen on the other core while the PC runs on:
+ * xt_video_snap() takes it in the PC's thread, xt_video_draw() draws it
+ * anywhere. xt_video_render() does both at once, for the Mac's bench.
  * ------------------------------------------------------------------------ */
 
-static void pal_cga(xt_t *m)
+static void pal_cga(xt_vout_t *o)
 {
-    for (int i = 0; i < 16; i++) m->pal[i] = CGA16[i];
+    for (int i = 0; i < 16; i++) o->pal[i] = CGA16[i];
 }
 
-static void pal_dac(xt_t *m)
+static void pal_dac(const xt_video_t *v, xt_vout_t *o)
 {
-    xt_video_t *v = &m->v;
     for (int i = 0; i < 256; i++) {
         int k = i & v->dac_mask;
         uint32_t r = v->dac[k][0], g = v->dac[k][1], b = v->dac[k][2];
-        m->pal[i] = (r << 2 | r >> 4) << 16 | (g << 2 | g >> 4) << 8 | (b << 2 | b >> 4);
+        o->pal[i] = (r << 2 | r >> 4) << 16 | (g << 2 | g >> 4) << 8 | (b << 2 | b >> 4);
     }
 }
 
-static void pal_ega(xt_t *m)
+static void pal_ega(xt_vout_t *o)
 {
-    for (int i = 0; i < 64; i++) m->pal[i] = ega64(i);
+    for (int i = 0; i < 64; i++) o->pal[i] = ega64(i);
 }
 
 /* a colour index of the 16, through the EGA/VGA attribute controller */
@@ -450,50 +480,68 @@ static inline uint8_t attr_map(const xt_video_t *v, int c, bool vga)
     return (uint8_t)((p & 0x3F) | hi);
 }
 
-static void draw_text(xt_t *m)
+/* text's geometry: where, how many columns and rows, the character's cell */
+typedef struct {
+    int      cols, rows, ch, cw;
+    uint32_t base;                  /* B0000 or B8000                  */
+    uint32_t mask;                  /* the wrap of the text memory     */
+    uint16_t start;
+    bool     blink_on, off;
+} tgeo_t;
+
+static void text_geo(const xt_vsnap_t *s, tgeo_t *t)
 {
-    xt_video_t *v = &m->v;
+    const xt_video_t *v = &s->v;
     bool mono = v->card == XT_VID_HGC;
     bool vga = v->card == XT_VID_VGA;
-    int cols, rows, ch, cw;
-    uint32_t base;
-    uint16_t start = (uint16_t)(v->crtc[0x0C] << 8 | v->crtc[0x0D]);
-    bool blink_on;
+    t->start = (uint16_t)(v->crtc[0x0C] << 8 | v->crtc[0x0D]);
+    t->off = false;
     if (v->card == XT_VID_CGA || mono) {
-        cols = v->crtc[1];
-        rows = v->crtc[6];
-        ch = (v->crtc[9] & 0x1F) + 1;
-        if (cols < 1 || cols > 90) cols = mono ? 80 : ((v->cga_mode & 1) ? 80 : 40);
-        if (rows < 1 || rows > 100) rows = 25;
-        base = mono ? 0xB0000 : 0xB8000;
-        cw = mono ? 9 : 8;
-        blink_on = mono ? (v->hgc_mode & 0x20) : (v->cga_mode & 0x20);
-        if (!mono && !(v->cga_mode & 8)) {
-            /* the video is off */
-            m->fb_w = cols * 8;
-            m->fb_h = rows * ch;
-            memset(m->fb, 0, (size_t)m->fb_w * m->fb_h);
-            pal_cga(m);
-            return;
-        }
+        t->cols = v->crtc[1];
+        t->rows = v->crtc[6];
+        t->ch = (v->crtc[9] & 0x1F) + 1;
+        if (t->cols < 1 || t->cols > 90) t->cols = mono ? 80 : ((v->cga_mode & 1) ? 80 : 40);
+        if (t->rows < 1 || t->rows > 100) t->rows = 25;
+        t->base = mono ? 0xB0000 : 0xB8000;
+        t->mask = mono ? 0xFFF : 0x3FFF;
+        t->cw = mono ? 9 : 8;
+        t->blink_on = mono ? (v->hgc_mode & 0x20) : (v->cga_mode & 0x20);
+        t->off = !mono && !(v->cga_mode & 8);
     } else {
-        cols = rd16(m, BDA(0x4A));
-        rows = rd8(m, BDA(0x84)) + 1;
-        ch = v->font_h;
-        if (cols < 1 || cols > 132) cols = 80;
-        if (rows < 1 || rows > 60) rows = 25;
-        base = 0xB8000;
-        cw = vga && cols == 80 && ch == 16 ? 9 : 8;
-        blink_on = (v->attr[0x10] & 0x08) != 0;
+        t->cols = s->cols;
+        t->rows = s->rows;
+        t->ch = v->font_h;
+        if (t->cols < 1 || t->cols > 132) t->cols = 80;
+        if (t->rows < 1 || t->rows > 60) t->rows = 25;
+        t->base = 0xB8000;
+        t->mask = 0x7FFF;
+        t->cw = vga && t->cols == 80 && t->ch == 16 ? 9 : 8;
+        t->blink_on = (v->attr[0x10] & 0x08) != 0;
     }
-    if (ch < 1) ch = 8;
-    if (ch > 16) ch = 16;
-    if (cols * cw > XT_FB_W) cw = 8;
-    if (rows * ch > XT_FB_H) rows = XT_FB_H / ch;
-    int W = cols * cw, H = rows * ch;
-    m->fb_w = W;
-    m->fb_h = H;
+    if (t->ch < 1) t->ch = 8;
+    if (t->ch > 16) t->ch = 16;
+    if (t->cols * t->cw > XT_FB_W) t->cw = 8;
+    if (t->rows * t->ch > XT_FB_H) t->rows = XT_FB_H / t->ch;
+}
 
+static void draw_text(const xt_vsnap_t *s, xt_vout_t *o)
+{
+    const xt_video_t *v = &s->v;
+    bool mono = v->card == XT_VID_HGC;
+    bool vga = v->card == XT_VID_VGA;
+    tgeo_t t;
+    text_geo(s, &t);
+    int cols = t.cols, rows = t.rows, ch = t.ch, cw = t.cw;
+    int W = cols * cw, H = rows * ch;
+    o->w = W;
+    o->h = H;
+    if (t.off) {
+        /* the CGA's video is off */
+        o->w = cols * 8;
+        memset(o->fb, 0, (size_t)o->w * H);
+        pal_cga(o);
+        return;
+    }
     const uint8_t *font;
     int fstride;
     if (v->card == XT_VID_CGA) {
@@ -506,26 +554,29 @@ static void draw_text(xt_t *m)
         font = v->font;
         fstride = 16;
     }
-    if (v->card == XT_VID_CGA || mono) pal_cga(m);
-    else if (vga) pal_dac(m);
-    else pal_ega(m);
+    if (v->card == XT_VID_CGA || mono) pal_cga(o);
+    else if (vga) pal_dac(v, o);
+    else pal_ega(o);
 
     bool phase = (v->blink & 16) != 0;          /* the characters' blink */
     bool cur_phase = (v->blink & 8) != 0;       /* the cursor's */
     uint16_t cur = (uint16_t)(v->crtc[0x0E] << 8 | v->crtc[0x0F]);
     int cs = v->crtc[0x0A] & 0x1F, ce = v->crtc[0x0B] & 0x1F;
     bool cur_off = (v->crtc[0x0A] & 0x60) == 0x20;
-    if (!mono && v->card == XT_VID_CGA ? false : false) cur_off = false;
-
+    if (!mono && v->card != XT_VID_CGA && ce < 8 && ch > 8) {
+        /* the cursor in the CGA's lines, scaled as the BIOS does */
+        cs = cs * ch / 8;
+        ce = (ce + 1) * ch / 8 - 1;
+    }
     uint8_t map[16];
     for (int i = 0; i < 16; i++) map[i] = (v->card == XT_VID_CGA || mono) ? (uint8_t)i : attr_map(v, i, vga);
+    const uint8_t *mem = s->bmem + (t.base - 0xB0000);
 
     for (int r = 0; r < rows; r++) {
         for (int c = 0; c < cols; c++) {
-            uint16_t cell = (uint16_t)(start + r * cols + c);
-            uint32_t a = base + ((uint32_t)cell * 2 & (mono ? 0xFFF : 0x3FFF));
-            if (v->card == XT_VID_EGA || vga) a = base + ((uint32_t)cell * 2 & 0x7FFF);
-            uint8_t chr = m->mem[a], at = m->mem[a + 1];
+            uint16_t cell = (uint16_t)(t.start + r * cols + c);
+            uint32_t a = (uint32_t)cell * 2 & t.mask;
+            uint8_t chr = mem[a], at = mem[a + 1];
             uint8_t fg, bg;
             bool under = false;
             if (mono) {
@@ -538,39 +589,40 @@ static void draw_text(xt_t *m)
                     bg = 0;
                     under = (at & 0x07) == 1;
                 }
-                if (blink_on && (at & 0x80) && phase) fg = bg;
-                if (!blink_on && (at & 0x80) && bg) bg = 15;
+                if (t.blink_on && (at & 0x80) && phase) fg = bg;
+                if (!t.blink_on && (at & 0x80) && bg) bg = 15;
             } else {
                 fg = map[at & 15];
-                int bgi = (at >> 4) & (blink_on ? 7 : 15);
-                bg = map[bgi];
-                if (blink_on && (at & 0x80) && phase) fg = bg;
+                bg = map[(at >> 4) & (t.blink_on ? 7 : 15)];
+                if (t.blink_on && (at & 0x80) && phase) fg = bg;
             }
             const uint8_t *g = font + chr * fstride;
             bool is_cur = !cur_off && cell == cur && cur_phase;
-            for (int y = 0; y < ch; y++) {
+            bool ninth = cw == 9 && chr >= 0xC0 && chr <= 0xDF;
+            /* the eight pixels of a row as two words: a table of the 16 nibbles */
+            uint32_t lut[16];
+            uint32_t f4 = fg * 0x01010101u, b4 = bg * 0x01010101u;
+            for (int n = 0; n < 16; n++) {
+                uint32_t mk = ((n & 8) ? 0xFFu : 0) | ((n & 4) ? 0xFF00u : 0) | ((n & 2) ? 0xFF0000u : 0) |
+                              ((n & 1) ? 0xFF000000u : 0);
+                lut[n] = (f4 & mk) | (b4 & ~mk);
+            }
+            uint8_t *d = o->fb + (size_t)r * ch * W + c * cw;
+            for (int y = 0; y < ch; y++, d += W) {
                 uint8_t bits = y < fstride ? g[y] : 0;
                 if (under && y == ch - 1) bits = 0xFF;
-                if (is_cur) {
-                    int s = cs, e = ce;
-                    if (!mono && v->card != XT_VID_CGA && e < 8 && ch > 8) {
-                        /* the cursor in the CGA's lines, scaled as the BIOS does */
-                        s = s * ch / 8;
-                        e = (e + 1) * ch / 8 - 1;
-                    }
-                    if (y >= s && y <= e) bits = 0xFF;
-                }
-                uint8_t *d = m->fb + (size_t)(r * ch + y) * W + c * cw;
-                for (int x = 0; x < 8; x++) d[x] = (bits & (0x80 >> x)) ? fg : bg;
-                if (cw == 9) d[8] = (chr >= 0xC0 && chr <= 0xDF && (bits & 1)) ? fg : bg;
+                if (is_cur && y >= cs && y <= ce) bits = 0xFF;
+                uint32_t w0 = lut[bits >> 4], w1 = lut[bits & 15];
+                memcpy(d, &w0, 4);
+                memcpy(d + 4, &w1, 4);
+                if (cw == 9) d[8] = (ninth && (bits & 1)) ? fg : bg;
             }
         }
     }
 }
 
-static void cga_palette(xt_t *m, uint8_t out[4])
+static void cga_palette(const xt_video_t *v, uint8_t out[4])
 {
-    xt_video_t *v = &m->v;
     uint8_t cs = v->cga_color;
     out[0] = cs & 15;
     bool hi = cs & 0x10;
@@ -587,25 +639,25 @@ static void cga_palette(xt_t *m, uint8_t out[4])
         for (int i = 1; i < 4; i++) out[i] |= 8;
 }
 
-static void draw_cga(xt_t *m, bool hires)
+static void draw_cga(const xt_vsnap_t *s, xt_vout_t *o, bool hires)
 {
-    xt_video_t *v = &m->v;
-    pal_cga(m);
+    const xt_video_t *v = &s->v;
+    pal_cga(o);
     int W = hires ? 640 : 320, H = 200;
-    m->fb_w = W;
-    m->fb_h = H;
+    o->w = W;
+    o->h = H;
     uint16_t start = (uint16_t)((v->crtc[0x0C] << 8 | v->crtc[0x0D]) * 2);
     if (v->card != XT_VID_CGA) start = 0;
     uint8_t p4[4];
-    cga_palette(m, p4);
+    cga_palette(v, p4);
     uint8_t fg = v->cga_color & 15;
     if (v->card != XT_VID_CGA && hires) fg = 15;
     for (int y = 0; y < H; y++) {
-        const uint8_t *s = m->mem + 0xB8000 + (y & 1) * 0x2000;
-        uint16_t o = (uint16_t)(start + (y >> 1) * 80);
-        uint8_t *d = m->fb + (size_t)y * W;
+        const uint8_t *src = s->bmem + 0x8000 + (y & 1) * 0x2000;
+        uint16_t off = (uint16_t)(start + (y >> 1) * 80);
+        uint8_t *d = o->fb + (size_t)y * W;
         for (int x = 0; x < 80; x++) {
-            uint8_t b = s[(o + x) & 0x1FFF];
+            uint8_t b = src[(off + x) & 0x1FFF];
             if (hires) {
                 for (int k = 0; k < 8; k++) d[x * 8 + k] = (b & (0x80 >> k)) ? fg : 0;
             } else {
@@ -618,37 +670,52 @@ static void draw_cga(xt_t *m, bool hires)
     }
 }
 
-static void draw_hgc(xt_t *m)
+static void draw_hgc(const xt_vsnap_t *s, xt_vout_t *o)
 {
-    xt_video_t *v = &m->v;
-    pal_cga(m);
+    const xt_video_t *v = &s->v;
+    pal_cga(o);
     int W = 720, H = 348;
-    m->fb_w = W;
-    m->fb_h = H;
-    uint32_t base = (v->hgc_mode & 0x80) ? 0xB8000 : 0xB0000;
+    o->w = W;
+    o->h = H;
+    uint32_t base = (v->hgc_mode & 0x80) ? 0x8000 : 0x0000;
     for (int y = 0; y < H; y++) {
-        const uint8_t *s = m->mem + base + 0x2000 * (y & 3) + 90 * (y >> 2);
-        uint8_t *d = m->fb + (size_t)y * W;
+        const uint8_t *src = s->bmem + base + 0x2000 * (y & 3) + 90 * (y >> 2);
+        uint8_t *d = o->fb + (size_t)y * W;
         for (int x = 0; x < 90; x++) {
-            uint8_t b = s[x];
+            uint8_t b = src[x];
             for (int k = 0; k < 8; k++) d[x * 8 + k] = (b & (0x80 >> k)) ? 7 : 0;
         }
     }
 }
 
-static void draw_planar(xt_t *m)
+/* the planar modes' geometry: the first offset, the pitch, the split */
+static void planar_geo(const xt_video_t *v, int *W, int *H, uint32_t *start, uint32_t *pitch, int *lc)
 {
-    xt_video_t *v = &m->v;
     bool vga = v->card == XT_VID_VGA;
-    int W = v->gw, H = v->gh;
-    if (W <= 0 || W > XT_FB_W) W = 640;
-    if (H <= 0 || H > XT_FB_H) H = 350;
-    m->fb_w = W;
-    m->fb_h = H;
+    *W = v->gw;
+    *H = v->gh;
+    if (*W <= 0 || *W > XT_FB_W) *W = 640;
+    if (*H <= 0 || *H > XT_FB_H) *H = 350;
+    *start = (uint32_t)(v->crtc[0x0C] << 8 | v->crtc[0x0D]);
+    *pitch = (uint32_t)v->crtc[0x13] * 2;
+    if (!*pitch) *pitch = (uint32_t)*W / 8;
+    *lc = v->crtc[0x18] | ((v->crtc[7] & 0x10) << 4) | ((v->crtc[9] & 0x40) << 3);
+    if (vga && *H <= 240) *lc /= 2;
+}
+
+static void draw_planar(const xt_vsnap_t *s, xt_vout_t *o)
+{
+    const xt_video_t *v = &s->v;
+    bool vga = v->card == XT_VID_VGA;
+    int W, H, lc;
+    uint32_t start, pitch;
+    planar_geo(v, &W, &H, &start, &pitch, &lc);
+    o->w = W;
+    o->h = H;
     bool ega200 = !vga && H == 200;
-    if (vga) pal_dac(m);
-    else if (ega200) pal_cga(m);
-    else pal_ega(m);
+    if (vga) pal_dac(v, o);
+    else if (ega200) pal_cga(o);
+    else pal_ega(o);
     uint8_t map[16];
     for (int i = 0; i < 16; i++) {
         uint8_t a = attr_map(v, i, vga);
@@ -656,88 +723,166 @@ static void draw_planar(xt_t *m)
         map[i] = a;
     }
     uint8_t pen = v->attr[0x12] & 0x0F;
-    uint32_t start = (uint32_t)(v->crtc[0x0C] << 8 | v->crtc[0x0D]);
-    uint32_t pitch = (uint32_t)v->crtc[0x13] * 2;
-    if (!pitch) pitch = (uint32_t)W / 8;
+    for (int i = 0; i < 16; i++) map[i] = map[i & pen];
     int pan = v->attr[0x13] & 7;
-    int lc = v->crtc[0x18] | ((v->crtc[7] & 0x10) << 4) | ((v->crtc[9] & 0x40) << 3);
-    if (vga && H <= 240) lc /= 2;
     uint32_t addr = start;
     for (int y = 0; y < H; y++) {
         if (y == lc + 1 && lc + 1 < H) {
             addr = 0;
             if (v->attr[0x10] & 0x20) pan = 0;
         }
-        uint8_t *d = m->fb + (size_t)y * W;
-        uint32_t o = addr;
+        uint8_t *d = o->fb + (size_t)y * W;
+        uint32_t off = addr;
         int sh = pan;
         int x = 0;
         while (x < W) {
-            uint32_t q = vram32(m, o);
-            uint8_t p0 = (uint8_t)q, p1 = (uint8_t)(q >> 8), p2 = (uint8_t)(q >> 16), p3 = (uint8_t)(q >> 24);
+            const uint8_t *q = s->vram + (off & 0xFFFF) * 4;
+            uint8_t p0 = q[0], p1 = q[1], p2 = q[2], p3 = q[3];
             for (int b = 7 - sh; b >= 0 && x < W; b--, x++) {
                 int c = ((p0 >> b) & 1) | (((p1 >> b) & 1) << 1) | (((p2 >> b) & 1) << 2) | (((p3 >> b) & 1) << 3);
-                d[x] = map[c & pen];
+                d[x] = map[c];
             }
             sh = 0;
-            o++;
+            off++;
         }
         addr += pitch;
     }
 }
 
-static void draw_256(xt_t *m)
+static void geo_256(const xt_video_t *v, uint32_t *base, uint32_t *pitch)
+{
+    uint32_t start = (uint32_t)(v->crtc[0x0C] << 8 | v->crtc[0x0D]);
+    *pitch = (uint32_t)v->crtc[0x13] * 8;
+    if (!*pitch) *pitch = 320;
+    *base = start * 4 + (uint32_t)((v->attr[0x13] & 7) >> 1);
+}
+
+static void draw_256(const xt_vsnap_t *s, xt_vout_t *o)
+{
+    const xt_video_t *v = &s->v;
+    pal_dac(v, o);
+    int W = 320, H = 200;
+    o->w = W;
+    o->h = H;
+    uint32_t base, pitch;
+    geo_256(v, &base, &pitch);
+    for (int y = 0; y < H; y++) {
+        uint32_t a = (base + (uint32_t)y * pitch) & 0x3FFFF;
+        uint8_t *d = o->fb + (size_t)y * W;
+        if (a + (uint32_t)W <= 0x40000) memcpy(d, s->vram + a, (size_t)W);
+        else
+            for (int x = 0; x < W; x++) d[x] = s->vram[(a + (uint32_t)x) & 0x3FFFF];
+    }
+}
+
+static bool shows_text(const xt_video_t *v)
+{
+    return v->card == XT_VID_HGC ? !(v->hgc_mode & 2) : v->card == XT_VID_CGA ? !(v->cga_mode & 2) : v->kind == XT_VK_TEXT;
+}
+
+void xt_video_draw(const xt_vsnap_t *s, xt_vout_t *o)
+{
+    const xt_video_t *v = &s->v;
+    o->mono = v->card == XT_VID_HGC;
+    if (v->card == XT_VID_HGC) {
+        if (v->hgc_mode & 2) draw_hgc(s, o);
+        else draw_text(s, o);
+    } else if (v->card == XT_VID_CGA) {
+        if (v->cga_mode & 2) draw_cga(s, o, (v->cga_mode & 0x10) != 0);
+        else draw_text(s, o);
+    } else {
+        switch (v->kind) {
+        case XT_VK_CGA4: draw_cga(s, o, false); break;
+        case XT_VK_CGA2: draw_cga(s, o, true); break;
+        case XT_VK_PLANAR: draw_planar(s, o); break;
+        case XT_VK_VGA256: draw_256(s, o); break;
+        default: draw_text(s, o); break;
+        }
+    }
+}
+
+bool xt_video_pending(const xt_t *m)
+{
+    const xt_video_t *v = &m->v;
+    uint8_t blink = (uint8_t)(shows_text(v) ? (v->blink & 24) : 0);
+    return v->dirty || blink != v->last_blink;
+}
+
+/* whether the picture changed since the last look (and remember the look) */
+static bool changed(xt_t *m)
 {
     xt_video_t *v = &m->v;
-    pal_dac(m);
-    int W = 320, H = 200;
-    m->fb_w = W;
-    m->fb_h = H;
-    uint32_t start = (uint32_t)(v->crtc[0x0C] << 8 | v->crtc[0x0D]);
-    uint32_t pitch = (uint32_t)v->crtc[0x13] * 8;
-    if (!pitch) pitch = 320;
-    bool chain4 = (v->seq[4] & 8) != 0;
-    uint32_t base = start * 4;
-    if (chain4) base = start * 4;
-    int pan = (v->attr[0x13] & 7) >> 1;
-    for (int y = 0; y < H; y++) {
-        uint32_t a = (base + (uint32_t)y * pitch + (uint32_t)pan) & 0x3FFFF;
-        uint8_t *d = m->fb + (size_t)y * W;
-        if (a + (uint32_t)W <= 0x40000) memcpy(d, m->vram + a, (size_t)W);
-        else
-            for (int x = 0; x < W; x++) d[x] = m->vram[(a + (uint32_t)x) & 0x3FFFF];
+    uint8_t blink = (uint8_t)(shows_text(v) ? (v->blink & 24) : 0);
+    if (!v->dirty && blink == v->last_blink) return false;
+    v->dirty = false;
+    v->last_blink = blink;
+    return true;
+}
+
+/* copies len bytes from a ring of (mask + 1) bytes starting at off */
+static void copy_ring(uint8_t *dst, const uint8_t *src, uint32_t off, uint32_t len, uint32_t mask)
+{
+    if (len > mask + 1) len = mask + 1;
+    off &= mask;
+    uint32_t first = mask + 1 - off;
+    if (first >= len) {
+        memcpy(dst + off, src + off, len);
+    } else {
+        memcpy(dst + off, src + off, first);
+        memcpy(dst, src, len - first);
     }
+}
+
+bool xt_video_snap(xt_t *m, xt_vsnap_t *s)
+{
+    if (!changed(m)) return false;
+    const xt_video_t *v = &m->v;
+    memcpy(&s->v, v, sizeof s->v);
+    s->cols = xt_rw(m, 0x44A);
+    s->rows = xt_rb(m, 0x484) + 1;
+    const uint8_t *bm = m->mem + 0xB0000;
+    if (shows_text(v)) {
+        tgeo_t t;
+        text_geo(s, &t);
+        uint32_t o = t.base - 0xB0000;
+        copy_ring(s->bmem + o, bm + o, (uint32_t)t.start * 2, (uint32_t)(t.cols * t.rows * 2 + 2), t.mask);
+    } else if (v->card == XT_VID_HGC) {
+        uint32_t o = (v->hgc_mode & 0x80) ? 0x8000 : 0;
+        memcpy(s->bmem + o, bm + o, 0x8000);
+    } else if (v->card == XT_VID_CGA || v->kind == XT_VK_CGA4 || v->kind == XT_VK_CGA2) {
+        memcpy(s->bmem + 0x8000, bm + 0x8000, 0x4000);
+    } else if (v->kind == XT_VK_PLANAR) {
+        int W, H, lc;
+        uint32_t start, pitch;
+        planar_geo(v, &W, &H, &start, &pitch, &lc);
+        uint32_t per = pitch > (uint32_t)W / 8 + 1 ? pitch : (uint32_t)W / 8 + 1;
+        uint32_t n = per * (uint32_t)H;
+        /* four bytes an offset, the planes side by side */
+        copy_ring(s->vram, m->vram, (start & 0xFFFF) * 4, n * 4, 0x3FFFF);
+        if (lc + 1 < H) copy_ring(s->vram, m->vram, 0, per * (uint32_t)(H - lc) * 4, 0x3FFFF);
+    } else {
+        uint32_t base, pitch;
+        geo_256(v, &base, &pitch);
+        copy_ring(s->vram, m->vram, base, pitch * 200 + 320, 0x3FFFF);
+    }
+    m->frame_seq++;
+    return true;
 }
 
 bool xt_video_render(xt_t *m)
 {
-    xt_video_t *v = &m->v;
-    bool text = v->card == XT_VID_HGC ? !(v->hgc_mode & 2)
-                : v->card == XT_VID_CGA ? !(v->cga_mode & 2)
-                                         : v->kind == XT_VK_TEXT;
-    uint8_t blink = (uint8_t)(text ? (v->blink & 24) : 0);
-    if (!v->dirty && blink == v->last_blink) return false;
-    v->dirty = false;
-    v->last_blink = blink;
-    m->mono = v->card == XT_VID_HGC;
-    if (v->card == XT_VID_HGC) {
-        if (v->hgc_mode & 2) draw_hgc(m);
-        else draw_text(m);
-    } else if (v->card == XT_VID_CGA) {
-        if (v->cga_mode & 2) draw_cga(m, (v->cga_mode & 0x10) != 0);
-        else draw_text(m);
-    } else {
-        switch (v->kind) {
-        case XT_VK_CGA4: draw_cga(m, false); break;
-        case XT_VK_CGA2: draw_cga(m, true); break;
-        case XT_VK_PLANAR: draw_planar(m); break;
-        case XT_VK_VGA256:
-            if (v->seq[4] & 8) draw_256(m);
-            else draw_256(m);
-            break;
-        default: draw_text(m); break;
-        }
-    }
+    if (!changed(m)) return false;
+    xt_vsnap_t s;
+    memcpy(&s.v, &m->v, sizeof s.v);
+    s.cols = xt_rw(m, 0x44A);
+    s.rows = xt_rb(m, 0x484) + 1;
+    s.bmem = m->mem + 0xB0000;
+    s.vram = m->vram;
+    xt_vout_t o = { m->fb, m->pal, 0, 0, false };
+    xt_video_draw(&s, &o);
+    m->fb_w = o.w;
+    m->fb_h = o.h;
+    m->mono = o.mono;
     m->frame_seq++;
     return true;
 }
