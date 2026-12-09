@@ -18,6 +18,11 @@
   for its `icon_vec` (components/aos_ui/aos_icon_tables.c, assembled with
   tools/aic.py), or its glyph. The page interprets the blobs with the
   portal's own components/aos_web/aic.js, copied as it is.
+- A tap on an app opens its card, as the Store shows it: its description,
+  what it needs, its pictures. The page reads them from apps.json, written
+  here from the catalogue. With `--shots`, the Store's pictures are copied
+  next to the page (shots/); without it apps.json points at the release's
+  own files, which an <img> can show too (no CORS needed), only slower.
 - The pictures the page names (`img/<name>`) are copied from docs/img, made
   smaller for the web (Pillow).
 
@@ -35,6 +40,9 @@ import os
 import re
 import shutil
 import sys
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aic  # noqa: E402  the C macros -> AIC bytes
@@ -127,10 +135,84 @@ def apps_html(cats, apps, builtin):
         for a in group:
             name = en(a["name"])
             about = en(a.get("about"))
-            out.append(f'    <li>{icon_html(a, builtin)}'
-                       f'<div><b>{html.escape(name)}</b><span>{html.escape(about)}</span></div></li>')
+            out.append(f'    <li><button type="button" class="app" data-id="{html.escape(a["id"])}">'
+                       f'{icon_html(a, builtin)}'
+                       f'<span class="t"><b>{html.escape(name)}</b><span>{html.escape(about)}</span></span>'
+                       f'</button></li>')
         out.append("  </ul></div>")
     return "\n".join(out)
+
+
+# What the Store's chips say for an app's "feat" and "needs", in English
+FEAT = {"pad": "Gamepad", "sound": "Sound", "3d": "3D", "bt": "Bluetooth", "portal": "Portal page",
+        "net": "Internet", "packs": "Art packs", "landscape": "Landscape", "portrait": "Portrait"}
+NEEDS = {"usb-host": "A device on the USB host", "header": "Parts on the 40-pin header"}
+
+
+def fetch(url, dst, tries=4):
+    for n in range(tries):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r, open(dst + ".part", "wb") as f:
+                shutil.copyfileobj(r, f)
+            os.replace(dst + ".part", dst)
+            return
+        except OSError as e:
+            if n == tries - 1:
+                raise SystemExit(f"{url}: {e}")
+            time.sleep(2 * (n + 1))
+
+
+def shots(head, apps, out, cache=None):
+    """The Store's pictures of every app, from the releases they are in, to
+    out/shots/. A cache folder keeps them between local runs."""
+    base = head["base"]
+    dst = os.path.join(out, "shots")
+    os.makedirs(dst, exist_ok=True)
+    if cache:
+        os.makedirs(cache, exist_ok=True)
+    jobs = []
+    for a in apps:
+        for sh in a.get("shots") or []:
+            name = os.path.basename(sh["url"])
+            jobs.append((base + sh["url"], os.path.join(cache or dst, name), os.path.join(dst, name)))
+
+    def one(job):
+        url, got, final = job
+        if not os.path.exists(got):
+            fetch(url, got)
+        if got != final:
+            shutil.copyfile(got, final)
+
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(one, jobs))
+    return len(jobs)
+
+
+def apps_json(head, cats, apps, local_shots):
+    """The card of every app, for the page's detail view."""
+    cname = dict(cats)
+    out = {}
+    for a in apps:
+        extras = [p for p in a.get("packs") or [] if not p.get("need")]
+        need_bytes = sum(p.get("size", 0) for p in a.get("packs") or [] if p.get("need"))
+        out[a["id"]] = {
+            "name": en(a["name"]),
+            "about": en(a.get("about")),
+            "desc": en(a.get("desc")),
+            "cat": cname.get(a["cat"], a["cat"]),
+            "ver": a.get("ver", ""),
+            # what it takes on the card: the package, and the packs it cannot start without
+            "size": (a.get("pkg") or {}).get("installed", 0) + need_bytes,
+            "extras": [{"name": en(p.get("name")) or p["file"], "size": p.get("size", 0)} for p in extras],
+            "feat": [FEAT[f] for f in a.get("feat") or [] if f in FEAT],
+            "needs": [NEEDS.get(n, n) for n in a.get("needs") or []],
+            "langs": a.get("langs") or [],
+            "license": a.get("license", ""),
+            "src": a.get("src", ""),
+            "shots": [{"src": ("shots/" + os.path.basename(sh["url"])) if local_shots else head["base"] + sh["url"],
+                       "w": sh.get("w", 320), "h": sh.get("h", 560)} for sh in a.get("shots") or []],
+        }
+    return out
 
 
 def picture(src, dst):
@@ -188,6 +270,8 @@ def main():
     ap.add_argument("--fw", help="folder with <profile>/ unpacked from each p4os-<profile>-full.zip")
     ap.add_argument("--out", default="_site")
     ap.add_argument("--base", default=BASE, help="the page's address, ending in /")
+    ap.add_argument("--shots", action="store_true", help="copy the Store's pictures next to the page")
+    ap.add_argument("--cache", help="a folder that keeps the Store's pictures between runs")
     a = ap.parse_args()
 
     if os.path.exists(a.out):
@@ -232,10 +316,15 @@ def main():
     # GitHub Pages would otherwise run Jekyll over it
     open(os.path.join(a.out, ".nojekyll"), "w").close()
 
+    n = shots(head, apps, a.out, a.cache) if a.shots else 0
+    with open(os.path.join(a.out, "apps.json"), "w", encoding="utf-8") as f:
+        json.dump(apps_json(head, cats, apps, a.shots), f, ensure_ascii=False, separators=(",", ":"))
+
     if a.fw:
         firmware(a.fw, a.out, a.release)
     print(f"{a.out}: {len(apps)} apps ({games} games), release {a.release}"
-          + (", firmware for " + " and ".join(PROFILES) if a.fw else ", no firmware"))
+          + (", firmware for " + " and ".join(PROFILES) if a.fw else ", no firmware")
+          + (f", {n} Store pictures" if a.shots else ""))
 
 
 if __name__ == "__main__":

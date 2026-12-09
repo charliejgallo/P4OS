@@ -383,9 +383,25 @@
 
 <section id="apps" class="apps">
   <h2>The apps in the Store</h2>
-  <p>The catalogue of release @@VERSION@@. Each one is installed on the board from the Store, with its
-    own pictures, description and size.</p>
+  <p>The catalogue of release @@VERSION@@. Each one is installed on the board from the Store.
+    <strong>Tap an app</strong> for its pictures and the whole of its description, as the Store shows them.</p>
 <!-- @@APPS@@ -->
+  <dialog id="appcard" aria-labelledby="ac-name">
+    <div class="ac-head">
+      <canvas class="ico big" width="72" height="72" aria-hidden="true"></canvas>
+      <div>
+        <h3 id="ac-name"></h3>
+        <p class="ac-meta"></p>
+      </div>
+      <button type="button" class="ac-close" aria-label="Close">×</button>
+    </div>
+    <p class="ac-about"></p>
+    <div class="ac-chips"></div>
+    <div class="ac-shots"></div>
+    <div class="ac-desc"></div>
+    <p class="ac-extras small"></p>
+    <p class="ac-links small"></p>
+  </dialog>
 </section>
 
 <section id="docs" class="docs">
