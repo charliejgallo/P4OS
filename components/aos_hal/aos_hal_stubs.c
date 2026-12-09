@@ -462,6 +462,9 @@ __attribute__((weak)) bool aos_hal_spk_is_open(void)
 __attribute__((weak)) void aos_hal_spk_close(void)
 { }
 
+__attribute__((weak)) void aos_hal_mem_mark(const char *what)
+{ }
+
 __attribute__((weak)) bool aos_hal_say(const char *text)
 { bool v; memset(&v, 0, sizeof v); return v; }
 

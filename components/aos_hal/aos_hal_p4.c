@@ -1019,7 +1019,9 @@ static esp_err_t panel_init(void)
     if (vfp >= 8 && vfp <= 1000) dpi.video_timing.vsync_front_porch = (uint32_t)vfp;
     int32_t nfbs = 3;
     aos_hal_pref_get_i32("fbs", &nfbs);
-    s_nfbs = nfbs == 1 ? 1 : 3;
+    /* 2 (since 2026-12-08): 1.8 MB back for everyone; back() then waits for
+     * the refresh to take the last flipped one (see there) */
+    s_nfbs = nfbs == 1 ? 1 : nfbs == 2 ? 2 : 3;
     dpi.num_fbs = s_nfbs;
     dpi.flags.use_dma2d = true;
     hx8394_vendor_config_t vendor = { .mipi_config = { .dsi_bus = bus, .dpi_config = &dpi, .lane_num = 2 } };
@@ -1032,6 +1034,7 @@ static esp_err_t panel_init(void)
     ESP_ERROR_CHECK(esp_lcd_panel_init(s_panel));
     void *a = NULL, *b = NULL, *c = NULL;
     if (s_nfbs == 3) ESP_ERROR_CHECK(esp_lcd_dpi_panel_get_frame_buffer(s_panel, 3, &a, &b, &c));
+    else if (s_nfbs == 2) ESP_ERROR_CHECK(esp_lcd_dpi_panel_get_frame_buffer(s_panel, 2, &a, &b));
     else ESP_ERROR_CHECK(esp_lcd_dpi_panel_get_frame_buffer(s_panel, 1, &a));
     s_fbs[0] = a;
     s_fbs[1] = b;
@@ -1318,7 +1321,7 @@ bool aos_hal_display_bench(int frames, aos_display_bench_t *out)
 
 static void flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *px)
 {
-    if (s_nfbs == 3) s_buf_lvgl[s_req] = true;     /* it writes into the buffer last flipped to */
+    if (s_nfbs >= 2) s_buf_lvgl[s_req] = true;     /* it writes into the buffer last flipped to */
     const uint16_t *src = (const uint16_t *)px;
     s_flush_px += (uint64_t)lv_area_get_size(area);
     if (lv_display_flush_is_last(disp)) s_flush_frames++;
@@ -1593,7 +1596,18 @@ bool aos_hal_display_blit_into(uint16_t *fb, int x, int y, int w, int h, const v
 
 uint16_t *aos_hal_display_back(void)
 {
-    if (s_nfbs < 3 || !s_fb) return NULL;
+    if (s_nfbs < 2 || !s_fb) return NULL;
+    if (s_nfbs == 2) {
+        /* Two buffers: the other one is free once the refresh has taken the
+         * last flipped one; until then the DMA still scans it. Waited for
+         * here, a refresh at most (16.7 ms at 60 Hz): the app draws after
+         * its flip shows, as plain double buffering does. */
+        for (int64_t t0 = esp_timer_get_time(); s_scan != s_req; ) {
+            if (esp_timer_get_time() - t0 > 50000) return NULL;
+            vTaskDelay(1);
+        }
+        return s_fbs[1 - s_req];
+    }
     int req = s_req, scan = s_scan;
     for (int i = 0; i < 3; i++)
         if (i != req && i != scan) return s_fbs[i];
@@ -1604,7 +1618,7 @@ bool aos_hal_display_flip(uint16_t *buf)
 {
     int i = 0;
     while (i < s_nfbs && s_fbs[i] != buf) i++;
-    if (s_nfbs < 3 || i >= s_nfbs || i == s_req) return false;
+    if (s_nfbs < 2 || i >= s_nfbs || i == s_req) return false;
     /* after LVGL's copy in flight, so its "done" is not taken for ours */
     for (int64_t t0 = esp_timer_get_time(); s_copy_pending; ) {
         if (esp_timer_get_time() - t0 > 100000) return false;
@@ -1636,7 +1650,7 @@ bool aos_hal_display_back_age(const uint16_t *fb, uint32_t *flips_since, bool *l
 {
     int i = 0;
     while (i < s_nfbs && s_fbs[i] != fb) i++;
-    if (s_nfbs < 3 || i >= s_nfbs) return false;
+    if (s_nfbs < 2 || i >= s_nfbs) return false;
     if (flips_since) *flips_since = s_buf_flip[i] ? s_flip_seq - s_buf_flip[i] : UINT32_MAX;
     if (lvgl_touched) *lvgl_touched = s_buf_lvgl[i];
     return true;
@@ -2013,7 +2027,17 @@ static void *json_malloc(size_t n) { return heap_caps_malloc(n, MALLOC_CAP_SPIRA
 static EXT_RAM_NOINIT_ATTR struct { uint32_t magic, count; } s_hang;
 static char s_boot_stage[32] = "start";
 
-/* the boot got to "up" (aos_net_p4.c's experiment waits for it) */
+void aos_hal_mem_mark(const char *what)
+{
+    static int64_t last = -1;
+    int64_t now = (int64_t)heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    if (last >= 0)
+        ESP_LOGI(TAG, "mem: %s: %lld KB, free %lld KB, largest %u KB", what ? what : "?", (last - now) / 1024,
+                 now / 1024, (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024));
+    last = now;
+}
+
+/* the boot got to "up" (aos_net_p4.c waits for it) */
 bool aos_p4_boot_up(void)
 {
     return !strcmp(s_boot_stage, "up");

@@ -1831,11 +1831,16 @@ void aos_ui_init(void)
 {
     aos_eth_on_pause(eth_pause_notice);
     aos_wall_photo_reserve();       /* before anything else of the shell's (aos_wallpaper.c) */
+    aos_hal_mem_mark("the wallpaper photos' slots");
     aos_hal_set_button_cb(ui_button_cb);
     aos_theme_init();
+    aos_hal_mem_mark("the theme (fonts, emoji)");
     aos_i18n_init();
+    aos_hal_mem_mark("the language catalogue");
     aos_icon_scan_files();
+    aos_hal_mem_mark("the icon packs' index");
     aos_menu_load();
+    aos_hal_mem_mark("the menu");
 
     int32_t land = 0;
     aos_hal_pref_get_i32("landscape", &land);
@@ -1868,6 +1873,7 @@ void aos_ui_init(void)
     lv_obj_remove_flag(s_curtain, LV_OBJ_FLAG_CLICKABLE);
 
     aos_home_create(s_home);
+    aos_hal_mem_mark("the home screen");
     aos_statusbar_create(lv_layer_top());
 
     s_indicator = plain(lv_layer_top());

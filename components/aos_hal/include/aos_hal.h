@@ -905,6 +905,11 @@ void aos_hal_spk_close(void);
  * keeps it: nothing is said); the music pauses and comes back.
  * aos_hal_say_stop() drops what is queued and cuts what is being said.
  * -------------------------------------------------------------------------- */
+/* Diagnostics: logs the PSRAM taken since the previous mark ("mem: what:
+ * N KB, free F KB, largest L KB"), for docs/MEMORY.md's breakdown of the
+ * boot. Cheap; the boot calls it between its pieces. */
+void aos_hal_mem_mark(const char *what);
+
 bool aos_hal_say(const char *text);
 bool aos_hal_say_lang(const char *text, const char *lang);
 void aos_hal_say_stop(void);
@@ -2755,8 +2760,11 @@ bool aos_hal_display_blit_native(int x, int y, int w, int h, const void *rgb565)
  * RGB565 little-endian, in the PANEL's orientation (see blit_native for
  * the mapping when the screen is turned), with whatever it held last. The
  * app draws a whole frame into it and aos_hal_display_flip() makes it the
- * one shown from the next refresh on: no copy, no tearing, and the caller
- * never waits for the refresh. The next back() is another buffer. From the
+ * one shown from the next refresh on: no copy, no tearing, and with three
+ * buffers (pref "fbs" 3, the default) the caller never waits for the
+ * refresh; with two ("fbs" 2, since 2026-12-08: 1.8 MB less) back() waits
+ * until the refresh took the last flipped one, a refresh at most, and
+ * NULL after 50 ms. The next back() is another buffer. From the
  * worker or the LVGL thread. As with the blits, nothing flips while
  * LVGL's panels are over the app: LVGL draws into the buffer last flipped
  * to, and the next flip would hide what it drew. NULL / false: not
