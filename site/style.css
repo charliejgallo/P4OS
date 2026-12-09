@@ -45,7 +45,7 @@ img { max-width: 100%; height: auto; }
 .top nav a:hover { color: var(--text); text-decoration: none; }
 
 main, footer { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
-section { padding: 56px 0 8px; }
+section { padding: 56px 0 8px; scroll-margin-top: 56px; }
 h1, h2, h3 { line-height: 1.15; letter-spacing: -.01em; }
 h2 { font-size: 30px; margin: 0 0 16px; }
 h3 { font-size: 19px; margin: 0 0 6px; }
@@ -124,12 +124,47 @@ summary { cursor: pointer; color: #9d93ff; }
 .cat h3 { color: var(--muted); font-weight: 600; font-size: 15px; text-transform: uppercase; letter-spacing: .06em; }
 .applist { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .applist li {
-  display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start;
+  display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: start;
   background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px;
 }
-.applist .ico { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 17px; }
+/* the rounded square of make_base() in aos_icon.c: corners at 22.5 % */
+.applist .ico { width: 52px; height: 52px; border-radius: 22.5%; display: block; }
 .applist b { display: block; font-size: 15px; }
 .applist div span { display: block; color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+
+/* the workshop: text on one side, the bench's pictures on the other */
+.workshop .intro { max-width: 860px; color: var(--muted); }
+.workshop .intro strong { color: var(--text); }
+.tool {
+  display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 24px; align-items: start;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 22px; margin-top: 18px;
+}
+.tool h3 { font-size: 22px; margin-bottom: 8px; }
+.tool p, .tool li { color: var(--muted); font-size: 15px; }
+.tool strong { color: var(--text); font-weight: 600; }
+.tool ul { padding-left: 18px; margin: 8px 0; }
+.tool li { margin: 4px 0; }
+.more { font-size: 14px; }
+.tool-shots { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; min-width: 0; }
+/* one height for all, each picture at its own shape; the caption wraps to its width */
+.tool-shots figure { margin: 0; flex: none; width: min-content; scroll-snap-align: start; }
+.tool-shots img {
+  display: block; height: 300px; width: auto; max-width: none;
+  border-radius: 10px; border: 1px solid var(--line); cursor: zoom-in; background: #000;
+}
+.tool-shots figcaption { font-size: 13px; line-height: 1.35; }
+.strip img { cursor: zoom-in; }
+
+.lightbox {
+  position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .88);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 16px; cursor: zoom-out;
+}
+.lightbox[hidden] { display: none; }
+.lightbox img { max-width: 100%; max-height: calc(100vh - 90px); border-radius: 10px; }
+.lightbox p { color: var(--text); margin: 12px 0 0; text-align: center; max-width: 720px; font-size: 15px; }
+body.noscroll { overflow: hidden; }
 
 .links { padding-left: 20px; }
 .links li { margin: 6px 0; }
@@ -137,6 +172,7 @@ summary { cursor: pointer; color: #9d93ff; }
 footer { border-top: 1px solid var(--line); margin-top: 56px; padding-top: 18px; padding-bottom: 40px; color: var(--muted); font-size: 15px; }
 
 @media (max-width: 960px) {
+  .tool { grid-template-columns: 1fr; }
   .grid { grid-template-columns: repeat(2, 1fr); }
   .applist { grid-template-columns: repeat(2, 1fr); }
   .hero { grid-template-columns: 1fr; }
@@ -147,6 +183,8 @@ footer { border-top: 1px solid var(--line); margin-top: 56px; padding-top: 18px;
 @media (max-width: 600px) {
   body { font-size: 16px; }
   .top nav { gap: 12px; }
+  .top nav a { font-size: 14px; }
+  .top nav .wide { display: none; }
   .grid, .applist { grid-template-columns: 1fr; }
   .lead { font-size: 19px; }
   h2 { font-size: 25px; }
@@ -155,4 +193,6 @@ footer { border-top: 1px solid var(--line); margin-top: 56px; padding-top: 18px;
   .phone.back { width: 150px; top: 50px; }
   .strip.land figure { width: 290px; }
   .strip.port figure { width: 150px; }
+  .tool { padding: 16px; }
+  .tool-shots img { height: 250px; }
 }

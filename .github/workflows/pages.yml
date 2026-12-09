@@ -20,6 +20,10 @@ on:
       - 'site/**'
       - 'tools/gen_site.py'
       - 'docs/img/**'
+      # the apps' icons: the portal's interpreter and the firmware's own tables
+      - 'components/aos_web/aic.js'
+      - 'components/aos_ui/aos_icon_tables.c'
+      - 'components/aos_ui/include/aos_app.h'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -38,6 +42,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # Pillow makes the pictures smaller for the page
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
       - name: the latest published release
         env:
           GH_TOKEN: ${{ github.token }}

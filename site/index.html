@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>P4OS – an iPhone-style operating system for the ESP32-P4</title>
-<meta name="description" content="P4OS is an open-source, iPhone-style operating system for the ESP32-P4 (Waveshare ESP32-P4-WIFI6-Touch-LCD-5): home screen, control centre, lock screen, an app Store with 80+ apps and games, a web portal, Zigbee, Bluetooth and USB. Install it from Chrome over USB.">
-<meta name="keywords" content="P4OS, ESP32-P4, ESP32-P4 operating system, Waveshare ESP32-P4-WIFI6-Touch-LCD-5, ESP32 OS, ESP-IDF, LVGL, ESP32-C6, web installer">
+<meta name="description" content="P4OS is an open-source, iPhone-style operating system for the ESP32-P4 (Waveshare ESP32-P4-WIFI6-Touch-LCD-5) and a workshop assistant: USB analyser, RTL-SDR radio, logic analyser, I2C/SPI/1-Wire tools, SWD programmer, CAN, Modbus and DMX, and an app Store with 90+ apps and games. Install it from Chrome over USB.">
+<meta name="keywords" content="P4OS, ESP32-P4, ESP32-P4 operating system, Waveshare ESP32-P4-WIFI6-Touch-LCD-5, ESP32 OS, USB analyzer, RTL-SDR, logic analyzer, I2C scanner, SWD programmer, CAN bus, Modbus, DMX, ESP-IDF, LVGL, web installer">
 <link rel="canonical" href="@@BASE@@">
 <meta name="theme-color" content="#0b0b12">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -50,9 +50,10 @@
 <header class="top">
   <a class="brand" href="#">P4OS</a>
   <nav>
+    <a href="#workshop">Workshop</a>
     <a href="#install">Install</a>
     <a href="#apps">Apps</a>
-    <a href="#docs">Docs</a>
+    <a class="wide" href="#docs">Docs</a>
     <a href="https://github.com/charliejgallo/P4OS">GitHub</a>
   </nav>
 </header>
@@ -66,7 +67,10 @@
       <a href="https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-5.htm">Waveshare <span class="nw">ESP32-P4-WIFI6-Touch-LCD-5</span></a>.</p>
     <p>A home screen with pages, folders and a dock, a control centre, notifications and a lock screen,
       in portrait or landscape. Twenty-five built-in apps, and a Store on the board that installs
-      @@APP_COUNT@@ more from the microSD card, @@GAME_COUNT@@ of them games. Open source, MIT licence.</p>
+      @@APP_COUNT@@ more from the microSD card, @@GAME_COUNT@@ of them games.</p>
+    <p>And a <a href="#workshop">workshop assistant</a>: a USB analyser, a software radio, a logic analyser,
+      I2C, SPI and 1-Wire with 112 sensors, a programmer for other chips, CAN, Modbus and DMX, each tried on
+      the bench. Open source, MIT licence.</p>
     <div class="cta">
       <a class="btn primary" href="#install">Install from the browser</a>
       <a class="btn" href="https://github.com/charliejgallo/P4OS">Source on GitHub</a>
@@ -78,6 +82,178 @@
     <img class="phone front" src="img/sim-home.png" width="360" height="640" alt="The P4OS home screen: Home Assistant, Terminal, Flasher, Bus, Clock, Photos, Calendar and a dock">
     <img class="phone back right" src="img/app-monsterhop.jpg" width="720" height="1280" alt="Monster Hop, one of the games">
   </div>
+</section>
+
+<section id="workshop" class="workshop">
+  <h2>A workshop assistant</h2>
+  <p class="intro">Much of what P4OS is for happens on the bench. The board's 40-pin header gives I2C, SPI,
+    1-Wire, UARTs and GPIO, RS485 and CAN with a small module, and two USB host ports; the apps turn the 5" screen into the
+    instruments that go with them. <strong>Every one was tried on the bench with real parts</strong>,
+    and the pictures below are those tests. Each app also has a page in the board's web portal, so a
+    phone or a computer can drive it too.</p>
+
+  <article class="tool">
+    <div class="tool-text">
+      <h3>USB analyser</h3>
+      <p>What is plugged into the board's USB host, explained. For whoever builds or debugs USB devices.</p>
+      <ul>
+        <li>Every device by port and hub: VID:PID, strings, speed, class, the current it asks for against
+          what the port gives, and each hub with its ports and its supply.</li>
+        <li>The descriptors as a tree, field by field in words: HID, CDC, USB Audio 1 and 2, MIDI,
+          USB Video, BOS, every configuration and alternate setting.</li>
+        <li>A HID device's report descriptor decoded and its reports live.</li>
+        <li>Control requests by hand on a hex pad, with shortcuts and the answer's timing.</li>
+        <li>The bulk speed of a test device, every byte checked; a report to the card as text or JSON.</li>
+      </ul>
+      <p class="more"><a href="https://github.com/charliejgallo/P4OS/blob/main/apps/analizador_usb/README.md">apps/analizador_usb</a></p>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/app-analizador_usb.png" width="720" height="1280" alt="The USB analyser's list: a 4-port hub powered from USB, a keyboard, a CDC serial device and MIDI keys, each with its speed and the current it draws"><figcaption>Devices by port and hub</figcaption></figure>
+      <figure><img loading="lazy" src="img/app-analizador_usb-arbol.png" width="720" height="1280" alt="The descriptor tree of a USB camera: the video control header and the input terminal, every field explained"><figcaption>A camera's descriptors</figcaption></figure>
+      <figure><img loading="lazy" src="img/app-analizador_usb-hid.png" width="720" height="1280" alt="A HID knob's reports live, decoded: X, Y, dial and button, and the fields of its report descriptor"><figcaption>HID reports, live</figcaption></figure>
+      <figure><img loading="lazy" src="img/app-analizador_usb-control.png" width="720" height="1280" alt="Control requests by hand on a keyboard: shortcuts like GET_STATUS and GET_DESCRIPTOR, the response in hex and the history"><figcaption>Control requests by hand</figcaption></figure>
+      <figure><img loading="lazy" src="img/photo-usb-host-sockets.jpg" width="960" height="1280" alt="Two USB-A sockets wired to the 40-pin header in a 3D-printed back cover"><figcaption>The two USB host ports, on the header</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="tool">
+    <div class="tool-text">
+      <h3>A software radio (RTL-SDR)</h3>
+      <p>An RTL-SDR stick on the USB host (the RTL-SDR Blog V4 included), with the driver inside the app.</p>
+      <ul>
+        <li>Spectrum and waterfall up to 2.4 Msps with no samples lost; drag to tune, a row of bands.</li>
+        <li>Broadcast FM, AM for the airband, narrow FM for hams and PMR, with squelch; the filters run on
+          the P4's SIMD at about a third of a core.</li>
+        <li>433/868 MHz remotes and weather sensors found and decoded: EV1527, PT2262, Nexus, Prologue;
+          anything else shows its timings and bits.</li>
+        <li>Audio as WAV, raw I/Q played back later as if live, CSV and MQTT.</li>
+      </ul>
+      <p class="more"><a href="https://github.com/charliejgallo/P4OS/blob/main/apps/rf/README.md">apps/rf</a></p>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/photo-rf-433.jpg" width="960" height="1280" alt="RF on the board in Data mode, listing 433 MHz remotes"><figcaption>Two gate remotes at 433 MHz, on the board</figcaption></figure>
+      <figure><img loading="lazy" src="img/app-rf-fm.png" width="360" height="640" alt="RF listening to broadcast FM at 98 MHz, the spectrum and the waterfall"><figcaption>FM, spectrum and waterfall</figcaption></figure>
+      <figure><img loading="lazy" src="img/app-rf-data.png" width="360" height="640" alt="RF in Data mode at 433.92 MHz: a Nexus thermometer, PT2262 and EV1527 remotes and a Prologue sensor decoded"><figcaption>Sensors and remotes decoded</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="tool">
+    <div class="tool-text">
+      <h3>I2C, SPI, 1-Wire and 112 sensors</h3>
+      <p><strong>Bus</strong> scans I2C and names what answers, talks to SPI chips with presets (flash memories,
+        thermocouples, the MCP3008, the RC522), reads DS18B20s on 1-Wire, and drives GPIO.
+        <strong>Modules</strong> reads 112 kinds of sensor live with five minutes of history, the I2C ones that
+        can say who they are found by themselves: BME280/680/688, SHT, AHT, SCD4x, SGP30, VEML7700, INA219,
+        ADS1115, VL53L0X, and thermocouples, PT100s, DHT22, HC-SR04, HX711, PMS5003, MH-Z19 and LD2410 radars
+        added from a form. <strong>Datalog</strong> writes any of them to CSV with alarms that can drive a relay.</p>
+      <p class="more"><a href="https://github.com/charliejgallo/P4OS/blob/main/docs/SENSORS.md">docs/SENSORS.md</a> ·
+        <a href="https://github.com/charliejgallo/P4OS/blob/main/docs/MODULES.md">docs/MODULES.md</a></p>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/photo-bus-bme280.jpg" width="960" height="1280" alt="Bus finding a BME280 at 0x76 on the rear header"><figcaption>Bus finds a BME280 at 0x76</figcaption></figure>
+      <figure><img loading="lazy" src="img/photo-modules-bme688.jpg" width="960" height="1280" alt="Modules reading a Pimoroni BME688: temperature, humidity, pressure and gas resistance, next to a MAX6675 and a DS18B20"><figcaption>A BME688, recognised by itself</figcaption></figure>
+      <figure><img loading="lazy" src="img/photo-bus-max6675.jpg" width="960" height="1280" alt="Bus reading a MAX6675 thermocouple module on SPI: 28.25 °C"><figcaption>A MAX6675 thermocouple on SPI</figcaption></figure>
+      <figure><img loading="lazy" src="img/photo-modules-scd41.jpg" width="960" height="1280" alt="Modules reading an SCD41: 635 ppm of CO2, with the chart falling from a breath"><figcaption>An SCD41: the CO2 of a breath</figcaption></figure>
+      <figure><img loading="lazy" src="img/board-spi-loop.png" width="360" height="640" alt="Bus's SPI loopback at 40 MHz, captured from the board"><figcaption>SPI loopback at 40 MHz</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="tool">
+    <div class="tool-text">
+      <h3>A logic analyser</h3>
+      <p>Eight channels, millions of samples in PSRAM, triggers, and ten decoders: UART, I2C, SPI, 1-Wire,
+        CAN, WS2812, NEC infrared, DMX512, Modbus RTU and a parallel bus. It samples with the cheap
+        "24 MHz 8CH" FX2 boxes on the USB host, streamed at up to 24 MHz with sigrok's open firmware, or
+        with an ESP32-C3, S3 or C6 running the app's own firmware. Captures are sigrok sessions that
+        PulseView opens, and the other way round.</p>
+      <p class="more"><a href="https://github.com/charliejgallo/P4OS/blob/main/apps/logica/README.md">apps/logica</a></p>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/bench-logica-fx2.jpg" width="675" height="900" alt="The 24 MHz 8 channel analyser on the board's back cover, plugged into the USB host, its CH1 on the header"><figcaption>An FX2 box on the USB host</figcaption></figure>
+      <figure><img loading="lazy" src="img/app-logica-uart.png" width="360" height="640" alt="Lógica decoding a UART line at 115200 from the board's own uart.b, captured at 4 MHz"><figcaption>A UART line decoded</figcaption></figure>
+      <figure><img loading="lazy" src="img/bench-logica-c3.jpg" width="675" height="900" alt="An ESP32-C3 Super Mini with the app's firmware on the board's USB host"><figcaption>An ESP32-C3 as the probe</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="tool">
+    <div class="tool-text">
+      <h3>A programmer for other chips</h3>
+      <p>Firmware from the card into another ESP32 (wired to the header or on the USB host), an AVR Arduino
+        through its own bootloader, and by <strong>SWD</strong> an nRF52, RP2040, RP2350, STM32, SAMD21/51 or
+        SAM3X: written, verified, read to the card, and the RTT console of what runs on it. Anything with
+        U-Boot on a serial console (an IP camera, a router) has its whole flash read out. It also lends its
+        port to the computer, for esptool and avrdude over the network, or becomes a CMSIS-DAP probe for
+        OpenOCD, pyOCD and probe-rs. Beside it, a <strong>serial terminal</strong> at any speed from
+        50 baud and any frame.</p>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/photo-flasher-swd-rp2040.jpg" width="960" height="1280" alt="The Programmer in SWD mode with a Raspberry Pi Pico wired to the header: RP2040, Cortex-M0+"><figcaption>A Pico by SWD, three wires</figcaption></figure>
+      <figure><img loading="lazy" src="img/photo-flasher-read.jpg" width="960" height="1280" alt="The Programmer reading the 16 MB flash of an ESP32-S3 watch over USB"><figcaption>An ESP32-S3's 16 MB read to the card</figcaption></figure>
+      <figure><img loading="lazy" src="img/photo-flasher-uboot-camera.jpg" width="1125" height="2000" alt="The Programmer reading a HiSilicon IP camera's flash through its U-Boot console"><figcaption>An IP camera's flash through U-Boot</figcaption></figure>
+      <figure><img loading="lazy" src="img/photo-flasher-bluepill.jpg" width="960" height="1280" alt="The Programmer with a Blue Pill by SWD: STM32F1, 128 KB, Cortex-M3"><figcaption>A Blue Pill (a CKS32 clone) by SWD</figcaption></figure>
+      <figure><img loading="lazy" src="img/photo-terminal-wh5000.jpg" width="960" height="1280" alt="The Terminal reading a WH5000 multimeter through its USB cable at 2400 baud"><figcaption>A multimeter's serial cable, at 2400 baud</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="tool">
+    <div class="tool-text">
+      <h3>CAN bus</h3>
+      <p>An analyser on the P4's own CAN controller (with a 3.3 V transceiver): frames live and by id,
+        sending, recording, signals decoded from any <code>.dbc</code> (opendbc's included), and an OBD-II
+        scanner for a car's standard PIDs.</p>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/photo-can-frames.jpg" width="960" height="1280" alt="The CAN app with the frames of an ESP32 playing a car, 162 a second at 500 kbit/s, no errors"><figcaption>An ESP32 playing a car, at 500 kbit/s</figcaption></figure>
+      <figure><img loading="lazy" src="img/photo-can-signals.jpg" width="960" height="1280" alt="The CAN app charting the engine speed through the gears, decoded from a .dbc"><figcaption>Engine speed, decoded from a .dbc</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="tool">
+    <div class="tool-text">
+      <h3>RS485: Modbus, DMX and lights</h3>
+      <p><strong>Modbus RTU</strong> as master, slave (with faults on demand) or monitor, device profiles,
+        and a TCP → RTU gateway. <strong>DMX512</strong>: a test console, an analyser that measures the
+        BREAK on the pin, RDM, and an Art-Net and sACN node. <strong>Luces</strong> is a lighting console
+        with fixtures, scenes and chases, and a second console on a phone.</p>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/bench-rs485-photo.jpg" width="720" height="960" alt="The P4 reading an ESP32 through two RS485 modules on a twisted pair"><figcaption>The P4 and an ESP32 on a twisted pair</figcaption></figure>
+      <figure><img loading="lazy" src="img/bench-dmx-photo.jpg" width="960" height="1280" alt="The DMX console on the P4 sending a rainbow; the ESP32 as a DMX light shows it on its strip"><figcaption>DMX to a light played by an ESP32</figcaption></figure>
+      <figure><img loading="lazy" src="img/app-modbus.png" width="360" height="640" alt="Modbus: a slave playing a device profile"><figcaption>Modbus: a slave playing a profile</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="tool">
+    <div class="tool-text">
+      <h3>PWM, servos, LEDs, EEPROMs, infrared</h3>
+      <ul>
+        <li><strong>PWM:</strong> seven channels from 1 Hz to 20 MHz, servo pulses, an analog level through
+          an RC filter, and sixteen more channels on each PCA9685.</li>
+        <li><strong>LED Strips:</strong> WS2812B, SK6812 and the like on any free pin, 13 effects, and the
+          power budget estimated WLED's way.</li>
+        <li><strong>EEPROM:</strong> 24xx, 25xx, 25Qxx and 93xx found, measured, edited in hex, and kept
+          with their checksums.</li>
+        <li><strong>Infrared:</strong> learns a remote and sends it back, with SmartIR's library of air
+          conditioners and TVs.</li>
+        <li>And <strong>Bench</strong> (a Rigol scope, a Riden supply, a UNI-T generator, a logger),
+          <strong>ADB</strong> for Android phones, a <strong>BLE</strong> scanner and a
+          <strong>Zigbee</strong> hub and test bench.</li>
+      </ul>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/bench-pwm-photo.jpg" width="720" height="960" alt="PWM on the bench: two LEDs, a servo, the RC filter and a meter reading 1.313 V"><figcaption>1.34 V asked, 1.313 V measured</figcaption></figure>
+      <figure><img loading="lazy" src="img/photo-pwm-pca9685-wave.jpg" width="960" height="1280" alt="Five servos on a PCA9685 mid-wave, driven by the PWM app"><figcaption>Five servos on a PCA9685</figcaption></figure>
+      <figure><img loading="lazy" src="img/bench-ws2812-photo.jpg" width="720" height="960" alt="A 12-LED WS2812B strip running Rainbow cycle from LED Strips"><figcaption>A WS2812B strip from 3.3 V</figcaption></figure>
+      <figure><img loading="lazy" src="img/bench-24lc-photo.jpg" width="720" height="960" alt="The EEPROM app's hex view, a 24LC256 on the breadboard"><figcaption>A 24LC256 read, edited and restored</figcaption></figure>
+      <figure><img loading="lazy" src="img/photo-zigbee-hub.jpg" width="960" height="1280" alt="The board's Zigbee network listing a sensor, a two-relay module, a temperature sensor and a water sensor, the devices in front"><figcaption>The board as a Zigbee hub</figcaption></figure>
+      <figure><img loading="lazy" src="img/photo-adb-tablet.jpg" width="720" height="960" alt="The board under an Android tablet joined by USB: ADB's details of a Rockchip RK3566"><figcaption>ADB with an Android tablet</figcaption></figure>
+    </div>
+  </article>
+
+  <p class="more">The header pin by pin, and what each test measured:
+    <a href="https://github.com/charliejgallo/P4OS#the-workshop">the README's workshop</a> ·
+    <a href="https://github.com/charliejgallo/P4OS/blob/main/docs/BENCH.md">docs/BENCH.md</a> ·
+    <a href="https://github.com/charliejgallo/P4OS/blob/main/docs/USB.md">docs/USB.md</a></p>
 </section>
 
 <section class="board">
@@ -100,12 +276,12 @@
     <article><h3>Tools</h3>
       <p>Notes, offline maps, internet radio, IP cameras, video, a VNC viewer, 3D printers, a computer
       algebra system, a data logger, Lua and MicroPython.</p></article>
-    <article><h3>The workshop</h3>
-      <p>I2C, SPI, 1-Wire and GPIO on the 40-pin header with 112 kinds of sensor, LED strips, a serial
-      terminal, an ESP32/Arduino/SWD programmer, RS485 and Modbus, DMX512, CAN, a logic analyser.</p></article>
     <article><h3>Wireless</h3>
       <p>A Zigbee hub of its own, the iPhone's notifications and music over Bluetooth, the board as a
       Bluetooth keyboard, AirPlay, Google Cast and DLNA speakers, a Wi-Fi network joined by QR code.</p></article>
+    <article><h3>Python and Lua</h3>
+      <p>MicroPython 1.29 with a console, the network and <code>mip</code>, and Lua; a <code>.py</code> on the
+      card is an app in the launcher. And a computer algebra system with graphs, geometry and statistics.</p></article>
     <article><h3>USB</h3>
       <p>The board as a keyboard, mouse, gamepad, MIDI device, network or disk for a computer, and as a
       USB host for pendrives, gamepads, webcams, sound cards and an RTL-SDR radio.</p></article>
@@ -239,5 +415,7 @@
 
 <script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
 <script type="module" src="install.js"></script>
+<script src="aic.js" defer></script>
+<script src="site.js" defer></script>
 </body>
 </html>
