@@ -75,3 +75,7 @@ tocar la placa. Después: probarla en la placa (la velocidad), los íconos
 
 - 2026-12-09: el listado. Lanzadas las tres primeras (ZX Spectrum,
   Commodore 64, ScummVM), cada una en su rama.
+- 2026-12-09: las tres terminadas en sus ramas (`claude/app-spectrum-fb9d47`,
+  `claude/app-c64-713f78`, `claude/app-scummvm-0c3570`), andando en el
+  simulador, sin probar en la placa ni mergear; Arduboy igual
+  (`claude/app-arduboy-2aa5c9`). Lanzadas la 4 (DOS) y la 5 (TI-99/4A).
