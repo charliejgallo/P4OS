@@ -25,6 +25,13 @@ se prueba.
       de un núcleo; GLAZX y Znake en `/spectrum/`. Falta que el usuario
       juegue: el teclado en pantalla y uno USB, el joystick, el sonido (el
       AY), la carga de cinta a velocidad real, el +3.
+- [x] **DOS** (`apps/dos`, mergeada a `main`): FreeDOS arranca hasta
+      `C:\>` acostada. La primera versión no llegaba: 286 a 12 MHz con la
+      CPU al 100 %, 1,27 M instrucciones por segundo, 40 cuadros de 70.
+      **La rápida** (rama `claude/dos-speed-5a5b38`, instalada a mano):
+      el prompt a 70 cuadros con la CPU al 3 % (duerme esperando una
+      tecla); Sudoku86 en VGA (modo 13h) a 70 cuadros, CPU 5-6 %. Falta
+      algo que exija la CPU sin parar, para medir el techo.
 - [x] **Commodore 64 / 128** (`apps/c64`, la rama del C128 mergeada a
       `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
       `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
