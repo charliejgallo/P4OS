@@ -81,6 +81,25 @@ limpieza, y cuánto tarda PicoTTS leyendo de la tarjeta.
    2026-12-08: Charla y Visión leen en voz alta. Falta que el Traductor lea.
 2. ✅ "Cámara traductora": el modo Texto de Visión (PP-OCRv6) y su botón
    Traducir, que abre el Traductor con el texto. Probado en el simulador.
+   En la placa el detector de Espressif (736 × 736) pedía 12,4 MB juntos y
+   no entraba: desde 2026-12-08 el pack lleva el mismo modelo
+   (PP-OCRv6_tiny_det, Apache-2.0) exportado acá para 640 × 480, la medida
+   de la cámara (`apps/vision/tools/export_ocr_det.py`):
+   - **Cómo:** el ONNX oficial de PaddlePaddle; la entrada fija; el GELU de
+     Paddle (`x·(1+erf(x/√2))`, el 0,5 metido en la convolución siguiente)
+     como un nodo Gelu con el 2 en los pesos de esa convolución, como lo
+     tiene el de Espressif (esp-dl no tiene Erf, y esp-ppq sólo junta el
+     patrón de libro); cuantizado a 8 bits con esp-ppq 1.3.15 (el esp-dl
+     3.3.15 del motor) con 256 imágenes de texto dibujadas;
+     `PYTHONHASHSEED=0`, si no cada corrida sale en otro orden. El entorno:
+     un Python 3.12 y un venv propios en `~/.cache/p4os-ocr-export`
+     (`uv`), nada en el sistema.
+   - **Calidad, en el motor del simulador con el mismo reconocedor**
+     (`apps/vision/tools/ocr_det_compare.py`, 20 hojas de texto conocido
+     como las ve la webcam): el de Espressif lee el 90,9 % de los renglones,
+     el nuestro el 91,5 %; en el cartel y la foto de ejemplo de Espressif
+     leen lo mismo. El modelo, un 30 % más rápido (196 contra 292 ms en el
+     simulador). Falta medir en la placa.
 3. A medias: Charla por voz (el micrófono y la voz a texto por la red) está;
    la palabra de activación ("Hola ESP", ESP-SR: hay librerías para el P4
    anterior a la rev 3 y el modelo `wn10_es_holaesp`) falta.

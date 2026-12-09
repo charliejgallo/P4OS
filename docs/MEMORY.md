@@ -127,7 +127,9 @@ is ~10.5 MB. The levers, largest first:
 
 Vision's text detector (PP-OCRv6 det at 736 x 736) wants 12.4 MB in one
 block for its activations: it fits only with the first lever, or a detector
-exported for a smaller picture. The camera gives 640 x 480: at 736 x 736
+exported for a smaller picture. **Done on 2026-12-08:** the pack carries
+the detector exported at 640 x 480 (`apps/vision/tools/export_ocr_det.py`).
+What was weighed: the camera gives 640 x 480: at 736 x 736
 the frame is enlarged 1.15 times and a quarter of the input is padding
 (the letterbox). Exported at 640 x 480 it would lose nothing the camera
 has and want about 7 MB (the activations go with the pixels: 57 %), and

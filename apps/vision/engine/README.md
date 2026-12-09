@@ -14,7 +14,7 @@ preprocessing, anchors and thresholds).
 | People | Pico 224x224 | 45.9 ms |
 | COCO, 80 classes | YOLO11n 320x320 | 312 ms |
 | Hands and gestures | ESPDet-Pico 224x224 + MobileNetV2 128x128 | 45.3 ms + 23.8 ms each |
-| Text (since 2026-12-08) | PP-OCRv6 det_s8 736x736 + rec_s8 48x320 per line | 2023 ms + 78 ms each |
+| Text (since 2026-12-08) | PP-OCRv6 det_s8 **640x480** (exported here, `../tools/export_ocr_det.py`) + rec_s8 48x320 per line | Espressif's det at 736x736: 2023 ms; ours about 30 % less (the simulator) + 78 ms each |
 
 ## Files
 
