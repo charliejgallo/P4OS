@@ -100,31 +100,49 @@ def builtin_icons():
     return out
 
 
-def icon_html(a, builtin):
-    """The tile of an app's icon: a canvas the page draws on (site.js), with
-    the gradient behind it in CSS so that it is a tile with no script too."""
+def icon_data(a, builtin):
+    """What draws an app's icon: its gradient ("bg") and one of "aic" (the
+    AIC blob, base64), "path" (an MDI outline) or "text" (a glyph that is
+    text). The list's canvases carry it as data- attributes, and apps.json
+    for the cards."""
     c = a.get("colors") or ["6A5AF0", "3A2FB0"]
     c1, c2 = c[0], c[1] if len(c) > 1 else c[0]
-    attrs = ""
+    d = {"bg": f"linear-gradient(#{c1},#{c2})"}
     if a.get("icon"):
-        attrs = f' data-aic="{a["icon"]}"'
+        d["aic"] = a["icon"]
     elif a.get("icon_vec") in builtin:
-        attrs = f' data-aic="{base64.b64encode(builtin[a["icon_vec"]]).decode()}"'
+        d["aic"] = base64.b64encode(builtin[a["icon_vec"]]).decode()
     elif a.get("glyph"):
         g = a["glyph"]
         if len(g) == 1 and ord(g) in MDI:
-            attrs = f' data-path="{MDI[ord(g)]}"'
+            d["path"] = MDI[ord(g)]
         elif len(g) == 1 and ord(g) >= 0xF0000:
             print(f"{a['id']}: glyph U+{ord(g):X} has no outline in gen_site.MDI: a plain tile", file=sys.stderr)
         else:
-            attrs = f' data-text="{html.escape(g)}"'
-    return (f'<canvas class="ico" width="52" height="52" style="background:linear-gradient(#{c1},#{c2})"'
+            d["text"] = g
+    return d
+
+
+def icon_html(a, builtin):
+    """The tile of an app's icon: a canvas the page draws on (site.js), with
+    the gradient behind it in CSS so that it is a tile with no script too."""
+    d = icon_data(a, builtin)
+    attrs = "".join(f' data-{k}="{html.escape(v)}"' for k, v in d.items() if k != "bg")
+    return (f'<canvas class="ico" width="52" height="52" style="background:{d["bg"]}"'
             f'{attrs} aria-hidden="true"></canvas>')
+
+
+# Apps the page shows in a section of their own rather than in the list:
+# Hello, the example app, under "Make your own apps". Their card stays in
+# apps.json, for that section's button.
+OWN_SECTION = {"demo.hello"}
 
 
 def apps_html(cats, apps, builtin):
     by = {}
     for a in apps:
+        if a["id"] in OWN_SECTION:
+            continue
         by.setdefault(a["cat"], []).append(a)
     out = []
     for cid, cname in cats:
@@ -188,7 +206,7 @@ def shots(head, apps, out, cache=None):
     return len(jobs)
 
 
-def apps_json(head, cats, apps, local_shots):
+def apps_json(head, cats, apps, local_shots, builtin):
     """The card of every app, for the page's detail view."""
     cname = dict(cats)
     out = {}
@@ -197,6 +215,7 @@ def apps_json(head, cats, apps, local_shots):
         need_bytes = sum(p.get("size", 0) for p in a.get("packs") or [] if p.get("need"))
         out[a["id"]] = {
             "name": en(a["name"]),
+            "icon": icon_data(a, builtin),
             "about": en(a.get("about")),
             "desc": en(a.get("desc")),
             "cat": cname.get(a["cat"], a["cat"]),
@@ -286,7 +305,8 @@ def main():
     page = os.path.join(a.out, "index.html")
     with open(page, encoding="utf-8") as f:
         s = f.read()
-    s = s.replace("<!-- @@APPS@@ -->", apps_html(cats, apps, builtin_icons()))
+    builtin = builtin_icons()
+    s = s.replace("<!-- @@APPS@@ -->", apps_html(cats, apps, builtin))
     s = s.replace("@@APP_COUNT@@", count).replace("@@GAME_COUNT@@", str(games))
     s = s.replace("@@VERSION@@", html.escape(a.release)).replace("@@BASE@@", a.base)
     left = re.findall(r"@@[A-Z_]+@@", s)
@@ -318,7 +338,7 @@ def main():
 
     n = shots(head, apps, a.out, a.cache) if a.shots else 0
     with open(os.path.join(a.out, "apps.json"), "w", encoding="utf-8") as f:
-        json.dump(apps_json(head, cats, apps, a.shots), f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(apps_json(head, cats, apps, a.shots, builtin), f, ensure_ascii=False, separators=(",", ":"))
 
     if a.fw:
         firmware(a.fw, a.out, a.release)

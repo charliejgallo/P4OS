@@ -53,6 +53,7 @@
     <a href="#workshop">Workshop</a>
     <a href="#install">Install</a>
     <a href="#apps">Apps</a>
+    <a class="wide" href="#develop">Develop</a>
     <a class="wide" href="#docs">Docs</a>
     <a href="https://github.com/charliejgallo/P4OS">GitHub</a>
   </nav>
@@ -402,6 +403,115 @@
     <p class="ac-extras small"></p>
     <p class="ac-links small"></p>
   </dialog>
+</section>
+
+<section id="develop" class="develop">
+  <h2>Make your own apps</h2>
+  <p class="intro">Every app in the Store is a file on the card that the board loads while it runs: none of
+    them is inside the firmware, and yours does not have to be either. There are three ways to write one,
+    from a C app with the whole system at hand to a script saved from a browser, and the Store can carry
+    yours to anyone's board.</p>
+
+  <article class="tool hello">
+    <div class="tool-text">
+      <h3>Start from Hello</h3>
+      <p><strong>Hello</strong> (<code>apps/hello_app</code>) is the example app, kept small on purpose: a screen
+        that says <em>Hello from a .so</em> and a number that goes up, with a beep, each time you tap it.
+        It holds everything a new app copies:</p>
+      <ul>
+        <li>the start-up, <code>AOS_APP_ENTRY()</code>, and the descriptor: id, name, colours;</li>
+        <li>the screen, built with LVGL 9, and texts that translate themselves (<code>_("…")</code>);</li>
+        <li>an icon of its own, a few dozen bytes of shapes in the same file;</li>
+        <li>a page of its own in the board's web portal, <code>web/hello.js</code>, the template for
+          every app's page;</li>
+        <li>its card for the Store, <code>store.json</code>.</li>
+      </ul>
+      <p><button type="button" class="btn" data-open-app="demo.hello">Hello in the Store</button></p>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/app-hello.png" width="360" height="640" alt="Hello on the board: Hello from a .so, a counter at 12 and tap to count"><figcaption>On the board</figcaption></figure>
+      <figure><img loading="lazy" src="img/land-hello.png" width="1280" height="720" alt="Hello lying down, the same screen in landscape"><figcaption>Lying down</figcaption></figure>
+      <figure><img loading="lazy" src="img/web-hello.png" width="1280" height="720" alt="Hello's page in the portal: how long the board has been up, a text file on the card to edit and save, and a button that opens the app on the board"><figcaption>Its page in the portal</figcaption></figure>
+    </div>
+  </article>
+
+  <div class="code-row">
+    <pre class="code"><code><span class="c">/* apps/hello_app/main/hello_app.c, trimmed */</span>
+static void *hello_create(aos_app_t *self, lv_obj_t *root)
+{
+    lv_obj_t *title = lv_label_create(root);
+    lv_label_set_text(title, _("Hola desde un .so"));
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 30);
+    <span class="c">/* … the counter, and a tap that adds one and beeps */</span>
+}
+
+static bool hello_init(aos_app_t *app)
+{
+    app->desc.id      = "demo.hello";
+    app->desc.name    = "Hola";
+    app->desc.color_a = 0x0A84FF;     <span class="c">/* the icon's gradient */</span>
+    app->desc.color_b = 0x0050A0;
+    aos_icon_set_ops(app, HELLO_ICON, sizeof HELLO_ICON);
+    app->create  = hello_create;
+    app->destroy = hello_destroy;
+    return true;
+}
+
+AOS_APP_ENTRY(hello_init);</code></pre>
+    <div class="steps-box">
+      <h4>From Hello to your app</h4>
+      <ol>
+        <li>Clone the repository and install <strong>ESP-IDF 5.5</strong>; build the firmware once
+          (<code>tools/build_fw.sh rev1_3</code>): the apps are built against it.</li>
+        <li>Copy <code>apps/hello_app</code> to <code>apps/yourapp</code> and give it its own id and name.</li>
+        <li>Try it in the <strong>desktop simulator</strong>, which runs the same interface code:
+          <code>-DP4OS_SIM_APPS=yourapp</code>.</li>
+        <li><code>tools/build_apps.sh yourapp</code> makes the <code>.so</code>; it refuses one that asks the
+          firmware for a symbol it does not have.</li>
+        <li>Put it on the board: <code>tools/install_apps.sh p4os.local yourapp</code> copies it and
+          restarts the board, or copy it to the card's <code>/apps</code> from a computer.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="grid ways">
+    <article><h3>A script in Lua</h3>
+      <p>Every <code>.lua</code> in the card's <code>/lua</code> folder is an app in the launcher, with its
+      name, colour and icon. Nothing to compile: save the file from the portal and the running app reloads
+      it. A mistake is a message with its line, never a reboot.</p>
+      <p class="more"><a href="https://github.com/charliejgallo/P4OS/blob/main/apps/lua/README.md">apps/lua</a>, with six samples</p></article>
+    <article><h3>An app in Python</h3>
+      <p>Every <code>.py</code> in <code>/python/apps</code> is an app too, on MicroPython 1.29: it draws
+      with the <code>aos</code> module or <code>framebuf</code>, uses the network and <code>mip</code>, and is
+      written in the editor of its portal page.</p>
+      <p class="more"><a href="https://github.com/charliejgallo/P4OS/blob/main/apps/python/README.md">apps/python</a>, with seven samples</p></article>
+    <article><h3>A page in the portal</h3>
+      <p>An app can bring a page to the board's web portal: a JavaScript module in its <code>web/</code>
+      folder, no firmware to build. It can talk to the app and get live data from it, so a phone drives
+      what the board does.</p>
+      <p class="more"><a href="https://github.com/charliejgallo/P4OS/blob/main/docs/PORTAL-PAGES.md">docs/PORTAL-PAGES.md</a></p></article>
+    <article><h3>Your own Store</h3>
+      <p>Publish a catalogue in a GitHub release of your repository and anyone can add it at the board,
+      in Store → Sources, by typing <code>user/repository</code>: your apps then install and update like the
+      official ones. A single <code>.p4app</code> installs from the Files app too.</p>
+      <p class="more"><a href="https://github.com/charliejgallo/P4OS/blob/main/docs/STORE.md#a-catalogue-for-whoever-publishes-one">docs/STORE.md</a></p></article>
+  </div>
+
+  <h3 class="docs-title">What to read</h3>
+  <ul class="links">
+    <li><a href="https://github.com/charliejgallo/P4OS/blob/main/docs/APPS-P4.md">docs/APPS-P4.md</a> —
+      building and installing an app, its card in the Store, how its code runs, sound, the network,
+      the USB host, starting with the board</li>
+    <li><a href="https://github.com/charliejgallo/P4OS/blob/main/components/aos_ui/include/aos_app.h">aos_app.h</a> —
+      the app interface itself, and the firmware's services in <code>aos_hal.h</code></li>
+    <li><a href="https://github.com/charliejgallo/P4OS/tree/main/apps/hello_app">apps/hello_app</a> —
+      the example, and every other app beside it in <code>apps/</code>, all open source</li>
+    <li><a href="https://github.com/charliejgallo/P4OS/blob/main/docs/BUILDING.md">docs/BUILDING.md</a> —
+      the toolchain, both chip profiles and the simulator</li>
+    <li><a href="https://github.com/charliejgallo/P4OS/blob/main/docs/PORTAL-PAGES.md">docs/PORTAL-PAGES.md</a> and
+      <a href="https://github.com/charliejgallo/P4OS/blob/main/docs/STORE.md">docs/STORE.md</a> — an app's web page,
+      and publishing a catalogue</li>
+  </ul>
 </section>
 
 <section id="docs" class="docs">
