@@ -25,6 +25,13 @@ se prueba.
       de un núcleo; GLAZX y Znake en `/spectrum/`. Falta que el usuario
       juegue: el teclado en pantalla y uno USB, el joystick, el sonido (el
       AY), la carga de cinta a velocidad real, el +3.
+- [x] **Commodore 64 / 128** (`apps/c64`, la rama del C128 mergeada a
+      `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
+      `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
+      de 20, la CPU emulada al 78-84 %. En vertical, el teclado en pantalla
+      tapa la cruz y el FIRE (pedido a la sesión del C64). Falta: los
+      programas del usuario con las ROM originales, el C128 (sus ROM), la
+      1541 exacta, el SID.
 
 ## Después de la 0.38.0 (2026-12-08)
 
