@@ -637,7 +637,7 @@ static bool cfg_read(const char *path, cx_cfg_t *c)
         else if (!strcmp(k, "btn_b")) c->btn[CX_BTN_B] = (uint8_t)v;
         else if (!strcmp(k, "btn_l")) c->btn[CX_BTN_L] = (uint8_t)v;
         else if (!strcmp(k, "btn_r")) c->btn[CX_BTN_R] = (uint8_t)v;
-        else if (!strcmp(k, "size")) c->size = clampv(v, 0, 2);
+        else if (!strcmp(k, "size")) c->size = clampv(v, 0, CX_SIZE_HIDDEN);
         else if (!strcmp(k, "c128")) c->c128 = clampv(v, 0, 1);
         else if (!strcmp(k, "eighty")) c->eighty = clampv(v, 0, 1);
     }

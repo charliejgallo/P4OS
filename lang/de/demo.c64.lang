@@ -256,7 +256,8 @@ Mediano	Mittel
 Grande	Groß
 
 #: apps/c64/main/cx_menu.c:446
-Tamaño del joystick en la pantalla	Größe des Joysticks auf dem Bildschirm
+El joystick en la pantalla	Der Joystick auf dem Bildschirm
+Oculto	Ausgeblendet
 
 #: apps/c64/main/cx_menu.c:452
 Paleta	Palette

@@ -191,6 +191,7 @@ static void layout(cx_app_t *a, cx_play_t *g)
     g->kbd_on = want_kbd(g);
     bool menu = cx_menu_is_open(a);
     int pct = g->cfg.size == 0 ? 82 : g->cfg.size == 2 ? 118 : 100;
+    bool pad = g->cfg.size != CX_SIZE_HIDDEN;      /* the cross and FIRE on the screen */
     memset(&g->kb_r, 0, sizeof g->kb_r);
     memset(&g->dpad_r, 0, sizeof g->dpad_r);
     memset(&g->fire_r, 0, sizeof g->fire_r);
@@ -205,7 +206,7 @@ static void layout(cx_app_t *a, cx_play_t *g)
             /* at the bottom, where the thumbs are, as tall as there is room */
             int kh = (bot - top) < 560 ? bot - top : 560;
             g->kb_r = (rect_t){ 4, bot - kh, W - 8, kh };
-        } else {
+        } else if (pad) {
             int D = 300 * pct / 100, F = 170 * pct / 100;
             if (D > bot - top - 20) D = bot - top - 20;
             int cy = (top + bot) / 2;
@@ -229,6 +230,11 @@ static void layout(cx_app_t *a, cx_play_t *g)
             g->kb_r = (rect_t){ 6, H - kh - 6, W - 12, kh };
             g->pic = fit(g, side, 8, W - 2 * side, H - kh - 22, true);
             g->bar = (rect_t){ W - side, 8, side, H - kh - 22 };
+        } else if (!pad) {
+            /* no joystick on the screen: the toolbar in a column, the
+             * picture as big as the rest allows */
+            g->pic = fit(g, side, 8, W - 2 * side, H - 16, true);
+            g->bar = (rect_t){ W - side, 8, side, H - 16 };
         } else {
             int band = 250 * pct / 100;
             if (band > 300) band = 300;
@@ -244,7 +250,7 @@ static void layout(cx_app_t *a, cx_play_t *g)
             g->bar = (rect_t){ W - band, 10, band, B };
         }
         if (!menu) {
-            if (g->kbd_on) {
+            if (g->kbd_on || !pad) {
                 int bx = g->bar.x + (g->bar.w - 88) / 2;
                 g->r_menu = (rect_t){ bx, g->bar.y, 88, 72 };
                 g->r_kbd = (rect_t){ bx, g->bar.y + 84, 88, 72 };
@@ -507,7 +513,7 @@ static void screen_build(cx_app_t *a, cx_play_t *g)
         if (!g->land) {
             lv_obj_set_pos(g->led, g->w - 190, g->bar.y + g->bar.h / 2 - 8);
             lv_obj_set_pos(g->status, g->w - 160, g->bar.y + g->bar.h / 2 - 14);
-        } else if (g->kbd_on) {
+        } else if (g->kbd_on || g->cfg.size == CX_SIZE_HIDDEN) {
             rect_t last = g->r_80.w ? g->r_80 : g->r_port;
             lv_obj_set_pos(g->led, g->bar.x + 20, last.y + last.h + 24);
             lv_obj_set_pos(g->status, g->bar.x + 44, last.y + last.h + 18);
@@ -847,6 +853,19 @@ static void copy_box(cx_play_t *g, uint16_t *dst, const uint16_t *src, rect_t s,
     }
 }
 
+static void fill_box(cx_play_t *g, uint16_t *dst, rect_t s, int rot, uint16_t c)
+{
+    s.x += g->ox;
+    s.y += g->oy;
+    rect_t p = to_panel(s, rot);
+    if (p.w <= 0 || p.h <= 0) return;
+    if (p.x < 0 || p.y < 0 || p.x + p.w > AOS_PANEL_W || p.y + p.h > AOS_PANEL_H) return;
+    for (int y = 0; y < p.h; y++) {
+        uint16_t *o = dst + (size_t)(p.y + y) * AOS_PANEL_W + p.x;
+        for (int x = 0; x < p.w; x++) o[x] = c;
+    }
+}
+
 static fbrec_t *fb_rec(cx_play_t *g, uint16_t *fb)
 {
     for (int i = 0; i < FB_N; i++)
@@ -885,6 +904,21 @@ static bool present_flip(cx_play_t *g, int fw, int fh)
     }
     int rot = aos_hal_display_get_rotation();
     rect_t p = g->pic;
+    if (!r->whole) {
+        /* The PPA scales in steps of 1/16: the picture may come out up to
+         * 1/16 short of its box, and that strip, inside the box, is not
+         * drawn by the blit nor copied below - it kept whatever an earlier
+         * screen left in each buffer (bits of keys and buttons along two
+         * edges, lying down). Each edge of the box, the background's colour
+         * before the picture goes over it. */
+        uint32_t bg = CX_C_BG;
+        uint16_t c = (uint16_t)(((bg >> 19) & 0x1F) << 11 | ((bg >> 10) & 0x3F) << 5 | ((bg >> 3) & 0x1F));
+        int tw = p.w / 16 + 2, th = p.h / 16 + 2;
+        fill_box(g, fb, (rect_t){ p.x, p.y, p.w, th }, rot, c);
+        fill_box(g, fb, (rect_t){ p.x, p.y + p.h - th, p.w, th }, rot, c);
+        fill_box(g, fb, (rect_t){ p.x, p.y, tw, p.h }, rot, c);
+        fill_box(g, fb, (rect_t){ p.x + p.w - tw, p.y, tw, p.h }, rot, c);
+    }
     if (!aos_hal_display_blit_into_fit(fb, p.x + g->ox, p.y + g->oy, p.w, p.h, g->img, fw, fh, fw, false))
         return false;
     const uint16_t *front = NULL;

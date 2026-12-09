@@ -29,6 +29,7 @@
 #define CX_MEDIA_MAX    600
 
 /* the app's own colours: the C64's, more or less */
+#define CX_SIZE_HIDDEN  3               /* cfg.size: no joystick on the screen */
 #define CX_C_BG         0x14121C
 #define CX_C_CARD       0x221F2E
 #define CX_C_CARD2      0x2F2B40
@@ -70,7 +71,7 @@ typedef struct {
     uint8_t  port;              /* the joystick's port: 1 or 2                  */
     uint8_t  kbd;               /* the keyboard on the screen: CX_KBD_*         */
     uint8_t  btn[CX_BTN_N];     /* keys for B, L, R (C64K_*, 0xFF none)         */
-    uint8_t  size;              /* the joystick's size: 0 small .. 2 big        */
+    uint8_t  size;              /* the joystick's size: 0 small .. 2 big, 3 none */
     /* the C128 */
     uint8_t  c128;              /* the machine: 0 a C64, 1 a C128              */
     uint8_t  eighty;            /* the C128 shows (and boots into) 80 columns  */
