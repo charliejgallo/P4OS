@@ -13,6 +13,15 @@ se prueba.
       juegos de prueba en `/arduboy/`. Falta que el usuario juegue: los
       botones en pantalla, el menú de imagen y consola, el joystick, el
       sonido y que retome donde quedó.
+      **Jugado por el usuario:** en plena acción no llega a tiempo real (el
+      núcleo AVR al 100 % de un núcleo): Ardu-Racer 35-38 pasos por
+      segundo (~60 %), Hollow Seeker 36-42, CastleBoy 49-53; en menús, 60.
+      Pedida la optimización a la sesión de Arduboy.
+- [x] **ZX Spectrum** (`apps/spectrum`, mergeada a `main`): en la placa,
+      GLAZX en el 128K a 50 cuadros por segundo con la CPU emulada al 55 %
+      de un núcleo; GLAZX y Znake en `/spectrum/`. Falta que el usuario
+      juegue: el teclado en pantalla y uno USB, el joystick, el sonido (el
+      AY), la carga de cinta a velocidad real, el +3.
 
 ## Después de la 0.38.0 (2026-12-08)
 
