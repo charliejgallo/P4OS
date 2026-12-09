@@ -11,6 +11,13 @@
 # The apps' cards read their pictures from shots/, copied from the
 # releases each picture is in.
 #
+# A published release does not deploy from its own run: that run's ref is the
+# tag, and the github-pages environment only lets main deploy ("Tag v0.39.1
+# is not allowed to deploy to github-pages due to environment protection
+# rules", 2026-12-09). So the release's run only starts this same workflow on
+# main (a workflow_dispatch, which GITHUB_TOKEN may start), and that run
+# builds against the release just published and deploys.
+#
 # Needs Settings → Pages → Source: "GitHub Actions", once.
 name: pages
 
@@ -35,13 +42,26 @@ permissions:
   pages: write
   id-token: write
 
-# one deployment at a time, and the last one wins
+# one deployment at a time, and the last one wins; the release's short run
+# stays apart, so the run it starts does not cancel it
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'release' && 'pages-release' || 'pages' }}
   cancel-in-progress: true
 
 jobs:
+  on-main:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: this workflow, on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+
   build:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
