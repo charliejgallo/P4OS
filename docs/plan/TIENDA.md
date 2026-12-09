@@ -1486,6 +1486,14 @@ proyecto).
   que la Tienda acepta desde el firmware 0.39 (`sys_allowed()`; uno más
   viejo las saltea sin romperse). Todos entraron a `CARRIED_PACKS`.
 
+- **La 0.39.0 salió el 2026-12-09** (tag `v0.39.0` en `29728305`), con AI
+  Chat, la voz de la placa (PicoTTS, y las voces como partes del sistema),
+  el modo Texto de Visión, el Wi-Fi que arranca después del arranque (la
+  falla del C6) y el desglose de memoria de Monitor. Borrador con 103
+  archivos; las 582 referencias del catálogo, sin un error
+  (`docs/internal/RELEASE-0.39.0.md`). Publicada, `releases/latest` sirve
+  su catálogo; el instalador web graba esta versión.
+
 ## Preguntas abiertas
 
 1. **El nombre.** "Tienda" se entiende, pero no se vende nada. Alternativas:
