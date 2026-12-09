@@ -82,7 +82,14 @@ is ~10.5 MB. The levers, largest first:
    Espressif's P4 examples have it, with no reason written and nothing
    measured against running from flash; since then it was only mentioned
    in passing (flash operations suspend the cache either way, `0541e481`;
-   the PSRAM copy checked byte for byte against the flash, `951abe7c`). Flash operations suspend
+   the PSRAM copy checked byte for byte against the flash, `951abe7c`).
+   **Tried the same evening** (profile `rev1_3_noxip`,
+   `sdkconfig.defaults.rev1_3_noxip`, its own build directory): it boots
+   and leaves **18.6 MB free at "up"** (11.7 with XIP; the heap is 31 MB),
+   but **the C6's link failed on every boot** (`docs/C6.md`), so the board
+   restarted every 38 s with no Wi-Fi and had to be flashed back by USB.
+   Nothing else was seen failing before that; its speed was not measured.
+   It waits on the C6. Flash operations suspend
    the cache either way (above), so what it would cost is speed: code and
    fonts fetched from the QIO flash when not in the cache. To measure
    before deciding: games' fps, a full redraw, the 3D viewer. It would also

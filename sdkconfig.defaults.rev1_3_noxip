@@ -1,0 +1,10 @@
+# ESP32-P4 rev1.x compatibility profile (including rev1.3).
+CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y
+CONFIG_ESP32P4_REV_MIN_100=y
+CONFIG_SPIRAM_SPEED_200M=y
+CONFIG_SPIRAM_SPEED=200
+
+# EXPERIMENT (2026-12-08): the firmware run from flash, not copied to PSRAM (docs/MEMORY.md)
+# CONFIG_SPIRAM_XIP_FROM_PSRAM is not set
+# CONFIG_SPIRAM_FETCH_INSTRUCTIONS is not set
+# CONFIG_SPIRAM_RODATA is not set
