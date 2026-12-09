@@ -6,7 +6,7 @@
 # Una linea sin traducir (las dos mitades iguales) se ve en espanol.
 
 #: apps/vision/main/vi_names.c:14
-#: apps/vision/main/vi_names.c:69
+#: apps/vision/main/vi_names.c:70
 persona	pessoa
 
 #: apps/vision/main/vi_names.c:14
@@ -268,7 +268,7 @@ pulgar arriba	polegar acima
 ok	ok
 
 #: apps/vision/main/vi_names.c:38
-#: apps/vision/main/vi_names.c:71
+#: apps/vision/main/vi_names.c:72
 mano	mão
 
 #: apps/vision/main/vi_names.c:38
@@ -295,92 +295,121 @@ Manos	Mãos
 #: apps/vision/main/vi_names.c:60
 Códigos	Códigos
 
-#: apps/vision/main/vi_names.c:68
-cara	rosto
-
-#: apps/vision/main/vi_names.c:68
-caras	rostos
+#: apps/vision/main/vi_names.c:61
+Texto	Texto
 
 #: apps/vision/main/vi_names.c:69
+cara	rosto
+
+#: apps/vision/main/vi_names.c:69
+caras	rostos
+
+#: apps/vision/main/vi_names.c:70
 personas	pessoas
 
-#: apps/vision/main/vi_names.c:70
+#: apps/vision/main/vi_names.c:71
 objeto	objeto
 
-#: apps/vision/main/vi_names.c:70
+#: apps/vision/main/vi_names.c:71
 objetos	objetos
 
-#: apps/vision/main/vi_names.c:71
+#: apps/vision/main/vi_names.c:72
 manos	mãos
 
-#: apps/vision/main/vi_names.c:72
+#: apps/vision/main/vi_names.c:73
 código	código
 
-#: apps/vision/main/vi_names.c:72
+#: apps/vision/main/vi_names.c:73
 códigos	códigos
 
-#: apps/vision/main/vision.c:228
+#: apps/vision/main/vi_names.c:74
+renglón	linha
+
+#: apps/vision/main/vi_names.c:74
+renglones	linhas
+
+#: apps/vision/main/vision.c:247
+#: apps/vision/main/vision.c:252
+#: apps/vision/main/vision.c:594
 Copiado	Copiado
 
-#: apps/vision/main/vision.c:279
+#: apps/vision/main/vision.c:303
 Enchufá una cámara USB	Conecte uma câmera USB
 
-#: apps/vision/main/vision.c:280
+#: apps/vision/main/vision.c:304
 O poné fotos .jpg o un video .mjpeg en la carpeta vision de la tarjeta.	Ou coloque fotos .jpg ou um vídeo .mjpeg na pasta vision do cartão.
 
-#: apps/vision/main/vision.c:283
+#: apps/vision/main/vision.c:307
 Esperando la imagen de la cámara	Aguardando a imagem da câmera
 
-#: apps/vision/main/vision.c:286
+#: apps/vision/main/vision.c:310
 Cargando el modelo	Carregando o modelo
 
-#: apps/vision/main/vision.c:289
+#: apps/vision/main/vision.c:313
 Falta el paquete de este modo	Falta o pacote deste modo
 
-#: apps/vision/main/vision.c:291
-#: apps/vision/main/vision.c:295
+#: apps/vision/main/vision.c:315
+#: apps/vision/main/vision.c:319
 Instalá la app de nuevo desde la Tienda.	Instale o app de novo pela Loja.
 
-#: apps/vision/main/vision.c:292
+#: apps/vision/main/vision.c:316
 Es un extra: bajalo desde la página de Visión en la Tienda.	É um extra: baixe-o na página do Visão na Loja.
 
-#: apps/vision/main/vision.c:295
+#: apps/vision/main/vision.c:319
 Falta el motor de visión	Falta o motor de visão
 
-#: apps/vision/main/vision.c:298
+#: apps/vision/main/vision.c:322
 El modelo no cargó	O modelo não carregou
 
-#: apps/vision/main/vision.c:301
+#: apps/vision/main/vision.c:325
 No hay memoria para este modelo	Memória insuficiente para este modelo
 
-#: apps/vision/main/vision.c:301
+#: apps/vision/main/vision.c:325
 Cerrá otras apps abiertas y volvé a elegir el modo.	Feche outros apps abertos e escolha o modo de novo.
 
-#: apps/vision/main/vision.c:321
+#: apps/vision/main/vision.c:345
 Fotos de prueba	Fotos de teste
 
-#: apps/vision/main/vision.c:344
-#: apps/vision/main/vision.c:346
+#: apps/vision/main/vision.c:370
+#: apps/vision/main/vision.c:372
 Apareció	Apareceu
 
-#: apps/vision/main/vision.c:416
+#: apps/vision/main/vision.c:442
 Foto guardada en Fotos	Foto salva em Fotos
 
-#: apps/vision/main/vision.c:416
+#: apps/vision/main/vision.c:442
 No se pudo guardar la foto	Não foi possível salvar a foto
 
-#: apps/vision/main/vision.c:678
+#: apps/vision/main/vision.c:519
+Todavía no hay texto leído	Ainda não há texto lido
+
+#: apps/vision/main/vision.c:575
+No hay voces en la tarjeta (carpeta tts)	Não há vozes no cartão (pasta tts)
+
+#: apps/vision/main/vision.c:584
+Falta el Traductor: está en la Tienda	Falta o Tradutor: está na Loja
+
+#: apps/vision/main/vision.c:805
 Umbral	Limiar
 
-#: apps/vision/main/vision.c:698
+#: apps/vision/main/vision.c:826
+Leer	Ler
+
+#: apps/vision/main/vision.c:827
+Traducir	Traduzir
+
+#: apps/vision/main/vision.c:828
+Copiar	Copiar
+
+#: apps/vision/main/vision.c:836
 Foto	Foto
 
-#: apps/vision/main/vision.c:699
+#: apps/vision/main/vision.c:837
 Avisar	Avisar
 
-#: apps/vision/main/vision.c:702
+#: apps/vision/main/vision.c:840
 Prueba	Teste
 
-#: apps/vision/main/vision.c:734
-#: apps/vision/main/vision.c:773
+#: apps/vision/main/vision.c:872
+#: apps/vision/main/vision.c:911
 Sin memoria para la cámara	Sem memória para a câmera

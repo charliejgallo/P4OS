@@ -159,6 +159,7 @@ Bus).
 | Correo | Mail | Mail |
 | Malla | Mesh | Malha |
 | Mensajes | Messages | Mensagens |
+| Charla | AI Chat | Chat IA |
 
 Grabador (la cámara de seguridad) no puede llamarse como Grabadora, la
 grabadora de audio, aunque en inglés las dos sean "Recorder": por eso

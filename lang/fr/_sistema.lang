@@ -13704,3 +13704,68 @@ Puerto %d del hub (25/27): un dispositivo lento (teclado, mouse, joystick) que a
 
 #: components/aos_apps/aos_app_store.c:946
 Buscar apps y actualizaciones	Rechercher des apps et des mises à jour
+
+#: components/aos_apps/aos_app_sysmon.c:911
+Búferes de pantalla (%d)	Tampons d'écran (%d)
+
+#: components/aos_apps/aos_app_sysmon.c:917
+Las pilas más grandes:	Les plus grosses piles :
+
+#: components/aos_apps/aos_app_sysmon.c:1089
+Búferes de pantalla	Tampons d'écran
+
+#: components/aos_apps/aos_app_sysmon.c:1089
+Código del sistema	Code du système
+
+#: components/aos_apps/aos_app_sysmon.c:1089
+Fuentes y datos fijos	Polices et données fixes
+
+#: components/aos_apps/aos_app_sysmon.c:1089
+#: components/aos_apps/aos_app_sysmon.c:1093
+Variables del sistema	Variables du système
+
+#: components/aos_apps/aos_app_sysmon.c:1090
+#: components/aos_apps/aos_app_sysmon.c:1093
+Dibujo de LVGL	Dessin LVGL
+
+#: components/aos_apps/aos_app_sysmon.c:1090
+Fotos de fondo	Photos de fond d'écran
+
+#: components/aos_apps/aos_app_sysmon.c:1090
+Íconos HD	Icônes HD
+
+#: components/aos_apps/aos_app_sysmon.c:1090
+Apps de la tarjeta (su código)	Apps de la carte SD (leur code)
+
+#: components/aos_apps/aos_app_sysmon.c:1091
+Apps abiertas, servicios y el resto	Apps ouvertes, services et le reste
+
+#: components/aos_apps/aos_app_sysmon.c:1093
+Código en IRAM	Code en IRAM
+
+#: components/aos_apps/aos_app_sysmon.c:1093
+Pilas de tareas	Piles des tâches
+
+#: components/aos_apps/aos_app_sysmon.c:1094
+Reserva para DMA	Réserve DMA
+
+#: components/aos_apps/aos_app_sysmon.c:1094
+Bloques chicos (drivers, colas, NVS)	Petits blocs (drivers, files, NVS)
+
+#: components/aos_apps/aos_app_sysmon.c:1094
+Otros bloques (WiFi, USB, audio)	Autres blocs (Wi-Fi, USB, audio)
+
+#: components/aos_apps/aos_app_sysmon.c:1096
+EN QUÉ SE USA LA PSRAM	CE QUE CONTIENT LA PSRAM
+
+#: components/aos_apps/aos_app_sysmon.c:1098
+EN QUÉ SE USA LA RAM INTERNA	CE QUE CONTIENT LA RAM INTERNE
+
+#: components/aos_apps/aos_app_sysmon.c:1101
+El código, las fuentes y las variables del sistema son fijos: los pone el firmware al arrancar. Lo de las apps abiertas y los servicios (red, audio, Bluetooth) no se puede separar: es lo que queda de lo usado.	Le code, les polices et les variables du système sont fixes : le firmware les place au démarrage. Ce qu'occupent les apps ouvertes et les services (réseau, audio, Bluetooth) ne peut pas être séparé : c'est ce qui reste de la partie utilisée.
+
+#: components/aos_portal/aos_portal.c:363
+no hay una voz para ese idioma en la tarjeta (/tts)	pas de voix pour cette langue sur la carte SD (/tts)
+
+#: apps/charla  (nombre de app)
+Charla	Chat IA
