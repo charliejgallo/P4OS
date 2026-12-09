@@ -1,0 +1,253 @@
+# amoledos-lang 1   es -> it
+# aos.charla.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/charla/main/ch_net.c:33
+No encontré el servidor (¿la dirección está bien?).	Server non trovato (l'indirizzo è giusto?).
+
+#: apps/charla/main/ch_net.c:34
+No pude conectarme al servidor.	Impossibile connettersi al server.
+
+#: apps/charla/main/ch_net.c:35
+No pude mandar el pedido.	Impossibile inviare la richiesta.
+
+#: apps/charla/main/ch_net.c:36
+El servidor no contestó a tiempo.	Il server non ha risposto in tempo.
+
+#: apps/charla/main/ch_net.c:37
+La respuesta no se entiende.	La risposta non si capisce.
+
+#: apps/charla/main/ch_net.c:38
+No hay memoria para la respuesta.	Memoria insufficiente per la risposta.
+
+#: apps/charla/main/ch_net.c:39
+La placa todavía no tiene la hora: probá en unos segundos.	La scheda non ha ancora l'ora: riprova tra qualche secondo.
+
+#: apps/charla/main/ch_net.c:40
+No pude verificar el certificado del servidor.	Impossibile verificare il certificato del server.
+
+#: apps/charla/main/ch_net.c:41
+Falló la conexión.	Connessione non riuscita.
+
+#: apps/charla/main/ch_net.c:72
+#: apps/charla/main/ch_net.c:285
+El servidor contestó %d.	Il server ha risposto %d.
+
+#: apps/charla/main/ch_net.c:102
+#: apps/charla/main/ch_net.c:117
+(se cortó: llegó al largo máximo)	(interrotta: raggiunta la lunghezza massima)
+
+#: apps/charla/main/ch_net.c:103
+(el modelo no quiso seguir con esto)	(il modello si è rifiutato di continuare)
+
+#: apps/charla/main/ch_net.c:118
+(el servicio cortó la respuesta)	(il servizio ha interrotto la risposta)
+
+#: apps/charla/main/ch_net.c:182
+Elegí un servicio en Ajustes.	Scegli un servizio in Impostazioni.
+
+#: apps/charla/main/ch_net.c:186
+Falta el modelo del servicio (Ajustes).	Manca il modello del servizio (Impostazioni).
+
+#: apps/charla/main/ch_net.c:199
+No hay nada para mandar.	Niente da inviare.
+
+#: apps/charla/main/ch_net.c:207
+No hay memoria para el pedido.	Memoria insufficiente per la richiesta.
+
+#: apps/charla/main/ch_net.c:261
+La dirección del servicio no es válida (http:// o https://).	L'indirizzo del servizio non è valido (http:// o https://).
+
+#: apps/charla/main/ch_net.c:262
+La red está ocupada: probá en un momento.	La rete è occupata: riprova tra un momento.
+
+#: apps/charla/main/ch_net.c:263
+No pude empezar el pedido.	Impossibile avviare la richiesta.
+
+#: apps/charla/main/ch_net.c:281
+(se cortó la conexión)	(la connessione si è interrotta)
+
+#: apps/charla/main/ch_net.c:288
+ Revisá la clave en Ajustes.	 Controlla la chiave in Impostazioni.
+
+#: apps/charla/main/ch_net.c:307
+El modelo no contestó nada.	Il modello non ha risposto nulla.
+
+#: apps/charla/main/ch_view.c:38
+Copiado	Copiato
+
+#: apps/charla/main/ch_view.c:215
+Escribí abajo para empezar una conversación.	Scrivi qui sotto per iniziare una conversazione.
+
+#: apps/charla/main/ch_view.c:216
+Para empezar, agregá un servicio en Ajustes: OpenAI, Anthropic, OpenRouter, Groq, Gemini o un servidor en tu red como Ollama o LM Studio.	Per iniziare, aggiungi un servizio in Impostazioni: OpenAI, Anthropic, OpenRouter, Groq, Gemini o un server nella tua rete come Ollama o LM Studio.
+
+#: apps/charla/main/charla.c:45
+Otro (compatible con OpenAI)	Altro (compatibile con OpenAI)
+
+#: apps/charla/main/charla.c:180
+Conversación nueva	Nuova conversazione
+
+#: apps/charla/main/charla.c:183
+#: apps/charla/main/charla.c:569
+sin modelo	nessun modello
+
+#: apps/charla/main/charla.c:184
+Ningún servicio	Nessun servizio
+
+#: apps/charla/main/charla.c:206
+(cortado)	(interrotta)
+
+#: apps/charla/main/charla.c:237
+Primero elegí un servicio en Ajustes.	Prima scegli un servizio in Impostazioni.
+
+#: apps/charla/main/charla.c:276
+Clave cargada desde el portal	Chiave caricata dal portale
+
+#: apps/charla/main/charla.c:410
+Esperá a que termine la respuesta.	Aspetta che finisca la risposta.
+
+#: apps/charla/main/charla.c:426
+Tocá de nuevo para borrarla	Tocca di nuovo per eliminarla
+
+#: apps/charla/main/charla.c:457
+Conversaciones	Conversazioni
+
+#: apps/charla/main/charla.c:463
+Todavía no hay conversaciones guardadas.	Nessuna conversazione salvata per ora.
+
+#: apps/charla/main/charla.c:479
+(sin título)	(senza titolo)
+
+#: apps/charla/main/charla.c:530
+Mi servidor	Il mio server
+
+#: apps/charla/main/charla.c:549
+#: apps/charla/main/charla.c:577
+Agregar servicio	Aggiungi servizio
+
+#: apps/charla/main/charla.c:552
+Cada servicio pide su clave, que se saca en su página para desarrolladores. Ollama y LM Studio corren en una computadora de tu red y no piden clave.	Ogni servizio chiede la sua chiave, che si ottiene dalla sua pagina per sviluppatori. Ollama e LM Studio girano su un computer della tua rete e non chiedono chiavi.
+
+#: apps/charla/main/charla.c:563
+Ajustes	Impostazioni
+
+#: apps/charla/main/charla.c:565
+Servicios: tocá uno para usarlo o cambiarlo	Servizi: toccane uno per usarlo o cambiarlo
+
+#: apps/charla/main/charla.c:571
+ · sin clave	 · senza chiave
+
+#: apps/charla/main/charla.c:578
+Instrucciones para el modelo (opcional)	Istruzioni per il modello (facoltative)
+
+#: apps/charla/main/charla.c:579
+Por ejemplo: contestá corto y en castellano rioplatense.	Per esempio: rispondi in breve e in italiano semplice.
+
+#: apps/charla/main/charla.c:580
+Las claves se guardan en la placa, no en la tarjeta. También se cargan desde la página Charla del portal.	Le chiavi restano sulla scheda, non sulla microSD. Si caricano anche dalla pagina Chat IA del portale.
+
+#: apps/charla/main/charla.c:599
+El servicio contestó %d.	Il servizio ha risposto %d.
+
+#: apps/charla/main/charla.c:615
+El servicio no devolvió modelos.	Il servizio non ha restituito modelli.
+
+#: apps/charla/main/charla.c:641
+La dirección empieza con http:// o https://	L'indirizzo inizia con http:// o https://
+
+#: apps/charla/main/charla.c:647
+Servicio	Servizio
+
+#: apps/charla/main/charla.c:679
+Pidiendo la lista…	Richiesta dell'elenco…
+
+#: apps/charla/main/charla.c:679
+No pude pedir la lista.	Impossibile chiedere l'elenco.
+
+#: apps/charla/main/charla.c:689
+Tocá de nuevo para borrar el servicio y su clave	Tocca di nuovo per eliminare il servizio e la sua chiave
+
+#: apps/charla/main/charla.c:722
+Usar este servicio	Usa questo servizio
+
+#: apps/charla/main/charla.c:724
+Nombre	Nome
+
+#: apps/charla/main/charla.c:725
+Protocolo	Protocollo
+
+#: apps/charla/main/charla.c:741
+Dirección	Indirizzo
+
+#: apps/charla/main/charla.c:744
+Clave	Chiave
+
+#: apps/charla/main/charla.c:744
+cargada (escribí otra para cambiarla)	caricata (scrivine un'altra per cambiarla)
+
+#: apps/charla/main/charla.c:744
+sin clave	senza chiave
+
+#: apps/charla/main/charla.c:746
+Modelo	Modello
+
+#: apps/charla/main/charla.c:746
+el nombre exacto del modelo	il nome esatto del modello
+
+#: apps/charla/main/charla.c:747
+Ver los modelos del servicio	Vedi i modelli del servizio
+
+#: apps/charla/main/charla.c:754
+Borrar el servicio	Elimina il servizio
+
+#: apps/charla/main/charla.c:845
+Escribí un mensaje	Scrivi un messaggio
+
+#: apps/charla/main/charla.c
+No hay voces en la tarjeta (carpeta tts)	Nessuna voce sulla microSD (cartella tts)
+
+#: apps/charla/main/charla.c
+Leer las respuestas en voz alta	Leggi le risposte ad alta voce
+
+#: apps/charla/main/charla.c
+Tocar una respuesta también la lee; otro toque la corta.	Toccare una risposta la legge anche; un altro tocco la ferma.
+
+#: apps/charla/main/charla.c
+Faltan las voces en la tarjeta (carpeta tts).	Mancano le voci sulla microSD (cartella tts).
+
+#: apps/charla/main/ch_voice.c
+Escuchando… (tocá para terminar)	In ascolto… (tocca per finire)
+
+#: apps/charla/main/ch_voice.c
+Pasando la voz a texto…	Trascrizione della voce…
+
+#: apps/charla/main/ch_voice.c
+Ninguno	Nessuno
+
+#: apps/charla/main/ch_voice.c
+Voz a texto (el botón del micrófono)	Voce in testo (il pulsante del microfono)
+
+#: apps/charla/main/ch_voice.c
+Modelo de voz a texto	Modello voce in testo
+
+#: apps/charla/main/ch_voice.c
+Sirve un servicio con la API de OpenAI que tenga voz a texto: OpenAI, Groq, o un servidor whisper en tu red.	Va bene un servizio con l'API di OpenAI che faccia voce in testo: OpenAI, Groq o un server whisper nella tua rete.
+
+#: apps/charla/main/ch_voice.c
+No te escuché	Non ti ho sentito
+
+#: apps/charla/main/ch_voice.c
+Elegí un servicio de voz a texto en Ajustes.	Scegli un servizio di voce in testo in Impostazioni.
+
+#: apps/charla/main/ch_voice.c
+No pude abrir el micrófono.	Impossibile aprire il microfono.
+
+#: apps/charla/main/ch_voice.c
+El servicio de voz contestó %d.	Il servizio vocale ha risposto %d.
+
+#: apps/charla/main/ch_voice.c
+No se entendió nada.	Non si è capito niente.

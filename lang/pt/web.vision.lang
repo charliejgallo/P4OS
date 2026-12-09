@@ -20,6 +20,9 @@ Manos	Mãos
 #: apps/vision/web/vision.js:19
 Códigos	Códigos
 
+#: apps/vision/web/vision.js:19
+Texto	Texto
+
 #: apps/vision/web/vision.js:20
 cara	rosto
 
@@ -53,6 +56,12 @@ código	código
 
 #: apps/vision/web/vision.js:21
 códigos	códigos
+
+#: apps/vision/web/vision.js:21
+renglón	linha
+
+#: apps/vision/web/vision.js:21
+renglones	linhas
 
 #: apps/vision/web/vision.js:24
 bicicleta	bicicleta
@@ -336,11 +345,11 @@ Falta el motor de visión: instalá la app de nuevo.	Falta o motor de visão: in
 #: apps/vision/web/vision.js:42
 El modelo no cargó.	O modelo não carregou.
 
-#: apps/vision/web/vision.js:66
-Visión	Visão
-
 #: apps/vision/web/vision.js:43
 No hay memoria para este modelo en la placa: cerrá otras apps abiertas y volvé a elegir el modo.	A placa não tem memória suficiente para este modelo: feche outros apps abertos e escolha o modo de novo.
+
+#: apps/vision/web/vision.js:67
+Visión	Visão
 
 #: apps/vision/web/vision.js:77
 Conectando…	Conectando…
@@ -367,17 +376,28 @@ La placa manda la imagen y lo que encuentra mientras esta página está abierta.
 #: apps/vision/web/vision.js:136
 Leídos hace poco	Lidos há pouco
 
+#: apps/vision/web/vision.js:136
+El texto en la imagen	O texto na imagem
+
 #: apps/vision/web/vision.js:156
+#: apps/vision/web/vision.js:166
+#: apps/vision/web/vision.js:172
 Copiado	Copiado
 
 #: apps/vision/web/vision.js:156
+#: apps/vision/web/vision.js:166
+#: apps/vision/web/vision.js:172
 No se pudo copiar	Não foi possível copiar
 
 #: apps/vision/web/vision.js:156
+#: apps/vision/web/vision.js:166
 Copiar	Copiar
 
-#: apps/vision/web/vision.js:169
+#: apps/vision/web/vision.js:172
+Copiar todo	Copiar tudo
+
+#: apps/vision/web/vision.js:183
 Nada por ahora.	Nada ainda.
 
-#: apps/vision/web/vision.js:176
+#: apps/vision/web/vision.js:190
 Visión no está abierta en la placa.	O Visão não está aberto na placa.

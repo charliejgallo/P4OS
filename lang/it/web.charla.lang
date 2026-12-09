@@ -1,0 +1,132 @@
+# amoledos-lang 1   es -> it
+# web.charla.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/charla/web/charla.js:69
+#: apps/charla/web/charla.js:215
+Charla	Chat IA
+
+#: apps/charla/web/charla.js:84
+Cargando…	Caricamento…
+
+#: apps/charla/web/charla.js:86
+Por ejemplo: contestá corto y en castellano rioplatense.	Per esempio: rispondi in breve e in italiano semplice.
+
+#: apps/charla/web/charla.js:99
+Todavía no hay servicios: agregá uno abajo.	Ancora nessun servizio: aggiungine uno qui sotto.
+
+#: apps/charla/web/charla.js:102
+· en uso	· in uso
+
+#: apps/charla/web/charla.js:103
+sin modelo	nessun modello
+
+#: apps/charla/web/charla.js:107
+Listo: la placa lo usa desde ahora	Fatto: la scheda lo usa da ora
+
+#: apps/charla/web/charla.js:108
+Usar	Usa
+
+#: apps/charla/web/charla.js:109
+Cambiar	Cambia
+
+#: apps/charla/web/charla.js:114
+OpenAI y compatibles	OpenAI e compatibili
+
+#: apps/charla/web/charla.js:118
+vacío: no la cambia	vuoto: non la cambia
+
+#: apps/charla/web/charla.js:120
+La dirección empieza con http:// o https://	L'indirizzo inizia con http:// o https://
+
+#: apps/charla/web/charla.js:121
+#: apps/charla/web/charla.js:163
+Servicio	Servizio
+
+#: apps/charla/web/charla.js:131
+La placa guardó la clave	La scheda ha salvato la chiave
+
+#: apps/charla/web/charla.js:131
+La clave queda esperando a que se abra Charla en la placa	La chiave aspetta che Chat IA venga aperta sulla scheda
+
+#: apps/charla/web/charla.js:136
+#: apps/charla/web/charla.js:226
+Guardado	Salvato
+
+#: apps/charla/web/charla.js:142
+Nombre	Nome
+
+#: apps/charla/web/charla.js:143
+Protocolo	Protocollo
+
+#: apps/charla/web/charla.js:144
+Dirección	Indirizzo
+
+#: apps/charla/web/charla.js:145
+#: apps/charla/web/charla.js:194
+Modelo	Modello
+
+#: apps/charla/web/charla.js:146
+Clave	Chiave
+
+#: apps/charla/web/charla.js:148
+#: apps/charla/web/charla.js:227
+Guardar	Salva
+
+#: apps/charla/web/charla.js:149
+Cancelar	Annulla
+
+#: apps/charla/web/charla.js:151
+¿Borrar "%s" y su clave?	Eliminare "%s" e la sua chiave?
+
+#: apps/charla/web/charla.js:155
+#: apps/charla/web/charla.js:200
+Borrar	Elimina
+
+#: apps/charla/web/charla.js:156
+La clave viaja a la placa y se guarda en sus preferencias, no en la tarjeta; esta página no la puede volver a leer. Ollama y LM Studio, en una computadora de tu red, no piden clave.	La chiave viaggia verso la scheda e resta nelle sue preferenze, non sulla microSD; questa pagina non può rileggerla. Ollama e LM Studio, su un computer della tua rete, non chiedono chiavi.
+
+#: apps/charla/web/charla.js:168
+Seguir	Continua
+
+#: apps/charla/web/charla.js:176
+Todavía no hay conversaciones guardadas.	Nessuna conversazione salvata per ora.
+
+#: apps/charla/web/charla.js:180
+(sin título)	(senza titolo)
+
+#: apps/charla/web/charla.js:191
+Ver	Vedi
+
+#: apps/charla/web/charla.js:194
+Vos	Tu
+
+#: apps/charla/web/charla.js:196
+Bajar	Scarica
+
+#: apps/charla/web/charla.js:198
+¿Borrar esta conversación?	Eliminare questa conversazione?
+
+#: apps/charla/web/charla.js:216
+Charla habla con modelos de lenguaje por la red: servicios como Anthropic, OpenAI, OpenRouter, Groq o Gemini, o uno que corra en una computadora de tu red.	Chat IA parla con modelli linguistici in rete: servizi come Anthropic, OpenAI, OpenRouter, Groq o Gemini, o uno che gira su un computer della tua rete.
+
+#: apps/charla/web/charla.js:217
+Servicios	Servizi
+
+#: apps/charla/web/charla.js:219
+Agregar servicio	Aggiungi servizio
+
+#: apps/charla/web/charla.js:220
+Abierta en la placa	Aperta sulla scheda
+
+#: apps/charla/web/charla.js:220
+Abrir Charla en la placa	Apri Chat IA sulla scheda
+
+#: apps/charla/web/charla.js:222
+Instrucciones para el modelo	Istruzioni per il modello
+
+#: apps/charla/web/charla.js:228
+Conversaciones	Conversazioni
