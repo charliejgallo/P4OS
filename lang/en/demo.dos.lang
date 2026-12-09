@@ -1,0 +1,266 @@
+# amoledos-lang 1   es -> en
+# demo.dos.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/dos/main/ds_game.c:360
+Menú	Menu
+
+#: apps/dos/main/ds_game.c:361
+Teclado	Keyboard
+
+#: apps/dos/main/ds_game.c:362
+Mouse	Mouse
+
+#: apps/dos/main/ds_game.c:363
+#: apps/dos/main/ds_game.c:907
+#: apps/dos/main/ds_menu.c:560
+Discos	Disks
+
+#: apps/dos/main/ds_game.c:368
+Deslizá para mover el mouse	Slide to move the mouse
+
+#: apps/dos/main/ds_game.c:369
+Izquierdo	Left
+
+#: apps/dos/main/ds_game.c:370
+Derecho	Right
+
+#: apps/dos/main/ds_game.c:907
+Guardando	Saving
+
+#: apps/dos/main/ds_game.c:912
+No hay un disco para arrancar. En el menú, Discos: elegí uno para A: o C:, o arrancá de C: (la carpeta dos/c, con FreeDOS).	There is no disk to boot from. In the menu, Disks: choose one for A: or C:, or boot from C: (the dos/c folder, with FreeDOS).
+
+#: apps/dos/main/ds_game.c:927
+#: apps/dos/main/ds_game.c:1039
+Tocá para abrir el menú	Tap to open the menu
+
+#: apps/dos/main/ds_game.c:1035
+#: apps/dos/main/ds_game.c:1111
+Encendiendo la PC...	Switching the PC on...
+
+#: apps/dos/main/ds_menu.c:255
+#: apps/dos/main/ds_menu.c:383
+#: apps/dos/main/ds_menu.c:385
+No	No
+
+#: apps/dos/main/ds_menu.c:255
+Sí	Yes
+
+#: apps/dos/main/ds_menu.c:270
+%.1f MHz, %.0f%% del procesador de la placa	%.1f MHz, %.0f%% of the board's processor
+
+#: apps/dos/main/ds_menu.c:276
+Seguir	Continue
+
+#: apps/dos/main/ds_menu.c:278
+Apagar y prender	Power cycle
+
+#: apps/dos/main/ds_menu.c:279
+Salir	Quit
+
+#: apps/dos/main/ds_menu.c:281
+Mudo	Mute
+
+#: apps/dos/main/ds_menu.c:282
+Volumen	Volume
+
+#: apps/dos/main/ds_menu.c:284
+Velocidad	Speed
+
+#: apps/dos/main/ds_menu.c:288
+Lo más rápido	As fast as it goes
+
+#: apps/dos/main/ds_menu.c:291
+Muchos juegos de la época van demasiado rápido en una PC rápida: 4,77 MHz es la XT de IBM. La velocidad cambia en el momento.	Many games of the time run too fast on a fast PC: 4.77 MHz is IBM's XT. The speed changes at once.
+
+#: apps/dos/main/ds_menu.c:295
+Los cambios de abajo valen al apagar y prender la PC.	The changes below take effect when the PC is power cycled.
+
+#: apps/dos/main/ds_menu.c:302
+Procesador	Processor
+
+#: apps/dos/main/ds_menu.c:304
+Placa de video	Video card
+
+#: apps/dos/main/ds_menu.c:307
+Mouse (en COM1)	Mouse (on COM1)
+
+#: apps/dos/main/ds_menu.c:310
+Memoria	Memory
+
+#: apps/dos/main/ds_menu.c:311
+El 286 corre en modo real, como un AT rápido: los programas para 8086, 80186 y 286. Sin coprocesador ni memoria extendida.	The 286 runs in real mode, like a fast AT: programs for the 8086, 80186 and 286. No coprocessor and no extended memory.
+
+#: apps/dos/main/ds_menu.c:319
+Unidad	Drive
+
+#: apps/dos/main/ds_menu.c:322
+(vacía)	(empty)
+
+#: apps/dos/main/ds_menu.c:330
+Sacar el disquete	Eject the floppy
+
+#: apps/dos/main/ds_menu.c:330
+Ninguno	None
+
+#: apps/dos/main/ds_menu.c:342
+No hay imágenes de disquete en la carpeta dos/ de la tarjeta (.img, .ima).	There are no floppy images in the card's dos/ folder (.img, .ima).
+
+#: apps/dos/main/ds_menu.c:343
+No hay carpetas ni imágenes de disco rígido en dos/.	There are no folders or hard disk images in dos/.
+
+#: apps/dos/main/ds_menu.c:344
+El disquete cambia en el momento: el programa lo ve como un disco nuevo.	The floppy changes at once: the program sees it as a new disk.
+
+#: apps/dos/main/ds_menu.c:345
+Una carpeta de dos/ es un disco rígido: lo que DOS escribe vuelve a la tarjeta. El cambio vale al apagar y prender la PC.	A folder in dos/ is a hard disk: what DOS writes goes back to the card. The change takes effect when the PC is power cycled.
+
+#: apps/dos/main/ds_menu.c:349
+Arrancar de	Boot from
+
+#: apps/dos/main/ds_menu.c:350
+Los juegos que arrancan solos de un disquete, desde A:. FreeDOS está en C:, la carpeta dos/c.	Games that boot by themselves from a floppy, from A:. FreeDOS is on C:, the dos/c folder.
+
+#: apps/dos/main/ds_menu.c:353
+Escribir FreeDOS en dos/c de nuevo	Write FreeDOS to dos/c again
+
+#: apps/dos/main/ds_menu.c:359
+Colores	Colours
+
+#: apps/dos/main/ds_menu.c:383
+Suaves	Soft
+
+#: apps/dos/main/ds_menu.c:383
+Marcadas	Strong
+
+#: apps/dos/main/ds_menu.c:384
+Líneas de barrido	Scanlines
+
+#: apps/dos/main/ds_menu.c:385
+Suave	Soft (M)
+
+#: apps/dos/main/ds_menu.c:385
+Marcada	Strong (M)
+
+#: apps/dos/main/ds_menu.c:386
+Máscara de monitor	Monitor mask
+
+#: apps/dos/main/ds_menu.c:389
+Brillo	Brightness
+
+#: apps/dos/main/ds_menu.c:390
+4:3, como el monitor	4:3, like the monitor
+
+#: apps/dos/main/ds_menu.c:390
+Llenar	Fill
+
+#: apps/dos/main/ds_menu.c:391
+Forma	Shape
+
+#: apps/dos/main/ds_menu.c:392
+Las líneas de barrido se ven en los modos de 200 líneas (CGA, EGA y el 13h del VGA).	Scanlines show in the 200-line modes (CGA, EGA and the VGA's 13h).
+
+#: apps/dos/main/ds_menu.c:398
+Siempre	Always
+
+#: apps/dos/main/ds_menu.c:398
+Nunca	Never
+
+#: apps/dos/main/ds_menu.c:398
+Sin teclado físico	Without a real keyboard
+
+#: apps/dos/main/ds_menu.c:399
+Teclado en pantalla	On-screen keyboard
+
+#: apps/dos/main/ds_menu.c:400
+Con \"Sin teclado físico\", se oculta solo cuando hay un teclado conectado. La tecla Teclado de la barra lo muestra y lo oculta igual. Shift, Ctrl y Alt tocados solos esperan la tecla siguiente.	With \"Without a real keyboard\", it hides itself when a keyboard is connected. The toolbar's Keyboard key shows and hides it anyway. Shift, Ctrl and Alt tapped alone wait for the next key.
+
+#: apps/dos/main/ds_menu.c:403
+Lento	Slow
+
+#: apps/dos/main/ds_menu.c:403
+Normal	Normal
+
+#: apps/dos/main/ds_menu.c:403
+Rápido	Fast
+
+#: apps/dos/main/ds_menu.c:403
+Muy rápido	Very fast
+
+#: apps/dos/main/ds_menu.c:405
+Mouse con el dedo	Mouse with a finger
+
+#: apps/dos/main/ds_menu.c:406
+El dedo sobre la imagen mueve el mouse como un touchpad: tocar es hacer clic, tocar con dos dedos es el botón derecho, y dejar el dedo quieto un momento aprieta el izquierdo para arrastrar. Un mouse USB o Bluetooth anda solo. DOS lo ve en COM1 (CuteMouse).	A finger on the picture moves the mouse like a touchpad: a tap is a click, a two-finger tap is the right button, and a finger held still for a moment holds the left one to drag. A USB or Bluetooth mouse just works. DOS sees it on COM1 (CuteMouse).
+
+#: apps/dos/main/ds_menu.c:410
+Teclas	Keys
+
+#: apps/dos/main/ds_menu.c:410
+Joystick de la PC	The PC's joystick
+
+#: apps/dos/main/ds_menu.c:411
+El joystick de la placa	The board's gamepad
+
+#: apps/dos/main/ds_menu.c:413
+La cruz y la palanca son el joystick del puerto de juegos; A y B sus botones. L y R, las teclas de abajo. Cambia al apagar y prender la PC.	The d-pad and the stick are the game port's joystick; A and B its buttons. L and R, the keys below. It changes when the PC is power cycled.
+
+#: apps/dos/main/ds_menu.c:415
+La cruz son las flechas; A, B, L y R, las teclas de abajo.	The d-pad is the arrows; A, B, L and R, the keys below.
+
+#: apps/dos/main/ds_menu.c:417
+Botón A	Button A
+
+#: apps/dos/main/ds_menu.c:417
+Botón B	Button B
+
+#: apps/dos/main/ds_menu.c:417
+Botón L	Button L
+
+#: apps/dos/main/ds_menu.c:417
+Botón R	Button R
+
+#: apps/dos/main/ds_menu.c:418
+Teclas en los botones	Keys on the buttons
+
+#: apps/dos/main/ds_menu.c:425
+START abre este menú.	START opens this menu.
+
+#: apps/dos/main/ds_menu.c:500
+FreeDOS está en dos/c de nuevo	FreeDOS is in dos/c again
+
+#: apps/dos/main/ds_menu.c:500
+No se pudo escribir FreeDOS	FreeDOS could not be written
+
+#: apps/dos/main/ds_menu.c:560
+Imagen	Picture
+
+#: apps/dos/main/ds_menu.c:560
+Controles	Controls
+
+#: apps/dos/main/ds_run.c:213
+#: apps/dos/main/ds_run.c:217
+#: apps/dos/main/ds_run.c:430
+Falta memoria	Not enough memory
+
+#: apps/dos/main/ds_run.c:224
+No hay un disco para arrancar: falta la carpeta dos/c	There is no disk to boot from: the dos/c folder is missing
+
+#: apps/dos/main/ds_run.c:440
+Otra app está usando el procesador	Another app is using the processor
+
+#: apps/dos/main/ds_view.c:56
+Color	Colour
+
+#: apps/dos/main/ds_view.c:56
+Fósforo verde	Green phosphor
+
+#: apps/dos/main/ds_view.c:56
+Fósforo ámbar	Amber phosphor
+
+#: apps/dos/main/ds_view.c:56
+Blanco y negro	Black and white

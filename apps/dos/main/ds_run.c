@@ -1,0 +1,514 @@
+/*
+ * P4OS - DOS: the PC, running in the worker.
+ *
+ * The worker (core 0, beside Wi-Fi; LVGL is on core 1) switches the PC on
+ * and runs it a video frame at a time (a 60th or a 70th of a second, as
+ * the card sets it). Nothing here touches LVGL: the screen (ds_game.c)
+ * talks to this file through a ring of keys, a few volatile fields and
+ * the frame slots.
+ *
+ * Pacing, as the Emulador's and the other computers': the microsecond
+ * clock sets each frame's deadline and the speaker's queue nudges it, so
+ * the PC runs exactly as fast as the speaker plays. At "as fast as it
+ * goes" the clock of the CPU follows the board instead: the frame keeps
+ * its time, and the MHz are raised or lowered every half second to fill
+ * about 85% of it.
+ *
+ * Frames: after each frame whose picture changed, the picture goes into
+ * one of three slots, FREE -> WRITING -> READY -> READING -> FREE, and the
+ * screen takes the newest. The worker never waits for it.
+ *
+ * The folder that is C: goes back to the card after a pause in DOS's
+ * writing (xt_disk_idle), when the menu opens and when the app closes.
+ */
+#include "ds.h"
+
+#include "aos_hal.h"
+#include "aos_i18n.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+
+#define SLOTS        3
+#define FB_BYTES     (XT_FB_W * XT_FB_H)
+#define PACE_MS      60             /* sound kept queued ahead            */
+#define STACK_BYTES  (24 * 1024)    /* PSRAM                               */
+#define STATS_MS     5000
+#define KEYQ         256
+#define MAX_KHZ      400000
+#define MIN_KHZ      4772
+
+enum { SLOT_FREE = 0, SLOT_WRITING, SLOT_READY, SLOT_READING };
+
+typedef struct {
+    uint8_t  *px;
+    uint32_t  pal[256];
+    int       w, h;
+    bool      mono;
+} slot_t;
+
+static struct {
+    ds_cfg_t             cfg;
+    volatile ds_run_state_t state;
+    char                 err[160];
+    xt_t                *m;
+
+    /* from the screen */
+    volatile bool        paused;
+    volatile bool        reset_req, sync_req, speed_req;
+    uint16_t             keyq[KEYQ];
+    volatile uint32_t    kq_head, kq_tail;
+    volatile int32_t     mdx, mdy;
+    volatile uint8_t     mbtn;
+    volatile int32_t     jx, jy;
+    volatile uint8_t     jbtn;
+    volatile int         insert_req;            /* drive + 1 */
+    char                 insert_name[DS_NAME_MAX * 2];
+    volatile uint8_t     volume;
+
+    /* frames */
+    slot_t               slot[SLOTS];
+    volatile int         st[SLOTS];
+    volatile uint32_t    seq[SLOTS];
+    uint32_t             frame_seq;
+
+    /* sound */
+    bool                 spk, spk_seen;
+
+    /* stats */
+    volatile float       fps, load, mhz;
+    volatile bool        busy_disk;
+    volatile bool        boot_failed;
+    volatile int         mode;
+    uint32_t             khz;
+} R;
+
+static bool cas(volatile int *p, int from, int to)
+{
+    int expected = from;
+    return __atomic_compare_exchange_n(p, &expected, to, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
+}
+
+/* ---------------------------------------------------------------------------
+ * Frames
+ * ------------------------------------------------------------------------ */
+
+static int grab_slot(void)
+{
+    for (int i = 0; i < SLOTS; i++)
+        if (cas(&R.st[i], SLOT_FREE, SLOT_WRITING)) return i;
+    int best = -1;
+    uint32_t bs = 0;
+    for (int i = 0; i < SLOTS; i++) {
+        if (R.st[i] == SLOT_READY && (best < 0 || R.seq[i] < bs)) {
+            best = i;
+            bs = R.seq[i];
+        }
+    }
+    if (best >= 0 && cas(&R.st[best], SLOT_READY, SLOT_WRITING)) return best;
+    return -1;
+}
+
+static void publish(void)
+{
+    int i = grab_slot();
+    if (i < 0) return;
+    xt_t *m = R.m;
+    slot_t *s = &R.slot[i];
+    s->w = m->fb_w;
+    s->h = m->fb_h;
+    s->mono = m->mono;
+    memcpy(s->px, m->fb, (size_t)s->w * s->h);
+    memcpy(s->pal, m->pal, sizeof s->pal);
+    R.seq[i] = ++R.frame_seq;
+    __atomic_store_n(&R.st[i], SLOT_READY, __ATOMIC_RELEASE);
+}
+
+bool ds_run_frame(ds_frame_t *out, uint32_t *seq)
+{
+    int best = -1;
+    uint32_t bs = 0;
+    for (int i = 0; i < SLOTS; i++) {
+        if (R.st[i] == SLOT_READY && R.seq[i] > *seq && (best < 0 || R.seq[i] > bs)) {
+            best = i;
+            bs = R.seq[i];
+        }
+    }
+    if (best < 0 || !cas(&R.st[best], SLOT_READY, SLOT_READING)) return false;
+    slot_t *s = &R.slot[best];
+    out->w = s->w;
+    out->h = s->h;
+    out->mono = s->mono;
+    memcpy(out->px, s->px, (size_t)s->w * s->h);
+    memcpy(out->pal, s->pal, sizeof out->pal);
+    *seq = R.seq[best];
+    __atomic_store_n(&R.st[best], SLOT_FREE, __ATOMIC_RELEASE);
+    return true;
+}
+
+/* ---------------------------------------------------------------------------
+ * Sound
+ * ------------------------------------------------------------------------ */
+
+static void sound_out(void)
+{
+    xt_t *m = R.m;
+    int n = m->snd.pcm_n;
+    m->snd.pcm_n = 0;
+    if (!R.spk || n <= 0) return;
+    static const int32_t GAIN[5] = { 0, 40, 80, 128, 192 };
+    int v = R.volume;
+    int32_t g = GAIN[v > 4 ? 4 : v];
+    if (!g) return;
+    int16_t *pcm = m->snd.pcm;
+    for (int i = 0; i < n; i++) {
+        int32_t y = (pcm[i] * g) >> 7;
+        if (y > 32767) y = 32767;
+        if (y < -32767) y = -32767;
+        pcm[i] = (int16_t)y;
+    }
+    aos_hal_spk_write(pcm, n);
+}
+
+/* ---------------------------------------------------------------------------
+ * The machine
+ * ------------------------------------------------------------------------ */
+
+static xt_disk_t *open_drive(int i, const char *name)
+{
+    if (!name[0]) return NULL;
+    char p[DS_PATH_MAX];
+    ds_media_path(name, p, sizeof p);
+    if (i < 2) return xt_disk_open(p, true);
+    struct stat st;
+    if (stat(p, &st) != 0) return NULL;
+    if (S_ISDIR(st.st_mode)) return xt_disk_folder(p, 512);
+    return xt_disk_open(p, false);
+}
+
+static bool fail(const char *msg)
+{
+    snprintf(R.err, sizeof R.err, "%s", msg);
+    return false;
+}
+
+static bool power_on(void)
+{
+    const ds_cfg_t *c = &R.cfg;
+    xt_config_t xc = { 0 };
+    xc.cpu = c->cpu;
+    xc.khz = ds_speed_khz(c->speed, c->cpu);
+    if (!xc.khz) xc.khz = 20000;
+    xc.video = c->video;
+    xc.mem_kb = c->mem_kb;
+    xc.adlib = c->adlib;
+    xc.sb = c->sb;
+    xc.mouse = c->mouse;
+    xc.joy = c->pad == DS_PAD_GAMEPORT;
+    xc.boot = c->boot_a ? 0 : 2;
+    R.khz = xc.khz;
+    R.m = ds_psram(sizeof(xt_t));
+    if (!R.m) return fail(_("Falta memoria"));
+    if (!xt_init(R.m, &xc)) {
+        free(R.m);
+        R.m = NULL;
+        return fail(_("Falta memoria"));
+    }
+    xt_t *m = R.m;
+    for (int i = 0; i < XT_DRIVES; i++) {
+        m->disk[i] = open_drive(i, c->drive[i]);
+        if (c->drive[i][0] && !m->disk[i]) aos_hal_log(DS_TAG, "drive %c: cannot open %s", 'A' + i, c->drive[i]);
+    }
+    if (!m->disk[2] && !m->disk[0]) return fail(_("No hay un disco para arrancar: falta la carpeta dos/c"));
+    xt_reset(m);
+    aos_hal_log(DS_TAG, "on: %s at %u kHz, %s, %d KB, A:%s B:%s C:%s D:%s", c->cpu == XT_CPU_286 ? "286" : "8088",
+                (unsigned)xc.khz, c->video == XT_VID_CGA ? "CGA" : c->video == XT_VID_EGA ? "EGA"
+                                  : c->video == XT_VID_HGC ? "Hercules" : "VGA",
+                c->mem_kb, c->drive[0], c->drive[1], c->drive[2], c->drive[3]);
+    return true;
+}
+
+static void power_off(void)
+{
+    if (!R.m) return;
+    xt_free(R.m);                       /* the disks: written back and closed */
+    free(R.m);
+    R.m = NULL;
+}
+
+static void requests(uint32_t now_ms)
+{
+    xt_t *m = R.m;
+    /* keys */
+    while (R.kq_tail != R.kq_head) {
+        uint16_t e = R.keyq[R.kq_tail % KEYQ];
+        __atomic_store_n(&R.kq_tail, R.kq_tail + 1, __ATOMIC_RELEASE);
+        uint16_t sc = e & 0x7FFF;
+        if (sc & 0x4000) sc = (uint16_t)(0xE000 | (sc & 0xFF));
+        xt_key(m, sc, !(e & 0x8000));
+    }
+    /* the mouse */
+    int32_t dx = __atomic_exchange_n(&R.mdx, 0, __ATOMIC_ACQ_REL);
+    int32_t dy = __atomic_exchange_n(&R.mdy, 0, __ATOMIC_ACQ_REL);
+    xt_mouse(m, dx, dy, R.mbtn);
+    xt_joystick(m, R.jx, R.jy, 0, 0, R.jbtn);
+    if (R.speed_req) {
+        R.speed_req = false;
+        uint32_t k = ds_speed_khz(R.cfg.speed, R.cfg.cpu);
+        if (k) {
+            R.khz = k;
+            xt_set_speed(m, R.cfg.cpu, k);
+        }
+    }
+    if (R.reset_req) {
+        R.reset_req = false;
+        for (int i = 0; i < XT_DRIVES; i++) xt_disk_flush(m->disk[i]);
+        xt_reset(m);
+    }
+    int ins = R.insert_req;
+    if (ins) {
+        R.insert_req = 0;
+        int d = ins - 1;
+        xt_disk_close(m->disk[d]);
+        m->disk[d] = open_drive(d, R.insert_name);
+        m->changed[d] = true;
+        aos_hal_log(DS_TAG, "drive %c: %s", 'A' + d, m->disk[d] ? R.insert_name : "(empty)");
+    }
+    if (R.sync_req) {
+        R.sync_req = false;
+        for (int i = 0; i < XT_DRIVES; i++) xt_disk_sync(m->disk[i]);
+    }
+    static uint32_t idle_ms;
+    if (now_ms - idle_ms >= 500) {
+        idle_ms = now_ms;
+        bool busy = false;
+        for (int i = 0; i < XT_DRIVES; i++) {
+            xt_disk_idle(m->disk[i], now_ms);
+            busy |= xt_disk_busy(m->disk[i]);
+        }
+        R.busy_disk = busy;
+    }
+}
+
+static void worker(void *arg)
+{
+    (void)arg;
+    uint64_t t0 = aos_hal_uptime_us();
+    if (!power_on()) {
+        R.state = DS_RUN_ERROR;
+        aos_hal_log(DS_TAG, "power on failed: %s", R.err);
+        power_off();
+        return;
+    }
+    aos_hal_log(DS_TAG, "ready in %u ms", (unsigned)((aos_hal_uptime_us() - t0) / 1000));
+    xt_t *m = R.m;
+    R.spk_seen = false;
+    R.spk = aos_hal_spk_open(XT_AUDIO_RATE);
+    if (!R.spk) aos_hal_log(DS_TAG, "no speaker: silent");
+    R.state = DS_RUN_RUNNING;
+
+    if (R.cfg.speed == DS_SPEED_MAX) xt_set_speed(m, R.cfg.cpu, R.khz = 20000);
+    const int pace = XT_AUDIO_RATE * PACE_MS / 1000;
+    uint64_t next = aos_hal_uptime_us();
+    uint32_t last_yield = (uint32_t)aos_hal_uptime_ms(), stats_ms = last_yield, adapt_ms = last_yield;
+    uint32_t n_frames = 0, ins0 = m->icount;
+    uint64_t busy_us = 0, adapt_busy = 0, adapt_total = 0;
+
+    while (!aos_hal_worker_should_stop()) {
+        uint32_t now_ms = (uint32_t)aos_hal_uptime_ms();
+        requests(now_ms);
+        if (R.paused) {
+            m->snd.pcm_n = 0;
+            aos_hal_worker_sleep(10);
+            next = aos_hal_uptime_us();
+            continue;
+        }
+        uint64_t t = aos_hal_uptime_us();
+        bool changed = xt_frame(m);
+        if (m->reboot) {
+            m->reboot = false;
+            for (int i = 0; i < XT_DRIVES; i++) xt_disk_flush(m->disk[i]);
+            xt_reset(m);
+        }
+        if (changed) publish();
+        sound_out();
+        uint64_t spent = aos_hal_uptime_us() - t;
+        busy_us += spent;
+        n_frames++;
+        R.boot_failed = m->boot_failed;
+        R.mode = m->v.mode;
+
+        uint32_t period_us = (uint32_t)((uint64_t)m->v.frame_ticks * 1000000u / XT_PIT_HZ);
+        if (R.cfg.speed == DS_SPEED_MAX) {
+            adapt_busy += spent;
+            adapt_total += period_us;
+            if (now_ms - adapt_ms >= 500 && adapt_total) {
+                /* 85% of the time, a step at a time */
+                uint64_t want = adapt_total * 85 / 100;
+                uint64_t k = (uint64_t)R.khz * want / (adapt_busy ? adapt_busy : 1);
+                if (k > (uint64_t)R.khz * 3 / 2) k = (uint64_t)R.khz * 3 / 2;
+                if (k < (uint64_t)R.khz / 2) k = R.khz / 2;
+                if (k > MAX_KHZ) k = MAX_KHZ;
+                if (k < MIN_KHZ) k = MIN_KHZ;
+                R.khz = (uint32_t)k;
+                xt_set_speed(m, R.cfg.cpu, R.khz);
+                adapt_ms = now_ms;
+                adapt_busy = adapt_total = 0;
+            }
+        }
+
+        next += period_us;
+        if (R.spk && R.volume > 0) {
+            int q = aos_hal_spk_queued();
+            if (q > 0) R.spk_seen = true;
+            if (R.spk_seen) {
+                if (q > pace * 2) next += period_us / 8;
+                else if (q < pace / 2) next -= period_us / 8;
+            }
+        }
+        uint64_t n = aos_hal_uptime_us();
+        if (n < next) {
+            uint32_t wait = (uint32_t)(next - n) / 1000;
+            if (wait) {
+                aos_hal_worker_sleep(wait);
+                last_yield = now_ms;
+            }
+        } else if (n - next > 8ull * period_us) {
+            next = n;
+        }
+        if (now_ms - last_yield > 1000) {
+            last_yield = now_ms;
+            aos_hal_worker_sleep(1);            /* core 0's idle task is watched */
+        }
+        if (now_ms - stats_ms >= STATS_MS) {
+            uint32_t dt = now_ms - stats_ms;
+            R.fps = n_frames * 1000.0f / dt;
+            R.load = (float)(uint32_t)busy_us / (dt * 10.0f);
+            R.mhz = R.khz / 1000.0f;
+            aos_hal_log(DS_TAG, "%.1f frames/s, cpu %.0f%% of real time, %.2f MHz %s, %u k instructions/s, mode %02X",
+                        (double)R.fps, (double)R.load, (double)R.mhz, R.cfg.cpu == XT_CPU_286 ? "286" : "8088",
+                        (unsigned)((m->icount - ins0) / dt), m->v.mode & 0xFF);
+            stats_ms = now_ms;
+            n_frames = 0;
+            busy_us = 0;
+            ins0 = m->icount;
+        }
+    }
+    if (R.spk) aos_hal_spk_close();
+    R.spk = false;
+    power_off();
+    R.state = DS_RUN_IDLE;
+}
+
+/* ---------------------------------------------------------------------------
+ * From the screen
+ * ------------------------------------------------------------------------ */
+
+bool ds_run_start(const ds_cfg_t *c)
+{
+    if (R.state == DS_RUN_STARTING || R.state == DS_RUN_RUNNING) return false;
+    aos_hal_worker_stop();
+    R.cfg = *c;
+    R.err[0] = 0;
+    R.paused = false;
+    R.reset_req = R.sync_req = false;
+    R.kq_head = R.kq_tail = 0;
+    R.mdx = R.mdy = 0;
+    R.mbtn = 0;
+    R.jx = R.jy = 0;
+    R.jbtn = 0;
+    R.insert_req = 0;
+    R.volume = c->volume;
+    R.fps = R.load = R.mhz = 0;
+    R.boot_failed = false;
+    R.mode = 3;
+    for (int i = 0; i < SLOTS; i++) {
+        if (!R.slot[i].px) R.slot[i].px = ds_psram(FB_BYTES);
+        if (!R.slot[i].px) {
+            snprintf(R.err, sizeof R.err, "%s", _("Falta memoria"));
+            R.state = DS_RUN_ERROR;
+            return false;
+        }
+        R.st[i] = SLOT_FREE;
+        R.seq[i] = 0;
+    }
+    R.frame_seq = 0;
+    R.state = DS_RUN_STARTING;
+    if (!aos_hal_worker_start_on("dos", worker, NULL, STACK_BYTES, 0, 3)) {
+        snprintf(R.err, sizeof R.err, "%s", _("Otra app está usando el procesador"));
+        R.state = DS_RUN_ERROR;
+        return false;
+    }
+    return true;
+}
+
+void ds_run_stop(void)
+{
+    R.paused = false;
+    aos_hal_worker_stop();
+    if (R.m) power_off();
+    R.state = DS_RUN_IDLE;
+    for (int i = 0; i < SLOTS; i++) {
+        free(R.slot[i].px);
+        R.slot[i].px = NULL;
+    }
+}
+
+ds_run_state_t ds_run_state(void) { return R.state; }
+const char *ds_run_error(void) { return R.err; }
+void ds_run_pause(bool paused) { R.paused = paused; }
+void ds_run_reset(void) { R.reset_req = true; }
+void ds_run_sync(void) { R.sync_req = true; }
+
+void ds_run_config(const ds_cfg_t *c)
+{
+    R.volume = c->volume;
+    if (c->speed != R.cfg.speed) {
+        R.cfg.speed = c->speed;
+        R.speed_req = true;
+    }
+}
+
+void ds_run_key(uint16_t sc, bool down)
+{
+    uint32_t h = R.kq_head;
+    if (h - R.kq_tail >= KEYQ) return;
+    uint16_t e = sc >= 0xE000 ? (uint16_t)(0x4000 | (sc & 0xFF)) : (uint16_t)(sc & 0xFF);
+    if (!down) e |= 0x8000;
+    R.keyq[h % KEYQ] = e;
+    __atomic_store_n(&R.kq_head, h + 1, __ATOMIC_RELEASE);
+}
+
+void ds_run_mouse(int dx, int dy, uint8_t buttons)
+{
+    __atomic_add_fetch(&R.mdx, dx, __ATOMIC_ACQ_REL);
+    __atomic_add_fetch(&R.mdy, dy, __ATOMIC_ACQ_REL);
+    if (buttons != 0xFF) R.mbtn = buttons;              /* 0xFF: motion only */
+}
+
+void ds_run_joy(int x, int y, uint8_t buttons)
+{
+    R.jx = x;
+    R.jy = y;
+    R.jbtn = buttons;
+}
+
+void ds_run_insert(int drive, const char *name)
+{
+    if (drive < 0 || drive > 1) return;
+    snprintf(R.insert_name, sizeof R.insert_name, "%s", name ? name : "");
+    R.insert_req = drive + 1;
+}
+
+void ds_run_status(ds_status_t *st)
+{
+    st->fps = R.fps;
+    st->load = R.load;
+    st->mhz = R.mhz;
+    st->disk_busy = R.busy_disk;
+    st->floppy_led = 0;
+    st->boot_failed = R.boot_failed;
+    st->mode = R.mode;
+}

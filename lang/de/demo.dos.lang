@@ -1,0 +1,266 @@
+# amoledos-lang 1   es -> de
+# demo.dos.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/dos/main/ds_game.c:360
+Menú	Menü
+
+#: apps/dos/main/ds_game.c:361
+Teclado	Tastatur
+
+#: apps/dos/main/ds_game.c:362
+Mouse	Maus
+
+#: apps/dos/main/ds_game.c:363
+#: apps/dos/main/ds_game.c:907
+#: apps/dos/main/ds_menu.c:560
+Discos	Disketten
+
+#: apps/dos/main/ds_game.c:368
+Deslizá para mover el mouse	Wischen bewegt die Maus
+
+#: apps/dos/main/ds_game.c:369
+Izquierdo	Links
+
+#: apps/dos/main/ds_game.c:370
+Derecho	Rechts
+
+#: apps/dos/main/ds_game.c:907
+Guardando	Speichert
+
+#: apps/dos/main/ds_game.c:912
+No hay un disco para arrancar. En el menú, Discos: elegí uno para A: o C:, o arrancá de C: (la carpeta dos/c, con FreeDOS).	Kein Datenträger zum Starten. Im Menü unter Disketten einen für A: oder C: wählen oder von C: starten (der Ordner dos/c mit FreeDOS).
+
+#: apps/dos/main/ds_game.c:927
+#: apps/dos/main/ds_game.c:1039
+Tocá para abrir el menú	Tippen öffnet das Menü
+
+#: apps/dos/main/ds_game.c:1035
+#: apps/dos/main/ds_game.c:1111
+Encendiendo la PC...	Der PC startet...
+
+#: apps/dos/main/ds_menu.c:255
+#: apps/dos/main/ds_menu.c:383
+#: apps/dos/main/ds_menu.c:385
+No	Nein
+
+#: apps/dos/main/ds_menu.c:255
+Sí	Ja
+
+#: apps/dos/main/ds_menu.c:270
+%.1f MHz, %.0f%% del procesador de la placa	%.1f MHz, %.0f%% des Prozessors der Platine
+
+#: apps/dos/main/ds_menu.c:276
+Seguir	Weiter
+
+#: apps/dos/main/ds_menu.c:278
+Apagar y prender	Aus- und einschalten
+
+#: apps/dos/main/ds_menu.c:279
+Salir	Beenden
+
+#: apps/dos/main/ds_menu.c:281
+Mudo	Stumm
+
+#: apps/dos/main/ds_menu.c:282
+Volumen	Lautstärke
+
+#: apps/dos/main/ds_menu.c:284
+Velocidad	Geschwindigkeit
+
+#: apps/dos/main/ds_menu.c:288
+Lo más rápido	So schnell wie möglich
+
+#: apps/dos/main/ds_menu.c:291
+Muchos juegos de la época van demasiado rápido en una PC rápida: 4,77 MHz es la XT de IBM. La velocidad cambia en el momento.	Viele Spiele jener Zeit laufen auf einem schnellen PC zu schnell: 4,77 MHz ist IBMs XT. Die Geschwindigkeit ändert sich sofort.
+
+#: apps/dos/main/ds_menu.c:295
+Los cambios de abajo valen al apagar y prender la PC.	Die Änderungen unten gelten nach dem Aus- und Einschalten des PCs.
+
+#: apps/dos/main/ds_menu.c:302
+Procesador	Prozessor
+
+#: apps/dos/main/ds_menu.c:304
+Placa de video	Grafikkarte
+
+#: apps/dos/main/ds_menu.c:307
+Mouse (en COM1)	Maus (an COM1)
+
+#: apps/dos/main/ds_menu.c:310
+Memoria	Speicher
+
+#: apps/dos/main/ds_menu.c:311
+El 286 corre en modo real, como un AT rápido: los programas para 8086, 80186 y 286. Sin coprocesador ni memoria extendida.	Der 286 läuft im Real Mode wie ein schneller AT: Programme für 8086, 80186 und 286. Ohne Koprozessor und ohne Erweiterungsspeicher.
+
+#: apps/dos/main/ds_menu.c:319
+Unidad	Laufwerk
+
+#: apps/dos/main/ds_menu.c:322
+(vacía)	(leer)
+
+#: apps/dos/main/ds_menu.c:330
+Sacar el disquete	Diskette auswerfen
+
+#: apps/dos/main/ds_menu.c:330
+Ninguno	Keines
+
+#: apps/dos/main/ds_menu.c:342
+No hay imágenes de disquete en la carpeta dos/ de la tarjeta (.img, .ima).	Im Ordner dos/ der Karte liegen keine Diskettenabbilder (.img, .ima).
+
+#: apps/dos/main/ds_menu.c:343
+No hay carpetas ni imágenes de disco rígido en dos/.	In dos/ gibt es keine Ordner oder Festplattenabbilder.
+
+#: apps/dos/main/ds_menu.c:344
+El disquete cambia en el momento: el programa lo ve como un disco nuevo.	Die Diskette wechselt sofort: das Programm sieht sie als neue Diskette.
+
+#: apps/dos/main/ds_menu.c:345
+Una carpeta de dos/ es un disco rígido: lo que DOS escribe vuelve a la tarjeta. El cambio vale al apagar y prender la PC.	Ein Ordner in dos/ ist eine Festplatte: was DOS schreibt, landet wieder auf der Karte. Die Änderung gilt nach dem Aus- und Einschalten.
+
+#: apps/dos/main/ds_menu.c:349
+Arrancar de	Starten von
+
+#: apps/dos/main/ds_menu.c:350
+Los juegos que arrancan solos de un disquete, desde A:. FreeDOS está en C:, la carpeta dos/c.	Spiele, die selbst von Diskette starten, von A:. FreeDOS liegt auf C:, dem Ordner dos/c.
+
+#: apps/dos/main/ds_menu.c:353
+Escribir FreeDOS en dos/c de nuevo	FreeDOS erneut nach dos/c schreiben
+
+#: apps/dos/main/ds_menu.c:359
+Colores	Farben
+
+#: apps/dos/main/ds_menu.c:383
+Suaves	Weich
+
+#: apps/dos/main/ds_menu.c:383
+Marcadas	Stark
+
+#: apps/dos/main/ds_menu.c:384
+Líneas de barrido	Scanlines
+
+#: apps/dos/main/ds_menu.c:385
+Suave	Weich (M)
+
+#: apps/dos/main/ds_menu.c:385
+Marcada	Stark (M)
+
+#: apps/dos/main/ds_menu.c:386
+Máscara de monitor	Monitormaske
+
+#: apps/dos/main/ds_menu.c:389
+Brillo	Helligkeit
+
+#: apps/dos/main/ds_menu.c:390
+4:3, como el monitor	4:3, wie der Monitor
+
+#: apps/dos/main/ds_menu.c:390
+Llenar	Füllen
+
+#: apps/dos/main/ds_menu.c:391
+Forma	Form
+
+#: apps/dos/main/ds_menu.c:392
+Las líneas de barrido se ven en los modos de 200 líneas (CGA, EGA y el 13h del VGA).	Scanlines sieht man in den Modi mit 200 Zeilen (CGA, EGA und Modus 13h der VGA).
+
+#: apps/dos/main/ds_menu.c:398
+Siempre	Immer
+
+#: apps/dos/main/ds_menu.c:398
+Nunca	Nie
+
+#: apps/dos/main/ds_menu.c:398
+Sin teclado físico	Ohne echte Tastatur
+
+#: apps/dos/main/ds_menu.c:399
+Teclado en pantalla	Bildschirmtastatur
+
+#: apps/dos/main/ds_menu.c:400
+Con \"Sin teclado físico\", se oculta solo cuando hay un teclado conectado. La tecla Teclado de la barra lo muestra y lo oculta igual. Shift, Ctrl y Alt tocados solos esperan la tecla siguiente.	Mit \"Ohne echte Tastatur\" verschwindet sie, sobald eine Tastatur angeschlossen ist. Die Taste Tastatur in der Leiste zeigt und versteckt sie trotzdem. Shift, Strg und Alt allein angetippt warten auf die nächste Taste.
+
+#: apps/dos/main/ds_menu.c:403
+Lento	Langsam
+
+#: apps/dos/main/ds_menu.c:403
+Normal	Normal
+
+#: apps/dos/main/ds_menu.c:403
+Rápido	Schnell
+
+#: apps/dos/main/ds_menu.c:403
+Muy rápido	Sehr schnell
+
+#: apps/dos/main/ds_menu.c:405
+Mouse con el dedo	Maus mit dem Finger
+
+#: apps/dos/main/ds_menu.c:406
+El dedo sobre la imagen mueve el mouse como un touchpad: tocar es hacer clic, tocar con dos dedos es el botón derecho, y dejar el dedo quieto un momento aprieta el izquierdo para arrastrar. Un mouse USB o Bluetooth anda solo. DOS lo ve en COM1 (CuteMouse).	Ein Finger auf dem Bild bewegt die Maus wie ein Touchpad: Tippen ist ein Klick, Tippen mit zwei Fingern die rechte Taste, und ein kurz ruhender Finger hält die linke zum Ziehen. Eine USB- oder Bluetooth-Maus funktioniert einfach. DOS sieht sie an COM1 (CuteMouse).
+
+#: apps/dos/main/ds_menu.c:410
+Teclas	Tasten
+
+#: apps/dos/main/ds_menu.c:410
+Joystick de la PC	Joystick des PCs
+
+#: apps/dos/main/ds_menu.c:411
+El joystick de la placa	Gamepad der Platine
+
+#: apps/dos/main/ds_menu.c:413
+La cruz y la palanca son el joystick del puerto de juegos; A y B sus botones. L y R, las teclas de abajo. Cambia al apagar y prender la PC.	Steuerkreuz und Stick sind der Joystick am Gameport, A und B seine Knöpfe. L und R die Tasten unten. Gilt nach dem Aus- und Einschalten.
+
+#: apps/dos/main/ds_menu.c:415
+La cruz son las flechas; A, B, L y R, las teclas de abajo.	Das Steuerkreuz sind die Pfeiltasten; A, B, L und R die Tasten unten.
+
+#: apps/dos/main/ds_menu.c:417
+Botón A	Knopf A
+
+#: apps/dos/main/ds_menu.c:417
+Botón B	Knopf B
+
+#: apps/dos/main/ds_menu.c:417
+Botón L	Knopf L
+
+#: apps/dos/main/ds_menu.c:417
+Botón R	Knopf R
+
+#: apps/dos/main/ds_menu.c:418
+Teclas en los botones	Tasten auf den Knöpfen
+
+#: apps/dos/main/ds_menu.c:425
+START abre este menú.	START öffnet dieses Menü.
+
+#: apps/dos/main/ds_menu.c:500
+FreeDOS está en dos/c de nuevo	FreeDOS liegt wieder in dos/c
+
+#: apps/dos/main/ds_menu.c:500
+No se pudo escribir FreeDOS	FreeDOS konnte nicht geschrieben werden
+
+#: apps/dos/main/ds_menu.c:560
+Imagen	Bild
+
+#: apps/dos/main/ds_menu.c:560
+Controles	Steuerung
+
+#: apps/dos/main/ds_run.c:213
+#: apps/dos/main/ds_run.c:217
+#: apps/dos/main/ds_run.c:430
+Falta memoria	Zu wenig Speicher
+
+#: apps/dos/main/ds_run.c:224
+No hay un disco para arrancar: falta la carpeta dos/c	Kein Startdatenträger: der Ordner dos/c fehlt
+
+#: apps/dos/main/ds_run.c:440
+Otra app está usando el procesador	Eine andere App benutzt den Prozessor
+
+#: apps/dos/main/ds_view.c:56
+Color	Farbe
+
+#: apps/dos/main/ds_view.c:56
+Fósforo verde	Grüner Phosphor
+
+#: apps/dos/main/ds_view.c:56
+Fósforo ámbar	Bernstein-Phosphor
+
+#: apps/dos/main/ds_view.c:56
+Blanco y negro	Schwarzweiß

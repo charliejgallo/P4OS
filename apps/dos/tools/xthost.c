@@ -1,0 +1,270 @@
+/*
+ * P4OS - DOS: the PC in the Mac, to try it without the app.
+ *
+ *   cc -O2 -I apps/dos/main apps/dos/tools/xthost.c apps/dos/main/xt_*.c -o xthost
+ *   ./xthost [options] <commands>
+ *
+ * Options: -c <folder> (C:, a folder), -C <image> (C:, a hard disk image),
+ * -a <image> (A:), -b <image> (B:), -v cga|ega|vga|hgc, -p 8088|286,
+ * -k <kHz> (the clock; 0 as fast as it goes), -A (boot A:), -n (no
+ * AdLib/SB), -w <wav> (the sound, into a file).
+ *
+ * Commands, in order: f<N> run N frames; t<text> type it (\n is Enter);
+ * k<hex> a scancode pressed and let go (e0xx for the gray ones); s<file>
+ * the screen into a BMP; m<dx>,<dy>,<buttons> the mouse; q sync the
+ * folder; i print the CPU's state.
+ *
+ * It prints how long each run took in the Mac's CPU time, and the
+ * emulated MHz that corresponds to.
+ */
+#include "xt.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+void *xt_alloc(size_t n) { return malloc(n); }
+void *xt_realloc(void *p, size_t n) { return realloc(p, n); }
+void xt_free_buf(void *p) { free(p); }
+
+static FILE *wav;
+static uint32_t wav_n;
+
+static void wav_out(xt_t *m)
+{
+    if (wav && m->snd.pcm_n) {
+        fwrite(m->snd.pcm, 2, (size_t)m->snd.pcm_n, wav);
+        wav_n += (uint32_t)m->snd.pcm_n;
+    }
+    m->snd.pcm_n = 0;
+}
+
+static void wav_close(void)
+{
+    if (!wav) return;
+    uint32_t data = wav_n * 2;
+    uint8_t h[44] = "RIFF....WAVEfmt ";
+    uint32_t v;
+    fseek(wav, 0, SEEK_SET);
+    memcpy(h, "RIFF", 4);
+    v = 36 + data; memcpy(h + 4, &v, 4);
+    memcpy(h + 8, "WAVEfmt ", 8);
+    v = 16; memcpy(h + 16, &v, 4);
+    uint16_t w = 1; memcpy(h + 20, &w, 2);
+    w = 1; memcpy(h + 22, &w, 2);
+    v = XT_AUDIO_RATE; memcpy(h + 24, &v, 4);
+    v = XT_AUDIO_RATE * 2; memcpy(h + 28, &v, 4);
+    w = 2; memcpy(h + 32, &w, 2);
+    w = 16; memcpy(h + 34, &w, 2);
+    memcpy(h + 36, "data", 4);
+    memcpy(h + 40, &data, 4);
+    fwrite(h, 1, 44, wav);
+    fclose(wav);
+}
+
+static void shot(xt_t *m, const char *path)
+{
+    int w = m->fb_w, h = m->fb_h;
+    /* 4:3 as a monitor shows it: rows repeated to the height that gives */
+    int oh = h;
+    if (w * 3 / 4 > h) oh = w * 3 / 4;
+    FILE *f = fopen(path, "wb");
+    if (!f) return;
+    int row = (w * 3 + 3) & ~3;
+    uint32_t size = 54 + (uint32_t)row * (uint32_t)oh;
+    uint8_t hd[54] = { 'B', 'M' };
+    memcpy(hd + 2, &size, 4);
+    uint32_t v = 54; memcpy(hd + 10, &v, 4);
+    v = 40; memcpy(hd + 14, &v, 4);
+    memcpy(hd + 18, &w, 4);
+    int32_t nh = -oh; memcpy(hd + 22, &nh, 4);
+    uint16_t s = 1; memcpy(hd + 26, &s, 2);
+    s = 24; memcpy(hd + 28, &s, 2);
+    fwrite(hd, 1, 54, f);
+    uint8_t *line = calloc(1, (size_t)row);
+    for (int y = 0; y < oh; y++) {
+        int sy = y * h / oh;
+        for (int x = 0; x < w; x++) {
+            uint32_t c = m->pal[m->fb[sy * w + x]];
+            line[x * 3] = (uint8_t)c;
+            line[x * 3 + 1] = (uint8_t)(c >> 8);
+            line[x * 3 + 2] = (uint8_t)(c >> 16);
+        }
+        fwrite(line, 1, (size_t)row, f);
+    }
+    free(line);
+    fclose(f);
+}
+
+/* ASCII to set-1 scancodes (US), with shift */
+static int ascii_sc(char c, bool *shift)
+{
+    static const char *N = "1234567890-=";
+    static const char *S = "!@#$%^&*()_+";
+    static const uint8_t NC[12] = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 };
+    static const char *L = "qwertyuiop[]asdfghjkl;'`zxcvbnm,./\\";
+    static const char *LS = "QWERTYUIOP{}ASDFGHJKL:\"~ZXCVBNM<>?|";
+    static const uint8_t LC[35] = { 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B,
+                                    0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29,
+                                    0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x2B };
+    *shift = false;
+    if (c == '\n') return 0x1C;
+    if (c == ' ') return 0x39;
+    if (c == 27) return 0x01;
+    if (c == '\b') return 0x0E;
+    if (c == '\t') return 0x0F;
+    for (int i = 0; i < 12; i++) {
+        if (N[i] == c) return NC[i];
+        if (S[i] == c) {
+            *shift = true;
+            return NC[i];
+        }
+    }
+    for (int i = 0; i < 35; i++) {
+        if (L[i] == c) return LC[i];
+        if (LS[i] == c) {
+            *shift = true;
+            return LC[i];
+        }
+    }
+    return -1;
+}
+
+static double cpu_s(void) { return (double)clock() / CLOCKS_PER_SEC; }
+
+static void run(xt_t *m, int frames)
+{
+    double t0 = cpu_s();
+    uint32_t i0 = m->icount;
+    uint64_t k0 = m->ticks;
+    for (int i = 0; i < frames; i++) {
+        xt_frame(m);
+        wav_out(m);
+        if (m->reboot) {
+            printf("reboot\n");
+            xt_reset(m);
+        }
+        for (int d = 0; d < XT_DRIVES; d++) xt_disk_idle(m->disk[d], (uint32_t)(m->ticks * 1000 / XT_PIT_HZ));
+    }
+    double dt = cpu_s() - t0;
+    double emu = (double)(m->ticks - k0) / XT_PIT_HZ;
+    printf("%d frames: %.3f s of the Mac for %.3f s emulated (%.1f%%), %.2f M instructions/s\n", frames, dt, emu,
+           emu > 0 ? dt * 100 / emu : 0, dt > 0 ? (m->icount - i0) / dt / 1e6 : 0);
+}
+
+static void type(xt_t *m, const char *s)
+{
+    for (; *s; s++) {
+        char c = *s;
+        if (c == '\\' && s[1] == 'n') {
+            c = '\n';
+            s++;
+        }
+        bool sh;
+        int sc = ascii_sc(c, &sh);
+        if (sc < 0) continue;
+        if (sh) xt_key(m, 0x2A, true);
+        xt_key(m, (uint16_t)sc, true);
+        xt_key(m, (uint16_t)sc, false);
+        if (sh) xt_key(m, 0x2A, false);
+        for (int i = 0; i < 3; i++) {
+            xt_frame(m);
+            wav_out(m);
+        }
+    }
+}
+
+int main(int argc, char **argv)
+{
+    static xt_t M;
+    xt_t *m = &M;
+    xt_config_t cfg = { .cpu = XT_CPU_8088, .khz = 4772, .video = XT_VID_VGA, .mem_kb = 640,
+                        .adlib = true, .sb = true, .mouse = true, .joy = true, .boot = 2 };
+    const char *a = NULL, *b = NULL, *c = NULL, *cimg = NULL;
+    int i = 1;
+    for (; i < argc && argv[i][0] == '-'; i++) {
+        const char *o = argv[i];
+        if (!strcmp(o, "-c")) c = argv[++i];
+        else if (!strcmp(o, "-C")) cimg = argv[++i];
+        else if (!strcmp(o, "-a")) a = argv[++i];
+        else if (!strcmp(o, "-b")) b = argv[++i];
+        else if (!strcmp(o, "-A")) cfg.boot = 0;
+        else if (!strcmp(o, "-n")) cfg.adlib = cfg.sb = false;
+        else if (!strcmp(o, "-k")) cfg.khz = (uint32_t)atoi(argv[++i]);
+        else if (!strcmp(o, "-w")) {
+            wav = fopen(argv[++i], "wb");
+            if (wav) fseek(wav, 44, SEEK_SET);
+        } else if (!strcmp(o, "-p")) cfg.cpu = !strcmp(argv[++i], "286") ? XT_CPU_286 : XT_CPU_8088;
+        else if (!strcmp(o, "-v")) {
+            const char *v = argv[++i];
+            cfg.video = !strcmp(v, "cga") ? XT_VID_CGA : !strcmp(v, "ega") ? XT_VID_EGA : !strcmp(v, "hgc") ? XT_VID_HGC : XT_VID_VGA;
+        }
+    }
+    bool fast = cfg.khz == 0;
+    if (fast) cfg.khz = 400000;
+    if (!xt_init(m, &cfg)) {
+        fprintf(stderr, "no memory\n");
+        return 1;
+    }
+    if (a) m->disk[0] = xt_disk_open(a, true);
+    if (b) m->disk[1] = xt_disk_open(b, true);
+    if (c) m->disk[2] = xt_disk_folder(c, 512);
+    if (cimg) m->disk[c ? 3 : 2] = xt_disk_open(cimg, false);
+    xt_reset(m);
+    for (; i < argc; i++) {
+        const char *s = argv[i];
+        switch (s[0]) {
+        case 'f': run(m, atoi(s + 1)); break;
+        case 't': type(m, s + 1); break;
+        case 'k': {
+            unsigned sc = (unsigned)strtoul(s + 1, NULL, 16);
+            xt_key(m, (uint16_t)sc, true);
+            run(m, 2);
+            xt_key(m, (uint16_t)sc, false);
+            run(m, 2);
+            break;
+        }
+        case 's': xt_video_render(m); m->v.dirty = true; xt_video_render(m); shot(m, s + 1); break;
+        case 'm': {
+            int dx = 0, dy = 0, bt = 0;
+            sscanf(s + 1, "%d,%d,%d", &dx, &dy, &bt);
+            xt_mouse(m, dx, dy, (uint8_t)bt);
+            break;
+        }
+        case 'q':
+            for (int d = 0; d < XT_DRIVES; d++)
+                if (m->disk[d]) xt_disk_sync(m->disk[d]);
+            break;
+#ifdef XT_TRACE
+        case 'T': {
+            extern uint16_t xt_trace[1024][6];
+            extern unsigned xt_trace_n;
+            int n = atoi(s + 1);
+            if (n <= 0 || n > 1024) n = 64;
+            for (unsigned k = xt_trace_n - (unsigned)n; k != xt_trace_n; k++) {
+                uint16_t *t = xt_trace[k & 1023];
+                uint32_t a = XT_SEGOFF(t[0], t[1]);
+                printf("%04X:%04X %02X %02X %02X %02X  AX=%04X BX=%04X DX=%04X SP=%04X\n", t[0], t[1], xt_rb(m, a),
+                       xt_rb(m, a + 1), xt_rb(m, a + 2), xt_rb(m, a + 3), t[2], t[4], t[5], t[3]);
+            }
+            break;
+        }
+#endif
+        case 'u':
+            printf("uart mcr %02X ier %02X lcr %02X lsr %02X qn %d dx %d dy %d btn %d/%d | pic imr %02X irr %02X isr %02X\n",
+                   m->uart.mcr, m->uart.ier, m->uart.lcr, m->uart.lsr, m->uart.qn, m->uart.dx, m->uart.dy,
+                   m->uart.btn, m->uart.btn_sent, m->pic[0].imr, m->pic[0].irr, m->pic[0].isr);
+            break;
+        case 'i':
+            printf("CS:IP %04X:%04X SS:SP %04X:%04X AX %04X BX %04X CX %04X DX %04X FL %04X halted %d mode %02X\n",
+                   m->s[XS_CS], m->ip, m->s[XS_SS], m->r.w[XR_SP], m->r.w[0], m->r.w[3], m->r.w[1], m->r.w[2], m->fl,
+                   m->halted, m->v.mode);
+            break;
+        default: break;
+        }
+    }
+    wav_close();
+    xt_free(m);
+    return 0;
+}
