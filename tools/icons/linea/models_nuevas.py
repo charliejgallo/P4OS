@@ -397,3 +397,34 @@ VARIANTS["demo.rover"] = {"a": rover_a, "b": rover_b}
 PAIRS["demo.rover"] = ("#FFC870", "#9B6BFF")
 
 ART["demo.rover"] = rover_a
+
+
+def _spark(x, y, r):
+    pts = []
+    for i in range(8):
+        rr = r if i % 2 == 0 else r * 0.3
+        a = math.radians(-90 + i * 45)
+        pts.append((x + rr * math.cos(a), y + rr * math.sin(a)))
+    return poly(pts)
+
+
+def charla_a(m):
+    """A speech bubble with sparkles."""
+    lines = _bubble(14, 22, 106, 86)
+    fills = _spark(56, 54, 18 if not m.mini else 21)
+    if not m.mini:
+        fills += _spark(80, 40, 8)
+    return lines, fills
+
+
+def charla_b(m):
+    """A bubble, a microphone in front."""
+    lines = _bubble(40, 14, 108, 66, tail_left=False) + R(14, 48, 22, 34, 11, KO) + P("M10,70 Q10,92 25,92 Q40,92 40,70")
+    lines += L(25, 92, 25, 104) + L(16, 104, 34, 104)
+    return lines, _spark(74, 40, 12 if not m.mini else 15)
+
+
+VARIANTS["aos.charla"] = {"a": charla_a, "b": charla_b}
+PAIRS["aos.charla"] = ("#D8C8FF", "#7D5BF6")
+
+ART["aos.charla"] = charla_a
