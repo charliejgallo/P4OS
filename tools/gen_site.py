@@ -69,6 +69,7 @@ MDI = {
 # Pictures: the longest side a portrait or a landscape one keeps on the page
 MAX_PORTRAIT_W = 720
 MAX_LANDSCAPE_W = 960
+MAX_BANNER_W = 1600
 
 
 def en(d):
@@ -133,9 +134,12 @@ def icon_html(a, builtin):
 
 
 # Apps the page shows in a section of their own rather than in the list:
-# Hello, the example app, under "Make your own apps". Their card stays in
-# apps.json, for that section's button.
-OWN_SECTION = {"demo.hello"}
+# Hello, the example app, under "Make your own apps", and the seven old
+# computers of 0.40 under "Old computers". Their card stays in apps.json,
+# for those sections' buttons, and <!-- @@ICON <id> @@ --> in the page
+# draws an app's icon anywhere.
+OWN_SECTION = {"demo.hello", "demo.amiga", "demo.c64", "demo.spectrum", "demo.dos",
+               "demo.scummvm", "demo.ti99", "demo.arduboy"}
 
 
 def apps_html(cats, apps, builtin):
@@ -245,6 +249,8 @@ def picture(src, dst):
     from PIL import Image
     im = Image.open(src)
     top = MAX_PORTRAIT_W if im.height > im.width else MAX_LANDSCAPE_W
+    if im.width > 2.5 * im.height:
+        top = MAX_BANNER_W                         # a banner, shown the page's whole width
     if im.width > top:
         im = im.resize((top, round(im.height * top / im.width)), Image.LANCZOS)
     if ext == ".png":
@@ -307,6 +313,13 @@ def main():
         s = f.read()
     builtin = builtin_icons()
     s = s.replace("<!-- @@APPS@@ -->", apps_html(cats, apps, builtin))
+    by_id = {x["id"]: x for x in apps}
+
+    def one_icon(m):
+        if m.group(1) not in by_id:
+            raise SystemExit(f"index.html: @@ICON {m.group(1)}: no such app in the catalogue")
+        return icon_html(by_id[m.group(1)], builtin)
+    s = re.sub(r"<!-- @@ICON ([\w.]+) @@ -->", one_icon, s)
     s = s.replace("@@APP_COUNT@@", count).replace("@@GAME_COUNT@@", str(games))
     s = s.replace("@@VERSION@@", html.escape(a.release)).replace("@@BASE@@", a.base)
     left = re.findall(r"@@[A-Z_]+@@", s)
