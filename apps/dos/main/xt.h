@@ -26,6 +26,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Everything the PC declares is the app's own: hidden, so that in the .so
+ * its calls are direct and its data PC-relative, not through the PLT and
+ * the GOT (a load and an indirect jump more each time; xt_cpu_push, the
+ * memory's slow path and the ports went that way). Only the app's entry
+ * is exported, by AOS_APP_ENTRY. */
+#if defined(__GNUC__) && !defined(__APPLE__)
+#pragma GCC visibility push(hidden)
+#endif
+
 #define XT_MEM_SIZE     0x100000u
 #define XT_PIT_HZ       1193182u
 #define XT_AUDIO_RATE   44100
@@ -58,6 +67,7 @@ typedef struct xt xt_t;
 /* the platform's: memory for the machine (PSRAM on the board), freed with
  * free(); xt_free_buf() frees what the disks hand out */
 void *xt_alloc(size_t n);
+void *xt_realloc(void *p, size_t n);
 void xt_free_buf(void *p);
 typedef struct xt_disk xt_disk_t;
 typedef struct xt_opl xt_opl_t;
@@ -208,18 +218,20 @@ typedef struct {
 
 struct xt {
     /* the CPU */
-    union { uint16_t w[8]; uint8_t b[16]; } r;
+    union { uint16_t w[9]; uint8_t b[18]; } r;  /* w[8]: always 0, "no register" */
     uint16_t s[4];
     uint32_t base[4];               /* s << 4                         */
     uint8_t *srd[4], *swr[4];       /* the segment's window, if plain memory */
+    uint32_t srlim[4], swlim[4];    /* a word below it fits the window: 0xFFFF, 0 none */
     uint16_t ip, fl;
     /* the arithmetic flags, lazily: the last operation that set them, its
      * operands and result; worked out when something reads them */
-    uint8_t  lop, lcf;
+    uint8_t  lop;
     uint32_t lres, la, lb;
-    uint16_t ip0;                   /* the instruction's start         */
+    uint32_t ip0;                   /* the instruction's start (16 bits) */
     int32_t  cyc;                   /* the budget left (8088 cycles)  */
     int      cscale;                /* 256: an 8088; less: a 286      */
+    uint8_t  cyc_frac;              /* a 286's cycle, the 256ths left over */
     bool     halted;
     bool     irq_ready;             /* the PIC has one to give         */
     bool     no_irq;                /* after MOV SS / POP SS           */
@@ -302,6 +314,7 @@ void xt_out(xt_t *m, uint16_t port, uint8_t v);
 uint8_t xt_mem_rd(xt_t *m, uint32_t a);             /* the pages without a pointer */
 void xt_mem_wr(xt_t *m, uint32_t a, uint8_t v);
 void xt_map(xt_t *m);                               /* the pages again, after a video mode */
+int  xt_dma_read(xt_t *m, int ch);                  /* a byte on a DMA channel, -1 masked */
 
 /* the keyboard: a key's set 1 scancode (with 0xE0 for the extended ones), down or up */
 void xt_key(xt_t *m, uint16_t sc, bool down);
@@ -337,12 +350,45 @@ static inline void xt_ww(xt_t *m, uint32_t a, uint16_t v)
  * ------------------------------------------------------------------------ */
 void xt_cpu_reset(xt_t *m);
 void xt_cpu_run(xt_t *m);                           /* until m->cyc runs out */
+void xt_cpu_step(xt_t *m);                          /* one instruction (the tests) */
 void xt_cpu_int(xt_t *m, uint8_t n);                /* an interrupt, now */
 void xt_cpu_setseg(xt_t *m, int s, uint16_t v);
 void xt_cpu_remap(xt_t *m);                         /* the pages changed */
 void xt_cpu_push(xt_t *m, uint16_t v);
 uint16_t xt_cpu_pop(xt_t *m);
 uint16_t xt_cpu_flags(xt_t *m);                     /* as PUSHF pushes them */
+
+/* The profile: while xt_prof_on, xt_cpu_run takes the time of each part of
+ * the instructions; xt_cpu_profile() gives the sums (cycles on the board)
+ * and the instructions they covered, and starts again. Given the plain
+ * loop's time over the same span, the marks' cost is what makes up the
+ * difference. */
+enum {
+    XT_PROF_DECODE,                 /* fetch, prefixes, ModR/M, immediates */
+    XT_PROF_EXEC,                   /* the ALU and the rest: the opcode's own work */
+    XT_PROF_MEM,                    /* the data's reads and writes, the stack */
+    XT_PROF_FLAGS,                  /* the flags worked out from the lazy state */
+    XT_PROF_IO,                     /* out: ports, INT, the BIOS, exceptions */
+    XT_PROF_LOOP,                   /* between instructions: the count, the IRQs */
+    XT_PROF_N
+};
+extern bool xt_prof_on;
+typedef struct {
+    uint64_t t[XT_PROF_N];          /* each part, the marks' cost taken off */
+    uint64_t instr;                 /* the instructions profiled            */
+    uint64_t raw, marks;            /* the profiled loop's whole time, its marks */
+    uint64_t mark16;                /* what a mark was taken to cost, 16.16 */
+} xt_prof_t;
+void xt_cpu_profile(xt_prof_t *p, uint64_t plain_t, uint64_t plain_n);
+/* xt_prof_ops: the profiled runs time each instruction, start to start,
+ * and add it to its opcode's (the last byte of its prefixes) instead */
+extern bool xt_prof_ops;
+void xt_cpu_profile_ops(uint64_t t[256], uint32_t n[256], uint64_t *instr);
+uint32_t xt_prof_hz(void);          /* the sums' unit: 0 the CPU's cycles, else a counter's Hz */
+uint32_t xt_prof_now(void);         /* the counter */
+/* the plain loop (not the profile's): its time since the last call, the
+ * instructions it ran; for the whole frame's account */
+void xt_cpu_loop_time(uint64_t *t, uint64_t *instr);
 
 /* ---------------------------------------------------------------------------
  * xt_bios.c
@@ -464,3 +510,7 @@ bool xt_vfat_pending(const struct xt_vfat *f);
 uint32_t xt_vfat_last_write(const struct xt_vfat *f);
 /* the boot: KERNEL.SYS read straight from the folder */
 uint8_t *xt_vfat_file(struct xt_vfat *f, const char *name, size_t *len);
+
+#if defined(__GNUC__) && !defined(__APPLE__)
+#pragma GCC visibility pop
+#endif

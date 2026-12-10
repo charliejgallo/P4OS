@@ -7,7 +7,8 @@
  * Options: -c <folder> (C:, a folder), -C <image> (C:, a hard disk image),
  * -a <image> (A:), -b <image> (B:), -v cga|ega|vga|hgc, -p 8088|286,
  * -k <kHz> (the clock; 0 as fast as it goes), -A (boot A:), -n (no
- * AdLib/SB), -w <wav> (the sound, into a file).
+ * AdLib/SB), -w <wav> (the sound, into a file), -P (the CPU's profile
+ * after each run: the share of each part, as the app logs it).
  *
  * Commands, in order: f<N> run N frames; t<text> type it (\n is Enter);
  * k<hex> a scancode pressed and let go (e0xx for the gray ones); s<file>
@@ -32,6 +33,7 @@ static FILE *wav;
 /* -S: the picture as the app makes it, a snapshot each frame drawn apart */
 static bool use_snap;
 static bool use_defer;                  /* -D: the AdLib made apart, as the app does */
+static bool use_prof;                   /* -P: the CPU's parts timed */
 static xt_vsnap_t snap;
 static bool snap_have;
 static uint32_t wav_n;
@@ -138,26 +140,32 @@ static int ascii_sc(char c, bool *shift)
 
 static double cpu_s(void) { return (double)clock() / CLOCKS_PER_SEC; }
 
+/* one frame, the picture as -S and -D ask */
+static void frame(xt_t *m)
+{
+    if (use_snap || use_defer) {
+        m->fb_w = 0;
+        xt_frame_cpu(m);
+        if (xt_sound_opl_busy(m)) xt_sound_opl_play(m);
+        xt_sound_frame_end(m);
+        if (use_snap) {
+            if (xt_video_snap(m, &snap)) snap_have = true;
+        } else {
+            xt_video_render(m);
+        }
+    } else {
+        xt_frame(m);
+    }
+    wav_out(m);
+}
+
 static void run(xt_t *m, int frames)
 {
     double t0 = cpu_s();
     uint32_t i0 = m->icount;
     uint64_t k0 = m->ticks;
     for (int i = 0; i < frames; i++) {
-        if (use_snap || use_defer) {
-            m->fb_w = 0;
-            xt_frame_cpu(m);
-            if (xt_sound_opl_busy(m)) xt_sound_opl_play(m);
-            xt_sound_frame_end(m);
-            if (use_snap) {
-                if (xt_video_snap(m, &snap)) snap_have = true;
-            } else {
-                xt_video_render(m);
-            }
-        } else {
-            xt_frame(m);
-        }
-        wav_out(m);
+        frame(m);
         if (m->reboot) {
             printf("reboot\n");
             xt_reset(m);
@@ -168,6 +176,18 @@ static void run(xt_t *m, int frames)
     double emu = (double)(m->ticks - k0) / XT_PIT_HZ;
     printf("%d frames: %.3f s of the Mac for %.3f s emulated (%.1f%%), %.2f M instructions/s\n", frames, dt, emu,
            emu > 0 ? dt * 100 / emu : 0, dt > 0 ? (m->icount - i0) / dt / 1e6 : 0);
+    if (use_prof) {
+        static const char *NAMES[XT_PROF_N] = { "fetch/decode", "execute", "memory", "flags", "I/O", "loop" };
+        xt_prof_t p;
+        xt_cpu_profile(&p, 0, 0);           /* every frame profiled: the marks' cost as measured alone */
+        uint64_t tot = 0;
+        for (int k = 0; k < XT_PROF_N; k++) tot += p.t[k];
+        if (tot && p.instr) {
+            printf("profile, %llu instructions:", (unsigned long long)p.instr);
+            for (int k = 0; k < XT_PROF_N; k++) printf(" %s %.1f%%", NAMES[k], p.t[k] * 100.0 / tot);
+            printf("\n");
+        }
+    }
 }
 
 static void type(xt_t *m, const char *s)
@@ -185,10 +205,7 @@ static void type(xt_t *m, const char *s)
         xt_key(m, (uint16_t)sc, true);
         xt_key(m, (uint16_t)sc, false);
         if (sh) xt_key(m, 0x2A, false);
-        for (int i = 0; i < 3; i++) {
-            xt_frame(m);
-            wav_out(m);
-        }
+        for (int i = 0; i < 3; i++) frame(m);
     }
 }
 
@@ -210,6 +227,7 @@ int main(int argc, char **argv)
         else if (!strcmp(o, "-n")) cfg.adlib = cfg.sb = false;
         else if (!strcmp(o, "-S")) use_snap = true;
         else if (!strcmp(o, "-D")) use_defer = true;
+        else if (!strcmp(o, "-P")) use_prof = xt_prof_on = true;
         else if (!strcmp(o, "-k")) cfg.khz = (uint32_t)atoi(argv[++i]);
         else if (!strcmp(o, "-w")) {
             wav = fopen(argv[++i], "wb");
@@ -296,9 +314,10 @@ int main(int argc, char **argv)
                    (unsigned long long)m->pit[0].start);
             break;
         case 'i':
-            printf("CS:IP %04X:%04X SS:SP %04X:%04X AX %04X BX %04X CX %04X DX %04X FL %04X halted %d mode %02X\n",
+            printf("CS:IP %04X:%04X SS:SP %04X:%04X AX %04X BX %04X CX %04X DX %04X FL %04X halted %d mode %02X, "
+                   "%u instructions\n",
                    m->s[XS_CS], m->ip, m->s[XS_SS], m->r.w[XR_SP], m->r.w[0], m->r.w[3], m->r.w[1], m->r.w[2], m->fl,
-                   m->halted, m->v.mode);
+                   m->halted, m->v.mode, (unsigned)m->icount);
             break;
         default: break;
         }

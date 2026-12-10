@@ -123,11 +123,249 @@ for 1000 frames of the PC; after: the PC's thread, as the app runs it):
 
 The busy loop is a little slower on the M2, which computes eager flags
 for free; on the P4, in order, lazy flags are some 2-4 times fewer
-instructions for ADD, INC and CMP+Jcc. **To be measured on the board**:
-the app logs every 5 s the frames a second, the core's share and the
-instructions a second (`[dos]`). Next, if a game still falls short: the
-PC's state in internal RAM (as Arduboy's), and the speaker and the Sound
-Blaster on the other core too.
+instructions for ADD, INC and CMP+Jcc.
+
+**On the board (2026-12-10, after that):** a 22-byte loop run from
+AUTOEXEC (ADD, MOV to memory, ADD from memory, INC, MUL, SHL, LOOP), the
+286 at "as fast as it goes": 70.1 frames a second, 85% of the core,
+8.8-9 MHz, 1.19 million instructions a second. At 360 MHz, some 300
+cycles an instruction: the interpreter's own ceiling.
+
+**The interpreter's loop (`claude/dos-cpu-5a5b38`):**
+
+- **One function runs the instructions** (`xt_exec.inc`), not a call
+  each: IP, the budget and the count in registers, written back only
+  around a call out (an interrupt, a port, the BIOS, a string
+  instruction). The prefixes are cases of the same switch; all 256 are
+  cases, so the jump table needs no bounds check.
+- **The code through one pointer.** CS's window is looked up once an
+  instruction; where it can't be read straight (video memory, a hole) or
+  near the segment's end, the next 32 bytes are copied and read the same
+  way: a fetch is one load, no check.
+- **ModR/M in place.** The register form never leaves the case; an
+  address comes from a table by mod and r/m (the two registers added,
+  the segment, the displacement's size, the 8088's cycles), with no call
+  and no switch: before, a call to `modrm()` and the struct it filled.
+- **Each case knows its operation.** ADD, OR, ADC... in 00-3F and the
+  sixteen conditional jumps are a case each, so the ALU's and the
+  condition's switches fold away; SHL, SHR, SAR by one skip the shift
+  loop.
+- **No multiply an instruction.** A 286 gets its run's budget scaled
+  once (cycles × 256 / its scale) and the instructions count the 8088's
+  cycles as they are. This also fixes a bug: the 286 rounded each
+  instruction's scaled cycles down, so NOP, INC, MOV and ADD between
+  registers cost nothing at all, a loop of them never ended the frame,
+  and a 286 ran a little faster than its clock.
+- **No calls through the PLT.** The app's own functions and data were
+  reached through the GOT and the PLT, as a shared object does by
+  default (`xt_cpu_push`, `xt_mem_rd`, every global): now hidden, a
+  direct call and a PC-relative load. The memory helpers are forced
+  inline (GCC had stopped inlining them in the big function) and the
+  loop's code is in one section (`.text.xt_hot`).
+
+**On the Mac** (M2, `tools/xthost.c`, the same loop as `LOOP22.COM` and
+the cases above; best of three):
+
+| | before | after |
+|---|---|---|
+| the 22-byte loop, 286: the Mac's instructions an emulated one | 166 | 71 |
+| the same, emulated instructions a second | 116 M | 299 M |
+| Sudoku86 in CGA, 8088 at 4.77 MHz, 1000 frames | 0.049 s | 0.028 s |
+| EDIT, typing a line, 286 at 12 MHz | 0.097 s | 0.049 s |
+| Space Invaders' attract mode, 1000 frames | 0.121 s | 0.078 s |
+
+SingleStepTests' 8088 suite gives the same results (2.9 million tests;
+the five known files, undefined flags pushed on a divide error), and the
+screens of ten cases (prompt, EDIT, Sudoku86 in VGA and CGA, EGA, VGA
+mode 12h, CGA, Hercules, Space Invaders) are identical byte for byte on
+the 8088. On the 286 two change, by the cycles it now pays: Invaders'
+stars elsewhere, and a test typed while it was still booting.
+
+**On the board (69ed254c):** the same loop, 2.47 million instructions a
+second (x2.08), 19.3-20 MHz 286, 86% of the core; the profile: 73-75
+cycles an instruction, fetch/decode 33-39%, execute 27-29%, memory 1%,
+flags 12-13%, loop 19-25%. The account did not close: 360 MHz x 0.86 /
+2.47 M is some 125 cycles an instruction. The likely culprit is the
+profile itself, which took off each mark at what it cost alone, in a
+tight loop: in the CPU's loop, overlapped with the work around it, a
+mark costs less, and six marks an instruction over-subtracted are some
+50 cycles. Now the board says it outright (below).
+
+**Then (`claude/dos-cpu-5a5b38`, the second round):**
+
+- **Threaded.** Each common opcode's case ends with its own copy of the
+  next instruction's start and of the jump through the table (`goto
+  *T[op]`, GCC's labels as values): the jump that follows an ADD is
+  predicted from what follows ADDs, not from one shared jump that every
+  instruction takes, and the two jumps back to a shared "next" are gone.
+  The rare ones (BCD, ADC/SBB, the ports, ESC, the 286's own, LDS...)
+  keep the shared way: the loop's code is 44 KB, not 55.
+- **The code's pointer kept** between instructions while CS and its
+  window don't change (a far jump, an interrupt, a call out set it
+  again): an instruction's start is one compare.
+- **No look at the PIC each instruction.** Its request changes only in a
+  call out, and IF only by STI, POPF and IRET: those say it is due.
+- **MUL and IMUL** write every arithmetic flag (SF, PF from the high
+  half, ZF clear, as an 8088; AF clear, undefined) instead of settling
+  the lazy ones first.
+
+**On the Mac** (M2, the Mac's instructions an emulated one, counted by
+the processor, not timed: the times varied by two on this Mac):
+
+| | main | 69ed254c | now |
+|---|---|---|---|
+| the 22-byte loop, 286 | 166 | 71 | 58.5 |
+| CPUBUSY (a busy loop), 8088 | 198 | | 120 |
+| EDIT, typing a line, 286 | 145 | | 56 |
+
+Space Invaders' attract mode on the 286, as the app runs it (the
+picture as a snapshot), takes 5,199 million of the Mac's instructions a
+thousand frames, 6,608 on main: most of it is the 64 KB picture and the
+AdLib each frame, not the CPU.
+
+**On the board (779a89f6):** 3.08 million instructions a second (x1.25),
+24.5 MHz 286; the whole frame 99-100 cycles an instruction, 98 of them
+the CPU's loop; the profile now adds up (with its marks 168-173, a mark
+13): fetch/decode 31-32%, execute 49-50%, flags 4%, memory 4%, loop
+11%.
+
+**Then (the third round):**
+
+- **The threading was not there on the board.** GCC's cross-jumping
+  folded every case's copy of the next instruction back into one shared
+  jump (clang, in the Mac, had kept them). Now xt_cpu.c is compiled
+  without it (`no-crossjumping`, `no-tree-tail-merge`): 90 jumps through
+  the table in the loop's code instead of one.
+- **SHL, SHR, SAR by one and MUL, IMUL leave their flags lazy** (their
+  own kinds of lazy state), as ADD does: no read and write of FLAGS, no
+  parity table, each its own case (D0, D1).
+- **ModR/M's fields in registers**, not on the stack, and a direct
+  address (`[disp16]`) without the table.
+- **INC and DEC keep CF in the lazy result** (bit 31), and CF is found by
+  a table of where each kind keeps it: no switch.
+
+**On the Mac** (instructions an emulated one): the 22-byte loop 58.5 ->
+45.1 (main: 166).
+
+**On the board (26fa76e6):** 3.98 million instructions a second (x1.29;
+x3.35 from the start), 32 MHz 286, 76-77 cycles an instruction, 76 of
+them the loop. By opcode: `ADD BX,[9002]` 110, `MOV [9000],AX` 106, MUL
+101, SHL 64, INC 54, LOOP 47, `ADD AX,BX` 45. A memory operand cost some
+60 more than a register, while the parts' profile gave the reads and
+writes themselves 4-9%: the address's way, not PSRAM (the PC's state,
+8.5 KB, and its memory are in PSRAM, but the few lines a loop uses stay
+in the cache).
+
+**Then (the fourth round):**
+
+- **One check between instructions.** Whatever is due after one (TF, an
+  interrupt, the single step of the tests) moves the budget aside and
+  leaves it 0, so `left <= 0` covers it all; next_rare puts it back.
+- **A word's access, one compare:** each segment keeps the limit its
+  window allows a word (0xFFFF, or 0 without a window) beside the
+  pointer: no NULL check and no 0xFFFF constant.
+- **The prefixes in one register** (the segment and REP), and the
+  address's offset in 32 bits: no masks, and the segment no longer
+  spilled to the stack.
+- **The CPU's other functions in its section** (segment loads, the
+  interrupt, the pages' slow way): the rare opcodes that took thousands
+  of cycles on the board were mostly code fetched cold from PSRAM, and an
+  interrupt taken after them counted with them.
+
+**On the Mac** (instructions an emulated one): the 22-byte loop 45.1 ->
+42.0 (main: 166).
+
+**On the board (7a537250):** 4.30 million instructions a second (x1.08;
+x3.6 from the start), 33-34 MHz 286, 71 cycles an instruction. The
+opcode F1 that shows at some 8500 cycles is the BIOS's trap (F1 and a
+byte, in the ROM's segment: `xt_bios_hle`), the timer's INT 8 18.2
+times a second: its own work is a few words of the BDA; the rest is code
+fetched cold (the ROM's stub, the BIOS in C, the PIC's EOI), some
+0.04% of the core.
+
+**Then (the fifth round): the blocks' order.** GCC puts the rare ways of
+a function at its end; in a 56 KB function they are out of a
+conditional branch's reach (4 KB), so each check became a branch over a
+jump, taken on the common way: 782 of them in the loop. With
+`reorder-blocks-algorithm=simple` they stay near their case: 115, the
+common way falls through, and the loop is 4% shorter. GCC already
+schedules for an in-order core (its default model, Rocket, single
+issue).
+
+**On the board (d00a7882):** 4.94 million instructions a second (x1.15;
+x4.15 from the start), 38-40 MHz 286, 62 cycles an instruction. Still the
+dearest: `ADD BX,[9002]` and `MOV [9000],AX`, some 60-68 cycles without
+the mark.
+
+**Then (the sixth round): the memory operands.**
+
+- **ModR/M in two steps:** the fields first, the address only for a
+  memory form. The busiest cases (the ALU's four ModR/M forms, MOV
+  88-8B) split there, the register way and the memory way each its own
+  code: the memory way reads and writes its operand straight, without
+  asking the form again.
+- **Fewer values held in registers:** the instruction's start is stored
+  (one store an instruction) rather than kept in a register, and the
+  segment of an address no longer goes to the stack and back on every
+  memory operand. A word read is 32 bits and the start is kept in 32:
+  no masks. The loop's code: 16,693 instructions, 17,347 before.
+
+**On the Mac** (instructions an emulated one): the 22-byte loop 42.0 ->
+40.4 (main: 166).
+
+**On the board (5a19c670): slower,** 4.74-4.76 million instructions a
+second against 4.93-4.95 (-4%), though the Mac gained. That round kept
+the instruction's start in memory (a store each instruction) to free a
+register; on the board the store cost more than the register it freed.
+
+**Then (the seventh round):**
+
+- **The instruction's start in a register again**, the rest of the sixth
+  round kept (ModR/M's forms apart, the 32-bit word read).
+- **The PC's state in internal RAM** (xt_t, 8.5 KB), tried and taken
+  back: on the board 62.1-62.2 cycles an instruction in internal RAM,
+  61.6-62.0 in PSRAM. Its few lines stay in the cache either way, so it
+  stays in PSRAM (PSRAM first). This round, as a whole: 4.90-4.95 million
+  instructions a second, d00a7882's again.
+
+**The time, and the profile.** Every 5 s, beside the frames a second,
+two lines. The first is the whole frame, the frames not profiled, by the
+board's cycle counter (`mcycle`) an instruction: the plain loop's own
+(two reads a run), the frame's events (the PIT, the keyboard, the sound
+made a slice at a time), its end, the picture's snapshot, the sound out;
+and the same by the clock:
+
+    [dos] time (N k instructions, not profiled): T cycles an instruction:
+          the CPU's loop L, the frame's events E, its end F, the picture P,
+          the sound out S; by the clock C ns
+
+The second: one frame in 64 runs a copy of the loop that marks where
+each part begins (by turns with the third, below). What a mark costs is made up from the plain loop's
+time over the same 5 s (the marked copy made as fast as the plain one),
+not measured alone:
+
+    [dos] profile (a frame in 64, N k instructions; with its marks R
+          cycles an instruction, a mark M): fetch/decode %, execute %,
+          memory %, flags %, I/O %, loop %
+
+fetch/decode: the opcode, prefixes, ModR/M and immediates; execute: the
+case's own work, the ALU, the jump to the case; memory: the data's reads
+and writes and the stack; flags: worked out from the lazy state (a
+conditional jump, ADC, PUSHF); I/O: ports, INT, the BIOS, the
+exceptions; loop: between instructions (the count, the budget, the
+interrupts). Those frames are left out of the "as fast as it goes"
+speed's measure. The third line, from the other profiled frames: each
+instruction timed start to start and added to its opcode (the last byte
+of its prefixes; an interrupt taken after it counts with it), the ten
+that took the most, their share and their cycles each:
+
+    [dos] opcodes (a frame in 128, N k instructions; cycles an instruction):
+          F7 22.1% 2.5, 03 20.7% 2.4, ...
+
+In the Mac (`xthost -P`, every frame, a mark at its
+cost alone) the loop above gives fetch/decode 29%, execute 47%, memory
+5%, flags 3%, loop 17%. **To be measured on the board** with the same
+`.COM`.
 
 ## Tested
 
@@ -151,9 +389,10 @@ Blaster on the other core too.
 | | |
 |---|---|
 | `main/xt.h`, `xt_*.c` | the PC: CPU, machine, BIOS, video, disks, folder, sound, OPL2, fonts |
+| `main/xt_exec.inc` | the CPU's loop, in `xt_cpu.c` twice: plain and with the profile |
 | `main/ds.h`, `ds_*.c`, `dos.c` | the app: card, worker, picture, keyboard, screen, menu |
 | `freedos/` | FreeDOS's files (`tools/mkfreedos.py`), into C by `freedos.cmake` |
-| `tools/xthost.c` | the PC in the Mac: boots, types, mouse, screenshots, WAV |
+| `tools/xthost.c` | the PC in the Mac: boots, types, mouse, screenshots, WAV, the profile (`-P`) |
 | `tools/xtcpu_test.c`, `sst_conv.py` | the CPU against SingleStepTests |
 | `tools/mkfont.py` | the fonts (`main/xt_font.c`) |
 

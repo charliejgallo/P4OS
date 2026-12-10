@@ -25,6 +25,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* the app's own functions hidden too (see xt.h) */
+#if defined(__GNUC__) && !defined(__APPLE__)
+#pragma GCC visibility push(hidden)
+#endif
+
 #define DS_TAG          "dos"
 #define DS_PATH_MAX     320
 #define DS_NAME_MAX     64
@@ -202,3 +207,7 @@ bool ds_menu_is_open(ds_app_t *a);
 void ds_menu_step(ds_app_t *a);
 void ds_menu_resize(ds_app_t *a);
 enum { DS_TAB_PC, DS_TAB_DISKS, DS_TAB_PICTURE, DS_TAB_CONTROLS, DS_TAB_N };
+
+#if defined(__GNUC__) && !defined(__APPLE__)
+#pragma GCC visibility pop
+#endif

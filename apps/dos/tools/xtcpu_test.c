@@ -8,6 +8,7 @@
  *   python3 apps/dos/tools/sst_conv.py <suite's v2> <out> 400
  *   cc -O2 -I apps/dos/main apps/dos/tools/xtcpu_test.c apps/dos/main/xt_cpu.c -o xtcpu_test
  *   ./xtcpu_test <out>/<files>.bin
+ *   XT_PROF=1 ./xtcpu_test ...      (the same through the profile's loop)
  *
  * Each test: the registers and the memory it touches, one instruction,
  * the registers and memory after. Prints the failures, a line a file.
@@ -17,8 +18,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-void xt_cpu_step(xt_t *m);
 
 uint8_t xt_mem_rd(xt_t *m, uint32_t a) { return m->mem[a & 0xFFFFF]; }
 void xt_mem_wr(xt_t *m, uint32_t a, uint8_t v) { m->mem[a & 0xFFFFF] = v; }
@@ -39,6 +38,7 @@ int main(int argc, char **argv)
     m->mem = calloc(1, XT_MEM_SIZE);
     for (int i = 0; i < 16; i++) m->rd[i] = m->wr[i] = m->mem + i * 0x10000;
     m->cscale = 256;
+    xt_prof_on = getenv("XT_PROF") != NULL;     /* the profile's loop instead */
     int total = 0, bad_files = 0;
     for (int f = 1; f < argc; f++) {
         FILE *fp = fopen(argv[f], "rb");

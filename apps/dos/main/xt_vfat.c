@@ -38,7 +38,6 @@
 #define OVL_MAX      (24u * 2048u)      /* 24 MB of written sectors */
 #define NAME_MAX_    300
 
-void *xt_realloc(void *p, size_t n);
 
 typedef struct {
     uint32_t parent;                    /* node index, or UINT32_MAX for the root */
