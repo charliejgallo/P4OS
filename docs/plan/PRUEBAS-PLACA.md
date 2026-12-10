@@ -103,6 +103,9 @@ se prueba.
       77 ciclos por instrucción (213 ns). Por opcode, con el perfil (~20
       ciclos de marca incluidos): ADD r,[m] 109, MOV [m],r 106-115, MUL
       93-101, SHL 64-71, INC 54, LOOP 47, ADD r,r 42-45.
+      7a537250 (un solo chequeo entre instrucciones, la palabra en memoria
+      con una comparación): **4,30 M por segundo**, el reloj en 33-34
+      MHz; 71 ciclos por instrucción (197 ns).
 - [x] **Commodore 64 / 128** (`apps/c64`, la rama del C128 mergeada a
       `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
       `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
