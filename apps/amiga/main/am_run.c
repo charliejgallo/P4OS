@@ -51,6 +51,18 @@
  * before it gives up on a worker, whose memory free_all() would then free
  * under it. */
 #define QUIT_WAIT_MS 15000
+/* "Frames drawn: automatic". Drawing a picture on core 1 slows the machine
+ * on core 0 (they share the caches and the PSRAM): James Pond's intro ran
+ * 21.0-21.6 ms a frame with every picture drawn, 46 frames a second, and
+ * 19.4 ms with every other one, 50 (2026-12-09). Each second the worker
+ * looks at the last one: under BEHIND_SPEED of real time, it is behind,
+ * and the pictures go to every other frame; it is caught up once its
+ * frames take under CAUGHT_UP_LOAD of the time, with BEHIND_HOLD_MS at
+ * least in between (drawing them all again costs some 10 %: no going back
+ * and forth). */
+#define BEHIND_SPEED     0.96f       /* (Pinball Magic's 48.7 frames a second now and then: not behind) */
+#define CAUGHT_UP_LOAD   0.85f
+#define BEHIND_HOLD_MS   5000
 #define AUDIO_MAX   2048
 
 enum {
@@ -67,6 +79,7 @@ static struct {
 
     volatile bool        paused;
     volatile bool        quit;      /* am_run_stop(): the worker's loop ends (QUIT_WAIT_MS) */
+    volatile bool        behind;    /* am_run_behind() */
     volatile uint32_t    req;
     am_media_t           req_md[2];
     am_cfg_t             req_cfg;
@@ -429,6 +442,9 @@ static void worker(void *arg)
     uint32_t last_yield = (uint32_t)aos_hal_uptime_ms(), stats_ms = last_yield, flush_ms = last_yield;
     uint32_t n_frames = 0, writes_seen = 0;
     uint64_t busy_us = 0, worst_us = 0;
+    uint32_t win_ms = last_yield, win_frames = 0, behind_ms = 0;
+    uint64_t win_busy = 0;
+    R.behind = false;
 
     while (!aos_hal_worker_should_stop() && !R.quit) {
         uint32_t now_ms = (uint32_t)aos_hal_uptime_ms();
@@ -436,6 +452,9 @@ static void worker(void *arg)
         if (R.paused) {
             aos_hal_worker_sleep(10);
             next = aos_hal_uptime_us();
+            win_ms = (uint32_t)aos_hal_uptime_ms();     /* (a second of its own after) */
+            win_frames = 0;
+            win_busy = 0;
             continue;
         }
         uint32_t period_us = 1000000u / (uint32_t)amiga_screen_hz();
@@ -448,6 +467,27 @@ static void worker(void *arg)
         busy_us += took;
         if (took > worst_us) worst_us = took;
         n_frames++;
+        win_busy += took;
+        win_frames++;
+        if (now_ms - win_ms >= 1000) {
+            float span = (float)(now_ms - win_ms) * 1000.0f;
+            float speed = (float)win_frames * (float)period_us / span, load = (float)win_busy / span;
+            if (!R.behind && speed < BEHIND_SPEED) {
+                R.behind = true;
+                behind_ms = now_ms;
+                if (R.cfg.skip == 1)
+                    aos_hal_log(AM_TAG, "%s: behind (%.0f%% of real time): every other picture drawn", R.md.key,
+                                (double)(speed * 100.0f));
+            } else if (R.behind && load < CAUGHT_UP_LOAD && now_ms - behind_ms >= BEHIND_HOLD_MS) {
+                R.behind = false;
+                if (R.cfg.skip == 1)
+                    aos_hal_log(AM_TAG, "%s: caught up (%.0f%% busy): every picture drawn", R.md.key,
+                                (double)(load * 100.0f));
+            }
+            win_ms = now_ms;
+            win_frames = 0;
+            win_busy = 0;
+        }
         status_update();
 
         /* written tracks to the card once the drive has been quiet a while */
@@ -576,6 +616,7 @@ void am_run_stop(bool save_state)
 static void request(uint32_t bit) { __atomic_or_fetch(&R.req, bit, __ATOMIC_ACQ_REL); }
 
 am_run_state_t am_run_state(void) { return R.state; }
+bool am_run_behind(void) { return R.behind && R.state == AM_RUN_RUNNING; }
 const char *am_run_error(void) { return R.err; }
 void am_run_pause(bool paused) { R.paused = paused; }
 

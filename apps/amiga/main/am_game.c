@@ -1441,9 +1441,11 @@ static void play_frame(am_app_t *a, am_play_t *g)
     }
     uint32_t seq = g->seq;
     if (am_run_frame_ready(&g->seq)) {
-        /* every second frame only, when the setting says */
-        if (g->cfg.skip == 2 && (g->seq & 1) && seq) return;
-        if (g->cfg.skip != 2 && seq && g->seq - seq > 1) g->missed += g->seq - seq - 1;
+        /* every second frame only, when the setting says, or when it says
+         * automatic and the machine is behind (am_run.c) */
+        bool half = g->cfg.skip == 2 || (g->cfg.skip == 1 && am_run_behind());
+        if (half && (g->seq & 1) && seq) return;
+        if (!half && seq && g->seq - seq > 1) g->missed += g->seq - seq - 1;
         present(g, true);
     } else if (g->redraw && g->have_frame) {
         present(g, false);

@@ -209,7 +209,7 @@ original disk works.
 | Machine | continue, reset, quit; save here and back to the save; the volume; the Kickstart, the memory and PAL/NTSC (these start the machine again); the floppy drive fast (AmigaDOS disks 8x) or like the real one; whether the settings are this disk's own |
 | Disks | what is in DF0: and DF1: and out with it; this game's disks (its zip's or folder's) and the card's, each into either drive, while it runs; the disk as it came |
 | Controls | what goes under the picture, the keyboard on the screen, the touchpad's speed, what B, L and R do, the joystick's size |
-| Picture | the overscan (all, normal, tight 320 x 256), scanlines (soft, strong), a CRT's aperture grille, a PAL monitor's colours, the scale (fill or whole), frames drawn (all or half) |
+| Picture | the overscan (all, normal, tight 320 x 256), scanlines (soft, strong), a CRT's aperture grille, a PAL monitor's colours, the scale (fill or whole), frames drawn (all, automatic, half) |
 
 ## How it is made
 
@@ -304,6 +304,18 @@ Whatever needs LVGL (its redraw over the picture, copies from the front
 buffer while the on-screen controls change, a toast, the menu) is still
 done in LVGL's task, once the flipper is idle. The log's second line adds
 how many pictures the flipper showed and how long LVGL waited for it.
+
+**Frames drawn: automatic** (the default). Drawing on core 1 slows the
+machine on core 0: the cores share 16 KB of instruction cache, 32 KB of
+data cache and the PSRAM. James Pond's intro (825316fb) ran 21.0 to 21.6
+ms a frame with every picture drawn, 46 frames a second, and 19.4 ms with
+every other one, 50, the same split by part. So each second the worker
+checks the last one: under 96 % of real time, the pictures go to every
+other frame (`[amiga] <disk>: behind (N% of real time): every other
+picture drawn`); once its frames take under 85 % of the time, after 5 s
+at least, they all are again (`caught up`). Pinball Magic's 48.7 frames
+a second now and then stays under the mark. "All" and "half" stay as
+they were.
 
 **Built as** a static library of its own (`-O2`, position independent)
 linked into `amiga.so` (1.9 MB; the app's files `-Os`), with only the

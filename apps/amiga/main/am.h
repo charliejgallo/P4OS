@@ -178,6 +178,9 @@ void am_run_mouse(int dx, int dy, uint8_t buttons);
 void am_run_joy(uint8_t bits);
 /* a frame finished since *seq: the core's own triple buffer holds it */
 bool am_run_frame_ready(uint32_t *seq);
+/* The machine cannot keep real time now (measured each second, see
+ * am_run.c): "frames drawn: automatic" then draws every other one */
+bool am_run_behind(void);
 
 /* ---------------------------------------------------------------------------
  * The picture

@@ -296,7 +296,7 @@ La mitad	Half
 Cuadros que se dibujan	Frames drawn
 
 #: apps/amiga/main/am_menu.c:466
-El Amiga corre siempre a su velocidad; dibujar la mitad de los cuadros alivia al procesador en las demos más pesadas.	The Amiga always runs at its own speed; drawing half the frames eases the processor in the heaviest demos.
+Dibujar la imagen le quita tiempo al Amiga. En automático, cuando un juego no llega a su velocidad se dibuja uno de cada dos cuadros y el juego corre a su velocidad.	Drawing the picture takes time from the Amiga. On automatic, when a game cannot keep its speed, every other frame is drawn and the game runs at its speed.
 
 #: apps/amiga/main/am_menu.c:570
 Guardado	Saved
