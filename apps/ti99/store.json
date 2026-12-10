@@ -1,0 +1,21 @@
+{
+ "cat": "juegos",
+ "about": {
+  "es": "La TI-99/4A de Texas Instruments en la placa: sus cartuchos y discos desde la tarjeta, con la expansión de 32K, el controlador de disco, su teclado en pantalla, dos joysticks y su sonido.",
+  "en": "Texas Instruments' TI-99/4A on the board: its cartridges and disks from the card, with the 32K expansion, the disk controller, its keyboard on the screen, two joysticks and its sound."
+ },
+ "desc": {
+  "es": "Emula la TI-99/4A entera a su velocidad: el TMS9900 con sus esperas, el VDP TMS9918A con sus cuatro modos y sus sprites, el sonido TMS9919, las GROM, la expansión de memoria de 32K y el controlador de disco de TI con tres disqueteras.\n\nPoné cartuchos (.rpk, o los .bin de cada uno) y discos (.dsk) en la carpeta ti99/ de la tarjeta, sueltos o en zip. La lista los muestra con la última pantalla de cada uno; el cartucho se elige solo en el menú de la consola y, al salir, queda guardado donde lo dejaste. Los discos se cambian con la máquina andando, y hay discos nuevos en blanco para guardar tus programas de TI BASIC.\n\nDebajo de la imagen va el teclado de la TI, con lo que dan SHIFT y FCTN, o un joystick con su disparo. Se muestra siempre, nunca o sólo sin un teclado USB, y se oculta con un toque. Dos joysticks USB son los dos de la TI, y sus botones pueden ser teclas distintas en cada juego.\n\nEl menú tiene paletas, líneas de barrido, la máscara de un televisor, el brillo, el borde y la escala, para todos los programas o sólo para uno.",
+  "en": "It emulates the whole TI-99/4A at its speed: the TMS9900 with its wait states, the TMS9918A VDP with its four modes and sprites, the TMS9919 sound chip, the GROMs, the 32K memory expansion and TI's disk controller with three drives.\n\nPut cartridges (.rpk, or each one's .bin files) and disks (.dsk) in the card's ti99/ folder, loose or zipped. The list shows them with the last screen each one showed; the cartridge is picked in the console's menu by itself and, on leaving, kept where you left it. Disks change with the machine running, and there are new blank disks to keep your TI BASIC programs on.\n\nUnder the picture goes the TI's keyboard, with what SHIFT and FCTN give, or a joystick and its fire button. It shows always, never, or only without a USB keyboard, and hides with a tap. Two USB gamepads are the TI's two joysticks, and their buttons can be different keys in each game.\n\nThe menu has palettes, scanlines, a TV's mask, brightness, the border and the scale, for every program or just one."
+ },
+ "shots": [
+  "app-ti99.png",
+  "land-ti99.png",
+  "app-ti99-lib.png",
+  "app-ti99-menu.png"
+ ],
+ "user_files": {
+  "es": "Las ROM de la consola son de Texas Instruments y no vienen con la app: van en ti99/bios/ (994arom.bin y 994agrom.bin, o ti99_4a.zip; para los discos, disk.bin). Los cartuchos y discos, en ti99/.",
+  "en": "The console's ROMs belong to Texas Instruments and do not come with the app: they go in ti99/bios/ (994arom.bin and 994agrom.bin, or ti99_4a.zip; for disks, disk.bin). Cartridges and disks go in ti99/."
+ }
+}
