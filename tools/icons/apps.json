@@ -11,7 +11,8 @@
   "juegos-2",
   "juegos-3",
   "pruebas",
-  "nuevas"
+  "nuevas",
+  "emuladores"
  ],
  "apps": [
   {
@@ -1707,6 +1708,97 @@
    "juguete": {
     "a": "un globo de diálogo con destellos",
     "b": "un globo y un micrófono adelante"
+   }
+  },
+  {
+   "id": "demo.arduboy",
+   "name": "Arduboy",
+   "group": "emuladores",
+   "colors": [
+    "#2BB5A0",
+    "#1A4C7A"
+   ],
+   "juguete": {
+    "a": "la consolita con su pantalla, la cruz y los botones",
+    "b": "la consolita con un bichito de píxeles"
+   }
+  },
+  {
+   "id": "demo.spectrum",
+   "name": "ZX Spectrum",
+   "group": "emuladores",
+   "colors": [
+    "#3A3A44",
+    "#101014"
+   ],
+   "juguete": {
+    "a": "la computadora negra de teclas de goma, con franjas de colores",
+    "b": "un casete"
+   }
+  },
+  {
+   "id": "demo.c64",
+   "name": "Commodore 64",
+   "group": "emuladores",
+   "colors": [
+    "#7C70DA",
+    "#352879"
+   ],
+   "juguete": {
+    "a": "la computadora marrón clarita con sus teclas",
+    "b": "la pantalla azul con el cursor"
+   }
+  },
+  {
+   "id": "demo.scummvm",
+   "name": "ScummVM",
+   "group": "emuladores",
+   "colors": [
+    "#5E5CE6",
+    "#FF8A3D"
+   ],
+   "juguete": {
+    "a": "un mapa del tesoro y el cursor en cruz",
+    "b": "una lupa sobre una llave"
+   }
+  },
+  {
+   "id": "demo.dos",
+   "name": "DOS",
+   "group": "emuladores",
+   "colors": [
+    "#2A4A78",
+    "#0E1A2C"
+   ],
+   "juguete": {
+    "a": "la PC con su monitor y el C:\\>",
+    "b": "un disquete de 5¼"
+   }
+  },
+  {
+   "id": "demo.ti99",
+   "name": "TI-99/4A",
+   "group": "emuladores",
+   "colors": [
+    "#9A9AA2",
+    "#2A2A30"
+   ],
+   "juguete": {
+    "a": "la computadora plateada con su cartucho",
+    "b": "un cartucho"
+   }
+  },
+  {
+   "id": "demo.amiga",
+   "name": "Amiga",
+   "group": "emuladores",
+   "colors": [
+    "#FF8A00",
+    "#0055AA"
+   ],
+   "juguete": {
+    "a": "la computadora blanca con su disquetera",
+    "b": "un disquete de 3½"
    }
   }
  ]
