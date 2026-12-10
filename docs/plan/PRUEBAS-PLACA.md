@@ -25,6 +25,13 @@ se prueba.
       de un núcleo; GLAZX y Znake en `/spectrum/`. Falta que el usuario
       juegue: el teclado en pantalla y uno USB, el joystick, el sonido (el
       AY), la carga de cinta a velocidad real, el +3.
+- [ ] **Amiga** (`apps/amiga`, mergeada a `main`): con AROS cualquier
+      disco da "Falta memoria" (el picture pide 7,3 MB y la ROM se lee dos
+      veces; en manos de la sesión de Amiga). Con el Kickstart 1.3 del
+      usuario (no va en git) arranca: `Stress test` (el peor caso) a 50
+      cuadros, **17,1-18,2 ms por cuadro (peor 33), CPU 86-91 %**; la
+      imagen en el otro núcleo, 9,2 ms. En la Mac se estimaban 6-11 ms:
+      va justo, hace falta optimizarla.
 - [x] **TI-99/4A** (`apps/ti99`, mergeada a `main`): con las ROM del
       usuario en `/ti99/bios/` (no van en git), el cartucho de prueba
       `p4os` acostado a 60 cuadros, CPU 46-49 % (7,6-8,1 ms por cuadro),
