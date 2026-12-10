@@ -47,7 +47,16 @@ se prueba.
       la palabra del manual: es el disco original); al límite James Pond
       (la intro, 18,7-20 ms, CPU 93-99 %) y Pinball Magic (18-21 ms, baja
       a 47 cuadros). Rainbow Islands: Guru Meditation 0000000B (línea F)
-      en 00C01570; Xenon 2 en negro a los 45 s.
+      en 00C01570; Xenon 2 en negro a los 45 s. Los dos son de las
+      imágenes, no del emulador: los Disk.N de WHDLoad son datos ya
+      decodificados, sin las pistas protegidas (Copylock en Rainbow
+      Islands) ni las propias de Xenon 2; ahora la app avisa.
+      Con el despacho empaquetado (f75b11d3) **la placa se reinició**: el
+      hang watchdog, a los 42 s de James Pond al 100 % de CPU, al salir.
+      Con 0874acb5 (el worker cede 1 ms cada 40) no cuelga, pero James
+      Pond baja a 46-48 cuadros (20,4-21,4 ms, imagen 14 ms) y Pinball
+      Magic a 49 (19,9 ms, se muestran 38-44). En la placa el 68000 se
+      lleva el 60 % del cuadro en los dos.
 - [x] **TI-99/4A** (`apps/ti99`, mergeada a `main`): con las ROM del
       usuario en `/ti99/bios/` (no van en git), el cartucho de prueba
       `p4os` acostado a 60 cuadros, CPU 46-49 % (7,6-8,1 ms por cuadro),
