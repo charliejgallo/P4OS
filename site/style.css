@@ -177,6 +177,32 @@ body.noscroll { overflow: hidden; }
 .tool-shots figure.strip-wide { align-self: center; }
 .tool-shots figure.strip-wide img { height: auto; width: 420px; }
 
+/* old computers */
+.retro .intro { max-width: 860px; color: var(--muted); }
+.retro .intro strong { color: var(--text); }
+figure.banner { margin: 18px 0; }
+figure.banner img { display: block; width: 100%; border-radius: var(--radius); border: 1px solid var(--line); cursor: zoom-in; }
+.callout {
+  border: 1px solid #2f4a35; background: #142019; border-radius: var(--radius); padding: 14px 18px; max-width: 860px;
+}
+.callout p { margin: 0; color: var(--muted); font-size: 15px; }
+.callout strong { color: var(--text); }
+.machines { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
+.machine {
+  display: flex; flex-direction: column; gap: 8px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px;
+}
+.m-head { display: flex; align-items: center; gap: 10px; }
+.m-head h3 { margin: 0; font-size: 17px; }
+.m-head .ico { width: 40px; height: 40px; border-radius: 22.5%; flex: none; }
+.machine > img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; object-position: top; border-radius: 10px; border: 1px solid var(--line); background: #000; }
+.machine p { margin: 0; color: var(--muted); font-size: 14px; }
+.machine p.measured { color: var(--text); }
+.machine p.needs { font-size: 13px; color: var(--warn); }
+.machine p.needs.free { color: var(--ok); }
+.machine p.needs::before { content: "● "; }
+.btn.small { min-height: 36px; padding: 6px 14px; font-size: 14px; margin-top: auto; align-self: flex-start; }
+
 /* make your own apps */
 .develop .intro { max-width: 860px; color: var(--muted); }
 .code-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; margin-top: 18px; align-items: start; }
@@ -230,6 +256,7 @@ pre.code .c { color: #7d7a99; }
 footer { border-top: 1px solid var(--line); margin-top: 56px; padding-top: 18px; padding-bottom: 40px; color: var(--muted); font-size: 15px; }
 
 @media (max-width: 960px) {
+  .machines { grid-template-columns: repeat(2, 1fr); }
   .tool { grid-template-columns: 1fr; }
   .code-row { grid-template-columns: 1fr; }
   .grid { grid-template-columns: repeat(2, 1fr); }
@@ -254,6 +281,8 @@ footer { border-top: 1px solid var(--line); margin-top: 56px; padding-top: 18px;
   .strip.port figure { width: 150px; }
   .tool { padding: 16px; }
   .tool-shots img { height: 250px; }
+  .machines { grid-template-columns: 1fr; }
+  .machine > img { aspect-ratio: auto; max-height: 420px; object-fit: contain; }
   .tool-shots figure.strip-wide img { width: 300px; }
   #appcard { padding: 16px; }
   .ac-head { grid-template-columns: 56px 1fr auto; gap: 12px; }
