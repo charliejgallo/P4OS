@@ -94,6 +94,10 @@ se prueba.
       (×2,08), núcleo al 86 %, el reloj en 19,3-20 MHz. Perfil: 73-75
       ciclos por instrucción; decodificar 33-39 %, ejecutar 27-29 %,
       flags 12-13 %, el bucle 19-25 %, memoria 1 %.
+      779a89f6 (despacho encadenado): **3,08 M por segundo**, el reloj en
+      24,5 MHz; 99-100 ciclos de la placa por instrucción (277 ns), el
+      bucle de la CPU el 98 % del cuadro. Perfil: ejecutar 49-50 %,
+      decodificar 31-32 %, el bucle 11 %, memoria 4 %, flags 4 %.
 - [x] **Commodore 64 / 128** (`apps/c64`, la rama del C128 mergeada a
       `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
       `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
