@@ -800,17 +800,37 @@ static void prof_begin(prof_t *p)
 static void prof_end(prof_t *p, uint32_t instr)
 {
     for (int i = 0; i < XT_PROF_N; i++) {
-        uint64_t c = (uint64_t)s_prof_mark_cost * p->n[i];
-        s_prof[i] += p->t[i] > c ? p->t[i] - c : 0;
+        s_prof[i] += p->t[i];
         s_prof_marks[i] += p->n[i];
     }
     s_prof_instr += instr;
 }
 
-void xt_cpu_profile(uint64_t out[XT_PROF_N], uint64_t *instr)
+/* The marks' cost taken off each part. What a mark costs in the loop is
+ * not what it costs alone (the core overlaps it with the work around it):
+ * with the plain loop's time for the same span (plain_t over plain_n
+ * instructions, xt_cpu_loop_time) it is what makes the profiled loop as
+ * fast as the plain one; without, the cost measured alone. */
+void xt_cpu_profile(xt_prof_t *p, uint64_t plain_t, uint64_t plain_n)
 {
-    memcpy(out, s_prof, sizeof s_prof);
-    *instr = s_prof_instr;
+    uint64_t raw = 0, marks = 0;
+    for (int i = 0; i < XT_PROF_N; i++) {
+        raw += s_prof[i];
+        marks += s_prof_marks[i];
+    }
+    p->instr = s_prof_instr;
+    p->raw = raw;
+    p->marks = marks;
+    uint64_t cost16 = (uint64_t)(s_prof_mark_cost == UINT32_MAX ? 0 : s_prof_mark_cost) << 16;
+    if (plain_n && s_prof_instr && marks) {
+        uint64_t want = plain_t * s_prof_instr / plain_n;      /* the plain loop's, for these */
+        cost16 = raw > want ? ((raw - want) << 16) / marks : 0;
+    }
+    p->mark16 = cost16;
+    for (int i = 0; i < XT_PROF_N; i++) {
+        uint64_t c = (cost16 * s_prof_marks[i]) >> 16;
+        p->t[i] = s_prof[i] > c ? s_prof[i] - c : 0;
+    }
     memset(s_prof, 0, sizeof s_prof);
     memset(s_prof_marks, 0, sizeof s_prof_marks);
     s_prof_instr = 0;
@@ -836,10 +856,31 @@ void xt_cpu_profile(uint64_t out[XT_PROF_N], uint64_t *instr)
 #undef EXEC_NAME
 #undef EXEC_ATTR
 
+/* the plain loop's own time, every run: two reads of the counter a run */
+static uint64_t s_loop_t, s_loop_instr;
+
 void HOT xt_cpu_run(xt_t *m)
 {
-    if (UNLIKELY(xt_prof_on)) cpu_exec_prof(m, false);
-    else cpu_exec(m, false);
+    if (UNLIKELY(xt_prof_on)) {
+        cpu_exec_prof(m, false);
+        return;
+    }
+    uint32_t t0 = prof_now(), i0 = m->icount;
+    cpu_exec(m, false);
+    s_loop_t += prof_now() - t0;
+    s_loop_instr += m->icount - i0;
+}
+
+void xt_cpu_loop_time(uint64_t *t, uint64_t *instr)
+{
+    *t = s_loop_t;
+    *instr = s_loop_instr;
+    s_loop_t = s_loop_instr = 0;
+}
+
+uint32_t xt_prof_now(void)
+{
+    return prof_now();
 }
 
 /* one instruction, for the tests (either loop) */

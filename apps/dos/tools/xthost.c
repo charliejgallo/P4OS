@@ -178,12 +178,13 @@ static void run(xt_t *m, int frames)
            emu > 0 ? dt * 100 / emu : 0, dt > 0 ? (m->icount - i0) / dt / 1e6 : 0);
     if (use_prof) {
         static const char *NAMES[XT_PROF_N] = { "fetch/decode", "execute", "memory", "flags", "I/O", "loop" };
-        uint64_t pr[XT_PROF_N], n, tot = 0;
-        xt_cpu_profile(pr, &n);
-        for (int k = 0; k < XT_PROF_N; k++) tot += pr[k];
-        if (tot && n) {
-            printf("profile, %llu instructions:", (unsigned long long)n);
-            for (int k = 0; k < XT_PROF_N; k++) printf(" %s %.1f%%", NAMES[k], pr[k] * 100.0 / tot);
+        xt_prof_t p;
+        xt_cpu_profile(&p, 0, 0);           /* every frame profiled: the marks' cost as measured alone */
+        uint64_t tot = 0;
+        for (int k = 0; k < XT_PROF_N; k++) tot += p.t[k];
+        if (tot && p.instr) {
+            printf("profile, %llu instructions:", (unsigned long long)p.instr);
+            for (int k = 0; k < XT_PROF_N; k++) printf(" %s %.1f%%", NAMES[k], p.t[k] * 100.0 / tot);
             printf("\n");
         }
     }
@@ -313,9 +314,10 @@ int main(int argc, char **argv)
                    (unsigned long long)m->pit[0].start);
             break;
         case 'i':
-            printf("CS:IP %04X:%04X SS:SP %04X:%04X AX %04X BX %04X CX %04X DX %04X FL %04X halted %d mode %02X\n",
+            printf("CS:IP %04X:%04X SS:SP %04X:%04X AX %04X BX %04X CX %04X DX %04X FL %04X halted %d mode %02X, "
+                   "%u instructions\n",
                    m->s[XS_CS], m->ip, m->s[XS_SS], m->r.w[XR_SP], m->r.w[0], m->r.w[3], m->r.w[1], m->r.w[2], m->fl,
-                   m->halted, m->v.mode);
+                   m->halted, m->v.mode, (unsigned)m->icount);
             break;
         default: break;
         }

@@ -307,25 +307,60 @@ static void halves(void *arg, int part)
     else xt_sound_opl_play(R.m);
 }
 
-/* The CPU's profile, the frames it was taken in: the cycles (the board's,
- * mcycle) an instruction, and the share of each part. */
-static void log_profile(void)
+/* The CPU's profile, the frames it was taken in: the share of each part,
+ * the marks' cost made up from the plain loop's time (loop_t over loop_n
+ * instructions, the frames not profiled). */
+static void log_profile(uint64_t loop_t, uint64_t loop_n)
 {
-    uint64_t pr[XT_PROF_N], n, tot = 0;
-    xt_cpu_profile(pr, &n);
-    for (int i = 0; i < XT_PROF_N; i++) tot += pr[i];
-    if (!tot || !n) return;
-    unsigned p[XT_PROF_N];
-    for (int i = 0; i < XT_PROF_N; i++) p[i] = (unsigned)((pr[i] * 1000 + tot / 2) / tot);
-    /* the board counts its cycles; the simulator a clock, said in ns */
+    xt_prof_t p;
+    xt_cpu_profile(&p, loop_t, loop_n);
+    uint64_t tot = 0;
+    for (int i = 0; i < XT_PROF_N; i++) tot += p.t[i];
+    if (!tot || !p.instr) return;
+    unsigned q[XT_PROF_N];
+    for (int i = 0; i < XT_PROF_N; i++) q[i] = (unsigned)((p.t[i] * 1000 + tot / 2) / tot);
     uint32_t hz = xt_prof_hz();
-    unsigned per = hz ? (unsigned)(tot * 1000000000ull / hz / n) : (unsigned)((tot + n / 2) / n);
-    aos_hal_log(DS_TAG, "profile (a frame in %d, %u k instructions): %u %s an instruction; fetch/decode %u.%u%%, "
-                "execute %u.%u%%, memory %u.%u%%, flags %u.%u%%, I/O %u.%u%%, loop %u.%u%%",
-                PROF_EVERY, (unsigned)(n / 1000), per, hz ? "ns" : "cycles",
-                p[XT_PROF_DECODE] / 10, p[XT_PROF_DECODE] % 10, p[XT_PROF_EXEC] / 10, p[XT_PROF_EXEC] % 10,
-                p[XT_PROF_MEM] / 10, p[XT_PROF_MEM] % 10, p[XT_PROF_FLAGS] / 10, p[XT_PROF_FLAGS] % 10,
-                p[XT_PROF_IO] / 10, p[XT_PROF_IO] % 10, p[XT_PROF_LOOP] / 10, p[XT_PROF_LOOP] % 10);
+    /* tenths of the board's cycles; the simulator counts a clock: ns */
+#define PER(x, n) (unsigned)(hz ? (x) * 10000000000ull / hz / (n) : ((x) * 10 + (n) / 2) / (n))
+    unsigned raw = PER(p.raw, p.instr), mark = PER(p.mark16, 65536);
+    aos_hal_log(DS_TAG, "profile (a frame in %d, %u k instructions; with its marks %u.%u %s an instruction, "
+                "a mark %u.%u): fetch/decode %u.%u%%, execute %u.%u%%, memory %u.%u%%, flags %u.%u%%, I/O %u.%u%%, "
+                "loop %u.%u%%",
+                PROF_EVERY, (unsigned)(p.instr / 1000), raw / 10, raw % 10, hz ? "ns" : "cycles", mark / 10, mark % 10,
+                q[XT_PROF_DECODE] / 10, q[XT_PROF_DECODE] % 10, q[XT_PROF_EXEC] / 10, q[XT_PROF_EXEC] % 10,
+                q[XT_PROF_MEM] / 10, q[XT_PROF_MEM] % 10, q[XT_PROF_FLAGS] / 10, q[XT_PROF_FLAGS] % 10,
+                q[XT_PROF_IO] / 10, q[XT_PROF_IO] % 10, q[XT_PROF_LOOP] / 10, q[XT_PROF_LOOP] % 10);
+#undef PER
+}
+
+/* The frames not profiled, whole: the counter's time of each step of a
+ * frame and the plain loop's own, an instruction; and the clock's. */
+enum { FT_CPU, FT_END, FT_PICTURE, FT_SOUND, FT_N };
+static uint64_t s_ft[FT_N], s_ft_us;
+
+static void log_time(uint64_t loop_t, uint64_t n)
+{
+    if (!n) {
+        memset(s_ft, 0, sizeof s_ft);
+        s_ft_us = 0;
+        return;
+    }
+    uint32_t hz = xt_prof_hz();
+    /* the counter's units an instruction, tenths; ns where it is a clock */
+#define PER(x) (unsigned)(hz ? (x) * 10000000000ull / hz / n : ((x) * 10 + n / 2) / n)
+    uint64_t tot = 0;
+    for (int i = 0; i < FT_N; i++) tot += s_ft[i];
+    uint64_t events = s_ft[FT_CPU] > loop_t ? s_ft[FT_CPU] - loop_t : 0;
+    unsigned v[6] = { PER(tot), PER(loop_t), PER(events), PER(s_ft[FT_END]), PER(s_ft[FT_PICTURE]),
+                      PER(s_ft[FT_SOUND]) };
+#undef PER
+    unsigned clock_ns = (unsigned)(s_ft_us * 1000 / n);
+    aos_hal_log(DS_TAG, "time (%u k instructions, not profiled): %u.%u %s an instruction: the CPU's loop %u.%u, "
+                "the frame's events %u.%u, its end %u.%u, the picture %u.%u, the sound out %u.%u; by the clock %u ns",
+                (unsigned)(n / 1000), v[0] / 10, v[0] % 10, hz ? "ns" : "cycles", v[1] / 10, v[1] % 10, v[2] / 10,
+                v[2] % 10, v[3] / 10, v[3] % 10, v[4] / 10, v[4] % 10, v[5] / 10, v[5] % 10, clock_ns);
+    memset(s_ft, 0, sizeof s_ft);
+    s_ft_us = 0;
 }
 
 static void worker(void *arg)
@@ -351,8 +386,12 @@ static void worker(void *arg)
     uint32_t last_yield = (uint32_t)aos_hal_uptime_ms(), stats_ms = last_yield, adapt_ms = last_yield;
     uint32_t n_frames = 0, ins0 = m->icount, prof_n = 0;
     uint64_t busy_us = 0, adapt_busy = 0, adapt_total = 0;
-    uint64_t prof_junk[XT_PROF_N], prof_junk_n;
-    xt_cpu_profile(prof_junk, &prof_junk_n);    /* from now on */
+    {
+        xt_prof_t junk;                         /* from now on */
+        uint64_t jt, jn;
+        xt_cpu_profile(&junk, 0, 0);
+        xt_cpu_loop_time(&jt, &jn);
+    }
 
     while (!aos_hal_worker_should_stop()) {
         uint32_t now_ms = (uint32_t)aos_hal_uptime_ms();
@@ -367,6 +406,7 @@ static void worker(void *arg)
         /* now and then a frame with the CPU's parts timed (slower) */
         bool prof = ++prof_n % PROF_EVERY == 0;
         xt_prof_on = prof;
+        uint32_t c0 = xt_prof_now();
         if (xt_sound_opl_busy(m)) {
             if (!aos_hal_worker_split(halves, NULL)) {
                 halves(NULL, 0);
@@ -376,15 +416,26 @@ static void worker(void *arg)
             xt_frame_cpu(m);
         }
         xt_prof_on = false;
+        uint32_t c1 = xt_prof_now();
         xt_sound_frame_end(m);
         if (m->reboot) {
             m->reboot = false;
             for (int i = 0; i < XT_DRIVES; i++) xt_disk_flush(m->disk[i]);
             xt_reset(m);
         }
+        uint32_t c2 = xt_prof_now();
         publish();
+        uint32_t c3 = xt_prof_now();
         sound_out();
+        uint32_t c4 = xt_prof_now();
         uint64_t spent = aos_hal_uptime_us() - t;
+        if (!prof) {
+            s_ft[FT_CPU] += c1 - c0;
+            s_ft[FT_END] += c2 - c1;
+            s_ft[FT_PICTURE] += c3 - c2;
+            s_ft[FT_SOUND] += c4 - c3;
+            s_ft_us += spent;
+        }
         busy_us += spent;
         n_frames++;
         R.boot_failed = m->boot_failed;
@@ -440,7 +491,10 @@ static void worker(void *arg)
             aos_hal_log(DS_TAG, "%.1f frames/s, cpu %.0f%% of real time, %.2f MHz %s, %u k instructions/s, mode %02X",
                         (double)R.fps, (double)R.load, (double)R.mhz, R.cfg.cpu == XT_CPU_286 ? "286" : "8088",
                         (unsigned)((m->icount - ins0) / dt), m->v.mode & 0xFF);
-            log_profile();
+            uint64_t loop_t, loop_n;
+            xt_cpu_loop_time(&loop_t, &loop_n);
+            log_time(loop_t, loop_n);
+            log_profile(loop_t, loop_n);
             stats_ms = now_ms;
             n_frames = 0;
             busy_us = 0;

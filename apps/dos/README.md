@@ -181,23 +181,78 @@ mode 12h, CGA, Hercules, Space Invaders) are identical byte for byte on
 the 8088. On the 286 two change, by the cycles it now pays: Invaders'
 stars elsewhere, and a test typed while it was still booting.
 
-**The profile.** One frame in 64 runs a copy of the loop that times its
-parts with the board's cycle counter (`mcycle`; the copy marks where each
-part begins, and what a mark costs is measured and taken off). Every 5 s,
-beside the frames a second:
+**On the board (69ed254c):** the same loop, 2.47 million instructions a
+second (x2.08), 19.3-20 MHz 286, 86% of the core; the profile: 73-75
+cycles an instruction, fetch/decode 33-39%, execute 27-29%, memory 1%,
+flags 12-13%, loop 19-25%. The account did not close: 360 MHz x 0.86 /
+2.47 M is some 125 cycles an instruction. The likely culprit is the
+profile itself, which took off each mark at what it cost alone, in a
+tight loop: in the CPU's loop, overlapped with the work around it, a
+mark costs less, and six marks an instruction over-subtracted are some
+50 cycles. Now the board says it outright (below).
 
-    [dos] profile (a frame in 64, 1599 k instructions): N cycles an instruction;
-          fetch/decode %, execute %, memory %, flags %, I/O %, loop %
+**Then (`claude/dos-cpu-5a5b38`, the second round):**
+
+- **Threaded.** Each common opcode's case ends with its own copy of the
+  next instruction's start and of the jump through the table (`goto
+  *T[op]`, GCC's labels as values): the jump that follows an ADD is
+  predicted from what follows ADDs, not from one shared jump that every
+  instruction takes, and the two jumps back to a shared "next" are gone.
+  The rare ones (BCD, ADC/SBB, the ports, ESC, the 286's own, LDS...)
+  keep the shared way: the loop's code is 44 KB, not 55.
+- **The code's pointer kept** between instructions while CS and its
+  window don't change (a far jump, an interrupt, a call out set it
+  again): an instruction's start is one compare.
+- **No look at the PIC each instruction.** Its request changes only in a
+  call out, and IF only by STI, POPF and IRET: those say it is due.
+- **MUL and IMUL** write every arithmetic flag (SF, PF from the high
+  half, ZF clear, as an 8088; AF clear, undefined) instead of settling
+  the lazy ones first.
+
+**On the Mac** (M2, the Mac's instructions an emulated one, counted by
+the processor, not timed: the times varied by two on this Mac):
+
+| | main | 69ed254c | now |
+|---|---|---|---|
+| the 22-byte loop, 286 | 166 | 71 | 58.5 |
+| CPUBUSY (a busy loop), 8088 | 198 | | 120 |
+| EDIT, typing a line, 286 | 145 | | 56 |
+
+Space Invaders' attract mode on the 286, as the app runs it (the
+picture as a snapshot), takes 5,199 million of the Mac's instructions a
+thousand frames, 6,608 on main: most of it is the 64 KB picture and the
+AdLib each frame, not the CPU.
+
+**The time, and the profile.** Every 5 s, beside the frames a second,
+two lines. The first is the whole frame, the frames not profiled, by the
+board's cycle counter (`mcycle`) an instruction: the plain loop's own
+(two reads a run), the frame's events (the PIT, the keyboard, the sound
+made a slice at a time), its end, the picture's snapshot, the sound out;
+and the same by the clock:
+
+    [dos] time (N k instructions, not profiled): T cycles an instruction:
+          the CPU's loop L, the frame's events E, its end F, the picture P,
+          the sound out S; by the clock C ns
+
+The second: one frame in 64 runs a copy of the loop that marks where
+each part begins. What a mark costs is made up from the plain loop's
+time over the same 5 s (the marked copy made as fast as the plain one),
+not measured alone:
+
+    [dos] profile (a frame in 64, N k instructions; with its marks R
+          cycles an instruction, a mark M): fetch/decode %, execute %,
+          memory %, flags %, I/O %, loop %
 
 fetch/decode: the opcode, prefixes, ModR/M and immediates; execute: the
 case's own work, the ALU, the jump to the case; memory: the data's reads
 and writes and the stack; flags: worked out from the lazy state (a
-conditional jump, ADC, PUSHF, MUL); I/O: ports, INT, the BIOS, the
+conditional jump, ADC, PUSHF); I/O: ports, INT, the BIOS, the
 exceptions; loop: between instructions (the count, the budget, the
 interrupts). Those frames are left out of the "as fast as it goes"
-speed's measure. In the Mac (`xthost -P`, every frame) the loop above
-gives fetch/decode 27%, execute 40%, memory 4%, flags 10%, loop 19%.
-**To be measured on the board** with the same `.COM`.
+speed's measure. In the Mac (`xthost -P`, every frame, a mark at its
+cost alone) the loop above gives fetch/decode 29%, execute 47%, memory
+5%, flags 3%, loop 17%. **To be measured on the board** with the same
+`.COM`.
 
 ## Tested
 

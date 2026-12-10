@@ -38,6 +38,8 @@
     } while (0)
 #define LOAD() do {                                                     \
         ip = m->ip;                                                     \
+        lim = 0;                    /* CS, its window: maybe others */  \
+        if (m->irq_ready) rare |= 4;                                    \
         if (UNLIKELY(m->cyc != saved))                                  \
             left += (int32_t)(((int64_t)(m->cyc - saved) << 8) / m->cscale); \
     } while (0)
@@ -102,6 +104,30 @@
 
 #define ACCOUNT() do { icount++; } while (0)
 
+/* The end of an instruction, the next one's start and its jump: each case
+ * its own copy (threaded), so the jump to the next case is predicted from
+ * this one, and no jump back to a shared "next". The rest: next_rare. */
+#ifdef XT_TRACE
+#define NEXT() goto next
+#else
+#define NEXT() do {                                                     \
+        P_TO(XT_PROF_LOOP);                                             \
+        ACCOUNT();                                                      \
+        if (UNLIKELY(rare) || UNLIKELY(left <= 0)) goto next_rare;      \
+        P_TO(XT_PROF_DECODE);                                           \
+        seg = -1;                                                       \
+        rep = 0;                                                        \
+        if (UNLIKELY(ip >= lim)) goto refill;                           \
+        ip0 = ip;                                                       \
+        op = FETCH8_RAW();                                              \
+        P_TO(XT_PROF_EXEC);                                             \
+        goto *T[op];                                                    \
+    } while (0)
+#endif
+
+/* CS changed: the code's pointer again */
+#define SETCS(v) do { xt_cpu_setseg(m, XS_CS, v); lim = 0; } while (0)
+
 static void EXEC_ATTR EXEC_NAME(xt_t *m, bool once)
 {
     uint32_t ip = m->ip;                    /* past 0xFFFF only inside one */
@@ -110,12 +136,50 @@ static void EXEC_ATTR EXEC_NAME(xt_t *m, bool once)
     int32_t saved = m->cyc;
     int32_t left = m->cscale == 256 ? saved
                                     : (int32_t)((((int64_t)saved << 8) + m->cyc_frac) / m->cscale);
-    const uint8_t *cp;
+    /* the code: cp[ip] while ip < lim; lim 0 when CS or its window may
+     * have changed, or cp is a copy (code_copy) good for one instruction */
+    const uint8_t *cp = NULL;
+    uint32_t lim = 0;
     uint8_t cbuf[32];
-    unsigned rare = once ? 2 : 0;           /* 1: TF, a trap after this one; 2: once */
+    /* 1: TF, a trap after this one; 2: once; 4: an interrupt may be due */
+    unsigned rare = once ? 2 : 0;
     int seg, rep;
     uint8_t op;
     ea_t e = { 0, 0, 0, 0, 0 };              /* (set by MODRM before any use) */
+    static const void *const T[256] = {
+        &&op_00, &&op_01, &&op_02, &&op_03, &&op_04, &&op_05, &&op_06, &&op_07,
+        &&op_08, &&op_09, &&op_0A, &&op_0B, &&op_0C, &&op_0D, &&op_0E, &&op_0F,
+        &&op_10, &&op_11, &&op_12, &&op_13, &&op_14, &&op_15, &&op_16, &&op_17,
+        &&op_18, &&op_19, &&op_1A, &&op_1B, &&op_1C, &&op_1D, &&op_1E, &&op_1F,
+        &&op_20, &&op_21, &&op_22, &&op_23, &&op_24, &&op_25, &&op_26, &&op_27,
+        &&op_28, &&op_29, &&op_2A, &&op_2B, &&op_2C, &&op_2D, &&op_2E, &&op_2F,
+        &&op_30, &&op_31, &&op_32, &&op_33, &&op_34, &&op_35, &&op_36, &&op_37,
+        &&op_38, &&op_39, &&op_3A, &&op_3B, &&op_3C, &&op_3D, &&op_3E, &&op_3F,
+        &&op_40, &&op_41, &&op_42, &&op_43, &&op_44, &&op_45, &&op_46, &&op_47,
+        &&op_48, &&op_49, &&op_4A, &&op_4B, &&op_4C, &&op_4D, &&op_4E, &&op_4F,
+        &&op_50, &&op_51, &&op_52, &&op_53, &&op_54, &&op_55, &&op_56, &&op_57,
+        &&op_58, &&op_59, &&op_5A, &&op_5B, &&op_5C, &&op_5D, &&op_5E, &&op_5F,
+        &&op_60, &&op_61, &&op_62, &&op_63, &&op_64, &&op_65, &&op_66, &&op_67,
+        &&op_68, &&op_69, &&op_6A, &&op_6B, &&op_6C, &&op_6D, &&op_6E, &&op_6F,
+        &&op_70, &&op_71, &&op_72, &&op_73, &&op_74, &&op_75, &&op_76, &&op_77,
+        &&op_78, &&op_79, &&op_7A, &&op_7B, &&op_7C, &&op_7D, &&op_7E, &&op_7F,
+        &&op_80, &&op_81, &&op_82, &&op_83, &&op_84, &&op_85, &&op_86, &&op_87,
+        &&op_88, &&op_89, &&op_8A, &&op_8B, &&op_8C, &&op_8D, &&op_8E, &&op_8F,
+        &&op_90, &&op_91, &&op_92, &&op_93, &&op_94, &&op_95, &&op_96, &&op_97,
+        &&op_98, &&op_99, &&op_9A, &&op_9B, &&op_9C, &&op_9D, &&op_9E, &&op_9F,
+        &&op_A0, &&op_A1, &&op_A2, &&op_A3, &&op_A4, &&op_A5, &&op_A6, &&op_A7,
+        &&op_A8, &&op_A9, &&op_AA, &&op_AB, &&op_AC, &&op_AD, &&op_AE, &&op_AF,
+        &&op_B0, &&op_B1, &&op_B2, &&op_B3, &&op_B4, &&op_B5, &&op_B6, &&op_B7,
+        &&op_B8, &&op_B9, &&op_BA, &&op_BB, &&op_BC, &&op_BD, &&op_BE, &&op_BF,
+        &&op_C0, &&op_C1, &&op_C2, &&op_C3, &&op_C4, &&op_C5, &&op_C6, &&op_C7,
+        &&op_C8, &&op_C9, &&op_CA, &&op_CB, &&op_CC, &&op_CD, &&op_CE, &&op_CF,
+        &&op_D0, &&op_D1, &&op_D2, &&op_D3, &&op_D4, &&op_D5, &&op_D6, &&op_D7,
+        &&op_D8, &&op_D9, &&op_DA, &&op_DB, &&op_DC, &&op_DD, &&op_DE, &&op_DF,
+        &&op_E0, &&op_E1, &&op_E2, &&op_E3, &&op_E4, &&op_E5, &&op_E6, &&op_E7,
+        &&op_E8, &&op_E9, &&op_EA, &&op_EB, &&op_EC, &&op_ED, &&op_EE, &&op_EF,
+        &&op_F0, &&op_F1, &&op_F2, &&op_F3, &&op_F4, &&op_F5, &&op_F6, &&op_F7,
+        &&op_F8, &&op_F9, &&op_FA, &&op_FB, &&op_FC, &&op_FD, &&op_FE, &&op_FF,
+    };
 #if XT_PROF
     const uint32_t icount0 = icount;
     prof_t pf;
@@ -130,31 +194,35 @@ static void EXEC_ATTR EXEC_NAME(xt_t *m, bool once)
     if (m->no_irq) {
         m->no_irq = false;
         rare |= (FL & XF_TF) != 0;
+        if (m->irq_ready) rare |= 4;
         goto start;
     }
     goto slow;
 
-    /* TF is looked at where it can have changed: here at the start, after
-     * an interrupt, POPF, IRET, the BIOS (slow) */
+    /* Between two instructions: the count and the budget. The rest only
+     * when something is due (rare): the PIC's request changes only in a
+     * call out (LOAD) and IF only by STI, POPF, IRET; TF is looked at
+     * there too, and after an interrupt. */
 next:
     P_TO(XT_PROF_LOOP);
     ACCOUNT();
-    if (UNLIKELY(rare)) goto next_rare;
-    if (LIKELY(left > 0) && LIKELY(!m->irq_ready)) goto start;
-    if (left <= 0) goto out;
-    goto slow;
+    if (LIKELY(!rare) && LIKELY(left > 0)) goto start;
+    goto next_rare;
 
 next_slow:                                  /* POPF, IRET, HLT, the BIOS */
     P_TO(XT_PROF_LOOP);
     ACCOUNT();
+    rare |= 4;
 next_rare:
     if (UNLIKELY(rare & 1)) {
         rare &= ~1u;
         OUTCALL(XT_PROF_LOOP, xt_cpu_int(m, 1));
     }
     if (UNLIKELY(rare & 2) || left <= 0) goto out;
+    if (!(rare & 4)) goto start;
 slow:
     P_TO(XT_PROF_LOOP);
+    rare &= ~4u;
     if (m->irq_ready && (FL & XF_IF)) {
         int v = xt_pic_ack(m);
         if (v >= 0) {
@@ -181,6 +249,7 @@ next_noirq:                                 /* MOV SS, POP SS, STI: one more fir
         goto out;
     }
     rare |= (FL & XF_TF) != 0;
+    if (m->irq_ready) rare |= 4;            /* after the next one */
 
 start:
 #ifdef XT_TRACE
@@ -192,117 +261,130 @@ start:
     P_TO(XT_PROF_DECODE);
     seg = -1;
     rep = 0;
+    if (LIKELY(ip < lim)) goto fetch;
+refill:                                     /* CS's window, or a copy */
     cp = m->srd[XS_CS];
-    if (UNLIKELY(cp == NULL || ip > 0xFFE0)) {
+    if (LIKELY(cp != NULL) && ip <= 0xFFE0) {
+        lim = 0xFFE1;
+    } else {
         ip &= 0xFFFF;
         cp = code_copy(m, cbuf, (uint16_t)ip);
+        lim = 0;
     }
+fetch:
     ip0 = ip;
     op = FETCH8_RAW();
 dispatch:
     P_TO(XT_PROF_EXEC);
+    goto *T[op];
+    /* The cases, entered by T: the switch is only their frame (a break
+     * still leaves it, for the next instruction at "next"). */
     switch (op) {
     /* the prefixes: the next byte, the same switch */
-    case 0x26: seg = XS_ES; goto prefix;
-    case 0x2E: seg = XS_CS; goto prefix;
-    case 0x36: seg = XS_SS; goto prefix;
-    case 0x3E: seg = XS_DS; goto prefix;
-    case 0xF0: goto prefix;
-    case 0xF2: rep = 2; goto prefix;
-    case 0xF3: rep = 1; goto prefix;
+    case 0x26: op_26: seg = XS_ES; goto prefix;
+    case 0x2E: op_2E: seg = XS_CS; goto prefix;
+    case 0x36: op_36: seg = XS_SS; goto prefix;
+    case 0x3E: op_3E: seg = XS_DS; goto prefix;
+    case 0xF0: op_F0: goto prefix;
+    case 0xF2: op_F2: rep = 2; goto prefix;
+    case 0xF3: op_F3: rep = 1; goto prefix;
     prefix:
         left -= 2;
         P_TO(XT_PROF_DECODE);
         if (UNLIKELY(ip - ip0 >= 16)) {     /* a long run of them: the code again */
             ip &= 0xFFFF;
             cp = code_copy(m, cbuf, (uint16_t)ip);
+            lim = 0;
         }
         op = FETCH8_RAW();
         goto dispatch;
 
     /* the ALU: 00-3F but the prefixes and the BCD; the operation known in
-     * each case (A), the ALU's switch gone */
-#define ALU_EB_GB(A) { MODRM(); uint8_t r_ = alu8(m, A, GET8(), R8(e.reg)); if (A != 7) PUT8(r_); left -= 3; break; }
-#define ALU_EW_GW(A) { MODRM(); uint16_t r_ = alu16(m, A, GET16(), m->r.w[e.reg]); if (A != 7) PUT16(r_); left -= 3; break; }
-#define ALU_GB_EB(A) { MODRM(); uint8_t s_ = GET8(); uint8_t r_ = alu8(m, A, R8(e.reg), s_); if (A != 7) R8(e.reg) = r_; left -= 3; break; }
-#define ALU_GW_EW(A) { MODRM(); uint16_t s_ = GET16(); uint16_t r_ = alu16(m, A, m->r.w[e.reg], s_); if (A != 7) m->r.w[e.reg] = r_; left -= 3; break; }
-#define ALU_AL_IB(A) { uint8_t s_ = FETCH8(); uint8_t r_ = alu8(m, A, AL, s_); if (A != 7) AL = r_; left -= 4; break; }
-#define ALU_AX_IW(A) { uint16_t s_ = FETCH16(); uint16_t r_ = alu16(m, A, AX, s_); if (A != 7) AX = r_; left -= 4; break; }
-    case 0x00: ALU_EB_GB(0)
-    case 0x01: ALU_EW_GW(0)
-    case 0x02: ALU_GB_EB(0)
-    case 0x03: ALU_GW_EW(0)
-    case 0x04: ALU_AL_IB(0)
-    case 0x05: ALU_AX_IW(0)
-    case 0x08: ALU_EB_GB(1)
-    case 0x09: ALU_EW_GW(1)
-    case 0x0A: ALU_GB_EB(1)
-    case 0x0B: ALU_GW_EW(1)
-    case 0x0C: ALU_AL_IB(1)
-    case 0x0D: ALU_AX_IW(1)
-    case 0x10: ALU_EB_GB(2)
-    case 0x11: ALU_EW_GW(2)
-    case 0x12: ALU_GB_EB(2)
-    case 0x13: ALU_GW_EW(2)
-    case 0x14: ALU_AL_IB(2)
-    case 0x15: ALU_AX_IW(2)
-    case 0x18: ALU_EB_GB(3)
-    case 0x19: ALU_EW_GW(3)
-    case 0x1A: ALU_GB_EB(3)
-    case 0x1B: ALU_GW_EW(3)
-    case 0x1C: ALU_AL_IB(3)
-    case 0x1D: ALU_AX_IW(3)
-    case 0x20: ALU_EB_GB(4)
-    case 0x21: ALU_EW_GW(4)
-    case 0x22: ALU_GB_EB(4)
-    case 0x23: ALU_GW_EW(4)
-    case 0x24: ALU_AL_IB(4)
-    case 0x25: ALU_AX_IW(4)
-    case 0x28: ALU_EB_GB(5)
-    case 0x29: ALU_EW_GW(5)
-    case 0x2A: ALU_GB_EB(5)
-    case 0x2B: ALU_GW_EW(5)
-    case 0x2C: ALU_AL_IB(5)
-    case 0x2D: ALU_AX_IW(5)
-    case 0x30: ALU_EB_GB(6)
-    case 0x31: ALU_EW_GW(6)
-    case 0x32: ALU_GB_EB(6)
-    case 0x33: ALU_GW_EW(6)
-    case 0x34: ALU_AL_IB(6)
-    case 0x35: ALU_AX_IW(6)
-    case 0x38: ALU_EB_GB(7)
-    case 0x39: ALU_EW_GW(7)
-    case 0x3A: ALU_GB_EB(7)
-    case 0x3B: ALU_GW_EW(7)
-    case 0x3C: ALU_AL_IB(7)
-    case 0x3D: ALU_AX_IW(7)
+     * each case (A), the ALU's switch gone; ADC and SBB, rarer, by the
+     * shared way to the next */
+#define ALU_NEXT(A) do { if ((A) == 2 || (A) == 3) goto next; NEXT(); } while (0)
+#define ALU_EB_GB(A) { MODRM(); uint8_t r_ = alu8(m, A, GET8(), R8(e.reg)); if (A != 7) PUT8(r_); left -= 3; ALU_NEXT(A); }
+#define ALU_EW_GW(A) { MODRM(); uint16_t r_ = alu16(m, A, GET16(), m->r.w[e.reg]); if (A != 7) PUT16(r_); left -= 3; ALU_NEXT(A); }
+#define ALU_GB_EB(A) { MODRM(); uint8_t s_ = GET8(); uint8_t r_ = alu8(m, A, R8(e.reg), s_); if (A != 7) R8(e.reg) = r_; left -= 3; ALU_NEXT(A); }
+#define ALU_GW_EW(A) { MODRM(); uint16_t s_ = GET16(); uint16_t r_ = alu16(m, A, m->r.w[e.reg], s_); if (A != 7) m->r.w[e.reg] = r_; left -= 3; ALU_NEXT(A); }
+#define ALU_AL_IB(A) { uint8_t s_ = FETCH8(); uint8_t r_ = alu8(m, A, AL, s_); if (A != 7) AL = r_; left -= 4; ALU_NEXT(A); }
+#define ALU_AX_IW(A) { uint16_t s_ = FETCH16(); uint16_t r_ = alu16(m, A, AX, s_); if (A != 7) AX = r_; left -= 4; ALU_NEXT(A); }
+    case 0x00: op_00: ALU_EB_GB(0)
+    case 0x01: op_01: ALU_EW_GW(0)
+    case 0x02: op_02: ALU_GB_EB(0)
+    case 0x03: op_03: ALU_GW_EW(0)
+    case 0x04: op_04: ALU_AL_IB(0)
+    case 0x05: op_05: ALU_AX_IW(0)
+    case 0x08: op_08: ALU_EB_GB(1)
+    case 0x09: op_09: ALU_EW_GW(1)
+    case 0x0A: op_0A: ALU_GB_EB(1)
+    case 0x0B: op_0B: ALU_GW_EW(1)
+    case 0x0C: op_0C: ALU_AL_IB(1)
+    case 0x0D: op_0D: ALU_AX_IW(1)
+    case 0x10: op_10: ALU_EB_GB(2)
+    case 0x11: op_11: ALU_EW_GW(2)
+    case 0x12: op_12: ALU_GB_EB(2)
+    case 0x13: op_13: ALU_GW_EW(2)
+    case 0x14: op_14: ALU_AL_IB(2)
+    case 0x15: op_15: ALU_AX_IW(2)
+    case 0x18: op_18: ALU_EB_GB(3)
+    case 0x19: op_19: ALU_EW_GW(3)
+    case 0x1A: op_1A: ALU_GB_EB(3)
+    case 0x1B: op_1B: ALU_GW_EW(3)
+    case 0x1C: op_1C: ALU_AL_IB(3)
+    case 0x1D: op_1D: ALU_AX_IW(3)
+    case 0x20: op_20: ALU_EB_GB(4)
+    case 0x21: op_21: ALU_EW_GW(4)
+    case 0x22: op_22: ALU_GB_EB(4)
+    case 0x23: op_23: ALU_GW_EW(4)
+    case 0x24: op_24: ALU_AL_IB(4)
+    case 0x25: op_25: ALU_AX_IW(4)
+    case 0x28: op_28: ALU_EB_GB(5)
+    case 0x29: op_29: ALU_EW_GW(5)
+    case 0x2A: op_2A: ALU_GB_EB(5)
+    case 0x2B: op_2B: ALU_GW_EW(5)
+    case 0x2C: op_2C: ALU_AL_IB(5)
+    case 0x2D: op_2D: ALU_AX_IW(5)
+    case 0x30: op_30: ALU_EB_GB(6)
+    case 0x31: op_31: ALU_EW_GW(6)
+    case 0x32: op_32: ALU_GB_EB(6)
+    case 0x33: op_33: ALU_GW_EW(6)
+    case 0x34: op_34: ALU_AL_IB(6)
+    case 0x35: op_35: ALU_AX_IW(6)
+    case 0x38: op_38: ALU_EB_GB(7)
+    case 0x39: op_39: ALU_EW_GW(7)
+    case 0x3A: op_3A: ALU_GB_EB(7)
+    case 0x3B: op_3B: ALU_GW_EW(7)
+    case 0x3C: op_3C: ALU_AL_IB(7)
+    case 0x3D: op_3D: ALU_AX_IW(7)
 #undef ALU_EB_GB
 #undef ALU_EW_GW
 #undef ALU_GB_EB
 #undef ALU_GW_EW
 #undef ALU_AL_IB
 #undef ALU_AX_IW
+#undef ALU_NEXT
 
-    case 0x06: case 0x0E: case 0x16: case 0x1E:
+    case 0x06: op_06: case 0x0E: op_0E: case 0x16: op_16: case 0x1E: op_1E:
         PUSH(m->s[op >> 3]);
         left -= 14;
-        break;
-    case 0x07: case 0x1F: {
+        NEXT();
+    case 0x07: op_07: case 0x1F: op_1F: {
         uint16_t v = POP();
         xt_cpu_setseg(m, op >> 3, v);
         left -= 12;
-        break;
+        NEXT();
     }
-    case 0x17: {
+    case 0x17: op_17: {
         uint16_t v = POP();
         xt_cpu_setseg(m, XS_SS, v);
         left -= 12;
         goto next_noirq;
     }
-    case 0x0F:
+    case 0x0F: op_0F:
         if (!m->is286) {
             uint16_t v = POP();
-            xt_cpu_setseg(m, XS_CS, v);             /* POP CS, the 8086's */
+            SETCS(v);             /* POP CS, the 8086's */
             left -= 12;
             break;
         }
@@ -322,7 +404,7 @@ dispatch:
         }
         break;
 
-    case 0x27: {                                    /* DAA */
+    case 0x27: op_27: {                                    /* DAA */
         FSYNC();
         uint8_t al = AL;
         bool cf = FL & XF_CF, af = FL & XF_AF;
@@ -341,7 +423,7 @@ dispatch:
         left -= 4;
         break;
     }
-    case 0x2F: {                                    /* DAS */
+    case 0x2F: op_2F: {                                    /* DAS */
         FSYNC();
         uint8_t al = AL;
         bool cf = FL & XF_CF, af = FL & XF_AF;
@@ -360,7 +442,7 @@ dispatch:
         left -= 4;
         break;
     }
-    case 0x37: case 0x3F: {                         /* AAA, AAS */
+    case 0x37: op_37: case 0x3F: op_3F: {                         /* AAA, AAS */
         FSYNC();
         bool adj = (AL & 0x0F) > 9 || (FL & XF_AF);
         uint8_t al = AL;
@@ -388,40 +470,40 @@ dispatch:
         break;
     }
 
-    case 0x40: case 0x41: case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47: {
+    case 0x40: op_40: case 0x41: op_41: case 0x42: op_42: case 0x43: op_43: case 0x44: op_44: case 0x45: op_45: case 0x46: op_46: case 0x47: op_47: {
         uint16_t *r = &m->r.w[op & 7];
         unsigned cf = CF_NOW();
         *r = inc16(m, *r, false, cf);
         left -= 2;
-        break;
+        NEXT();
     }
-    case 0x48: case 0x49: case 0x4A: case 0x4B: case 0x4C: case 0x4D: case 0x4E: case 0x4F: {
+    case 0x48: op_48: case 0x49: op_49: case 0x4A: op_4A: case 0x4B: op_4B: case 0x4C: op_4C: case 0x4D: op_4D: case 0x4E: op_4E: case 0x4F: op_4F: {
         uint16_t *r = &m->r.w[op & 7];
         unsigned cf = CF_NOW();
         *r = inc16(m, *r, true, cf);
         left -= 2;
-        break;
+        NEXT();
     }
-    case 0x50: case 0x51: case 0x52: case 0x53: case 0x55: case 0x56: case 0x57:
+    case 0x50: op_50: case 0x51: op_51: case 0x52: op_52: case 0x53: op_53: case 0x55: op_55: case 0x56: op_56: case 0x57: op_57:
         PUSH(m->r.w[op & 7]);
         left -= 15;
-        break;
-    case 0x54:
+        NEXT();
+    case 0x54: op_54:
         if (m->is286) PUSH(SP);
         else {
             SP -= 2;
             WW(XS_SS, SP, SP);
         }
         left -= 15;
-        break;
-    case 0x58: case 0x59: case 0x5A: case 0x5B: case 0x5C: case 0x5D: case 0x5E: case 0x5F: {
+        NEXT();
+    case 0x58: op_58: case 0x59: op_59: case 0x5A: op_5A: case 0x5B: op_5B: case 0x5C: op_5C: case 0x5D: op_5D: case 0x5E: op_5E: case 0x5F: op_5F: {
         uint16_t v = POP();
         m->r.w[op & 7] = v;
         left -= 12;
-        break;
+        NEXT();
     }
 
-    case 0x60:
+    case 0x60: op_60:
         if (!m->is286) goto jcc;
         {
             uint16_t sp = SP;
@@ -429,12 +511,12 @@ dispatch:
             left -= 36;
         }
         break;
-    case 0x61:
+    case 0x61: op_61:
         if (!m->is286) goto jcc;
         DI = POP(); SI = POP(); BP = POP(); (void)POP(); BX = POP(); DX = POP(); CX = POP(); AX = POP();
         left -= 51;
         break;
-    case 0x62:
+    case 0x62: op_62:
         if (!m->is286) goto jcc;
         MODRM();
         if (e.mod == 3) {
@@ -448,11 +530,11 @@ dispatch:
             left -= 33;
         }
         break;
-    case 0x63: case 0x64: case 0x65: case 0x66: case 0x67:
+    case 0x63: op_63: case 0x64: op_64: case 0x65: op_65: case 0x66: op_66: case 0x67: op_67:
         if (!m->is286) goto jcc;
         FAULT(6);
         break;
-    case 0x68:
+    case 0x68: op_68:
         if (!m->is286) goto jcc;
         {
             uint16_t v = FETCH16();
@@ -460,7 +542,7 @@ dispatch:
         }
         left -= 10;
         break;
-    case 0x6A:
+    case 0x6A: op_6A:
         if (!m->is286) goto jcc;
         {
             uint16_t v = (uint16_t)(int8_t)FETCH8();
@@ -468,7 +550,7 @@ dispatch:
         }
         left -= 10;
         break;
-    case 0x69: case 0x6B:
+    case 0x69: op_69: case 0x6B: op_6B:
         if (!m->is286) goto jcc;
         {
             MODRM();
@@ -482,7 +564,7 @@ dispatch:
             left -= 80;
         }
         break;
-    case 0x6C: case 0x6D: case 0x6E: case 0x6F:
+    case 0x6C: op_6C: case 0x6D: op_6D: case 0x6E: op_6E: case 0x6F: op_6F:
         if (!m->is286) goto jcc;
         OUTCALL(XT_PROF_IO, left -= strop(m, op, seg, rep ? 1 : 0));
         break;
@@ -496,24 +578,24 @@ dispatch:
         } else {                                                        \
             left -= 4;                                                   \
         }                                                               \
-        break;                                                          \
+        break;                                                         \
     }
-    case 0x70: JCC(0)
-    case 0x71: JCC(1)
-    case 0x72: JCC(2)
-    case 0x73: JCC(3)
-    case 0x74: JCC(4)
-    case 0x75: JCC(5)
-    case 0x76: JCC(6)
-    case 0x77: JCC(7)
-    case 0x78: JCC(8)
-    case 0x79: JCC(9)
-    case 0x7A: JCC(10)
-    case 0x7B: JCC(11)
-    case 0x7C: JCC(12)
-    case 0x7D: JCC(13)
-    case 0x7E: JCC(14)
-    case 0x7F: JCC(15)
+    case 0x70: op_70: JCC(0)
+    case 0x71: op_71: JCC(1)
+    case 0x72: op_72: JCC(2)
+    case 0x73: op_73: JCC(3)
+    case 0x74: op_74: JCC(4)
+    case 0x75: op_75: JCC(5)
+    case 0x76: op_76: JCC(6)
+    case 0x77: op_77: JCC(7)
+    case 0x78: op_78: JCC(8)
+    case 0x79: op_79: JCC(9)
+    case 0x7A: op_7A: JCC(10)
+    case 0x7B: op_7B: JCC(11)
+    case 0x7C: op_7C: JCC(12)
+    case 0x7D: op_7D: JCC(13)
+    case 0x7E: op_7E: JCC(14)
+    case 0x7F: op_7F: JCC(15)
 #undef JCC
     jcc: {                                          /* the 8086's 60-6F */
         int8_t d = (int8_t)FETCH8();
@@ -523,77 +605,77 @@ dispatch:
         } else {
             left -= 4;
         }
-        break;
+        NEXT();
     }
 
-    case 0x80: case 0x82: {
+    case 0x80: op_80: case 0x82: op_82: {
         MODRM();
         uint8_t v = GET8();
         uint8_t r = alu8(m, e.reg, v, FETCH8());
         if (e.reg != 7) PUT8(r);
         left -= 4;
-        break;
+        NEXT();
     }
-    case 0x81: case 0x83: {
+    case 0x81: op_81: case 0x83: op_83: {
         MODRM();
         uint16_t v = GET16();
         uint16_t imm = op == 0x81 ? FETCH16() : (uint16_t)(int8_t)FETCH8();
         uint16_t r = alu16(m, e.reg, v, imm);
         if (e.reg != 7) PUT16(r);
         left -= 4;
-        break;
+        NEXT();
     }
-    case 0x84:
+    case 0x84: op_84:
         MODRM();
         logic8(m, (uint8_t)(GET8() & R8(e.reg)));
         left -= 3;
-        break;
-    case 0x85:
+        NEXT();
+    case 0x85: op_85:
         MODRM();
         logic16(m, (uint16_t)(GET16() & m->r.w[e.reg]));
         left -= 3;
-        break;
-    case 0x86: {
+        NEXT();
+    case 0x86: op_86: {
         MODRM();
         uint8_t v = GET8();
         PUT8(R8(e.reg));
         R8(e.reg) = v;
         left -= 4;
-        break;
+        NEXT();
     }
-    case 0x87: {
+    case 0x87: op_87: {
         MODRM();
         uint16_t v = GET16();
         PUT16(m->r.w[e.reg]);
         m->r.w[e.reg] = v;
         left -= 4;
-        break;
+        NEXT();
     }
-    case 0x88:
+    case 0x88: op_88:
         MODRM();
         PUT8(R8(e.reg));
         left -= 2;
-        break;
-    case 0x89:
+        NEXT();
+    case 0x89: op_89:
         MODRM();
         PUT16(m->r.w[e.reg]);
         left -= 2;
-        break;
-    case 0x8A: {
+        NEXT();
+    case 0x8A: op_8A: {
         MODRM();
         uint8_t v = GET8();
         R8(e.reg) = v;
         left -= 2;
-        break;
+        NEXT();
     }
-    case 0x8B: {
+    case 0x8B: op_8B: {
         MODRM();
         uint16_t v = GET16();
         m->r.w[e.reg] = v;
         left -= 2;
-        break;
+        NEXT();
     }
-    case 0x8C:
+    case 0x8C: op_8C:
         MODRM();
         if (m->is286 && e.reg > 3) {
             FAULT(6);
@@ -602,7 +684,7 @@ dispatch:
         PUT16(m->s[e.reg & 3]);
         left -= 2;
         break;
-    case 0x8D:
+    case 0x8D: op_8D:
         MODRM();
         if (e.mod == 3) {
             INVALID();
@@ -610,8 +692,8 @@ dispatch:
         }
         m->r.w[e.reg] = e.off;
         left -= 2;
-        break;
-    case 0x8E: {
+        NEXT();
+    case 0x8E: op_8E: {
         MODRM();
         int s = e.reg & 3;
         if (m->is286 && (e.reg > 3 || s == XS_CS)) {
@@ -620,13 +702,14 @@ dispatch:
         }
         uint16_t v = GET16();
         xt_cpu_setseg(m, s, v);
+        lim = 0;                                    /* MOV CS, the 8086's */
         left -= 2;
         if (s == XS_SS) {
             goto next_noirq;
         }
-        break;
+        NEXT();
     }
-    case 0x8F: {
+    case 0x8F: op_8F: {
         MODRM();
         uint16_t v = POP();
         PUT16(v);
@@ -634,67 +717,67 @@ dispatch:
         break;
     }
 
-    case 0x90:
+    case 0x90: op_90:
         left -= 3;
-        break;
-    case 0x91: case 0x92: case 0x93: case 0x94: case 0x95: case 0x96: case 0x97: {
+        NEXT();
+    case 0x91: op_91: case 0x92: op_92: case 0x93: op_93: case 0x94: op_94: case 0x95: op_95: case 0x96: op_96: case 0x97: op_97: {
         uint16_t t = AX;
         AX = m->r.w[op & 7];
         m->r.w[op & 7] = t;
         left -= 3;
         break;
     }
-    case 0x98: AX = (uint16_t)(int8_t)AL; left -= 2; break;
-    case 0x99: DX = (AX & 0x8000) ? 0xFFFF : 0; left -= 5; break;
-    case 0x9A: {
+    case 0x98: op_98: AX = (uint16_t)(int8_t)AL; left -= 2; break;
+    case 0x99: op_99: DX = (AX & 0x8000) ? 0xFFFF : 0; left -= 5; break;
+    case 0x9A: op_9A: {
         uint16_t nip = FETCH16(), ncs = FETCH16();
         PUSH(m->s[XS_CS]);
         PUSH((uint16_t)ip);
-        xt_cpu_setseg(m, XS_CS, ncs);
+        SETCS(ncs);
         ip = nip;
         left -= 36;
         break;
     }
-    case 0x9B: left -= 3; break;
-    case 0x9C: {
+    case 0x9B: op_9B: left -= 3; break;
+    case 0x9C: op_9C: {
         uint16_t f = FLAGS_PUSHED();
         PUSH(f);
         left -= 14;
-        break;
+        NEXT();
     }
-    case 0x9D: {
+    case 0x9D: op_9D: {
         uint16_t f = POP();
         set_flags(m, f);
         left -= 12;
         goto next_slow;
     }
-    case 0x9E: FSYNC(); FL = (uint16_t)((FL & 0xFF00) | (AH & 0xD5)); left -= 4; break;
-    case 0x9F: FSYNC(); AH = (uint8_t)((FL & 0xD5) | 0x02); left -= 4; break;
+    case 0x9E: op_9E: FSYNC(); FL = (uint16_t)((FL & 0xFF00) | (AH & 0xD5)); left -= 4; break;
+    case 0x9F: op_9F: FSYNC(); AH = (uint8_t)((FL & 0xD5) | 0x02); left -= 4; break;
 
-    case 0xA0: { uint16_t o = FETCH16(); AL = RB(seg < 0 ? XS_DS : seg, o); left -= 14; break; }
-    case 0xA1: { uint16_t o = FETCH16(); AX = RW(seg < 0 ? XS_DS : seg, o); left -= 18; break; }
-    case 0xA2: { uint16_t o = FETCH16(); WB(seg < 0 ? XS_DS : seg, o, AL); left -= 14; break; }
-    case 0xA3: { uint16_t o = FETCH16(); WW(seg < 0 ? XS_DS : seg, o, AX); left -= 18; break; }
-    case 0xA4: case 0xA5: case 0xA6: case 0xA7: case 0xAA: case 0xAB: case 0xAC: case 0xAD: case 0xAE: case 0xAF:
+    case 0xA0: op_A0: { uint16_t o = FETCH16(); AL = RB(seg < 0 ? XS_DS : seg, o); left -= 14; break; }
+    case 0xA1: op_A1: { uint16_t o = FETCH16(); AX = RW(seg < 0 ? XS_DS : seg, o); left -= 18; NEXT(); }
+    case 0xA2: op_A2: { uint16_t o = FETCH16(); WB(seg < 0 ? XS_DS : seg, o, AL); left -= 14; break; }
+    case 0xA3: op_A3: { uint16_t o = FETCH16(); WW(seg < 0 ? XS_DS : seg, o, AX); left -= 18; NEXT(); }
+    case 0xA4: op_A4: case 0xA5: op_A5: case 0xA6: op_A6: case 0xA7: op_A7: case 0xAA: op_AA: case 0xAB: op_AB: case 0xAC: op_AC: case 0xAD: op_AD: case 0xAE: op_AE: case 0xAF: op_AF:
         OUTCALL(XT_PROF_MEM, left -= strop(m, op, seg, rep));
-        break;
-    case 0xA8: { uint8_t v = FETCH8(); logic8(m, (uint8_t)(AL & v)); left -= 4; break; }
-    case 0xA9: { uint16_t v = FETCH16(); logic16(m, (uint16_t)(AX & v)); left -= 4; break; }
+        NEXT();
+    case 0xA8: op_A8: { uint8_t v = FETCH8(); logic8(m, (uint8_t)(AL & v)); left -= 4; NEXT(); }
+    case 0xA9: op_A9: { uint16_t v = FETCH16(); logic16(m, (uint16_t)(AX & v)); left -= 4; NEXT(); }
 
-    case 0xB0: case 0xB1: case 0xB2: case 0xB3: case 0xB4: case 0xB5: case 0xB6: case 0xB7: {
+    case 0xB0: op_B0: case 0xB1: op_B1: case 0xB2: op_B2: case 0xB3: op_B3: case 0xB4: op_B4: case 0xB5: op_B5: case 0xB6: op_B6: case 0xB7: op_B7: {
         uint8_t v = FETCH8();
         R8(op & 7) = v;
         left -= 4;
-        break;
+        NEXT();
     }
-    case 0xB8: case 0xB9: case 0xBA: case 0xBB: case 0xBC: case 0xBD: case 0xBE: case 0xBF: {
+    case 0xB8: op_B8: case 0xB9: op_B9: case 0xBA: op_BA: case 0xBB: op_BB: case 0xBC: op_BC: case 0xBD: op_BD: case 0xBE: op_BE: case 0xBF: op_BF: {
         uint16_t v = FETCH16();
         m->r.w[op & 7] = v;
         left -= 4;
-        break;
+        NEXT();
     }
 
-    case 0xC0: case 0xC1:
+    case 0xC0: op_C0: case 0xC1: op_C1:
         if (!m->is286) {
             op = (uint8_t)(op + 2);                 /* the 8086's aliases of C2/C3 */
             goto ret_near;
@@ -713,15 +796,15 @@ dispatch:
         }
         left -= 5;
         break;
-    case 0xC2: case 0xC3:
+    case 0xC2: op_C2: case 0xC3: op_C3:
     ret_near: {
         uint16_t n = op == 0xC2 ? FETCH16() : 0;
         ip = POP();
         SP = (uint16_t)(SP + n);
         left -= 20;
-        break;
+        NEXT();
     }
-    case 0xC4: case 0xC5:
+    case 0xC4: op_C4: case 0xC5: op_C5:
         MODRM();
         if (e.mod == 3) {
             INVALID();
@@ -734,17 +817,17 @@ dispatch:
         }
         left -= 24;
         break;
-    case 0xC6:
+    case 0xC6: op_C6:
         MODRM();
         PUT8(FETCH8());
         left -= 4;
         break;
-    case 0xC7:
+    case 0xC7: op_C7:
         MODRM();
         PUT16(FETCH16());
         left -= 4;
-        break;
-    case 0xC8:
+        NEXT();
+    case 0xC8: op_C8:
         if (!m->is286) {
             op = 0xCA;
             goto ret_far;
@@ -765,7 +848,7 @@ dispatch:
             left -= 15 + 4 * level;
         }
         break;
-    case 0xC9:
+    case 0xC9: op_C9:
         if (!m->is286) {
             op = 0xCB;
             goto ret_far;
@@ -774,19 +857,19 @@ dispatch:
         BP = POP();
         left -= 8;
         break;
-    case 0xCA: case 0xCB:
+    case 0xCA: op_CA: case 0xCB: op_CB:
     ret_far: {
         uint16_t n = op == 0xCA ? FETCH16() : 0;
         ip = POP();
         uint16_t s = POP();
-        xt_cpu_setseg(m, XS_CS, s);
+        SETCS(s);
         SP = (uint16_t)(SP + n);
         left -= 32;
         break;
     }
-    case 0xCC: OUTCALL(XT_PROF_IO, xt_cpu_int(m, 3)); left -= 72; break;
-    case 0xCD: { uint8_t n = FETCH8(); OUTCALL(XT_PROF_IO, xt_cpu_int(m, n)); left -= 71; break; }
-    case 0xCE:
+    case 0xCC: op_CC: OUTCALL(XT_PROF_IO, xt_cpu_int(m, 3)); left -= 72; break;
+    case 0xCD: op_CD: { uint8_t n = FETCH8(); OUTCALL(XT_PROF_IO, xt_cpu_int(m, n)); left -= 71; NEXT(); }
+    case 0xCE: op_CE:
         if (FLAGS_NOW() & XF_OF) {
             OUTCALL(XT_PROF_IO, xt_cpu_int(m, 4));
             left -= 73;
@@ -794,17 +877,17 @@ dispatch:
             left -= 4;
         }
         break;
-    case 0xCF: {
+    case 0xCF: op_CF: {
         ip = POP();
         uint16_t s = POP();
-        xt_cpu_setseg(m, XS_CS, s);
+        SETCS(s);
         uint16_t f = POP();
         set_flags(m, f);
         left -= 44;
         goto next_slow;
     }
 
-    case 0xD0: case 0xD1: case 0xD2: case 0xD3: {
+    case 0xD0: op_D0: case 0xD1: op_D1: case 0xD2: op_D2: case 0xD3: op_D3: {
         MODRM();
         int n = (op & 2) ? CL : 1;
         if (m->is286) n &= 31;
@@ -817,9 +900,9 @@ dispatch:
             PUT8(n == 1 && e.reg >= 4 && e.reg != 6 ? shift1(m, e.reg, v, 0x80) : shift(m, e.reg, v, n, false));
         }
         left -= 2;
-        break;
+        NEXT();
     }
-    case 0xD4: {                                    /* AAM */
+    case 0xD4: op_D4: {                                    /* AAM */
         uint8_t b = FETCH8();
         if (!b) {
             FAULT(0);
@@ -834,7 +917,7 @@ dispatch:
         left -= 83;
         break;
     }
-    case 0xD5: {                                    /* AAD: an ADD of AL and AH*b */
+    case 0xD5: op_D5: {                                    /* AAD: an ADD of AL and AH*b */
         uint8_t b = FETCH8();
         uint8_t t = (uint8_t)(AH * b);
         AL = add8(m, AL, t, 0);
@@ -842,14 +925,14 @@ dispatch:
         left -= 60;
         break;
     }
-    case 0xD6: AL = CF_NOW() ? 0xFF : 0; left -= 3; break;   /* SALC */
-    case 0xD7: AL = RB(seg < 0 ? XS_DS : seg, (uint16_t)(BX + AL)); left -= 11; break;
-    case 0xD8: case 0xD9: case 0xDA: case 0xDB: case 0xDC: case 0xDD: case 0xDE: case 0xDF:
+    case 0xD6: op_D6: AL = CF_NOW() ? 0xFF : 0; left -= 3; break;   /* SALC */
+    case 0xD7: op_D7: AL = RB(seg < 0 ? XS_DS : seg, (uint16_t)(BX + AL)); left -= 11; break;
+    case 0xD8: op_D8: case 0xD9: op_D9: case 0xDA: op_DA: case 0xDB: op_DB: case 0xDC: op_DC: case 0xDD: op_DD: case 0xDE: op_DE: case 0xDF: op_DF:
         MODRM();                                    /* no coprocessor: nothing happens */
         left -= 2;
         break;
 
-    case 0xE0: case 0xE1: {
+    case 0xE0: op_E0: case 0xE1: op_E1: {
         int8_t d = (int8_t)FETCH8();
         CX--;
         bool z = ZF_NOW();
@@ -861,7 +944,7 @@ dispatch:
         }
         break;
     }
-    case 0xE2: {
+    case 0xE2: op_E2: {
         int8_t d = (int8_t)FETCH8();
         if (--CX) {
             ip = (uint16_t)(ip + d);
@@ -869,9 +952,9 @@ dispatch:
         } else {
             left -= 5;
         }
-        break;
+        NEXT();
     }
-    case 0xE3: {
+    case 0xE3: op_E3: {
         int8_t d = (int8_t)FETCH8();
         if (!CX) {
             ip = (uint16_t)(ip + d);
@@ -881,42 +964,42 @@ dispatch:
         }
         break;
     }
-    case 0xE4: { uint8_t p = FETCH8(); OUTCALL(XT_PROF_IO, AL = xt_in(m, p)); left -= 10; break; }
-    case 0xE5: {
+    case 0xE4: op_E4: { uint8_t p = FETCH8(); OUTCALL(XT_PROF_IO, AL = xt_in(m, p)); left -= 10; break; }
+    case 0xE5: op_E5: {
         uint8_t p = FETCH8();
         OUTCALL(XT_PROF_IO, AL = xt_in(m, p); AH = xt_in(m, (uint8_t)(p + 1)));
         left -= 14;
         break;
     }
-    case 0xE6: { uint8_t p = FETCH8(); OUTCALL(XT_PROF_IO, xt_out(m, p, AL)); left -= 10; break; }
-    case 0xE7: {
+    case 0xE6: op_E6: { uint8_t p = FETCH8(); OUTCALL(XT_PROF_IO, xt_out(m, p, AL)); left -= 10; break; }
+    case 0xE7: op_E7: {
         uint8_t p = FETCH8();
         OUTCALL(XT_PROF_IO, xt_out(m, p, AL); xt_out(m, (uint8_t)(p + 1), AH));
         left -= 14;
         break;
     }
-    case 0xE8: {
+    case 0xE8: op_E8: {
         uint16_t d = FETCH16();
         PUSH((uint16_t)ip);
         ip = (uint16_t)(ip + d);
         left -= 23;
-        break;
+        NEXT();
     }
-    case 0xE9: { uint16_t d = FETCH16(); ip = (uint16_t)(ip + d); left -= 15; break; }
-    case 0xEA: {
+    case 0xE9: op_E9: { uint16_t d = FETCH16(); ip = (uint16_t)(ip + d); left -= 15; NEXT(); }
+    case 0xEA: op_EA: {
         uint16_t nip = FETCH16(), ncs = FETCH16();
-        xt_cpu_setseg(m, XS_CS, ncs);
+        SETCS(ncs);
         ip = nip;
         left -= 15;
         break;
     }
-    case 0xEB: { int8_t d = (int8_t)FETCH8(); ip = (uint16_t)(ip + d); left -= 15; break; }
-    case 0xEC: OUTCALL(XT_PROF_IO, AL = xt_in(m, DX)); left -= 8; break;
-    case 0xED: OUTCALL(XT_PROF_IO, AL = xt_in(m, DX); AH = xt_in(m, (uint16_t)(DX + 1))); left -= 12; break;
-    case 0xEE: OUTCALL(XT_PROF_IO, xt_out(m, DX, AL)); left -= 8; break;
-    case 0xEF: OUTCALL(XT_PROF_IO, xt_out(m, DX, AL); xt_out(m, (uint16_t)(DX + 1), AH)); left -= 12; break;
+    case 0xEB: op_EB: { int8_t d = (int8_t)FETCH8(); ip = (uint16_t)(ip + d); left -= 15; NEXT(); }
+    case 0xEC: op_EC: OUTCALL(XT_PROF_IO, AL = xt_in(m, DX)); left -= 8; break;
+    case 0xED: op_ED: OUTCALL(XT_PROF_IO, AL = xt_in(m, DX); AH = xt_in(m, (uint16_t)(DX + 1))); left -= 12; break;
+    case 0xEE: op_EE: OUTCALL(XT_PROF_IO, xt_out(m, DX, AL)); left -= 8; break;
+    case 0xEF: op_EF: OUTCALL(XT_PROF_IO, xt_out(m, DX, AL); xt_out(m, (uint16_t)(DX + 1), AH)); left -= 12; break;
 
-    case 0xF1:                                      /* the BIOS, from the ROM */
+    case 0xF1: op_F1:                                      /* the BIOS, from the ROM */
         if (m->s[XS_CS] != 0xF000) {
             goto prefix;                            /* elsewhere a LOCK, as on an 8088 */
         }
@@ -927,12 +1010,12 @@ dispatch:
             left -= 30;
         }
         goto next_slow;
-    case 0xF4:
+    case 0xF4: op_F4:
         m->halted = true;
         left -= 2;
         goto next_slow;
-    case 0xF5: FSYNC(); FL ^= XF_CF; left -= 2; break;
-    case 0xF6: case 0xF7: {
+    case 0xF5: op_F5: FSYNC(); FL ^= XF_CF; left -= 2; break;
+    case 0xF6: op_F6: case 0xF7: op_F7: {
         MODRM();
         bool w = op & 1;
         switch (e.reg) {
@@ -957,9 +1040,11 @@ dispatch:
             left -= 3;
             break;
         case 4: case 5: {
+            /* CF and OF; SF, PF from the high half and ZF clear, as an
+             * 8088 leaves them (a 286's are undefined: the same), AF clear
+             * (undefined): no lazy state to settle first */
             bool sign = e.reg == 5;
             bool ov;
-            FSYNC();
             if (w) {
                 uint16_t v = GET16();
                 uint32_t r;
@@ -976,13 +1061,9 @@ dispatch:
                 ov = sign ? (int16_t)AX != (int8_t)AL : AH != 0;
                 left -= sign ? 80 : 70;
             }
-            FL = (uint16_t)((FL & ~(XF_CF | XF_OF)) | (ov ? XF_CF | XF_OF : 0));
-            if (!m->is286) {
-                /* the 8088 leaves ZF, SF, PF from the high half */
-                if (w) szp16(m, DX);
-                else szp8(m, AH);
-                FL &= (uint16_t)~XF_ZF;
-            }
+            m->lop = LF_NONE;
+            FL = (uint16_t)((FL & ~ARITH) | (ov ? XF_CF | XF_OF : 0) |
+                            ((w ? szp16v(DX) : szp8v(AH)) & ~XF_ZF));
             break;
         }
         default: {
@@ -999,18 +1080,18 @@ dispatch:
             break;
         }
         }
-        break;
+        NEXT();
     }
-    case 0xF8: FSYNC(); FL &= (uint16_t)~XF_CF; left -= 2; break;
-    case 0xF9: FSYNC(); FL |= XF_CF; left -= 2; break;
-    case 0xFA: FL &= (uint16_t)~XF_IF; left -= 2; break;
-    case 0xFB:
+    case 0xF8: op_F8: FSYNC(); FL &= (uint16_t)~XF_CF; left -= 2; NEXT();
+    case 0xF9: op_F9: FSYNC(); FL |= XF_CF; left -= 2; NEXT();
+    case 0xFA: op_FA: FL &= (uint16_t)~XF_IF; left -= 2; break;
+    case 0xFB: op_FB:
         FL |= XF_IF;
         left -= 2;
         goto next_noirq;
-    case 0xFC: FL &= (uint16_t)~XF_DF; left -= 2; break;
-    case 0xFD: FL |= XF_DF; left -= 2; break;
-    case 0xFE: {
+    case 0xFC: op_FC: FL &= (uint16_t)~XF_DF; left -= 2; NEXT();
+    case 0xFD: op_FD: FL |= XF_DF; left -= 2; break;
+    case 0xFE: op_FE: {
         MODRM();
         if (e.reg <= 1) {
             uint8_t v = GET8();
@@ -1021,9 +1102,9 @@ dispatch:
             break;
         }
         left -= 3;
-        break;
+        NEXT();
     }
-    case 0xFF: {
+    case 0xFF: op_FF: {
         MODRM();
         switch (e.reg) {
         case 0: case 1: {
@@ -1048,7 +1129,7 @@ dispatch:
             uint16_t nip = RW(e.seg, e.off), ncs = RW(e.seg, (uint16_t)(e.off + 2));
             PUSH(m->s[XS_CS]);
             PUSH((uint16_t)ip);
-            xt_cpu_setseg(m, XS_CS, ncs);
+            SETCS(ncs);
             ip = nip;
             left -= 53;
             break;
@@ -1063,7 +1144,7 @@ dispatch:
                 break;
             }
             uint16_t nip = RW(e.seg, e.off), ncs = RW(e.seg, (uint16_t)(e.off + 2));
-            xt_cpu_setseg(m, XS_CS, ncs);
+            SETCS(ncs);
             ip = nip;
             left -= 24;
             break;
@@ -1084,7 +1165,7 @@ dispatch:
             break;
         }
         }
-        break;
+        NEXT();
     }
     default:                                        /* all 256 are cases above */
         __builtin_unreachable();
@@ -1130,3 +1211,5 @@ out:
 #undef FAULT
 #undef INVALID
 #undef ACCOUNT
+#undef SETCS
+#undef NEXT

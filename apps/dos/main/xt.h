@@ -359,7 +359,9 @@ uint16_t xt_cpu_flags(xt_t *m);                     /* as PUSHF pushes them */
 
 /* The profile: while xt_prof_on, xt_cpu_run takes the time of each part of
  * the instructions; xt_cpu_profile() gives the sums (cycles on the board)
- * and the instructions they covered, and starts again. */
+ * and the instructions they covered, and starts again. Given the plain
+ * loop's time over the same span, the marks' cost is what makes up the
+ * difference. */
 enum {
     XT_PROF_DECODE,                 /* fetch, prefixes, ModR/M, immediates */
     XT_PROF_EXEC,                   /* the ALU and the rest: the opcode's own work */
@@ -370,8 +372,18 @@ enum {
     XT_PROF_N
 };
 extern bool xt_prof_on;
-void xt_cpu_profile(uint64_t out[XT_PROF_N], uint64_t *instr);
+typedef struct {
+    uint64_t t[XT_PROF_N];          /* each part, the marks' cost taken off */
+    uint64_t instr;                 /* the instructions profiled            */
+    uint64_t raw, marks;            /* the profiled loop's whole time, its marks */
+    uint64_t mark16;                /* what a mark was taken to cost, 16.16 */
+} xt_prof_t;
+void xt_cpu_profile(xt_prof_t *p, uint64_t plain_t, uint64_t plain_n);
 uint32_t xt_prof_hz(void);          /* the sums' unit: 0 the CPU's cycles, else a counter's Hz */
+uint32_t xt_prof_now(void);         /* the counter */
+/* the plain loop (not the profile's): its time since the last call, the
+ * instructions it ran; for the whole frame's account */
+void xt_cpu_loop_time(uint64_t *t, uint64_t *instr);
 
 /* ---------------------------------------------------------------------------
  * xt_bios.c
