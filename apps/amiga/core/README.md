@@ -61,6 +61,12 @@ Each change is marked `(P4OS)` in the source.
   instead of 7.1, the same pictures frame for frame (`tools/amihost`'s
   `HASH=1` over the test disks and Kickstarts 1.2 to 2.05 and AROS).
   `AMIGA_STATE_VERSION` 3 for it (an older state is refused, not misread).
+- `display.c`: `amiga_render_line_rgb565_direct()`, a line drawn straight
+  into the caller's buffer (no copy through the core's own line).
+- `am_core_port.h`: every system header first, then the core's symbols
+  hidden (`#pragma GCC visibility push(hidden)`): no GOT inside the
+  shared object. `hot.ld`: the -r link puts the functions a frame uses
+  first in the text.
 - `hdf.c`: stdio's calls in place of `fileno()`, `lseek()`, `read()` and
   `write()` (the firmware does not lend `fileno` to the apps). The app
   offers no hard disks; the file is linked all the same.

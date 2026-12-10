@@ -185,10 +185,16 @@ void am_view_config(am_view_t *v, const am_cfg_t *c);
 /* The part of the frame shown (the overscan setting), in lores pixels and
  * beam lines */
 void am_view_crop(const am_cfg_t *c, bool ntsc, int *x, int *y, int *w, int *h);
-/* Draws the machine's latest frame into dst (room for 1440 x 568);
- * its width and height, and how many of the source's pixels make one
- * lores pixel across and one beam line down (1-4, 1-2). False: no frame yet. */
-bool am_view_draw(am_view_t *v, bool ntsc, uint16_t *dst, int *w, int *h, int *xk, int *yk);
+/* The picture am_view_draw() leaves: w x h pixels from dst + off, rows
+ * stride apart; xk source pixels make a lores pixel across, yk rows a beam
+ * line down (1-4, 1-2) */
+typedef struct { int w, h, stride, off, xk, yk; } am_pic_t;
+#define AM_PIC_W        1440
+#define AM_PIC_H        568
+#define AM_PIC_PX       ((size_t)AM_PIC_W * (AM_PIC_H + 1))    /* a row more: the last line's slack */
+/* Draws the machine's latest frame into dst (AM_PIC_PX pixels). False:
+ * the same frame as last time (pic still filled in). */
+bool am_view_draw(am_view_t *v, bool ntsc, uint16_t *dst, am_pic_t *pic);
 
 /* ---------------------------------------------------------------------------
  * The keyboard on the screen

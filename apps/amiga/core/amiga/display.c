@@ -2252,6 +2252,36 @@ static void render(int y, uint16_t *dst, bool wide, bool narrow)
     memcpy(dst, d.line, size);
 }
 
+/* (P4OS) Line y of the presenter's frame drawn straight into dst, with no
+ * copy through the core's own line: the same pixels as
+ * amiga_render_line_rgb565() (lores false) or, after amiga_screen_lores()
+ * said yes, amiga_render_line_rgb565_lores() (lores true). On the board a
+ * line copied is PSRAM read and written once more, while the panel and the
+ * PPA read it too. dst has room for WIDE_W pixels (a line with nothing
+ * recorded is cleared PIC_W wide, a lores one too).
+ */
+static bool s_lores;                /* (defined below) */
+
+void amiga_render_line_rgb565_direct(int y, uint16_t *dst, bool lores)
+{
+    bool narrow = lores && s_lores;
+    if (lores && !s_lores) {
+        amiga_render_line_rgb565_lores(y, dst);
+        return;
+    }
+    bool wide = narrow ? false : s_wide;
+    s_draws++;
+    int row = y >> 1;
+    if (s.rows == NULL || row < 0 || row >= PIC_LINES) {
+        memset(dst, 0, (wide ? WIDE_W : narrow ? PIC_W / 2 : PIC_W) * sizeof(uint16_t));
+        return;
+    }
+    int f = s_weave ? y & 1 : 0;
+    uint32_t pinned = PINNED(__atomic_load_n(&s.state[f], __ATOMIC_ACQUIRE));
+    d.row = NULL;                   /* (the core's own line no longer holds a row) */
+    draw(&buffer(f, (int)pinned)[row], dst, wide, narrow);
+}
+
 /* (tune) A row whose picture is lores pixels throughout, each twice in the
  * PIC_W wide line: no hires or super-hires planes (lores planes, the
  * border and the colour changes are stored a pair at a time: compose(),

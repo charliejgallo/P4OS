@@ -67,8 +67,6 @@
 #define TAP_AGAIN_MS    240         /* a tap waits this long for a second touch */
 #define HOLD_MS         500         /* a finger still this long: the right button */
 #define CLICK_MS        80          /* a click's press, and the gap of a double click */
-#define IMG_W           1440
-#define IMG_H           AMIGA_SCREEN_HEIGHT
 
 enum { T_MENU, T_KBD, T_MOUSE, T_JOY, T_DISK, T_N };
 enum { OWN_NONE = -1, OWN_KBD = 1, OWN_DPAD, OWN_FIRE, OWN_X0, OWN_X1, OWN_X2, OWN_PIC, OWN_LBTN, OWN_RBTN };
@@ -107,7 +105,7 @@ struct am_play {
 
     uint16_t   *img;
     am_view_t  *view;
-    int         iw, ih;
+    am_pic_t    ip;             /* what of img is the picture */
     uint32_t    seq;
     bool        have_frame, redraw;
 
@@ -1020,7 +1018,7 @@ static fbrec_t *fb_rec(am_play_t *g, uint16_t *fb)
     return NULL;
 }
 
-static bool present_flip(am_play_t *g, int fw, int fh)
+static bool present_flip(am_play_t *g)
 {
     uint16_t *fb = aos_hal_display_back();
     fbrec_t *r = fb ? fb_rec(g, fb) : NULL;
@@ -1037,7 +1035,8 @@ static bool present_flip(am_play_t *g, int fw, int fh)
     }
     int rot = aos_hal_display_get_rotation();
     rect_t p = g->pic;
-    if (!aos_hal_display_blit_into_fit(fb, p.x + g->ox, p.y + g->oy, p.w, p.h, g->img, fw, fh, fw, false))
+    if (!aos_hal_display_blit_into_fit(fb, p.x + g->ox, p.y + g->oy, p.w, p.h, g->img + g->ip.off, g->ip.w, g->ip.h,
+                                       g->ip.stride, false))
         return false;
     const uint16_t *front = NULL;
     int sw, sh;
@@ -1065,8 +1064,9 @@ static bool present_flip(am_play_t *g, int fw, int fh)
 }
 
 /* The simulator: a canvas the size of the picture, scaled on the CPU. */
-static void present_canvas(am_play_t *g, int fw, int fh)
+static void present_canvas(am_play_t *g)
 {
+    int fw = g->ip.w, fh = g->ip.h;
     int pw = g->pic.w, ph = g->pic.h;
     if (!g->cv || g->cv_w != pw || g->cv_h != ph) {
         if (g->cv) lv_obj_delete(g->cv);
@@ -1083,7 +1083,7 @@ static void present_canvas(am_play_t *g, int fw, int fh)
         if (g->msg) lv_obj_move_foreground(g->msg);
     }
     for (int y = 0; y < ph; y++) {
-        const uint16_t *s = g->img + (size_t)(y * fh / ph) * fw;
+        const uint16_t *s = g->img + g->ip.off + (size_t)(y * fh / ph) * g->ip.stride;
         uint16_t *d = g->cv_buf + (size_t)y * pw;
         for (int x = 0; x < pw; x++) d[x] = s[x * fw / pw];
     }
@@ -1095,22 +1095,21 @@ static void present(am_play_t *g, bool new_frame)
     if (!g->img || !g->view) return;
     if (new_frame) {
         uint64_t t = aos_hal_uptime_us();
-        int xk, yk;
-        bool fresh = am_view_draw(g->view, g->cfg.ntsc, g->img, &g->iw, &g->ih, &xk, &yk);
+        bool fresh = am_view_draw(g->view, g->cfg.ntsc, g->img, &g->ip);
         g->draw_us += aos_hal_uptime_us() - t;
         if (!fresh && !g->redraw) return;           /* the same picture: nothing to show */
         g->have_frame = true;
     }
-    if (!g->have_frame || !g->iw || !g->ih) return;
-    bool ok = !(g->over & AOS_UI_OVER_TOAST) && present_flip(g, g->iw, g->ih);
+    if (!g->have_frame || !g->ip.w || !g->ip.h) return;
+    bool ok = !(g->over & AOS_UI_OVER_TOAST) && present_flip(g);
     if (!ok) {
-        ok = aos_hal_display_blit_fit(g->pic.x + g->ox, g->pic.y + g->oy, g->pic.w, g->pic.h, g->img, g->iw, g->ih,
-                                      g->iw, false);
+        ok = aos_hal_display_blit_fit(g->pic.x + g->ox, g->pic.y + g->oy, g->pic.w, g->pic.h, g->img + g->ip.off,
+                                      g->ip.w, g->ip.h, g->ip.stride, false);
         if (ok) {
             g->directs++;
             g->redo = true;
         } else {
-            present_canvas(g, g->iw, g->ih);
+            present_canvas(g);
         }
     }
     g->redraw = false;
@@ -1138,7 +1137,7 @@ static void log_rates(am_play_t *g, uint32_t now)
     uint32_t dt = now - g->log_ms;
     if (dt < 5000) return;
     aos_hal_log(AM_TAG, "shown %.1f/s (%dx%d into %dx%d, %.2f ms a picture) | %u flips, %u direct",
-                (double)(g->shown * 1000.0f / dt), g->iw, g->ih, g->pic.w, g->pic.h,
+                (double)(g->shown * 1000.0f / dt), g->ip.w, g->ip.h, g->pic.w, g->pic.h,
                 g->shown ? (double)g->draw_us / g->shown / 1000.0 : 0.0, (unsigned)g->flips, (unsigned)g->directs);
     g->log_ms = now;
     g->shown = g->flips = g->directs = 0;
@@ -1274,10 +1273,10 @@ bool am_play_open(am_app_t *a, const am_media_t *md, bool resume)
     uint16_t *keep_img = g->img;
     am_view_t *keep_view = g->view;
     memset(g, 0, sizeof *g);
-    g->img = keep_img ? keep_img : am_psram((size_t)IMG_W * IMG_H * 2);
+    g->img = keep_img ? keep_img : am_psram(AM_PIC_PX * 2);
     g->view = keep_view ? keep_view : am_view_new();
     if (!g->view || !g->img) return false;
-    memset(g->img, 0, (size_t)IMG_W * IMG_H * 2);
+    memset(g->img, 0, AM_PIC_PX * 2);
     g->md = *md;
     g->own = am_cfg_load(g->md.key, &g->cfg);
     am_view_config(g->view, &g->cfg);
@@ -1439,8 +1438,7 @@ void am_play_apply(am_app_t *a)
     screen_build(a, g);
     am_menu_resize(a);
     /* the picture again from the last frame, with the new settings */
-    int xk, yk;
-    if (g->running) am_view_draw(g->view, g->cfg.ntsc, g->img, &g->iw, &g->ih, &xk, &yk);
+    if (g->running) am_view_draw(g->view, g->cfg.ntsc, g->img, &g->ip);
     g->redraw = true;
 }
 

@@ -115,6 +115,10 @@ uint32_t amiga_screen_line_key(int y);
  */
 bool amiga_screen_lores(void);
 void amiga_render_line_rgb565_lores(int y, uint16_t *dst);
+/* (P4OS) Either of the two above drawn straight into dst, without the
+ * core's own line in between (lores: the second); dst has room for
+ * 2 * AMIGA_SCREEN_WIDTH pixels */
+void amiga_render_line_rgb565_direct(int y, uint16_t *dst, bool lores);
 /* The colours as a PAL monitor shows them (true: its gamma, darker middle
  * steps) or as the registers give them (false, the start). Not while
  * the presenter draws; draw the whole picture again after.

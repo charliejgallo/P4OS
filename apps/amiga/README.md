@@ -59,6 +59,37 @@ Demos that push the chips hardest (Desert Dream on the Tanmatsu) can need
 fewer frames drawn: the menu has "frames drawn: half", which halves the
 picture's work and never slows the machine.
 
+**Measured on the board** (2026-12-09, Kickstart 1.3, `carga.adf`,
+upright; the session that installed it): 50 frames a second, **17.3 to
+18.2 ms a frame** of emulation (86-91 % of real time, the worst 23 to 33
+ms), and 9.25 ms a picture on the other core. Some 125 times the Mac, not
+55 to 70: the board runs at 360 MHz, not 400, and the core lost what
+esp32ami has on the Tab5 and the Tanmatsu, its hot functions in IRAM and
+the 68000's state reached from `gp`, which a card app (a shared object,
+its code and data in PSRAM) cannot have. So, after that measurement:
+
+- **No GOT.** Built position independent with default visibility, every
+  access to a global (Musashi's `m68ki_cpu` in every handler, esp32ami's
+  `ami`) went through the GOT: a load from memory more, 5152 of them in
+  `cpu_unit.c`. The core's symbols are now hidden
+  (`core/am_core_port.h`): PC-relative, none left.
+- **The hot code together.** The ~200 functions a frame uses (67 KB of
+  the core's 430 KB) come first in its text, in one section
+  (`core/hot.ld`), instead of spread among 2600 others: fewer cache lines
+  and pages for the 16 KB instruction cache and the 256 KB second level.
+- **The picture drawn in place.** The core's lines go straight into the
+  picture the PPA scales (`amiga_render_line_rgb565_direct()`, its rows
+  as wide as the core's line, the shown part by its stride), not through
+  the core's own line and a copy each: two copies of every line through
+  PSRAM less (about 0.4 MB a frame) while the panel and the PPA read it.
+- Before, the picture's records went from 7.1 MB to 3.1 MB (smaller
+  records, fewer cache misses when they are drawn).
+
+The output is the same, frame for frame (`HASH=1` over the test disks).
+On the Mac (where none of the three costs anything) the emulation stays
+at 0.14 ms a frame and the picture's conversion goes from 0.055 to 0.051
+ms. **To be measured on the board again.**
+
 What could be cut if the board says otherwise, in order: draw half the
 frames (in the menu already); the picture at lores width always (the
 PPA widens it; hires and super-hires lines would lose detail); the sound at

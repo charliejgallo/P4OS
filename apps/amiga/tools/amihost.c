@@ -9,6 +9,7 @@
  * Environment:
  *   DRAW=n     convert the picture every nth frame (1)
  *   LORES=1    convert lores frames at 360 pixels a line (the app's way)
+ *   DIRECT=1   convert through amiga_render_line_rgb565_direct()
  *   CHIP=1024  chip RAM in KB (512); SLOW=0 no slow RAM (512)
  *   INPUT=f:dx:dy:b;...   the mouse at frame f (b: bit 0 left, 1 right)
  *   KEYS=f:code:1|0;...   a key (raw code, hex) down or up at frame f
@@ -154,17 +155,24 @@ int main(int argc, char **argv)
             double t2 = now();
             amiga_screen_signature();
             int h = amiga_screen_height();
+            bool direct = getenv("DIRECT") != NULL;
             if (getenv("LORES") && amiga_screen_lores())
-                for (int y = 0; y < h; y += 2) amiga_render_line_rgb565_lores(y, fb[y]);
+                for (int y = 0; y < h; y += 2) {
+                    if (direct) amiga_render_line_rgb565_direct(y, fb[y], true);
+                    else amiga_render_line_rgb565_lores(y, fb[y]);
+                }
             else
-                for (int y = 0; y < h; y++) amiga_render_line_rgb565(y, fb[y]);
+                for (int y = 0; y < h; y++) {
+                    if (direct) amiga_render_line_rgb565_direct(y, fb[y], false);
+                    else amiga_render_line_rgb565(y, fb[y]);
+                }
             t_draw += now() - t2;
             if (hashing) {
-                int w = amiga_screen_width();
-                for (int y = 0; y < h; y++) {
-                    if (getenv("LORES")) amiga_render_line_rgb565(y, fb[y]);
+                /* the lines as converted: lores ones 360 wide, every other */
+                bool lo = getenv("LORES") && amiga_screen_lores();
+                int w = lo ? AMIGA_SCREEN_WIDTH / 2 : amiga_screen_width();
+                for (int y = 0; y < h; y += lo ? 2 : 1)
                     for (int x = 0; x < w; x++) hash = (hash ^ fb[y][x]) * 0x01000193u;
-                }
             }
         }
     }
