@@ -37,6 +37,17 @@ se prueba.
       lugar. Con el 1.3 quedan 5,9 MB de PSRAM libres; con AROS (ROM de
       1 MB) arranca su disco hasta el shell, 5,1 MB libres, 9-14 ms por
       cuadro. Stress test igual que antes: 17,4-17,6 ms, CPU 87 %.
+      **La rápida** (rama `claude/amiga-speed-7b1088`: sin GOT, el código
+      caliente junto, la imagen dibujada en su lugar): Stress test
+      16,3-16,7 ms (CPU 81-84 %), la imagen 7,7 ms (antes 9); dibujando la
+      mitad de los cuadros, 15,4 ms. Juegos del usuario (discos de
+      paquetes WHDLoad de 880 KB pasados a .adf, fuera de git), todos con
+      1.3: Altered Beast 9-10 ms, Speedball 2 7,5-9,5, Magic Pockets
+      7-8, F29 Retaliator 8,2-8,5, Wings of Fury y RoboCop 3 ~5 (este pide
+      la palabra del manual: es el disco original); al límite James Pond
+      (la intro, 18,7-20 ms, CPU 93-99 %) y Pinball Magic (18-21 ms, baja
+      a 47 cuadros). Rainbow Islands: Guru Meditation 0000000B (línea F)
+      en 00C01570; Xenon 2 en negro a los 45 s.
 - [x] **TI-99/4A** (`apps/ti99`, mergeada a `main`): con las ROM del
       usuario en `/ti99/bios/` (no van en git), el cartucho de prueba
       `p4os` acostado a 60 cuadros, CPU 46-49 % (7,6-8,1 ms por cuadro),
