@@ -36,6 +36,7 @@
 #define SAVE() do {                                                     \
         int64_t t_ = (int64_t)(left + bias) * m->cscale;                \
         m->ip = (uint16_t)ip;                                           \
+        m->ip0 = ip0;                                                   \
         saved = m->cyc = (int32_t)(t_ >> 8);                            \
         m->cyc_frac = (uint8_t)(t_ & 255);                              \
         m->icount = icount;                                             \
@@ -148,7 +149,7 @@
         P_TO(XT_PROF_DECODE);                                           \
         pfx = 0;                                                        \
         if (UNLIKELY(ip >= lim)) goto refill;                           \
-        m->ip0 = ip;          /* a store, not a register */   \
+        ip0 = ip;                                                       \
         op = FETCH8_RAW();                                              \
         P_OP();                                                         \
         P_TO(XT_PROF_EXEC);                                             \
@@ -170,6 +171,9 @@ static void EXEC_ATTR EXEC_NAME(xt_t *m, bool once)
      * have changed, or cp is a copy (code_copy) good for one instruction */
     const uint8_t *cp = NULL;
     uint32_t lim = 0;
+    uint32_t ip0 = ip;                      /* the instruction's start: in a register (with
+                                             * a store an instruction instead the board
+                                             * ran 4% slower) */
     uint8_t cbuf[32];
     /* 1: TF, a trap after this one; 2: once; 4: an interrupt may be due */
     unsigned rare = 0;
@@ -313,7 +317,7 @@ refill:                                     /* CS's window, or a copy */
         lim = 0;
     }
 fetch:
-    m->ip0 = ip;                  /* the instruction's start: for a fault, a REP */
+    ip0 = ip;
     op = FETCH8_RAW();
 dispatch:
     P_OP();
@@ -333,7 +337,7 @@ dispatch:
     prefix:
         left -= 2;
         P_TO(XT_PROF_DECODE);
-        if (UNLIKELY(ip - m->ip0 >= 16)) {  /* a long run of them: the code again */
+        if (UNLIKELY(ip - ip0 >= 16)) {     /* a long run of them: the code again */
             ip &= 0xFFFF;
             cp = code_copy(m, cbuf, (uint16_t)ip);
             lim = 0;

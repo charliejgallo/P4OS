@@ -39,6 +39,32 @@ void *ds_psram(size_t n)
 #endif
 }
 
+/* The PC's state (xt_t: its registers, the lazy flags, the segments'
+ * windows, ~8.5 KB) in internal RAM when there is room to spare: every
+ * emulated instruction reads it and writes it several times, and the
+ * board's interpreter is real time (docs/MEMORY.md). Its memory (1 MB),
+ * disks and the rest stay in PSRAM. */
+void *ds_mach_alloc(size_t n, bool want_internal, bool *internal)
+{
+    *internal = false;
+#if !defined(AOS_SIM) && !defined(AOS_SIM_BUILTIN)
+    if (want_internal) {
+        uint32_t hi = 0, hp = 0;
+        aos_hal_heap_info(&hi, &hp);
+        if (hi > n + 96 * 1024) {                      /* and the system keeps its room */
+            void *p = heap_caps_malloc(n, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+            if (p) {
+                *internal = true;
+                return p;
+            }
+        }
+    }
+#else
+    (void)want_internal;
+#endif
+    return ds_psram(n);
+}
+
 /* the PC's own memory, its disks' and folders': PSRAM */
 void *xt_alloc(size_t n)
 {
@@ -280,6 +306,7 @@ void ds_cfg_default(ds_cfg_t *c)
     c->padkey[DS_PADKEY_R] = 0x1C;              /* Enter */
     c->touch_speed = 2;
     c->volume = 3;
+    c->iram = 1;
 }
 
 static void cfg_path(char *out, size_t n)
@@ -319,6 +346,7 @@ void ds_cfg_load(ds_cfg_t *c)
         else if (!strcmp(line, "pad")) c->pad = n == DS_PAD_GAMEPORT ? DS_PAD_GAMEPORT : DS_PAD_KEYS;
         else if (!strcmp(line, "touch") && n >= 1 && n <= 4) c->touch_speed = (uint8_t)n;
         else if (!strcmp(line, "volume") && n >= 0 && n <= 4) c->volume = (uint8_t)n;
+        else if (!strcmp(line, "iram")) c->iram = n != 0;
         else if (!strncmp(line, "padkey", 6) && line[6] >= '0' && line[6] < '0' + DS_PADKEY_N)
             c->padkey[line[6] - '0'] = (uint16_t)strtol(v, NULL, 16);
         else if (!strncmp(line, "drive", 5) && line[5] >= '0' && line[5] < '0' + XT_DRIVES)
@@ -337,7 +365,7 @@ void ds_cfg_save(const ds_cfg_t *c)
     fprintf(f, "cpu=%d\nspeed=%d\nvideo=%d\nadlib=%d\nsb=%d\nmouse=%d\nboot_a=%d\nmem=%d\n", c->cpu, c->speed,
             c->video, c->adlib, c->sb, c->mouse, c->boot_a, c->mem_kb);
     fprintf(f, "palette=%d\nscan=%d\nmask=%d\nbright=%d\nfill=%d\n", c->palette, c->scan, c->mask, c->bright, c->fill);
-    fprintf(f, "osk=%d\npad=%d\ntouch=%d\nvolume=%d\n", c->osk, c->pad, c->touch_speed, c->volume);
+    fprintf(f, "osk=%d\npad=%d\ntouch=%d\nvolume=%d\niram=%d\n", c->osk, c->pad, c->touch_speed, c->volume, c->iram);
     for (int i = 0; i < DS_PADKEY_N; i++) fprintf(f, "padkey%d=%x\n", i, c->padkey[i]);
     for (int i = 0; i < XT_DRIVES; i++) fprintf(f, "drive%d=%s\n", i, c->drive[i]);
     fclose(f);

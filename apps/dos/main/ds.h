@@ -77,6 +77,9 @@ typedef struct {
     uint16_t padkey[DS_PADKEY_N];   /* a scancode each (0xE0xx the gray ones) */
     uint8_t  touch_speed;       /* the touchpad: 1..4                        */
     uint8_t  volume;            /* 0..4                                      */
+    /* the PC's state (xt_t) in internal RAM when there is room (1), or in
+     * PSRAM (0): not in the menu, ajustes.txt's iram=, to measure both */
+    uint8_t  iram;
 } ds_cfg_t;
 
 void ds_cfg_default(ds_cfg_t *c);
@@ -99,6 +102,7 @@ typedef struct {
 const char *ds_root(void);              /* /sdcard/dos                        */
 void ds_folders_make(void);
 void *ds_psram(size_t n);
+void *ds_mach_alloc(size_t n, bool want_internal, bool *internal);
 /* FreeDOS into dos/c, when it is not there; again (its own files) with force */
 bool ds_freedos_install(bool force);
 /* the disks and folders in dos/ */

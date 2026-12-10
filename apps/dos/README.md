@@ -313,6 +313,23 @@ the mark.
 **On the Mac** (instructions an emulated one): the 22-byte loop 42.0 ->
 40.4 (main: 166).
 
+**On the board (5a19c670): slower,** 4.74-4.76 million instructions a
+second against 4.93-4.95 (-4%), though the Mac gained. That round kept
+the instruction's start in memory (a store each instruction) to free a
+register; on the board the store cost more than the register it freed.
+
+**Then (the seventh round):**
+
+- **The instruction's start in a register again**, the rest of the sixth
+  round kept (ModR/M's forms apart, the 32-bit word read).
+- **The PC's state in internal RAM** (xt_t, 8.5 KB: registers, lazy
+  flags, the segments' windows) when there is room to spare (96 KB left
+  to the system), as Arduboy does: every instruction reads and writes it
+  several times, and the interpreter is real time (docs/MEMORY.md). Its
+  memory (1 MB), disks and the rest stay in PSRAM. The log says where it
+  went (`the PC's state: 8544 bytes in internal RAM`); `iram=0` in
+  `ajustes.txt` puts it in PSRAM, to measure both with the same build.
+
 **The time, and the profile.** Every 5 s, beside the frames a second,
 two lines. The first is the whole frame, the frames not profiled, by the
 board's cycle counter (`mcycle`) an instruction: the plain loop's own
