@@ -182,7 +182,25 @@ static void free_all(void)
 static bool load(void)
 {
     R.nkicks = am_kicks_find(R.kicks, AM_KICKS_MAX);
-    const am_kick_t *k = am_kick_pick(R.kicks, R.nkicks, R.cfg.kick);
+    /* A disk of AROS's boots only with AROS's ROM (with a Kickstart its
+     * startup fails: "Unable to load boot/amiga/AROSBootstrap"): with the
+     * setting on automatic, AROS is chosen for it, or the list says so */
+    const am_kick_t *k = NULL;
+    char adf[AM_PATH_MAX], aerr[120];
+    bool aros_disk = R.md.kind != AM_M_SYSTEM && am_media_adf(&R.md, adf, sizeof adf, aerr, sizeof aerr) &&
+                     am_adf_is_aros(adf);
+    if (aros_disk && R.cfg.kick == 0) {
+        for (int i = 0; i < R.nkicks && !k; i++)
+            if (R.kicks[i].aros && R.kicks[i].ext[0]) k = &R.kicks[i];
+        if (!k) {
+            snprintf(R.err, sizeof R.err, "%s",
+                     _("Este disco es de AROS y arranca sólo con AROS: poné sus dos mitades, aros-rom.bin y "
+                       "aros-ext.bin, en la carpeta amiga/bios de la tarjeta."));
+            return false;
+        }
+        aos_hal_log(AM_TAG, "%s: an AROS disk, AROS chosen", R.md.title);
+    }
+    if (!k) k = am_kick_pick(R.kicks, R.nkicks, R.cfg.kick);
     if (!k) {
         bool aros_half = false, only_020 = false;
         for (int i = 0; i < R.nkicks; i++) {

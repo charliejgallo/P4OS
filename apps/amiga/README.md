@@ -122,7 +122,11 @@ does not offer. AROS runs many AmigaDOS programs and games; trackloaders
 that call the Kickstart's ROM routines directly and some demos do not.
 
 The list says what is missing; a Kickstart in the folder that cannot be
-used says why.
+used says why. A disk of AROS's own (its volume's name says AROS, as the
+emergency floppy's "AROS Kickstart") boots only with AROS's ROM: with the
+Kickstart on automatic the app picks AROS for it, and says so when AROS is
+not on the card (with Kickstart 1.3 its startup stops at "Unable to load
+boot/amiga/AROSBootstrap").
 
 ## On the card
 

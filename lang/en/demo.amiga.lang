@@ -14,25 +14,25 @@ No es un disco de Amiga (.adf)	Not an Amiga disk (.adf)
 #: apps/amiga/main/am_files.c:466
 No se pudo leer el disco	The disk could not be read
 
-#: apps/amiga/main/am_files.c:600
+#: apps/amiga/main/am_files.c:619
 512 KB chip + 512 KB slow (A500)	512 KB chip + 512 KB slow (A500)
 
-#: apps/amiga/main/am_files.c:600
+#: apps/amiga/main/am_files.c:619
 1 MB chip (A500 Plus)	1 MB chip (A500 Plus)
 
-#: apps/amiga/main/am_files.c:600
+#: apps/amiga/main/am_files.c:619
 1 MB chip + 512 KB slow	1 MB chip + 512 KB slow
 
-#: apps/amiga/main/am_files.c:601
+#: apps/amiga/main/am_files.c:620
 512 KB + 512 KB + 2 MB fast	512 KB + 512 KB + 2 MB fast
 
-#: apps/amiga/main/am_game.c:464
+#: apps/amiga/main/am_game.c:463
 Deslizá para mover el mouse. Un toque es un clic; tocá y volvé a apoyar para arrastrar; el dedo quieto (o dos dedos) es el botón derecho	Slide to move the mouse. A tap is a click; tap and touch again to drag; a finger held still (or two fingers) is the right button
 
-#: apps/amiga/main/am_game.c:472
+#: apps/amiga/main/am_game.c:471
 Botón izquierdo	Left button
 
-#: apps/amiga/main/am_game.c:473
+#: apps/amiga/main/am_game.c:472
 Botón derecho	Right button
 
 #: apps/amiga/main/am_game.c:1163
@@ -310,20 +310,23 @@ Imagen	Picture
 #: apps/amiga/main/am_run.c:116
 La disquetera no pudo leer el disco	The drive could not read the disk
 
-#: apps/amiga/main/am_run.c:194
+#: apps/amiga/main/am_run.c:197
+Este disco es de AROS y arranca sólo con AROS: poné sus dos mitades, aros-rom.bin y aros-ext.bin, en la carpeta amiga/bios de la tarjeta.	This is an AROS disk and boots only with AROS: put its two halves, aros-rom.bin and aros-ext.bin, in the card's amiga/bios folder.
+
+#: apps/amiga/main/am_run.c:212
 Falta la otra mitad de AROS: aros-ext.bin, al lado de aros-rom.bin en amiga/bios.	AROS's other half is missing: aros-ext.bin, beside aros-rom.bin in amiga/bios.
 
-#: apps/amiga/main/am_run.c:197
+#: apps/amiga/main/am_run.c:215
 Los Kickstart de amiga/bios son de un A1200 o un A4000, que tienen un 68020: hace falta el de un A500 (1.3, 2.04 o 3.1 del A500/A600) o AROS.	The Kickstarts in amiga/bios are an A1200's or an A4000's, which have a 68020: an A500's is needed (1.3, 2.04 or the A500/A600's 3.1) or AROS.
 
-#: apps/amiga/main/am_run.c:201
+#: apps/amiga/main/am_run.c:219
 Falta el Kickstart. Copiá el de tu Amiga (kick13.rom, por ejemplo) o las dos mitades libres de AROS a la carpeta amiga/bios de la tarjeta.	No Kickstart. Copy your Amiga's (kick13.rom, for instance) or AROS's two free halves to the card's amiga/bios folder.
 
-#: apps/amiga/main/am_run.c:222
+#: apps/amiga/main/am_run.c:268
 Falta memoria	Out of memory
 
-#: apps/amiga/main/am_run.c:253
+#: apps/amiga/main/am_run.c:297
 %s no arranca en este Amiga.	%s does not start on this Amiga.
 
-#: apps/amiga/main/am_run.c:442
+#: apps/amiga/main/am_run.c:486
 Otra app está usando el procesador	Another app is using the processor

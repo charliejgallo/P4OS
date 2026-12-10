@@ -108,6 +108,9 @@ int  am_scan(am_media_t *out, int max);
  * the first time, out of its zip or .adz if it is in one), so the card's
  * own files are never written. False (err filled) when it cannot be had. */
 bool am_media_adf(const am_media_t *md, char *out, size_t n, char *err, size_t errn);
+/* An AmigaDOS disk of AROS's (its volume's name says AROS: the emergency
+ * floppy is "AROS Kickstart"), which boots only with AROS's ROM */
+bool am_adf_is_aros(const char *adf);
 /* The copy dropped: the disk as it came, the next time it goes in. */
 void am_media_forget(const am_media_t *md);
 /* The other disks of a zip, or of a folder (disk 2, 3...). */
