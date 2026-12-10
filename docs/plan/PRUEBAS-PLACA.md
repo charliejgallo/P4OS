@@ -32,6 +32,11 @@ se prueba.
       cuadros, **17,1-18,2 ms por cuadro (peor 33), CPU 86-91 %**; la
       imagen en el otro núcleo, 9,2 ms. En la Mac se estimaban 6-11 ms:
       va justo, hace falta optimizarla.
+      **El arreglo de memoria** (rama `claude/amiga-mem-7b1088`, instalada
+      a mano): el picture baja a 3,1 MB y las ROM se leen directo a su
+      lugar. Con el 1.3 quedan 5,9 MB de PSRAM libres; con AROS (ROM de
+      1 MB) arranca su disco hasta el shell, 5,1 MB libres, 9-14 ms por
+      cuadro. Stress test igual que antes: 17,4-17,6 ms, CPU 87 %.
 - [x] **TI-99/4A** (`apps/ti99`, mergeada a `main`): con las ROM del
       usuario en `/ti99/bios/` (no van en git), el cartucho de prueba
       `p4os` acostado a 60 cuadros, CPU 46-49 % (7,6-8,1 ms por cuadro),
