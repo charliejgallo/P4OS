@@ -206,31 +206,57 @@ static bool load(void)
     R.kick_used = *k;
     uint32_t chip, slow, fast;
     am_mem_sizes(R.cfg.mem, &chip, &slow, &fast);
+    /* The biggest first (the picture's line records, 3.2 MB), while the
+     * PSRAM is least cut up; the ROMs read straight into their working
+     * copies (the core swaps each word in place: kickstart == rom and
+     * extension == ext_rom), no dump beside them. */
     uint32_t ks = 0, es = 0;
-    R.kick = am_read_file(k->path, &ks);
-    if (k->aros) R.ext = am_read_file(k->ext, &es);
-    R.chip = am_psram(chip);
-    R.slow = slow ? am_psram(slow) : NULL;
-    R.fast = fast ? am_psram(fast) : NULL;
-    R.tables = am_psram(AMIGA_OPCODE_TABLES_SIZE);
-    R.picture = am_psram(amiga_picture_size());
-    uint8_t *rom = am_psram(ks ? ks : 1), *ext_rom = R.ext ? am_psram(512 * 1024) : NULL;
-    if (!R.kick || !R.chip || (slow && !R.slow) || (fast && !R.fast) || !R.tables || !R.picture || !rom ||
-        (k->aros && (!R.ext || !ext_rom))) {
-        free(rom);
-        free(ext_rom);
+    const char *failed = NULL;
+    size_t failed_n = 0;
+#define TAKE(dst, n, name)                                      \
+    do {                                                        \
+        if (!failed && (n)) {                                   \
+            (dst) = am_psram(n);                                \
+            if (!(dst)) { failed = (name); failed_n = (n); }    \
+        }                                                       \
+    } while (0)
+    TAKE(R.picture, amiga_picture_size(), "picture");
+    TAKE(R.chip, chip, "chip RAM");
+    TAKE(R.slow, slow, "slow RAM");
+    TAKE(R.fast, fast, "fast RAM");
+    TAKE(R.tables, AMIGA_OPCODE_TABLES_SIZE, "68000 tables");
+#undef TAKE
+    if (!failed) {
+        R.kick = am_read_file(k->path, &ks);
+        if (!R.kick) {
+            failed = "Kickstart";
+            failed_n = k->size;
+        }
+    }
+    if (!failed && k->aros) {
+        R.ext = am_read_file(k->ext, &es);
+        if (!R.ext || es != 512 * 1024) {
+            failed = "AROS's extension ROM";
+            failed_n = 512 * 1024;
+        }
+    }
+    if (failed) {
+        uint32_t hi = 0, hp = 0;
+        aos_hal_heap_info(&hi, &hp);
+        aos_hal_log(AM_TAG, "no memory for the %s (%u B): %u B of PSRAM free; picture %u B, chip %u, slow %u, "
+                    "fast %u, tables %u, Kickstart %u, extension %u", failed, (unsigned)failed_n, (unsigned)hp,
+                    (unsigned)amiga_picture_size(), (unsigned)chip, (unsigned)slow, (unsigned)fast,
+                    (unsigned)AMIGA_OPCODE_TABLES_SIZE, (unsigned)k->size, k->aros ? 512u * 1024 : 0u);
         snprintf(R.err, sizeof R.err, "%s", _("Falta memoria"));
         return false;
     }
     memset(R.picture, 0, amiga_picture_size());
-    /* the working copies are in place of the dumps: the dumps go */
-    memcpy(rom, R.kick, ks);
-    free(R.kick);
-    R.kick = rom;
-    if (ext_rom) {
-        memcpy(ext_rom, R.ext, 512 * 1024);
-        free(R.ext);
-        R.ext = ext_rom;
+    {
+        uint32_t hi = 0, hp = 0;
+        aos_hal_heap_info(&hi, &hp);
+        aos_hal_log(AM_TAG, "memory: picture %u KB, chip %u, slow %u, fast %u, ROMs %u KB; %u KB of PSRAM left",
+                    (unsigned)(amiga_picture_size() / 1024), (unsigned)(chip / 1024), (unsigned)(slow / 1024),
+                    (unsigned)(fast / 1024), (unsigned)((ks + es) / 1024), (unsigned)(hp / 1024));
     }
     amiga_config_t c = { 0 };
     c.model = AMIGA_A500;

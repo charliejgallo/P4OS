@@ -13,6 +13,9 @@
  *   INPUT=f:dx:dy:b;...   the mouse at frame f (b: bit 0 left, 1 right)
  *   KEYS=f:code:1|0;...   a key (raw code, hex) down or up at frame f
  *   WAV=file   the sound, 44.1 kHz stereo
+ *   HASH=1     a hash of every picture converted (all of each frame's
+ *              lines, full width), to check that a change to the core
+ *              leaves the output as it was
  *
  * It prints the emulation's time a frame (the 68000 and the chips) and the
  * picture's (the core's line records to RGB565), in the process's CPU
@@ -123,6 +126,8 @@ int main(int argc, char **argv)
     if (wav) fseek(wav, 44, SEEK_SET);
     uint32_t wav_frames = 0;
     double t_emu = 0, t_draw = 0, worst = 0, win = 0;
+    uint32_t hash = 0x811C9DC5u;
+    bool hashing = getenv("HASH") != NULL;
     int win_n = 0;
     for (int f = 0; f < frames; f++) {
         events(getenv("INPUT"), f, 0);
@@ -154,11 +159,19 @@ int main(int argc, char **argv)
             else
                 for (int y = 0; y < h; y++) amiga_render_line_rgb565(y, fb[y]);
             t_draw += now() - t2;
+            if (hashing) {
+                int w = amiga_screen_width();
+                for (int y = 0; y < h; y++) {
+                    if (getenv("LORES")) amiga_render_line_rgb565(y, fb[y]);
+                    for (int x = 0; x < w; x++) hash = (hash ^ fb[y][x]) * 0x01000193u;
+                }
+            }
         }
     }
     int drawn = (frames + draw - 1) / draw;
     printf("%d frames: emulation %.3f ms a frame (worst %.3f), picture %.3f ms a frame drawn\n", frames,
            t_emu / frames * 1e3, worst * 1e3, t_draw / drawn * 1e3);
+    if (hashing) printf("pictures' hash %08x (picture records %lu KB)\n", hash, (unsigned long)(amiga_picture_size() / 1024));
     if (wav) {
         uint32_t bytes = wav_frames * 4;
         uint8_t h[44];

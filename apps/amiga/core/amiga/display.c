@@ -75,6 +75,25 @@
 #define SPR_WORDS       4               /* a sprite's words a line: 64 pixels (AGA) */
 #define WIDE_W          (2 * PIC_W)     /* a frame with super-hires lines */
 
+/* (P4OS) A line's record without AGA (the 68000-only build has no A1200):
+ * 32 colours, one word a sprite, and 196 bitplane words at most (4 hires
+ * planes of 49, 6 lores ones of 25, 2 super-hires ones of 97: planes_of(),
+ * fetch_words() with DDF clamped to $18-$D8 and one word a fetch). A record
+ * is then 1.9 KB instead of 4.3, and the picture's six frames of them
+ * 3.2 MB instead of 7.1: what the PSRAM had no room for beside AROS's two
+ * ROMs on the board. The same pictures, frame for frame (tools/amihost's
+ * HASH=1 over the app's test disks, Kickstart 1.2, 1.3, 2.0, 2.05, AROS).
+ */
+#ifdef AMI_68000_ONLY
+#define ROW_COLORS      32
+#define ROW_WORDS       196
+#define ROW_SPR_WORDS   1
+#else
+#define ROW_COLORS      NCOLORS
+#define ROW_WORDS       MAX_WORDS
+#define ROW_SPR_WORDS   SPR_WORDS
+#endif
+
 #define BPLCON0_HIRES   0x8000
 #define BPLCON0_SHRES   0x0040          /* ECS (masked off with OCS) */
 #define BPLCON0_BPU3    0x0010          /* AGA: 8 planes */
@@ -115,7 +134,7 @@ typedef struct {
     uint8_t spr_words;              /* each one's words (16 pixels each) */
     uint8_t spr_num[8];             /* the sprite (bit 7: attached to the one before) */
     int16_t spr_x[8];               /* super-hires pixels from the picture's left edge */
-    uint16_t spr_a[8][SPR_WORDS], spr_b[8][SPR_WORDS];      /* DATA, DATB */
+    uint16_t spr_a[8][ROW_SPR_WORDS], spr_b[8][ROW_SPR_WORDS];  /* DATA, DATB */
     /* The colours as the line began (ncolors of them): this row's own
      * color[], or an earlier row's of the same frame with the same palette
      * (a copy each line was 1 KB with AGA's 256 colours, 70-80% of what
@@ -124,9 +143,9 @@ typedef struct {
     const uint32_t *pal;
     uint32_t color_hash;            /* the palette's hash in color[] */
     bool color_set;                 /* color[] holds one */
-    uint32_t color[NCOLORS];
+    uint32_t color[ROW_COLORS];
     change_t change[MAX_CHANGES];
-    uint16_t data[MAX_WORDS];       /* plane after plane */
+    uint16_t data[ROW_WORDS];       /* plane after plane */
 } row_t;
 
 typedef struct {
@@ -1501,7 +1520,7 @@ AMI_HOT void display_line_end(void)
         }
         memcpy(r->change, s.change, s.changes * sizeof(change_t));
         if (bpl) {
-            memcpy(r->data, s.data, s.planes * s.words * sizeof(uint16_t));
+            memcpy(r->data, s.data, s.planes * s.words * sizeof(uint16_t));    /* (<= ROW_WORDS) */
         }
     }
     apply_changes();
@@ -2428,7 +2447,7 @@ static void row_state(ami_state_t *st, row_t *rows, int i)
     if (r->color_set) {
         st_bytes(st, r->color, (size_t)s.ncolors * sizeof(uint32_t));
     }
-    if (r->changes > MAX_CHANGES || r->planes > MAX_PLANES || (size_t)r->planes * r->words > MAX_WORDS) {
+    if (r->changes > MAX_CHANGES || r->planes > MAX_PLANES || (size_t)r->planes * r->words > ROW_WORDS) {
         st->bad = true;
         return;
     }

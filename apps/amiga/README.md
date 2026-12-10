@@ -187,6 +187,16 @@ turns its lines into pixels (only when the frame changed), which the PPA
 scales into the panel's free buffer before the flip. In the simulator, a
 canvas.
 
+**Memory** (PSRAM, from `am_psram()`; the core's own allocations too,
+`core/am_core_port.h`): the picture's line records 3.1 MB (three frames of
+two fields; 7.1 MB as esp32ami sizes them for AGA, which did not fit
+beside AROS's two ROMs on the board), chip RAM 512 KB or 1 MB, slow RAM
+512 KB, fast RAM 2 MB if chosen, Musashi's tables 320 KB, the Kickstart
+256 or 512 KB (AROS 1 MB with its extension), read straight into the
+working copy; the picture the screen scales 1.6 MB, a state 1.1 to 1.3 MB
+while it is written. The worker logs what it took and what is left
+(`memory: ...`), and which allocation failed if one does.
+
 **Built as** a static library of its own (`-O2`, position independent)
 linked into `amiga.so` (1.9 MB; the app's files `-Os`), with only the
 core's `amiga_*` functions global; in the simulator the same, linked with

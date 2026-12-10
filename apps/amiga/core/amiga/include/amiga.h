@@ -330,7 +330,7 @@ void amiga_floppy_seed(uint32_t seed);
  * disks (their files by name and hash, unless written to in memory): a
  * load puts the saved disks back into their drives. Not with a hard disk.
  */
-#define AMIGA_STATE_VERSION     2
+#define AMIGA_STATE_VERSION     3       /* (P4OS: 3, the smaller line records) */
 
 /* The machine a state needs: amiga_init() with these first */
 typedef struct {
