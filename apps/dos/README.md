@@ -78,20 +78,56 @@ strong scanlines and the monitor's mask.*
 
 ## Speed
 
-Measured on the Mac (an M2, one core, `tools/xthost.c`, `-O2`): **about
-130 million emulated instructions a second**. FreeDOS at the prompt with
-the 286 at 12 MHz takes 1.7% of real time; Sudoku86 in VGA, 2.2%; a 286
-asked for 400 MHz runs 54% of real time. In the simulator the PC at 12
-MHz uses 2% of a core.
+**On the board (2026-12-09, the first version):** FreeDOS at the prompt,
+lying down, the 286 at 12 MHz: 40.6 frames a second of 70, the core at
+100%, 1.27 million instructions a second. Too slow: DOS spinning at its
+prompt, the picture made and copied on the PC's own core, and an
+interpreter that paid for every flag.
 
-The board is not measured yet. From the other emulators of the card (the
-Emulador's Neo Geo, the C64), the P4 runs this kind of interpreter about
-55 to 70 times slower than the M2: **an estimated 2 to 2.5 million
-instructions a second**, so an XT at 4.77 MHz (0.4 to 0.6 million) should
-take a quarter of a core and a 286 at 10-12 MHz be near the limit. The
-app logs each 5 s the frames a second, the share of real time and the
-instructions a second (`[dos]` in the log); "as fast as it goes" settles
-the clock at whatever fills 85% of the frame.
+**What changed (`claude/dos-speed-5a5b38`):**
+
+- **Waiting is sleeping.** A program that asks the keyboard again and
+  again (INT 16h, AH 01h/11h) with nothing between (no port, no video
+  memory, no other BIOS call, under 1200 instructions apart, six times
+  running) sleeps until the next interrupt: DOS at its prompt, a program
+  at rest. A delay loop that counts its turns is not taken for waiting.
+- **The retrace comes at once.** A program reading the video status
+  (3DAh, 3BAh) in a tight loop, as games do to wait for the beam, spends
+  the cycles until the status changes in one go.
+- **The picture on the other core.** The PC's thread only copies what the
+  card shows into a slot (text: 4 KB; mode 13h: 64 KB; registers and
+  palette), and LVGL's core draws it (`xt_video_snap`, `xt_video_draw`):
+  before, the PC's core drew 288 KB of text and copied it again.
+- **The AdLib on the other core.** Its writes are noted with their sample
+  and played a frame later beside the next frame
+  (`aos_hal_worker_split`, as the C64's SID); the same samples, byte for
+  byte, 630 samples (a frame) later.
+- **The CPU:** the arithmetic flags lazily (an ADD notes its operands, the
+  flags are worked out when read; a conditional jump reads only the flag
+  it needs: about 7 RV32 instructions for an ADD instead of 30); each
+  segment register with a pointer to its 64 KB when they are plain RAM or
+  ROM (one load per access, instruction fetch included); no 64-bit
+  divisions in the hot paths (the clock of each port read, the speaker's
+  timer four times a sample).
+
+**On the Mac** (an M2, `tools/xthost.c`, best of three, the Mac's time
+for 1000 frames of the PC; after: the PC's thread, as the app runs it):
+
+| | before | after |
+|---|---|---|
+| FreeDOS at the prompt, 286 at 12 MHz | 0.254 s | 0.003 s |
+| Sudoku86 at rest (VGA 13h) | 0.397 s | 0.010 s |
+| Space Invaders' attract mode (VGA 13h) | 0.496 s | 0.307 s |
+| EDIT, typing a line | 0.112 s | 0.104 s |
+| a busy loop (no waits), 286 | 133 M instructions/s | 123 M |
+
+The busy loop is a little slower on the M2, which computes eager flags
+for free; on the P4, in order, lazy flags are some 2-4 times fewer
+instructions for ADD, INC and CMP+Jcc. **To be measured on the board**:
+the app logs every 5 s the frames a second, the core's share and the
+instructions a second (`[dos]`). Next, if a game still falls short: the
+PC's state in internal RAM (as Arduboy's), and the speaker and the Sound
+Blaster on the other core too.
 
 ## Tested
 

@@ -45,6 +45,15 @@ enum {
 
 #define BDA(o) (0x400u + (o))
 
+/* keyboard polls closer than this many instructions, with no port read or
+ * written, no video memory written and no other BIOS call between them,
+ * this many times in a row: the program is only waiting (see int16).
+ * FreeDOS's prompt asks every 200-700 instructions, Sudoku86 at rest every
+ * 260 or 1000; a delay loop of FreeDOS's kernel that asks every 1314 must
+ * not be taken for waiting (it counts turns, not time). */
+#define IDLE_GAP     1200
+#define IDLE_POLLS   6
+
 #define AX (m->r.w[XR_AX])
 #define BX (m->r.w[XR_BX])
 #define CX (m->r.w[XR_CX])
@@ -664,8 +673,30 @@ static void int16(xt_t *m)
             return;
         }
         xt_bios_set_zf(m, true);
-        /* a program polling the keyboard: let the frame go on */
-        m->cyc -= 200;
+        /* Nothing waiting. A program that asks again and again with little
+         * else in between (DOS at its prompt, a "press a key" loop) is idle:
+         * the CPU sleeps until the next interrupt - the timer's, a key's,
+         * the mouse's - instead of spinning through the same few
+         * instructions. A game that draws, sounds or talks to a port between
+         * two looks is never taken for idle, nor one that thinks for long
+         * (a chess program looking at the keyboard now and then), nor a
+         * delay loop that counts its turns. */
+#ifdef XT_TRACE
+        if (getenv("XT_POLL")) fprintf(stderr, "poll gap %u\n", (unsigned)(m->icount - m->poll_icount));
+#endif
+        if (m->icount - m->poll_icount < IDLE_GAP && m->activity == m->poll_activity) {
+            /* never from inside an interrupt still in service: nothing of its
+             * priority or below could come to wake it */
+            if (++m->poll_n >= IDLE_POLLS && !m->pic[0].isr && !m->pic[1].isr && (m->fl & XF_IF)) {
+                m->poll_n = 0;
+                m->halted = true;
+                m->idle_halts++;
+            }
+        } else {
+            m->poll_n = 0;
+        }
+        m->poll_icount = m->icount;
+        m->poll_activity = m->activity;
         return;
     }
     case 0x02: AL = rd8(m, BDA(0x17)); return;
@@ -900,6 +931,9 @@ void xt_bios_hle(xt_t *m, uint8_t id)
                 xt_rw(m, sp + 2), xt_rw(m, sp));
     }
 #endif
+    /* the disks, the screen, anything but the keyboard, the clock and the
+     * timer: the program is doing something (see int16's idle) */
+    if (id != H_INT16 && id != H_INT08 && id != H_INT1A && id != H_INT09) m->activity++;
     switch (id) {
     case H_POST: post(m); break;
     case H_INT08: {

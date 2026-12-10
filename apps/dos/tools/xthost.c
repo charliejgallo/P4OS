@@ -29,6 +29,11 @@ void *xt_realloc(void *p, size_t n) { return realloc(p, n); }
 void xt_free_buf(void *p) { free(p); }
 
 static FILE *wav;
+/* -S: the picture as the app makes it, a snapshot each frame drawn apart */
+static bool use_snap;
+static bool use_defer;                  /* -D: the AdLib made apart, as the app does */
+static xt_vsnap_t snap;
+static bool snap_have;
 static uint32_t wav_n;
 
 static void wav_out(xt_t *m)
@@ -139,7 +144,19 @@ static void run(xt_t *m, int frames)
     uint32_t i0 = m->icount;
     uint64_t k0 = m->ticks;
     for (int i = 0; i < frames; i++) {
-        xt_frame(m);
+        if (use_snap || use_defer) {
+            m->fb_w = 0;
+            xt_frame_cpu(m);
+            if (xt_sound_opl_busy(m)) xt_sound_opl_play(m);
+            xt_sound_frame_end(m);
+            if (use_snap) {
+                if (xt_video_snap(m, &snap)) snap_have = true;
+            } else {
+                xt_video_render(m);
+            }
+        } else {
+            xt_frame(m);
+        }
         wav_out(m);
         if (m->reboot) {
             printf("reboot\n");
@@ -191,6 +208,8 @@ int main(int argc, char **argv)
         else if (!strcmp(o, "-b")) b = argv[++i];
         else if (!strcmp(o, "-A")) cfg.boot = 0;
         else if (!strcmp(o, "-n")) cfg.adlib = cfg.sb = false;
+        else if (!strcmp(o, "-S")) use_snap = true;
+        else if (!strcmp(o, "-D")) use_defer = true;
         else if (!strcmp(o, "-k")) cfg.khz = (uint32_t)atoi(argv[++i]);
         else if (!strcmp(o, "-w")) {
             wav = fopen(argv[++i], "wb");
@@ -211,7 +230,10 @@ int main(int argc, char **argv)
     if (b) m->disk[1] = xt_disk_open(b, true);
     if (c) m->disk[2] = xt_disk_folder(c, 512);
     if (cimg) m->disk[c ? 3 : 2] = xt_disk_open(cimg, false);
+    if (use_defer) xt_sound_defer(m);
     xt_reset(m);
+    snap.bmem = calloc(1, 0x10000);
+    snap.vram = calloc(1, 0x40000);
     for (; i < argc; i++) {
         const char *s = argv[i];
         switch (s[0]) {
@@ -225,7 +247,21 @@ int main(int argc, char **argv)
             run(m, 2);
             break;
         }
-        case 's': xt_video_render(m); m->v.dirty = true; xt_video_render(m); shot(m, s + 1); break;
+        case 's':
+            if (use_snap) {
+                if (snap_have) {
+                    xt_vout_t o = { m->fb, m->pal, 0, 0, false };
+                    xt_video_draw(&snap, &o);
+                    m->fb_w = o.w;
+                    m->fb_h = o.h;
+                    m->mono = o.mono;
+                }
+            } else {
+                m->v.dirty = true;
+                xt_video_render(m);
+            }
+            shot(m, s + 1);
+            break;
         case 'm': {
             int dx = 0, dy = 0, bt = 0;
             sscanf(s + 1, "%d,%d,%d", &dx, &dy, &bt);
@@ -255,6 +291,9 @@ int main(int argc, char **argv)
             printf("uart mcr %02X ier %02X lcr %02X lsr %02X qn %d dx %d dy %d btn %d/%d | pic imr %02X irr %02X isr %02X\n",
                    m->uart.mcr, m->uart.ier, m->uart.lcr, m->uart.lsr, m->uart.qn, m->uart.dx, m->uart.dy,
                    m->uart.btn, m->uart.btn_sent, m->pic[0].imr, m->pic[0].irr, m->pic[0].isr);
+            printf("ticks %llu pit0_next %llu mode %d reload %u armed %d start %llu\n", (unsigned long long)m->ticks,
+                   (unsigned long long)m->pit0_next, m->pit[0].mode, m->pit[0].reload, m->pit[0].armed,
+                   (unsigned long long)m->pit[0].start);
             break;
         case 'i':
             printf("CS:IP %04X:%04X SS:SP %04X:%04X AX %04X BX %04X CX %04X DX %04X FL %04X halted %d mode %02X\n",

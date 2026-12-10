@@ -54,7 +54,8 @@ uint64_t xt_now(xt_t *m)
     if (m->cpt == 0) return m->ticks;
     int32_t used = m->slice_cyc - m->cyc;
     if (used <= 0) return m->ticks;
-    uint64_t t = m->ticks + (((uint64_t)used << 16) / m->cpt);
+    /* cycles to ticks by the reciprocal: a 64-bit division is a libgcc call on RV32 */
+    uint64_t t = m->ticks + (((uint64_t)(uint32_t)used * m->tpc) >> 32);
     return t > m->slice_end ? m->slice_end : t;
 }
 
@@ -67,6 +68,7 @@ void xt_set_speed(xt_t *m, int cpu, uint32_t khz)
     if (khz < 1000) khz = 1000;
     m->cfg.khz = khz;
     m->cpt = (uint32_t)(((uint64_t)khz * 1000u << 16) / XT_PIT_HZ);
+    m->tpc = ((uint64_t)1 << 48) / m->cpt;
 }
 
 /* ---------------------------------------------------------------------------
@@ -209,17 +211,34 @@ static void pit0_schedule(xt_t *m, uint64_t now)
     m->pit0_next = c->start + k * p;
 }
 
+/* the ticks since the count began, in 32 bits: a periodic count's start
+ * is moved forward by whole periods when it is far behind */
+static inline uint32_t pit_el(xt_pit_ch_t *c, uint64_t t, uint32_t p)
+{
+    if (t < c->start) return 0;
+    uint64_t el = t - c->start;
+    if (el >= 0x40000000u) {
+        if (c->mode == 2 || c->mode == 3) {
+            c->start += (el / p) * p;
+            el = t - c->start;
+        } else {
+            el = 0x40000000u;
+        }
+    }
+    return (uint32_t)el;
+}
+
 static uint16_t pit_count(xt_t *m, int ch)
 {
     xt_pit_ch_t *c = &m->pit[ch];
     if (!c->armed) return c->reload;
-    uint64_t el = xt_now(m) - c->start;
     uint32_t p = period(c);
+    uint32_t el = pit_el(c, xt_now(m), p);
     switch (c->mode) {
     case 2:
         return (uint16_t)(p - (el % p));
     case 3: {
-        uint32_t ph = (uint32_t)((el * 2) % p);
+        uint32_t ph = (el % p) * 2 % p;
         return (uint16_t)((p - ph) & ~1u);
     }
     default:
@@ -231,8 +250,8 @@ bool xt_pit2_out(xt_t *m, uint64_t t)
 {
     xt_pit_ch_t *c = &m->pit[2];
     if (!c->gate || !c->armed) return c->mode == 0 ? false : true;
-    uint64_t el = t - c->start;
     uint32_t p = period(c);
+    uint32_t el = pit_el(c, t, p);
     switch (c->mode) {
     case 0: return el >= p;
     case 1: return el >= p;
@@ -272,6 +291,7 @@ static uint8_t pit_in(xt_t *m, int ch)
 static void pit_load(xt_t *m, int ch, uint16_t v)
 {
     xt_pit_ch_t *c = &m->pit[ch];
+    if (ch == 2) xt_sound_run(m);           /* what sounded until now, as it was */
     uint64_t now = xt_now(m);
     c->reload = v;
     c->start = now;
@@ -309,6 +329,7 @@ static void pit_out(xt_t *m, int port, uint8_t v)
             c->rd_msb = false;
             return;
         }
+        if (ch == 2) xt_sound_run(m);
         c->rw = (uint8_t)rw;
         c->mode = (v >> 1) & 7;
         if (c->mode > 5) c->mode -= 4;
@@ -721,6 +742,7 @@ static uint8_t joy_in(xt_t *m)
 static uint8_t xt_in_(xt_t *m, uint16_t port);
 uint8_t xt_in(xt_t *m, uint16_t port)
 {
+    m->activity++;                              /* a program that looks at a port is busy */
     uint8_t v = xt_in_(m, port);
 #ifdef XT_TRACE
     if (getenv("XT_PORTS")) fprintf(stderr, "in  %03X = %02X at %04X:%04X\n", port, v, m->s[XS_CS], m->ip);
@@ -770,6 +792,7 @@ void xt_out(xt_t *m, uint16_t port, uint8_t v)
 #ifdef XT_TRACE
     if (getenv("XT_PORTS")) fprintf(stderr, "out %03X = %02X at %04X:%04X\n", port, v, m->s[XS_CS], m->ip);
 #endif
+    if (port != 0x20 && port != 0xA0) m->activity++;     /* an EOI is no sign of life */
     if (port < 0x10) {
         dma_out(m, port, v);
         return;
@@ -781,6 +804,7 @@ void xt_out(xt_t *m, uint16_t port, uint8_t v)
     case 0x60: kbd_data(m, v); return;
     case 0x61: {
         uint8_t old = m->snd.port61;
+        if ((old ^ v) & 3) xt_sound_run(m);
         m->snd.port61 = v;
         m->pit[2].gate = v & 1;
         if ((v & 1) && !(old & 1) && (m->pit[2].mode == 1 || m->pit[2].mode == 5)) m->pit[2].start = xt_now(m);
@@ -832,6 +856,7 @@ uint8_t xt_mem_rd(xt_t *m, uint32_t a)
 void xt_mem_wr(xt_t *m, uint32_t a, uint8_t v)
 {
     uint32_t pg = a >> 16;
+    m->activity++;
     if (pg == 0xA) {
         xt_vga_wr(m, a, v);
         return;
@@ -858,6 +883,7 @@ void xt_map(xt_t *m)
         bool simple = chain4 && (m->v.gc[5] & 0x08) == 0;
         if (simple) m->rd[0xA] = m->vram;
     }
+    xt_cpu_remap(m);
 }
 
 /* ---------------------------------------------------------------------------
@@ -964,6 +990,13 @@ static uint64_t next_event(xt_t *m, uint64_t end)
 
 bool xt_frame(xt_t *m)
 {
+    xt_frame_cpu(m);
+    return xt_video_render(m);
+}
+
+/* the frame's time without the picture (the app takes a snapshot instead) */
+void xt_frame_cpu(xt_t *m)
+{
     xt_video_frame_timing(m);
     uint64_t end = m->v.frame_start + m->v.frame_ticks;
     while (m->ticks < end) {
@@ -988,5 +1021,4 @@ bool xt_frame(xt_t *m)
     if (m->ticks < end) m->ticks = end;
     xt_sound_run(m);
     m->v.blink++;
-    return xt_video_render(m);
 }

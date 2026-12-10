@@ -79,30 +79,87 @@ static inline void wws(xt_t *m, uint32_t base, uint16_t off, uint16_t v)
     wb(m, base + (uint16_t)(off + 1), (uint8_t)(v >> 8));
 }
 
-static inline uint8_t fetch8(xt_t *m) { return rb(m, m->base[XS_CS] + m->ip++); }
+/* A segment whose whole 64 KB window is plain memory (RAM, or the ROM for
+ * reading) gets a pointer to it: an access is one load at [off], the
+ * offset wrapping inside the segment by itself. The rest (video memory,
+ * the holes, a window across the 1 MB) goes through the pages. */
+static inline uint8_t rb_s(xt_t *m, int s, uint16_t off)
+{
+    const uint8_t *p = m->srd[s];
+    return p ? p[off] : rb(m, m->base[s] + off);
+}
+
+static inline uint16_t rw_s(xt_t *m, int s, uint16_t off)
+{
+    const uint8_t *p = m->srd[s];
+    if (p && off != 0xFFFF) return (uint16_t)(p[off] | p[off + 1] << 8);
+    return rws(m, m->base[s], off);
+}
+
+static inline void wb_s(xt_t *m, int s, uint16_t off, uint8_t v)
+{
+    uint8_t *p = m->swr[s];
+    if (p) p[off] = v;
+    else wb(m, m->base[s] + off, v);
+}
+
+static inline void ww_s(xt_t *m, int s, uint16_t off, uint16_t v)
+{
+    uint8_t *p = m->swr[s];
+    if (p && off != 0xFFFF) {
+        p[off] = (uint8_t)v;
+        p[off + 1] = (uint8_t)(v >> 8);
+        return;
+    }
+    wws(m, m->base[s], off, v);
+}
+
+static inline uint8_t fetch8(xt_t *m)
+{
+    const uint8_t *p = m->srd[XS_CS];
+    return p ? p[m->ip++] : rb(m, m->base[XS_CS] + m->ip++);
+}
 
 static inline uint16_t fetch16(xt_t *m)
 {
-    uint16_t v = rws(m, m->base[XS_CS], m->ip);
+    uint16_t v = rw_s(m, XS_CS, m->ip);
     m->ip += 2;
     return v;
+}
+
+static void seg_window(xt_t *m, int s)
+{
+    uint32_t b = m->base[s], e = b + 0xFFFF;
+    m->srd[s] = m->swr[s] = NULL;
+    if (e >= XT_MEM_SIZE || !m->mem) return;
+    uint32_t p0 = b >> 16, p1 = e >> 16;
+    uint8_t *w0 = m->mem + (p0 << 16), *w1 = m->mem + (p1 << 16);
+    if (m->rd[p0] == w0 && m->rd[p1] == w1) m->srd[s] = m->mem + b;
+    if (m->wr[p0] == w0 && m->wr[p1] == w1) m->swr[s] = m->mem + b;
 }
 
 void xt_cpu_setseg(xt_t *m, int s, uint16_t v)
 {
     m->s[s] = v;
     m->base[s] = (uint32_t)v << 4;
+    seg_window(m, s);
+}
+
+/* the pages changed (a video mode, the memory's size): the windows again */
+void xt_cpu_remap(xt_t *m)
+{
+    for (int s = 0; s < 4; s++) seg_window(m, s);
 }
 
 void xt_cpu_push(xt_t *m, uint16_t v)
 {
     SP -= 2;
-    wws(m, m->base[XS_SS], SP, v);
+    ww_s(m, XS_SS, SP, v);
 }
 
 uint16_t xt_cpu_pop(xt_t *m)
 {
-    uint16_t v = rws(m, m->base[XS_SS], SP);
+    uint16_t v = rw_s(m, XS_SS, SP);
     SP += 2;
     return v;
 }
@@ -110,8 +167,11 @@ uint16_t xt_cpu_pop(xt_t *m)
 #define PUSH(v) xt_cpu_push(m, (uint16_t)(v))
 #define POP()   xt_cpu_pop(m)
 
+static void flags_sync(xt_t *m);
+
 uint16_t xt_cpu_flags(xt_t *m)
 {
+    flags_sync(m);
     if (m->is286) return (uint16_t)((FL & 0x0FD5) | 0x0002);
     return (uint16_t)((FL & 0x0FD5) | 0xF002);
 }
@@ -119,64 +179,169 @@ uint16_t xt_cpu_flags(xt_t *m)
 static void set_flags(xt_t *m, uint16_t f)
 {
     FL = (uint16_t)(f & 0x0FD5);
+    m->lop = 0;
 }
 
 /* ---------------------------------------------------------------------------
- * Flags
+ * Flags. The arithmetic ones (CF PF AF ZF SF OF) are kept lazily: an ADD,
+ * SUB, CMP, logic operation, INC or DEC only notes its operands and
+ * result, and the flags are worked out when something reads them (a
+ * conditional jump, ADC, PUSHF, an interrupt). Most results are never
+ * looked at: the next operation replaces them. The rest of the
+ * instructions (shifts, BCD, MUL) settle the lazy state first and write
+ * FL as they always did.
  * ------------------------------------------------------------------------ */
 
+enum { LF_NONE, LF_ADD8, LF_ADD16, LF_SUB8, LF_SUB16, LF_LOG8, LF_LOG16, LF_INC8, LF_INC16, LF_DEC8, LF_DEC16 };
+
+static inline uint16_t szp8v(uint32_t r)
+{
+    r &= 0xFF;
+    return (uint16_t)((r ? 0 : XF_ZF) | (r & 0x80) | PAR[r]);
+}
+
+static inline uint16_t szp16v(uint32_t r)
+{
+    r &= 0xFFFF;
+    return (uint16_t)((r ? 0 : XF_ZF) | ((r >> 8) & 0x80) | PAR[r & 0xFF]);
+}
+
+/* the arithmetic flags the lazy state stands for */
+static uint16_t lazy_eval(const xt_t *m)
+{
+    uint32_t r = m->lres, a = m->la, b = m->lb;
+    switch (m->lop) {
+    case LF_ADD8:
+        return (uint16_t)(((r >> 8) & 1) | ((a ^ b ^ r) & 0x10) | (((r ^ a) & (r ^ b) & 0x80) << 4) | szp8v(r));
+    case LF_ADD16:
+        return (uint16_t)(((r >> 16) & 1) | ((a ^ b ^ r) & 0x10) | (((r ^ a) & (r ^ b) & 0x8000) >> 4) | szp16v(r));
+    case LF_SUB8:
+        return (uint16_t)(((r >> 8) & 1) | ((a ^ b ^ r) & 0x10) | (((a ^ b) & (a ^ r) & 0x80) << 4) | szp8v(r));
+    case LF_SUB16:
+        return (uint16_t)(((r >> 16) & 1) | ((a ^ b ^ r) & 0x10) | (((a ^ b) & (a ^ r) & 0x8000) >> 4) | szp16v(r));
+    case LF_LOG8: return szp8v(r);
+    case LF_LOG16: return szp16v(r);
+    case LF_INC8:
+        return (uint16_t)(m->lcf | ((a ^ b ^ r) & 0x10) | (((r ^ a) & (r ^ b) & 0x80) << 4) | szp8v(r));
+    case LF_INC16:
+        return (uint16_t)(m->lcf | ((a ^ b ^ r) & 0x10) | (((r ^ a) & (r ^ b) & 0x8000) >> 4) | szp16v(r));
+    case LF_DEC8:
+        return (uint16_t)(m->lcf | ((a ^ b ^ r) & 0x10) | (((a ^ b) & (a ^ r) & 0x80) << 4) | szp8v(r));
+    case LF_DEC16:
+        return (uint16_t)(m->lcf | ((a ^ b ^ r) & 0x10) | (((a ^ b) & (a ^ r) & 0x8000) >> 4) | szp16v(r));
+    default: return (uint16_t)(m->fl & ARITH);
+    }
+}
+
+static void flags_sync(xt_t *m)
+{
+    if (!m->lop) return;
+    FL = (uint16_t)((FL & ~ARITH) | lazy_eval(m));
+    m->lop = LF_NONE;
+}
+
+/* the whole of FL as it stands, without settling it */
+static inline uint16_t flags_now(const xt_t *m)
+{
+    return m->lop ? (uint16_t)((m->fl & ~ARITH) | lazy_eval(m)) : m->fl;
+}
+
+static inline unsigned cf_now(const xt_t *m)
+{
+    switch (m->lop) {
+    case LF_NONE: return m->fl & XF_CF;
+    case LF_ADD8: case LF_SUB8: return (m->lres >> 8) & 1;
+    case LF_ADD16: case LF_SUB16: return (m->lres >> 16) & 1;
+    case LF_LOG8: case LF_LOG16: return 0;
+    default: return m->lcf;
+    }
+}
+
+static inline bool zf_now(const xt_t *m)
+{
+    switch (m->lop) {
+    case LF_NONE: return (m->fl & XF_ZF) != 0;
+    case LF_ADD8: case LF_SUB8: case LF_LOG8: case LF_INC8: case LF_DEC8: return (m->lres & 0xFF) == 0;
+    default: return (m->lres & 0xFFFF) == 0;
+    }
+}
+
+/* for the instructions that still set the flags themselves (after a sync) */
 static inline void szp8(xt_t *m, uint8_t r)
 {
-    FL = (uint16_t)((FL & ~(XF_ZF | XF_SF | XF_PF)) | (r ? 0 : XF_ZF) | (r & 0x80) | PAR[r]);
+    FL = (uint16_t)((FL & ~(XF_ZF | XF_SF | XF_PF)) | szp8v(r));
 }
 
 static inline void szp16(xt_t *m, uint16_t r)
 {
-    FL = (uint16_t)((FL & ~(XF_ZF | XF_SF | XF_PF)) | (r ? 0 : XF_ZF) | ((r >> 8) & 0x80) | PAR[r & 0xFF]);
+    FL = (uint16_t)((FL & ~(XF_ZF | XF_SF | XF_PF)) | szp16v(r));
+}
+
+static inline void lazy(xt_t *m, uint8_t op, uint32_t a, uint32_t b, uint32_t r)
+{
+    m->lop = op;
+    m->la = a;
+    m->lb = b;
+    m->lres = r;
 }
 
 static inline uint8_t add8(xt_t *m, uint8_t a, uint8_t b, int c)
 {
     uint32_t r = (uint32_t)a + b + c;
-    FL = (uint16_t)((FL & ~ARITH) | ((r >> 8) & 1) | ((a ^ b ^ r) & 0x10) | (((r ^ a) & (r ^ b) & 0x80) << 4));
-    szp8(m, (uint8_t)r);
+    lazy(m, LF_ADD8, a, b, r);
     return (uint8_t)r;
 }
 
 static inline uint16_t add16(xt_t *m, uint16_t a, uint16_t b, int c)
 {
     uint32_t r = (uint32_t)a + b + c;
-    FL = (uint16_t)((FL & ~ARITH) | ((r >> 16) & 1) | ((a ^ b ^ r) & 0x10) | (((r ^ a) & (r ^ b) & 0x8000) >> 4));
-    szp16(m, (uint16_t)r);
+    lazy(m, LF_ADD16, a, b, r);
     return (uint16_t)r;
 }
 
 static inline uint8_t sub8(xt_t *m, uint8_t a, uint8_t b, int c)
 {
     uint32_t r = (uint32_t)a - b - c;
-    FL = (uint16_t)((FL & ~ARITH) | ((r >> 8) & 1) | ((a ^ b ^ r) & 0x10) | (((a ^ b) & (a ^ r) & 0x80) << 4));
-    szp8(m, (uint8_t)r);
+    lazy(m, LF_SUB8, a, b, r);
     return (uint8_t)r;
 }
 
 static inline uint16_t sub16(xt_t *m, uint16_t a, uint16_t b, int c)
 {
     uint32_t r = (uint32_t)a - b - c;
-    FL = (uint16_t)((FL & ~ARITH) | ((r >> 16) & 1) | ((a ^ b ^ r) & 0x10) | (((a ^ b) & (a ^ r) & 0x8000) >> 4));
-    szp16(m, (uint16_t)r);
+    lazy(m, LF_SUB16, a, b, r);
     return (uint16_t)r;
 }
 
 static inline void logic8(xt_t *m, uint8_t r)
 {
-    FL &= (uint16_t)~ARITH;
-    szp8(m, r);
+    m->lop = LF_LOG8;
+    m->lres = r;
 }
 
 static inline void logic16(xt_t *m, uint16_t r)
 {
-    FL &= (uint16_t)~ARITH;
-    szp16(m, r);
+    m->lop = LF_LOG16;
+    m->lres = r;
+}
+
+/* INC and DEC leave CF as it was */
+static inline uint8_t inc8(xt_t *m, uint8_t a, bool dec)
+{
+    uint8_t cf = (uint8_t)cf_now(m);
+    uint32_t r = dec ? (uint32_t)a - 1 : (uint32_t)a + 1;
+    lazy(m, dec ? LF_DEC8 : LF_INC8, a, 1, r);
+    m->lcf = cf;
+    return (uint8_t)r;
+}
+
+static inline uint16_t inc16(xt_t *m, uint16_t a, bool dec)
+{
+    uint8_t cf = (uint8_t)cf_now(m);
+    uint32_t r = dec ? (uint32_t)a - 1 : (uint32_t)a + 1;
+    lazy(m, dec ? LF_DEC16 : LF_INC16, a, 1, r);
+    m->lcf = cf;
+    return (uint16_t)r;
 }
 
 /* the eight ALU operations of 00-3F, 80-83: 0 ADD 1 OR 2 ADC 3 SBB 4 AND 5 SUB 6 XOR 7 CMP */
@@ -185,8 +350,8 @@ static uint8_t alu8(xt_t *m, int op, uint8_t a, uint8_t b)
     switch (op) {
     case 0: return add8(m, a, b, 0);
     case 1: a |= b; logic8(m, a); return a;
-    case 2: return add8(m, a, b, FL & XF_CF);
-    case 3: return sub8(m, a, b, FL & XF_CF);
+    case 2: return add8(m, a, b, (int)cf_now(m));
+    case 3: return sub8(m, a, b, (int)cf_now(m));
     case 4: a &= b; logic8(m, a); return a;
     case 5: return sub8(m, a, b, 0);
     case 6: a ^= b; logic8(m, a); return a;
@@ -199,8 +364,8 @@ static uint16_t alu16(xt_t *m, int op, uint16_t a, uint16_t b)
     switch (op) {
     case 0: return add16(m, a, b, 0);
     case 1: a |= b; logic16(m, a); return a;
-    case 2: return add16(m, a, b, FL & XF_CF);
-    case 3: return sub16(m, a, b, FL & XF_CF);
+    case 2: return add16(m, a, b, (int)cf_now(m));
+    case 3: return sub16(m, a, b, (int)cf_now(m));
     case 4: a &= b; logic16(m, a); return a;
     case 5: return sub16(m, a, b, 0);
     case 6: a ^= b; logic16(m, a); return a;
@@ -214,7 +379,7 @@ static uint16_t alu16(xt_t *m, int op, uint16_t a, uint16_t b)
 
 typedef struct {
     uint8_t  mod, reg, rm;
-    uint32_t base;          /* the segment's base               */
+    int      seg;           /* the segment register             */
     uint16_t off;
 } ea_t;
 
@@ -258,7 +423,7 @@ static inline void modrm(xt_t *m, ea_t *e, int seg_ovr, int *cyc)
     }
 done:
     if (seg_ovr >= 0) seg = seg_ovr;
-    e->base = m->base[seg];
+    e->seg = seg;
     e->off = off;
 }
 
@@ -266,14 +431,14 @@ static inline uint8_t get8(xt_t *m, const ea_t *e, int *cyc)
 {
     if (e->mod == 3) return *r8p(m, e->rm);
     *cyc += 4;
-    return rb(m, e->base + e->off);
+    return rb_s(m, e->seg, e->off);
 }
 
 static inline uint16_t get16(xt_t *m, const ea_t *e, int *cyc)
 {
     if (e->mod == 3) return m->r.w[e->rm];
     *cyc += 8;
-    return rws(m, e->base, e->off);
+    return rw_s(m, e->seg, e->off);
 }
 
 static inline void put8(xt_t *m, const ea_t *e, uint8_t v, int *cyc)
@@ -283,7 +448,7 @@ static inline void put8(xt_t *m, const ea_t *e, uint8_t v, int *cyc)
         return;
     }
     *cyc += 4;
-    wb(m, e->base + e->off, v);
+    wb_s(m, e->seg, e->off, v);
 }
 
 static inline void put16(xt_t *m, const ea_t *e, uint16_t v, int *cyc)
@@ -293,7 +458,7 @@ static inline void put16(xt_t *m, const ea_t *e, uint16_t v, int *cyc)
         return;
     }
     *cyc += 8;
-    wws(m, e->base, e->off, v);
+    ww_s(m, e->seg, e->off, v);
 }
 
 /* ---------------------------------------------------------------------------
@@ -335,6 +500,7 @@ void xt_cpu_reset(xt_t *m)
     xt_cpu_setseg(m, XS_CS, 0xFFFF);
     m->ip = 0;
     m->fl = 0;
+    m->lop = LF_NONE;
     m->halted = false;
     m->no_irq = false;
 }
@@ -349,10 +515,14 @@ static uint16_t shift(xt_t *m, int op, uint16_t v, int count, bool word, int *cy
 {
     if (m->is286) count &= 31;
     if (!count) return v;
+    /* the rotates keep SZAP and RCL/RCR read CF: they settle the lazy state;
+     * the shifts set every flag themselves */
+    if (op < 4) flags_sync(m);
+    else m->lop = LF_NONE;
     *cyc += 4 * count;
     uint16_t top = word ? 0x8000 : 0x80;
     uint16_t mask = word ? 0xFFFF : 0xFF;
-    unsigned cf = FL & XF_CF, of = 0;
+    unsigned cf = FL & XF_CF, of = 0;           /* settled above when it matters */
     v &= mask;
     for (int i = 0; i < count; i++) {
         uint16_t in = v;
@@ -465,8 +635,8 @@ static void strop(xt_t *m, uint8_t op, int seg, int rep, int *cyc)
 {
     bool word = op & 1;
     int d = (FL & XF_DF) ? -(word ? 2 : 1) : (word ? 2 : 1);
-    uint32_t src = m->base[seg < 0 ? XS_DS : seg];
-    uint32_t es = m->base[XS_ES];
+    int src = seg < 0 ? XS_DS : seg;
+    const int es = XS_ES;
     int per;
     switch (op) {
     case 0xA4: case 0xA5: per = word ? 25 : 17; break;
@@ -480,26 +650,26 @@ static void strop(xt_t *m, uint8_t op, int seg, int rep, int *cyc)
     for (;;) {
         if (rep && !CX) break;
         switch (op) {
-        case 0xA4: wb(m, es + DI, rb(m, src + SI)); SI += d; DI += d; break;
-        case 0xA5: wws(m, es, DI, rws(m, src, SI)); SI += d; DI += d; break;
-        case 0xA6: sub8(m, rb(m, src + SI), rb(m, es + DI), 0); SI += d; DI += d; break;
-        case 0xA7: sub16(m, rws(m, src, SI), rws(m, es, DI), 0); SI += d; DI += d; break;
-        case 0xAA: wb(m, es + DI, AL); DI += d; break;
-        case 0xAB: wws(m, es, DI, AX); DI += d; break;
-        case 0xAC: AL = rb(m, src + SI); SI += d; break;
-        case 0xAD: AX = rws(m, src, SI); SI += d; break;
-        case 0xAE: sub8(m, AL, rb(m, es + DI), 0); DI += d; break;
-        case 0xAF: sub16(m, AX, rws(m, es, DI), 0); DI += d; break;
-        case 0x6C: wb(m, es + DI, xt_in(m, DX)); DI += d; break;
+        case 0xA4: wb_s(m, es, DI, rb_s(m, src, SI)); SI += d; DI += d; break;
+        case 0xA5: ww_s(m, es, DI, rw_s(m, src, SI)); SI += d; DI += d; break;
+        case 0xA6: sub8(m, rb_s(m, src, SI), rb_s(m, es, DI), 0); SI += d; DI += d; break;
+        case 0xA7: sub16(m, rw_s(m, src, SI), rw_s(m, es, DI), 0); SI += d; DI += d; break;
+        case 0xAA: wb_s(m, es, DI, AL); DI += d; break;
+        case 0xAB: ww_s(m, es, DI, AX); DI += d; break;
+        case 0xAC: AL = rb_s(m, src, SI); SI += d; break;
+        case 0xAD: AX = rw_s(m, src, SI); SI += d; break;
+        case 0xAE: sub8(m, AL, rb_s(m, es, DI), 0); DI += d; break;
+        case 0xAF: sub16(m, AX, rw_s(m, es, DI), 0); DI += d; break;
+        case 0x6C: wb_s(m, es, DI, xt_in(m, DX)); DI += d; break;
         case 0x6D: {
             uint16_t v = (uint16_t)(xt_in(m, DX) | xt_in(m, (uint16_t)(DX + 1)) << 8);
-            wws(m, es, DI, v);
+            ww_s(m, es, DI, v);
             DI += d;
             break;
         }
-        case 0x6E: xt_out(m, DX, rb(m, src + SI)); SI += d; break;
+        case 0x6E: xt_out(m, DX, rb_s(m, src, SI)); SI += d; break;
         default: {
-            uint16_t v = rws(m, src, SI);
+            uint16_t v = rw_s(m, src, SI);
             xt_out(m, DX, (uint8_t)v);
             xt_out(m, (uint16_t)(DX + 1), (uint8_t)(v >> 8));
             SI += d;
@@ -510,7 +680,7 @@ static void strop(xt_t *m, uint8_t op, int seg, int rep, int *cyc)
         if (!rep) break;
         CX--;
         if (op == 0xA6 || op == 0xA7 || op == 0xAE || op == 0xAF) {
-            bool z = (FL & XF_ZF) != 0;
+            bool z = zf_now(m);
             if ((rep == 1 && !z) || (rep == 2 && z)) break;
         }
         if (!CX) break;
@@ -526,19 +696,34 @@ static void strop(xt_t *m, uint8_t op, int seg, int rep, int *cyc)
  * One instruction
  * ------------------------------------------------------------------------ */
 
+static inline bool sf_now(const xt_t *m)
+{
+    switch (m->lop) {
+    case LF_NONE: return (m->fl & XF_SF) != 0;
+    case LF_ADD8: case LF_SUB8: case LF_LOG8: case LF_INC8: case LF_DEC8: return (m->lres & 0x80) != 0;
+    default: return (m->lres & 0x8000) != 0;
+    }
+}
+
+/* a condition, from the one flag it needs when it can */
 static inline bool cond(xt_t *m, int c)
 {
-    uint16_t f = FL;
     bool r;
     switch (c >> 1) {
-    case 0: r = f & XF_OF; break;
-    case 1: r = f & XF_CF; break;
-    case 2: r = f & XF_ZF; break;
-    case 3: r = f & (XF_CF | XF_ZF); break;
-    case 4: r = f & XF_SF; break;
-    case 5: r = f & XF_PF; break;
-    case 6: r = ((f & XF_SF) != 0) != ((f & XF_OF) != 0); break;
-    default: r = (f & XF_ZF) || (((f & XF_SF) != 0) != ((f & XF_OF) != 0)); break;
+    case 1: r = cf_now(m); break;
+    case 2: r = zf_now(m); break;
+    case 3: r = cf_now(m) || zf_now(m); break;
+    case 4: r = sf_now(m); break;
+    default: {
+        uint16_t f = flags_now(m);
+        switch (c >> 1) {
+        case 0: r = f & XF_OF; break;
+        case 5: r = f & XF_PF; break;
+        case 6: r = ((f & XF_SF) != 0) != ((f & XF_OF) != 0); break;
+        default: r = (f & XF_ZF) || (((f & XF_SF) != 0) != ((f & XF_OF) != 0)); break;
+        }
+        break;
+    }
     }
     return (c & 1) ? !r : r;
 }
@@ -669,6 +854,7 @@ static void step(xt_t *m)
         break;
 
     case 0x27: {                                    /* DAA */
+        flags_sync(m);
         uint8_t al = AL;
         bool cf = FL & XF_CF, af = FL & XF_AF;
         bool ncf = false, naf = false;
@@ -687,6 +873,7 @@ static void step(xt_t *m)
         break;
     }
     case 0x2F: {                                    /* DAS */
+        flags_sync(m);
         uint8_t al = AL;
         bool cf = FL & XF_CF, af = FL & XF_AF;
         bool ncf = false, naf = false;
@@ -705,6 +892,7 @@ static void step(xt_t *m)
         break;
     }
     case 0x37: case 0x3F: {                         /* AAA, AAS */
+        flags_sync(m);
         bool adj = (AL & 0x0F) > 9 || (FL & XF_AF);
         uint8_t al = AL;
         if (adj) {
@@ -731,20 +919,14 @@ static void step(xt_t *m)
         break;
     }
 
-    case 0x40: case 0x41: case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47: {
-        uint16_t cf = FL & XF_CF;
-        m->r.w[op & 7] = add16(m, m->r.w[op & 7], 1, 0);
-        FL = (uint16_t)((FL & ~XF_CF) | cf);
+    case 0x40: case 0x41: case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47:
+        m->r.w[op & 7] = inc16(m, m->r.w[op & 7], false);
         cyc += 2;
         break;
-    }
-    case 0x48: case 0x49: case 0x4A: case 0x4B: case 0x4C: case 0x4D: case 0x4E: case 0x4F: {
-        uint16_t cf = FL & XF_CF;
-        m->r.w[op & 7] = sub16(m, m->r.w[op & 7], 1, 0);
-        FL = (uint16_t)((FL & ~XF_CF) | cf);
+    case 0x48: case 0x49: case 0x4A: case 0x4B: case 0x4C: case 0x4D: case 0x4E: case 0x4F:
+        m->r.w[op & 7] = inc16(m, m->r.w[op & 7], true);
         cyc += 2;
         break;
-    }
     case 0x50: case 0x51: case 0x52: case 0x53: case 0x55: case 0x56: case 0x57:
         PUSH(m->r.w[op & 7]);
         cyc += 15;
@@ -753,7 +935,7 @@ static void step(xt_t *m)
         if (m->is286) PUSH(SP);
         else {
             SP -= 2;
-            wws(m, m->base[XS_SS], SP, SP);
+            ww_s(m, XS_SS, SP, SP);
         }
         cyc += 15;
         break;
@@ -786,7 +968,7 @@ static void step(xt_t *m)
         }
         {
             int16_t v = (int16_t)m->r.w[e.reg];
-            int16_t lo = (int16_t)rws(m, e.base, e.off), hi = (int16_t)rws(m, e.base, (uint16_t)(e.off + 2));
+            int16_t lo = (int16_t)rw_s(m, e.seg, e.off), hi = (int16_t)rw_s(m, e.seg, (uint16_t)(e.off + 2));
             if (v < lo || v > hi) fault(m, 5);
             cyc += 33;
         }
@@ -812,6 +994,7 @@ static void step(xt_t *m)
             int32_t a = (int16_t)get16(m, &e, &cyc);
             int32_t b = op == 0x69 ? (int16_t)fetch16(m) : (int8_t)fetch8(m);
             int32_t r = a * b;
+            flags_sync(m);
             m->r.w[e.reg] = (uint16_t)r;
             bool ov = r != (int16_t)r;
             FL = (uint16_t)((FL & ~(XF_CF | XF_OF)) | (ov ? XF_CF | XF_OF : 0));
@@ -961,13 +1144,13 @@ static void step(xt_t *m)
     case 0x9B: cyc += 3; break;
     case 0x9C: PUSH(xt_cpu_flags(m)); cyc += 14; break;
     case 0x9D: set_flags(m, POP()); cyc += 12; break;
-    case 0x9E: FL = (uint16_t)((FL & 0xFF00) | (AH & 0xD5)); cyc += 4; break;
-    case 0x9F: AH = (uint8_t)((FL & 0xD5) | 0x02); cyc += 4; break;
+    case 0x9E: flags_sync(m); FL = (uint16_t)((FL & 0xFF00) | (AH & 0xD5)); cyc += 4; break;
+    case 0x9F: flags_sync(m); AH = (uint8_t)((FL & 0xD5) | 0x02); cyc += 4; break;
 
-    case 0xA0: AL = rb(m, m->base[seg < 0 ? XS_DS : seg] + fetch16(m)); cyc += 14; break;
-    case 0xA1: { uint16_t o = fetch16(m); AX = rws(m, m->base[seg < 0 ? XS_DS : seg], o); cyc += 18; break; }
-    case 0xA2: wb(m, m->base[seg < 0 ? XS_DS : seg] + fetch16(m), AL); cyc += 14; break;
-    case 0xA3: { uint16_t o = fetch16(m); wws(m, m->base[seg < 0 ? XS_DS : seg], o, AX); cyc += 18; break; }
+    case 0xA0: AL = rb_s(m, seg < 0 ? XS_DS : seg, fetch16(m)); cyc += 14; break;
+    case 0xA1: { uint16_t o = fetch16(m); AX = rw_s(m, seg < 0 ? XS_DS : seg, o); cyc += 18; break; }
+    case 0xA2: { uint16_t o = fetch16(m); wb_s(m, seg < 0 ? XS_DS : seg, o, AL); } cyc += 14; break;
+    case 0xA3: { uint16_t o = fetch16(m); ww_s(m, seg < 0 ? XS_DS : seg, o, AX); cyc += 18; break; }
     case 0xA4: case 0xA5: case 0xA6: case 0xA7: case 0xAA: case 0xAB: case 0xAC: case 0xAD: case 0xAE: case 0xAF:
         strop(m, op, seg, rep, &cyc);
         break;
@@ -1012,8 +1195,8 @@ static void step(xt_t *m)
             invalid(m);
             break;
         }
-        m->r.w[e.reg] = rws(m, e.base, e.off);
-        xt_cpu_setseg(m, op == 0xC4 ? XS_ES : XS_DS, rws(m, e.base, (uint16_t)(e.off + 2)));
+        m->r.w[e.reg] = rw_s(m, e.seg, e.off);
+        xt_cpu_setseg(m, op == 0xC4 ? XS_ES : XS_DS, rw_s(m, e.seg, (uint16_t)(e.off + 2)));
         cyc += 24;
         break;
     case 0xC6:
@@ -1038,7 +1221,7 @@ static void step(xt_t *m)
             uint16_t frame = SP;
             for (int i = 1; i < level; i++) {
                 BP -= 2;
-                PUSH(rws(m, m->base[XS_SS], BP));
+                PUSH(rw_s(m, XS_SS, BP));
             }
             if (level) PUSH(frame);
             BP = frame;
@@ -1067,7 +1250,7 @@ static void step(xt_t *m)
     case 0xCC: xt_cpu_int(m, 3); cyc += 72; break;
     case 0xCD: { uint8_t n = fetch8(m); xt_cpu_int(m, n); cyc += 71; break; }
     case 0xCE:
-        if (FL & XF_OF) {
+        if (flags_now(m) & XF_OF) {
             xt_cpu_int(m, 4);
             cyc += 73;
         } else {
@@ -1100,6 +1283,7 @@ static void step(xt_t *m)
             fault(m, 0);
             break;
         }
+        flags_sync(m);
         uint8_t al = AL;
         AH = (uint8_t)(al / b);
         AL = (uint8_t)(al % b);
@@ -1116,8 +1300,8 @@ static void step(xt_t *m)
         cyc += 60;
         break;
     }
-    case 0xD6: AL = (FL & XF_CF) ? 0xFF : 0; cyc += 3; break;   /* SALC */
-    case 0xD7: AL = rb(m, m->base[seg < 0 ? XS_DS : seg] + (uint16_t)(BX + AL)); cyc += 11; break;
+    case 0xD6: AL = cf_now(m) ? 0xFF : 0; cyc += 3; break;   /* SALC */
+    case 0xD7: AL = rb_s(m, seg < 0 ? XS_DS : seg, (uint16_t)(BX + AL)); cyc += 11; break;
     case 0xD8: case 0xD9: case 0xDA: case 0xDB: case 0xDC: case 0xDD: case 0xDE: case 0xDF:
         modrm(m, &e, seg, &cyc);                    /* no coprocessor: nothing happens */
         cyc += 2;
@@ -1126,7 +1310,7 @@ static void step(xt_t *m)
     case 0xE0: case 0xE1: case 0xE2: {
         int8_t d = (int8_t)fetch8(m);
         CX--;
-        bool z = (FL & XF_ZF) != 0;
+        bool z = zf_now(m);
         bool go = CX && (op == 0xE2 || (op == 0xE1 && z) || (op == 0xE0 && !z));
         if (go) {
             m->ip = (uint16_t)(m->ip + d);
@@ -1179,7 +1363,7 @@ static void step(xt_t *m)
         break;
     }
     case 0xF4: m->halted = true; cyc += 2; break;
-    case 0xF5: FL ^= XF_CF; cyc += 2; break;
+    case 0xF5: flags_sync(m); FL ^= XF_CF; cyc += 2; break;
     case 0xF6: case 0xF7: {
         modrm(m, &e, seg, &cyc);
         bool w = op & 1;
@@ -1207,6 +1391,7 @@ static void step(xt_t *m)
         case 4: case 5: {
             bool sign = e.reg == 5;
             bool ov;
+            flags_sync(m);
             if (w) {
                 uint16_t v = get16(m, &e, &cyc);
                 uint32_t r;
@@ -1248,22 +1433,19 @@ static void step(xt_t *m)
         }
         break;
     }
-    case 0xF8: FL &= (uint16_t)~XF_CF; cyc += 2; break;
-    case 0xF9: FL |= XF_CF; cyc += 2; break;
+    case 0xF8: flags_sync(m); FL &= (uint16_t)~XF_CF; cyc += 2; break;
+    case 0xF9: flags_sync(m); FL |= XF_CF; cyc += 2; break;
     case 0xFA: FL &= (uint16_t)~XF_IF; cyc += 2; break;
     case 0xFB: FL |= XF_IF; m->no_irq = true; cyc += 2; break;
     case 0xFC: FL &= (uint16_t)~XF_DF; cyc += 2; break;
     case 0xFD: FL |= XF_DF; cyc += 2; break;
     case 0xFE: {
         modrm(m, &e, seg, &cyc);
-        uint16_t cf = FL & XF_CF;
-        if (e.reg == 0) put8(m, &e, add8(m, get8(m, &e, &cyc), 1, 0), &cyc);
-        else if (e.reg == 1) put8(m, &e, sub8(m, get8(m, &e, &cyc), 1, 0), &cyc);
+        if (e.reg <= 1) put8(m, &e, inc8(m, get8(m, &e, &cyc), e.reg == 1), &cyc);
         else {
             invalid(m);
             break;
         }
-        FL = (uint16_t)((FL & ~XF_CF) | cf);
         cyc += 3;
         break;
     }
@@ -1271,10 +1453,8 @@ static void step(xt_t *m)
         modrm(m, &e, seg, &cyc);
         switch (e.reg) {
         case 0: case 1: {
-            uint16_t cf = FL & XF_CF;
             uint16_t v = get16(m, &e, &cyc);
-            put16(m, &e, e.reg ? sub16(m, v, 1, 0) : add16(m, v, 1, 0), &cyc);
-            FL = (uint16_t)((FL & ~XF_CF) | cf);
+            put16(m, &e, inc16(m, v, e.reg == 1), &cyc);
             cyc += 3;
             break;
         }
@@ -1290,7 +1470,7 @@ static void step(xt_t *m)
                 invalid(m);
                 break;
             }
-            uint16_t ip = rws(m, e.base, e.off), cs = rws(m, e.base, (uint16_t)(e.off + 2));
+            uint16_t ip = rw_s(m, e.seg, e.off), cs = rw_s(m, e.seg, (uint16_t)(e.off + 2));
             PUSH(m->s[XS_CS]);
             PUSH(m->ip);
             xt_cpu_setseg(m, XS_CS, cs);
@@ -1307,7 +1487,7 @@ static void step(xt_t *m)
                 invalid(m);
                 break;
             }
-            uint16_t ip = rws(m, e.base, e.off), cs = rws(m, e.base, (uint16_t)(e.off + 2));
+            uint16_t ip = rw_s(m, e.seg, e.off), cs = rw_s(m, e.seg, (uint16_t)(e.off + 2));
             xt_cpu_setseg(m, XS_CS, cs);
             m->ip = ip;
             cyc += 24;
@@ -1322,7 +1502,7 @@ static void step(xt_t *m)
             if (e.mod == 3 && e.rm == XR_SP && !m->is286) {
                 SP -= 2;
                 v = SP;
-                wws(m, m->base[XS_SS], SP, v);
+                ww_s(m, XS_SS, SP, v);
             } else {
                 v = get16(m, &e, &cyc);
                 PUSH(v);
