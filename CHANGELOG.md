@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.40.0 — 2026-12-10
+
+Old computers and consoles, as apps of the Store, each tried on the board
+(`docs/plan/RETRO.md`, `docs/plan/PRUEBAS-PLACA.md`). The ROMs that are
+not free are in none of them: the person copies their own to the card.
+
+- **Arduboy**: the little console's games (`.hex`) from the card, on a
+  console drawn in the colours you choose, with palettes and screen
+  effects for its 128x64 picture; at full speed on the board.
+- **ZX Spectrum**: the 48K, the 128K, the +2 and the +2A/+3 (their ROMs
+  come with it: Amstrad lets emulators give them away), tapes, snapshots
+  and disks, its keyboard on the screen; 50 frames a second at half a core.
+- **Commodore 64 and 128**: disks, tapes and cartridges, the 1541 exact or
+  fast, the SID on the other core; the 128 with its 80 columns, the Z80
+  and CP/M. The joystick on the screen can be hidden.
+- **ScummVM**: LucasArts', Sierra's and Revolution's adventures, one
+  engine loaded at a time; by finger, touchpad, mouse or joystick. The four
+  games ScummVM may give away come as packs in the Store.
+- **DOS**: a PC XT/AT (an 8088 or a 286, CGA/EGA/VGA, AdLib and Sound
+  Blaster) booting FreeDOS, which it writes to the card. Its interpreter
+  runs some 5 million instructions a second on the board, a 286 at 40 MHz.
+- **TI-99/4A**: its cartridges and disks, with the person's ROMs.
+- **Amiga**: an Amiga 500 with the person's Kickstart or the free AROS,
+  floppies in DF0: and DF1:, the picture as a touchpad. "Frames drawn:
+  automatic" draws every other picture while a heavy game would fall
+  behind, so it always runs at its speed. A disk whose loader looks for a
+  protected track the image lacks is said so.
+- The seven in French, Italian and Portuguese (Amiga in German too), and
+  in both icon styles: the packs have 133 apps each.
+
 ## 0.39.1 — 2026-12-09
 
 - **CAS loads again.** 0.39.0's loader kept a place of the file's size for
