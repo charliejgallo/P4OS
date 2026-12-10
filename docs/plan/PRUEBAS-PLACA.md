@@ -82,8 +82,13 @@ se prueba.
       CPU al 100 %, 1,27 M instrucciones por segundo, 40 cuadros de 70.
       **La rápida** (rama `claude/dos-speed-5a5b38`, instalada a mano):
       el prompt a 70 cuadros con la CPU al 3 % (duerme esperando una
-      tecla); Sudoku86 en VGA (modo 13h) a 70 cuadros, CPU 5-6 %. Falta
-      algo que exija la CPU sin parar, para medir el techo.
+      tecla); Sudoku86 en VGA (modo 13h) a 70 cuadros, CPU 5-6 %.
+      **El techo** (2026-12-10): un bucle sin esperas (ADD, MOV a memoria,
+      MUL, SHL, LOOP; un .COM de 22 bytes desde AUTOEXEC.BAT), 286 "lo más
+      rápido que dé": **1,19 M instrucciones por segundo con el núcleo al
+      85 %**, el reloj se asienta en 8,7-9 MHz. Unos 300 ciclos de la placa
+      por instrucción; en la Mac el mismo bucle da 123 M. Lo optimizado
+      fue la espera, no el intérprete.
 - [x] **Commodore 64 / 128** (`apps/c64`, la rama del C128 mergeada a
       `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
       `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
