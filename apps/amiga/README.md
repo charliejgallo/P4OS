@@ -156,6 +156,20 @@ leaves, and a few seconds after the drive goes quiet. The Disks tab's
 Not offered: hard disks, DMS and IPF images, Amiga Forever's RP9
 packages, WHDLoad.
 
+**Disk images that are not the disk.** A plain .adf holds AmigaDOS tracks
+only. A game whose loader reads a track of its own format or its copy
+protection (Rob Northen's Copylock looks for sync word $8914) does not find
+it there, and fails: a Guru, a black screen. The `Disk.N` files of WHDLoad
+installs are such images (WHDLoad's slave reads them by offset and skips
+the protection), and so are copies made without the protection: on the
+board, Rainbow Islands' (Guru #0000000B: Copylock, $8914) and Xenon 2's
+(its own raw tracks, then $8A91: a black screen) do this, while Altered
+Beast, Speedball 2, Magic Pockets, F29 Retaliator, Wings of Fury, RoboCop
+3, James Pond and Pinball Magic from the same installs run. When a program
+looks for a sync word a plain .adf cannot hold, the screen says so once.
+UAE's extended ADF (raw tracks) holds them: a faithful copy of the
+original disk works.
+
 ## Using it
 
 - **The list**: "No disk" (Kickstart's hand with the disk, or AROS's start)
@@ -231,6 +245,14 @@ beside AROS's two ROMs on the board), chip RAM 512 KB or 1 MB, slow RAM
 working copy; the picture the screen scales 1.6 MB, a state 1.1 to 1.3 MB
 while it is written. The worker logs what it took and what is left
 (`memory: ...`), and which allocation failed if one does.
+
+**Where the time goes, on the board.** Every five seconds the worker logs,
+beside the frames' times, how they split (the core's own count: the
+processor's cycle counter read around each part of each line):
+`<disk>: line start N%, line N%, line end N%, CIAs+floppy N%, Paula N%,
+frame end N%`. "Line" is the 68000 with its waits for the bus, the copper
+and the blitter. On the Mac: Pinball Magic 73 % line, 11 % Paula; the
+speed test's load 63 % and 16 %.
 
 **Built as** a static library of its own (`-O2`, position independent)
 linked into `amiga.so` (1.9 MB; the app's files `-Os`), with only the

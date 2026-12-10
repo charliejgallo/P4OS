@@ -141,6 +141,7 @@ struct am_play {
     am_status_t st;
     uint32_t    st_ms;
     int8_t      shown_light;
+    bool        protect_shown;
     uint8_t     shown_power;
 
     fbrec_t     fbr[FB_N];
@@ -1216,6 +1217,16 @@ static void play_frame(am_app_t *a, am_play_t *g)
         g->st_ms = now;
         am_run_status(&g->st);
         status_show(g, false);
+        if (g->st.protect && !g->protect_shown) {
+            g->protect_shown = true;
+            char t[300];
+            snprintf(t, sizeof t,
+                     _("Este disco busca una pista protegida (sincronismo $%04X) que la imagen no tiene: pasa con "
+                       "los discos sacados de WHDLoad o copiados sin la protección. Hace falta una copia fiel del "
+                       "original, como un ADF extendido."),
+                     (unsigned)g->st.protect);
+            aos_ui_toast(t, 8000);
+        }
     }
     uint32_t seq = g->seq;
     if (am_run_frame_ready(&g->seq)) {

@@ -46,7 +46,9 @@ Each change is marked `(P4OS)` in the source.
   the internal RAM).
 - `amiga/am_rp9_none.c` (new) in place of `rp9.c`: no Amiga Forever
   packages, so no zlib or miniz inside the core.
-- `amiga.c`: `amiga_release()` gives back what the core allocated for
+- `amiga.c`: `amiga_profile()`, where the frames' time goes by part of
+  the line (the cycle counter, `mcycle`, read around each);
+  `amiga_release()` gives back what the core allocated for
   itself (the app closes and may be unloaded); the opcode tables' pointer
   is taken from each `amiga_init()`'s config; the debugger's 68000
   description is not referred to when the debugger is off.

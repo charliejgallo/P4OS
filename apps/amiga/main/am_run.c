@@ -159,12 +159,39 @@ static bool state_load(bool slot)
     return ok;
 }
 
+/* A loader looking for a sync word other than AmigaDOS's ($4489) on a
+ * plain .adf: the image holds AmigaDOS tracks only, so a protected or
+ * custom track (Rob Northen's Copylock looks for $8914) is not there and
+ * the program fails (a Guru, a black screen). Disk images taken out of
+ * WHDLoad installs and cracked copies without their protection do this;
+ * the screen says so once. (From the worker, during a frame.) */
+static void disk_hook(uint16_t dsklen, uint16_t sync, uint16_t adkcon, int cylinder, int side, uint32_t pt)
+{
+    (void)dsklen;
+    (void)cylinder;
+    (void)side;
+    (void)pt;
+    if (!(adkcon & 0x0400) || sync == 0x4489 || R.status.protect) return;
+    for (int d = 0; d < 2; d++) {
+        const char *p = amiga_floppy_path(d);
+        if (!p || !p[0]) continue;
+        FILE *f = fopen(p, "rb");
+        char head[8] = { 0 };
+        bool extended = f && fread(head, 1, 8, f) == 8 && !memcmp(head, "UAE-", 4);
+        if (f) fclose(f);
+        if (extended) return;               /* raw tracks: the sync may well be there */
+    }
+    R.status.protect = sync;
+    aos_hal_log(AM_TAG, "the program looks for sync $%04X, which a plain .adf cannot hold", sync);
+}
+
 /* ---------------------------------------------------------------------------
  * The machine
  * ------------------------------------------------------------------------ */
 
 static void free_all(void)
 {
+    amiga_disk_hook = NULL;
     if (R.inited) {
         amiga_release();            /* the disks out (their tracks written), the core's buffers back */
         R.inited = false;
@@ -300,6 +327,7 @@ static bool load(void)
     R.inited = true;
     amiga_floppy_turbo(R.cfg.turbo != 0);
     amiga_audio_enable(true);
+    amiga_disk_hook = disk_hook;
     snprintf(R.status.kick, sizeof R.status.kick, "%s", k->name);
     R.status.ntsc = R.cfg.ntsc;
     title_of(0, NULL);
@@ -449,6 +477,18 @@ static void worker(void *arg)
             aos_hal_log(AM_TAG, "%s: %.1f frames/s, %.2f ms a frame (worst %.2f), cpu %.0f%% of real time",
                         R.md.key, (double)R.status.fps, n_frames ? (double)busy_us / n_frames / 1000.0 : 0.0,
                         (double)worst_us / 1000.0, (double)R.status.load);
+            /* where the frames' time went (the core's own count: the line's
+             * parts; "line" is the 68000 with its bus waits, the copper and
+             * the blitter) */
+            uint64_t pr[AMIGA_PROF_N], tot = 0;
+            amiga_profile(pr);
+            for (int i = 0; i < AMIGA_PROF_N; i++) tot += pr[i];
+            if (tot) {
+                aos_hal_log(AM_TAG, "%s: line start %u%%, line %u%%, line end %u%%, CIAs+floppy %u%%, Paula %u%%, "
+                            "frame end %u%%", R.md.key, (unsigned)(pr[0] * 100 / tot), (unsigned)(pr[1] * 100 / tot),
+                            (unsigned)(pr[2] * 100 / tot), (unsigned)(pr[3] * 100 / tot),
+                            (unsigned)(pr[4] * 100 / tot), (unsigned)(pr[5] * 100 / tot));
+            }
             stats_ms = now_ms;
             n_frames = 0;
             busy_us = worst_us = 0;

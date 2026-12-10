@@ -474,8 +474,41 @@ static void run_line(void)
     }
 }
 
+/* (P4OS) Where a frame's time goes, in the processor's cycles: the
+ * counter read around each part of a line (one instruction on the board's
+ * RISC-V: mcycle; the monotonic clock's nanoseconds elsewhere), added up
+ * until amiga_profile() takes them. A few hundred reads a frame. */
+static uint64_t s_prof[AMIGA_PROF_N];
+
+static inline uint64_t prof_now(void)
+{
+#if defined(__riscv)
+    uint32_t c;
+    __asm__ volatile("csrr %0, mcycle" : "=r"(c));
+    return c;
+#else
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint64_t)t.tv_sec * 1000000000u + (uint64_t)t.tv_nsec;
+#endif
+}
+
+#define PROF(part)                                      \
+    do {                                                \
+        uint64_t t_ = prof_now();                       \
+        s_prof[part] += (uint32_t)(t_ - prof_at);       \
+        prof_at = t_;                                   \
+    } while (0)
+
+void amiga_profile(uint64_t out[AMIGA_PROF_N])
+{
+    memcpy(out, s_prof, sizeof s_prof);
+    memset(s_prof, 0, sizeof s_prof);
+}
+
 void amiga_run_frame(void)
 {
+    uint64_t prof_at = prof_now();
     ami.long_lines = ami_ntsc_beam();
     ami.lines = ami.long_lines ? (ami.lof ? 263 : 262) : (ami.lof ? 313 : 312);
     int frame_cycles = ami_line_start(ami.lines);
@@ -500,13 +533,18 @@ void amiga_run_frame(void)
         if (ami.stall > 4 * CYCLES_LINE) {
             ami.stall = 4 * CYCLES_LINE;
         }
+        PROF(AMIGA_PROF_LINE_START);
         run_line();
+        PROF(AMIGA_PROF_CPU);
         display_line_end();
+        PROF(AMIGA_PROF_DENISE);
         cia_tod_tick(&cia[1]);
         floppy_sync(ami.line_start + 2 * ami_line_cck(ami.line));
         gayle_line();
         input_line();
+        PROF(AMIGA_PROF_OTHER);
         audio_line();
+        PROF(AMIGA_PROF_PAULA);
     }
 
     /* everything that keeps a time moves back by the frame */
@@ -543,6 +581,7 @@ void amiga_run_frame(void)
     if (reset_in > 0 && --reset_in == 0) {
         warm_reset();
     }
+    PROF(AMIGA_PROF_FRAME_END);
 #ifndef ESP_PLATFORM
     (void)insns_before;
 #endif

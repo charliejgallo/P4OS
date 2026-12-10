@@ -158,6 +158,7 @@ typedef struct {
     char     kick[40];              /* the Kickstart running                     */
     char     dfname[2][AM_NAME_MAX];
     float    fps, load;
+    uint16_t protect;               /* a sync word the disk image cannot hold, looked for (0: none) */
 } am_status_t;
 
 bool am_run_start(const am_media_t *md, const am_cfg_t *cfg, bool resume);
