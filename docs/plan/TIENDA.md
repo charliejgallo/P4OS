@@ -1510,6 +1510,13 @@ proyecto).
   `CARRIED_PACKS` y quedan ahí. Comparados después por tamaño y SHA-256
   con los de GitHub; `gen_store.py packs` para los dos tags y `c6.bin`
   otra vez a `v0.33.0`.
+- **La 0.40.0 salió el 2026-12-10** (tag `v0.40.0` en `89126836`), la
+  release retro: Amiga, Commodore 64 y 128, ZX Spectrum, DOS, ScummVM,
+  TI-99/4A y Arduboy, con sus idiomas y sus íconos. Borrador con 123
+  archivos; las 651 referencias del catálogo, sin un error
+  (`docs/internal/RELEASE-0.40.0.md`); "Nuevas", las siete. Notas con una
+  imagen de las siete (`docs/img/release-0.40-retro.jpg`) y capturas de
+  cada una. Publicada, `releases/latest` sirve su catálogo.
 
 ## Preguntas abiertas
 
