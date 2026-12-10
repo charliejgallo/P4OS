@@ -115,6 +115,8 @@ se prueba.
       estado de la PC en RAM interna): 4,90-4,95 M, vuelve a lo de
       d00a7882. Con el estado en PSRAM (`iram=0`) da lo mismo (4,95 M): la
       caché alcanza para esos 8 KB.
+      1bd89544 (el estado otra vez en PSRAM, la versión de la rama): **5,0
+      M por segundo**, 61 ciclos por instrucción, el reloj en 39-40 MHz.
 - [x] **Commodore 64 / 128** (`apps/c64`, la rama del C128 mergeada a
       `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
       `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
