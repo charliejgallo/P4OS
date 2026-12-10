@@ -42,6 +42,7 @@
 #define PACE_MS      60             /* sound kept queued ahead            */
 #define STACK_BYTES  (24 * 1024)    /* PSRAM                               */
 #define STATS_MS     5000
+#define PROF_EVERY   64             /* the CPU's profile: a frame in so many */
 #define KEYQ         256
 #define MAX_KHZ      400000
 #define MIN_KHZ      4772
@@ -306,6 +307,27 @@ static void halves(void *arg, int part)
     else xt_sound_opl_play(R.m);
 }
 
+/* The CPU's profile, the frames it was taken in: the cycles (the board's,
+ * mcycle) an instruction, and the share of each part. */
+static void log_profile(void)
+{
+    uint64_t pr[XT_PROF_N], n, tot = 0;
+    xt_cpu_profile(pr, &n);
+    for (int i = 0; i < XT_PROF_N; i++) tot += pr[i];
+    if (!tot || !n) return;
+    unsigned p[XT_PROF_N];
+    for (int i = 0; i < XT_PROF_N; i++) p[i] = (unsigned)((pr[i] * 1000 + tot / 2) / tot);
+    /* the board counts its cycles; the simulator a clock, said in ns */
+    uint32_t hz = xt_prof_hz();
+    unsigned per = hz ? (unsigned)(tot * 1000000000ull / hz / n) : (unsigned)((tot + n / 2) / n);
+    aos_hal_log(DS_TAG, "profile (a frame in %d, %u k instructions): %u %s an instruction; fetch/decode %u.%u%%, "
+                "execute %u.%u%%, memory %u.%u%%, flags %u.%u%%, I/O %u.%u%%, loop %u.%u%%",
+                PROF_EVERY, (unsigned)(n / 1000), per, hz ? "ns" : "cycles",
+                p[XT_PROF_DECODE] / 10, p[XT_PROF_DECODE] % 10, p[XT_PROF_EXEC] / 10, p[XT_PROF_EXEC] % 10,
+                p[XT_PROF_MEM] / 10, p[XT_PROF_MEM] % 10, p[XT_PROF_FLAGS] / 10, p[XT_PROF_FLAGS] % 10,
+                p[XT_PROF_IO] / 10, p[XT_PROF_IO] % 10, p[XT_PROF_LOOP] / 10, p[XT_PROF_LOOP] % 10);
+}
+
 static void worker(void *arg)
 {
     (void)arg;
@@ -327,8 +349,10 @@ static void worker(void *arg)
     const int pace = XT_AUDIO_RATE * PACE_MS / 1000;
     uint64_t next = aos_hal_uptime_us();
     uint32_t last_yield = (uint32_t)aos_hal_uptime_ms(), stats_ms = last_yield, adapt_ms = last_yield;
-    uint32_t n_frames = 0, ins0 = m->icount;
+    uint32_t n_frames = 0, ins0 = m->icount, prof_n = 0;
     uint64_t busy_us = 0, adapt_busy = 0, adapt_total = 0;
+    uint64_t prof_junk[XT_PROF_N], prof_junk_n;
+    xt_cpu_profile(prof_junk, &prof_junk_n);    /* from now on */
 
     while (!aos_hal_worker_should_stop()) {
         uint32_t now_ms = (uint32_t)aos_hal_uptime_ms();
@@ -340,6 +364,9 @@ static void worker(void *arg)
             continue;
         }
         uint64_t t = aos_hal_uptime_us();
+        /* now and then a frame with the CPU's parts timed (slower) */
+        bool prof = ++prof_n % PROF_EVERY == 0;
+        xt_prof_on = prof;
         if (xt_sound_opl_busy(m)) {
             if (!aos_hal_worker_split(halves, NULL)) {
                 halves(NULL, 0);
@@ -348,6 +375,7 @@ static void worker(void *arg)
         } else {
             xt_frame_cpu(m);
         }
+        xt_prof_on = false;
         xt_sound_frame_end(m);
         if (m->reboot) {
             m->reboot = false;
@@ -363,7 +391,7 @@ static void worker(void *arg)
         R.mode = m->v.mode;
 
         uint32_t period_us = (uint32_t)((uint64_t)m->v.frame_ticks * 1000000u / XT_PIT_HZ);
-        if (R.cfg.speed == DS_SPEED_MAX) {
+        if (R.cfg.speed == DS_SPEED_MAX && !prof) {    /* the profile's frame: slower */
             adapt_busy += spent;
             adapt_total += period_us;
             if (now_ms - adapt_ms >= 500 && adapt_total) {
@@ -412,6 +440,7 @@ static void worker(void *arg)
             aos_hal_log(DS_TAG, "%.1f frames/s, cpu %.0f%% of real time, %.2f MHz %s, %u k instructions/s, mode %02X",
                         (double)R.fps, (double)R.load, (double)R.mhz, R.cfg.cpu == XT_CPU_286 ? "286" : "8088",
                         (unsigned)((m->icount - ins0) / dt), m->v.mode & 0xFF);
+            log_profile();
             stats_ms = now_ms;
             n_frames = 0;
             busy_us = 0;

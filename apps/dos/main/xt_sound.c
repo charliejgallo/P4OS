@@ -37,7 +37,6 @@ typedef struct xt_oplw {
     uint8_t  reg, val;
 } xt_oplw_t;
 
-int xt_dma_read(xt_t *m, int ch);
 
 void xt_sound_init(xt_t *m)
 {

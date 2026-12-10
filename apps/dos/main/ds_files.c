@@ -45,7 +45,6 @@ void *xt_alloc(size_t n)
     return ds_psram(n ? n : 1);
 }
 
-void *xt_realloc(void *p, size_t n);
 void *xt_realloc(void *p, size_t n)
 {
 #if !defined(AOS_SIM) && !defined(AOS_SIM_BUILTIN)

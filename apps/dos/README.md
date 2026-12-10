@@ -123,11 +123,81 @@ for 1000 frames of the PC; after: the PC's thread, as the app runs it):
 
 The busy loop is a little slower on the M2, which computes eager flags
 for free; on the P4, in order, lazy flags are some 2-4 times fewer
-instructions for ADD, INC and CMP+Jcc. **To be measured on the board**:
-the app logs every 5 s the frames a second, the core's share and the
-instructions a second (`[dos]`). Next, if a game still falls short: the
-PC's state in internal RAM (as Arduboy's), and the speaker and the Sound
-Blaster on the other core too.
+instructions for ADD, INC and CMP+Jcc.
+
+**On the board (2026-12-10, after that):** a 22-byte loop run from
+AUTOEXEC (ADD, MOV to memory, ADD from memory, INC, MUL, SHL, LOOP), the
+286 at "as fast as it goes": 70.1 frames a second, 85% of the core,
+8.8-9 MHz, 1.19 million instructions a second. At 360 MHz, some 300
+cycles an instruction: the interpreter's own ceiling.
+
+**The interpreter's loop (`claude/dos-cpu-5a5b38`):**
+
+- **One function runs the instructions** (`xt_exec.inc`), not a call
+  each: IP, the budget and the count in registers, written back only
+  around a call out (an interrupt, a port, the BIOS, a string
+  instruction). The prefixes are cases of the same switch; all 256 are
+  cases, so the jump table needs no bounds check.
+- **The code through one pointer.** CS's window is looked up once an
+  instruction; where it can't be read straight (video memory, a hole) or
+  near the segment's end, the next 32 bytes are copied and read the same
+  way: a fetch is one load, no check.
+- **ModR/M in place.** The register form never leaves the case; an
+  address comes from a table by mod and r/m (the two registers added,
+  the segment, the displacement's size, the 8088's cycles), with no call
+  and no switch: before, a call to `modrm()` and the struct it filled.
+- **Each case knows its operation.** ADD, OR, ADC... in 00-3F and the
+  sixteen conditional jumps are a case each, so the ALU's and the
+  condition's switches fold away; SHL, SHR, SAR by one skip the shift
+  loop.
+- **No multiply an instruction.** A 286 gets its run's budget scaled
+  once (cycles × 256 / its scale) and the instructions count the 8088's
+  cycles as they are. This also fixes a bug: the 286 rounded each
+  instruction's scaled cycles down, so NOP, INC, MOV and ADD between
+  registers cost nothing at all, a loop of them never ended the frame,
+  and a 286 ran a little faster than its clock.
+- **No calls through the PLT.** The app's own functions and data were
+  reached through the GOT and the PLT, as a shared object does by
+  default (`xt_cpu_push`, `xt_mem_rd`, every global): now hidden, a
+  direct call and a PC-relative load. The memory helpers are forced
+  inline (GCC had stopped inlining them in the big function) and the
+  loop's code is in one section (`.text.xt_hot`).
+
+**On the Mac** (M2, `tools/xthost.c`, the same loop as `LOOP22.COM` and
+the cases above; best of three):
+
+| | before | after |
+|---|---|---|
+| the 22-byte loop, 286: the Mac's instructions an emulated one | 166 | 71 |
+| the same, emulated instructions a second | 116 M | 299 M |
+| Sudoku86 in CGA, 8088 at 4.77 MHz, 1000 frames | 0.049 s | 0.028 s |
+| EDIT, typing a line, 286 at 12 MHz | 0.097 s | 0.049 s |
+| Space Invaders' attract mode, 1000 frames | 0.121 s | 0.078 s |
+
+SingleStepTests' 8088 suite gives the same results (2.9 million tests;
+the five known files, undefined flags pushed on a divide error), and the
+screens of ten cases (prompt, EDIT, Sudoku86 in VGA and CGA, EGA, VGA
+mode 12h, CGA, Hercules, Space Invaders) are identical byte for byte on
+the 8088. On the 286 two change, by the cycles it now pays: Invaders'
+stars elsewhere, and a test typed while it was still booting.
+
+**The profile.** One frame in 64 runs a copy of the loop that times its
+parts with the board's cycle counter (`mcycle`; the copy marks where each
+part begins, and what a mark costs is measured and taken off). Every 5 s,
+beside the frames a second:
+
+    [dos] profile (a frame in 64, 1599 k instructions): N cycles an instruction;
+          fetch/decode %, execute %, memory %, flags %, I/O %, loop %
+
+fetch/decode: the opcode, prefixes, ModR/M and immediates; execute: the
+case's own work, the ALU, the jump to the case; memory: the data's reads
+and writes and the stack; flags: worked out from the lazy state (a
+conditional jump, ADC, PUSHF, MUL); I/O: ports, INT, the BIOS, the
+exceptions; loop: between instructions (the count, the budget, the
+interrupts). Those frames are left out of the "as fast as it goes"
+speed's measure. In the Mac (`xthost -P`, every frame) the loop above
+gives fetch/decode 27%, execute 40%, memory 4%, flags 10%, loop 19%.
+**To be measured on the board** with the same `.COM`.
 
 ## Tested
 
@@ -151,9 +221,10 @@ Blaster on the other core too.
 | | |
 |---|---|
 | `main/xt.h`, `xt_*.c` | the PC: CPU, machine, BIOS, video, disks, folder, sound, OPL2, fonts |
+| `main/xt_exec.inc` | the CPU's loop, in `xt_cpu.c` twice: plain and with the profile |
 | `main/ds.h`, `ds_*.c`, `dos.c` | the app: card, worker, picture, keyboard, screen, menu |
 | `freedos/` | FreeDOS's files (`tools/mkfreedos.py`), into C by `freedos.cmake` |
-| `tools/xthost.c` | the PC in the Mac: boots, types, mouse, screenshots, WAV |
+| `tools/xthost.c` | the PC in the Mac: boots, types, mouse, screenshots, WAV, the profile (`-P`) |
 | `tools/xtcpu_test.c`, `sst_conv.py` | the CPU against SingleStepTests |
 | `tools/mkfont.py` | the fonts (`main/xt_font.c`) |
 

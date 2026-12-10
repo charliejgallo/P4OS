@@ -545,7 +545,6 @@ static void dma_out(xt_t *m, uint16_t port, uint8_t v)
 }
 
 /* a byte from memory on a channel; -1 when it is masked */
-int xt_dma_read(xt_t *m, int ch);
 int xt_dma_read(xt_t *m, int ch)
 {
     xt_dma_t *d = &m->dma;
