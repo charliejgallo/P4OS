@@ -29,9 +29,9 @@ se prueba.
       usuario en `/ti99/bios/` (no van en git), el cartucho de prueba
       `p4os` acostado a 60 cuadros, CPU 46-49 % (7,6-8,1 ms por cuadro),
       mostrado a unos 44 por segundo (factor 2, 732x564). Joystick y
-      botones en pantalla bien. Una captura a los 20 s del arranque
-      salió con el menú (pestaña Controles) encimado y desordenado; las
-      siguientes, limpias: falta ver si se repite.
+      botones en pantalla bien. Una captura salió con el menú encimado
+      y desordenado: el usuario lo estaba abriendo en ese momento (una
+      captura a mitad de la animación, no una falla).
 - [x] **DOS** (`apps/dos`, mergeada a `main`): FreeDOS arranca hasta
       `C:\>` acostada. La primera versión no llegaba: 286 a 12 MHz con la
       CPU al 100 %, 1,27 M instrucciones por segundo, 40 cuadros de 70.
