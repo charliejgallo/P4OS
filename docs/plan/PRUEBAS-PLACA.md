@@ -89,6 +89,11 @@ se prueba.
       85 %**, el reloj se asienta en 8,7-9 MHz. Unos 300 ciclos de la placa
       por instrucción; en la Mac el mismo bucle da 123 M. Lo optimizado
       fue la espera, no el intérprete.
+      **El intérprete en una función** (rama `claude/dos-cpu-5a5b38`,
+      69ed254c): el mismo bucle a **2,47 M instrucciones por segundo**
+      (×2,08), núcleo al 86 %, el reloj en 19,3-20 MHz. Perfil: 73-75
+      ciclos por instrucción; decodificar 33-39 %, ejecutar 27-29 %,
+      flags 12-13 %, el bucle 19-25 %, memoria 1 %.
 - [x] **Commodore 64 / 128** (`apps/c64`, la rama del C128 mergeada a
       `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
       `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
