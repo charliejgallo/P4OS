@@ -14,7 +14,7 @@ from Chrome or Edge over USB, with no tools to install.
 It has a home screen with pages, folders and a dock, a control centre and
 notifications, and a lock screen with an optional code, and it runs in
 portrait or landscape. There are twenty-five built-in apps and, since
-0.30, a **Store** that installs more than eighty others on the microSD,
+0.30, a **Store** that installs more than a hundred others on the microSD,
 loaded as shared objects:
 
 - **A store of its own:** the board lists, installs and updates its apps
@@ -29,6 +29,10 @@ loaded as shared objects:
   mini golf in six worlds, a bridge builder with physics, a tower defense over ten worlds, a pipes game with six
   liquids, Doom at 35 fps and Duke Nukem 3D; and an emulator of
   fourteen consoles, the Game Boy Advance and the Neo Geo at full speed.
+- **Old computers, since 0.40:** an Amiga 500, a Commodore 64 and 128 (with
+  CP/M), a ZX Spectrum, a TI-99/4A, a PC XT/AT booting FreeDOS, ScummVM's
+  adventures and the Arduboy, each its own app and each tried on the board
+  at the real machine's speed. [More below](#old-computers).
 - **Tools:** notes with task lists, a street map with offline zones,
   internet radio, IP cameras, video, a 3D viewer, a tuner, a drawing app,
   a VNC viewer for a computer's screen, every 3D printer in the house
@@ -1058,6 +1062,47 @@ its module; Snes9x's and the Mega Drive's Z80 forbid commercial use
 ([THIRD-PARTY.md](THIRD-PARTY.md)). The screenshots are of free homebrew
 games in the simulator.
 
+### Old computers
+
+Seven apps of the Store, since 0.40, each a machine of its own written or
+adapted for the board, tried on it at the real machine's speed
+([docs/plan/RETRO.md](docs/plan/RETRO.md) has the plan and what each one
+costs). The ROMs that are not free come with none of them: you copy your
+own to the card, and each app says which it found and which it misses.
+
+| Amiga 500 | Commodore 128 | ZX Spectrum | DOS | ScummVM | TI-99/4A | Arduboy |
+|---|---|---|---|---|---|---|
+| <img src="docs/img/app-amiga-lib.png" width="105"> | <img src="docs/img/app-c64-c128.png" width="105"> | <img src="docs/img/app-spectrum.png" width="105"> | <img src="docs/img/app-dos.jpg" width="105"> | <img src="docs/img/app-scummvm.jpg" width="105"> | <img src="docs/img/app-ti99.png" width="105"> | <img src="docs/img/app-arduboy.png" width="105"> |
+
+- **Amiga** ([apps/amiga/README.md](apps/amiga/README.md)): an Amiga 500
+  with your Kickstart or the free AROS, floppies (`.adf`, `.adz`, zip) in
+  DF0: and DF1:, the picture as a touchpad, a USB mouse, the joystick in
+  port 2, scanlines and a CRT mask. "Frames drawn: automatic" draws every
+  other picture while a heavy game would fall behind, so the game and its
+  sound always run at their speed.
+- **Commodore 64 and 128** ([apps/c64/README.md](apps/c64/README.md)):
+  disks, tapes, programs and cartridges, the 1541 exact (its own 6502) or
+  fast, the SID on the other core; the 128 with its 80 columns, the Z80
+  and CP/M 3.0. 50 frames a second at 40 % of a core.
+- **ZX Spectrum** ([apps/spectrum/README.md](apps/spectrum/README.md)): the
+  48K, 128K, +2 and +2A/+3, whose ROMs Amstrad lets emulators give away;
+  tapes, snapshots and disks.
+- **DOS** ([apps/dos/README.md](apps/dos/README.md)): a PC XT/AT, an 8088
+  or a 286 with CGA, EGA, VGA or Hercules, AdLib and Sound Blaster, the
+  card's `dos/c` as its C:, booting FreeDOS. Its interpreter runs about 5
+  million instructions a second on the board: a 286 at 40 MHz.
+- **ScummVM** ([apps/scummvm/README.md](apps/scummvm/README.md)): 2.9.1
+  with LucasArts' SCUMM, Sierra's AGI and SCI, and the engines of Beneath
+  a Steel Sky, Flight of the Amazon Queen, Lure of the Temptress and
+  Drascula, one engine loaded at a time. Those four games, which ScummVM
+  may give away, are packs in the Store.
+- **TI-99/4A** ([apps/ti99/README.md](apps/ti99/README.md)): its cartridges
+  (banked too), TI BASIC, and disks through TI's disk controller (its ROM,
+  like the console's, is yours to copy).
+- **Arduboy** ([apps/arduboy/README.md](apps/arduboy/README.md)): the little
+  console's `.hex` games on a console drawn in the colours you choose, with
+  palettes and screen effects.
+
 ### The Store
 
 The apps of the card are not copied by hand any more (since 0.30). The
@@ -1680,6 +1725,11 @@ language); an app's page brings its own with the app.
   pad with the d-pad and two buttons held at once, which needed the touch
   to read more than two fingers.
 - The microSD, music and the speaker.
+- The old computers (0.40), each with free programs and the user's own:
+  the Amiga at 50 frames a second in Speedball 2, Altered Beast or F29
+  Retaliator, the C64 at 40 % of a core, the Spectrum at half a core, the
+  TI-99/4A and ScummVM's Beneath a Steel Sky at their speed, the Arduboy at
+  full speed, and DOS at 5 million instructions a second.
 - The games and most of the tools, in both orientations.
 - The BOOT button and safe mode.
 - Two IP cameras on the network: a doorbell's H.264 (its 704x576 stream
@@ -1996,6 +2046,7 @@ Where something is a guess, it says so.
 | [EMOJI.md](docs/EMOJI.md) | the colour emoji pack and how a text gets them |
 | [MODULES.md](docs/MODULES.md) | the 40-pin header, `modules.txt`, I2C, SPI and GPIO from apps, Ethernet and the tools for the wire |
 | [apps/emulador/README.md](apps/emulador/README.md) | the emulator: the consoles, the card's folders, the modules, what was measured |
+| [apps/amiga](apps/amiga/README.md), [c64](apps/c64/README.md), [spectrum](apps/spectrum/README.md), [dos](apps/dos/README.md), [scummvm](apps/scummvm/README.md), [ti99](apps/ti99/README.md), [arduboy](apps/arduboy/README.md) | the old computers: what each machine has, the card's folders, the ROMs it asks for, what was measured on the board |
 | [apps/pinball/README.md](apps/pinball/README.md) | the pinball: the tables, the rules, adding a table, rendering and packing, what was measured |
 | [apps/bastion/README.md](apps/bastion/README.md) | Bastión: the towers and the aliens, how a frame is composed, the Blender scripts, the bot that sets the difficulty, what was measured |
 | [apps/canos/README.md](apps/canos/README.md) | Caños: the modes, the generator, the six liquids and how they are drawn, what was measured |
@@ -2020,7 +2071,12 @@ the character, and are not affiliated with or endorsed by Anthropic. Doom is
 id Software's, Duke Nukem is Gearbox Software's (the Duke Nukem 3D app is
 unofficial), and Home Assistant is its owners'. The consoles the Emulador
 plays are their makers' (Nintendo, Sega, SNK, NEC, Atari, Coleco), and the
-app is not affiliated with any of them. 3D Pinball Space Cadet is
+app is not affiliated with any of them. Amiga and Commodore are their
+owners' marks, ZX Spectrum is Sky's and its ROMs are Amstrad's, the TI-99/4A
+is Texas Instruments', Arduboy is Arduboy Inc.'s, ScummVM is the ScummVM
+team's, and the adventures it plays are their makers' (LucasArts, Sierra,
+Revolution, Alcachofa Soft); the old-computer apps are not affiliated with
+any of them. 3D Pinball Space Cadet is
 Microsoft's, and the machines the Pinball 3D tables take ideas from are
 their makers'; its tables, art and sounds are all its own. Firefox is Mozilla's, and
 Excel and Word are Microsoft's; Oficina reads and writes their file formats
@@ -2041,7 +2097,10 @@ their own licences; [THIRD-PARTY.md](THIRD-PARTY.md) lists each one and what
 it asks for. `apps/doom/` is Chocolate Doom through doomgeneric, under the
 GNU GPL v2, and no WAD is included. `apps/duke3d/` is Chocolate Duke3D, under
 the GNU GPL v2 and, for its Build engine, Ken Silverman's Build licence; no
-GRP is included. `apps/emulador/` keeps each console's core in its own
+GRP is included. The old computers' apps keep each borrowed piece under its
+licence, listed in their READMEs (ScummVM and FreeDOS under the GNU GPL;
+Musashi and esp32ami under MIT); no ROM that is not free is included.
+`apps/emulador/` keeps each console's core in its own
 module under that core's licence (GPL, AGPL, and two non-commercial:
 Snes9x and the Mega Drive's Z80), listed in
 [apps/emulador/README.md](apps/emulador/README.md); no game or official
@@ -2057,8 +2116,8 @@ idioma de la tarjeta, la de la placa y la del portal web. Los documentos del pla
 
 | | |
 |---|---|
-| Qué hace | inicio con carpetas, pantalla de bloqueo con código, fotos de fondo para el inicio y el bloqueo, grabación de pantalla en MP4, 25 apps propias y más de 80 de la tarjeta (juegos, un pinball 3D de seis mesas, un metegol 3D de uno o dos jugadores, un hockey de mesa, tanques de juguete por turnos en 3D, un juego para aprender a programar con una tortuga, juegos de mesa en 3D (ajedrez, damas, ludo, backgammon...), sudoku, solitarios, un juego de caños con seis líquidos, Doom y Duke Nukem 3D, un emulador de catorce consolas, notas, mapas, radio, video, Lua, Python (MicroPython, con consola, red y apps propias), una calculadora algebraica con gráficos y geometría, un registrador de datos de los sensores del header, una radio definida por software con RTL-SDR, un analizador de Bluetooth LE, la bolsa con gráficos de velas, un radar de vuelos, un traductor que anda sin red con paquetes de idioma, planillas xlsx y ods, un graficador de lo que llega por serie, el estado de los servicios de la casa, Telegram con la cuenta propia, correo por IMAP y SMTP, un cliente de Meshtastic, una cámara de seguridad con una webcam USB que graba H.264 y sirve RTSP, una cámara que reconoce caras, personas, objetos y códigos, el cielo de esta noche, un marcador con siete tanteadores, una botonera de sonidos, un memotest, un roguelike en pixel art, billar en 3D, un juego de piratas en 3D, un minigolf de seis mundos, un juego de armar puentes con física, dos rompecabezas, un corredor sin fin y un todoterreno armado en cinco planetas en 3D), un bot de Telegram propio de la placa con reglas, el sonido de la placa en parlantes AirPlay, Google Cast y DLNA, un reloj del inicio con cinco estilos, ADB para teléfonos y tablets Android, un analizador USB, un explorador MQTT con broker propio y puente a Home Assistant, una biblioteca de apps por categorías, un modo reposo con un reloj grande, widgets en la pantalla de bloqueo, el celular como joystick desde el portal, portal web con las páginas que trae cada app, USB como teclado, mouse, joystick, MIDI, red o disco, red Wi-Fi propia con QR (que puede compartir la salida de la placa), Ethernet optativo con un módulo W5500 y herramientas para la red por cable (probador de boca, encontrar un equipo de dirección desconocida, captura para Wireshark, vigía con Wake-on-LAN), Bluetooth con el iPhone (notificaciones con emojis en color, su música y atender o rechazar llamadas) y como teclado y mouse inalámbrico de una computadora, el firmware del C6 actualizable desde la placa, Zigbee (la placa como concentrador propio donde se prueba casi cualquier equipo, emisores IR de Tuya, y la placa haciéndose pasar por un equipo en la red de Home Assistant), íconos dibujados en dos estilos, SSH en los dos sentidos (una consola de la placa y un terminal a otras máquinas), un teclado con ñ y acentos, copiar y pegar (también desde la computadora por el portal), un buscador que se abre deslizando hacia abajo en el inicio, y taller con I2C, SPI, 1-Wire, GPIO, CAN, tiras LED direccionables y RS485: Modbus (maestro, esclavo, monitor, perfiles de equipos y pasarela TCP), DMX con RDM y nodo Art-Net/sACN, y una consola de luces que también se maneja desde el celular; y un analizador lógico (Lógica) con diez decodificadores, para las cajitas USB de 24 MHz y 8 canales o un ESP32 con su firmware propio, que se graba desde el Programador |
-| Qué se probó | Wi-Fi y red propia, portal, OTA con vuelta atrás, USB contra una Mac, tarjeta, sonido, juegos y casi todas las herramientas, el emulador (GBA y Neo Geo a 60 cuadros, el táctil con varios dedos a la vez), el botón BOOT, un BME280 por I2C, SPI en lazo a 40 MHz, una termocupla MAX6675 y un DS18B20 registrados por Datalog en segundo plano, el C6 actualizado a esp_hosted 3.0.9 y vuelta al de fábrica sin cables, Bluetooth con un iPhone y una MacBook a la vez (notificaciones, música y llamadas), los barridos de red con las MAC, y el host USB con pendrive, teclado, mouse, joystick en los juegos, webcam, placa de sonido y adaptadores serie, RF con una RTL-SDR (2,4 Msps sin pérdidas, FM escuchada en el parlante), BLE escuchando con el iPhone y la Mac conectados y leyendo un termómetro Xiaomi cifrado con su clave, dos cámaras IP (un timbre H.264 directo a la pantalla y una MJPEG), la grabación de pantalla en MP4 por el codificador H.264 del P4, SSH desde la Mac y hacia una Raspberry Pi, un bus CAN real con un ESP32, el teclado, copiar y pegar y el buscador, y RS485 con un ESP32 y dos módulos automáticos: Modbus en las dos direcciones, DMX con una tira de pixeles, RDM y Art-Net desde la Mac, y Ethernet con un módulo W5500 (enlace a 100 Mbit/s, noches enteras sin cortes, el probador de boca, la lista de equipos, una captura de nueve minutos sin pérdidas y el vigía), y Lógica con un FX2 clonado y un ESP32-C3: hasta 24 MHz sin perder muestras, la prueba del header decodificada y una línea UART real leída entera, y Zigbee: siete equipos en la red propia de la placa, un código IR de la tele aprendido y mandado por el emisor, y la placa emulando un equipo en un Zigbee2MQTT con un Sonoff ZBDongle-E |
+| Qué hace | inicio con carpetas, pantalla de bloqueo con código, fotos de fondo para el inicio y el bloqueo, grabación de pantalla en MP4, 25 apps propias y más de 100 de la tarjeta (juegos, un pinball 3D de seis mesas, un metegol 3D de uno o dos jugadores, un hockey de mesa, tanques de juguete por turnos en 3D, un juego para aprender a programar con una tortuga, juegos de mesa en 3D (ajedrez, damas, ludo, backgammon...), sudoku, solitarios, un juego de caños con seis líquidos, Doom y Duke Nukem 3D, un emulador de catorce consolas, siete computadoras y consolas viejas (un Amiga 500, una Commodore 64 y 128 con CP/M, una ZX Spectrum, una TI-99/4A, una PC con FreeDOS, las aventuras de ScummVM y la Arduboy, sin ROMs que no sean libres), notas, mapas, radio, video, Lua, Python (MicroPython, con consola, red y apps propias), una calculadora algebraica con gráficos y geometría, un registrador de datos de los sensores del header, una radio definida por software con RTL-SDR, un analizador de Bluetooth LE, la bolsa con gráficos de velas, un radar de vuelos, un traductor que anda sin red con paquetes de idioma, planillas xlsx y ods, un graficador de lo que llega por serie, el estado de los servicios de la casa, Telegram con la cuenta propia, correo por IMAP y SMTP, un cliente de Meshtastic, una cámara de seguridad con una webcam USB que graba H.264 y sirve RTSP, una cámara que reconoce caras, personas, objetos y códigos, el cielo de esta noche, un marcador con siete tanteadores, una botonera de sonidos, un memotest, un roguelike en pixel art, billar en 3D, un juego de piratas en 3D, un minigolf de seis mundos, un juego de armar puentes con física, dos rompecabezas, un corredor sin fin y un todoterreno armado en cinco planetas en 3D), un bot de Telegram propio de la placa con reglas, el sonido de la placa en parlantes AirPlay, Google Cast y DLNA, un reloj del inicio con cinco estilos, ADB para teléfonos y tablets Android, un analizador USB, un explorador MQTT con broker propio y puente a Home Assistant, una biblioteca de apps por categorías, un modo reposo con un reloj grande, widgets en la pantalla de bloqueo, el celular como joystick desde el portal, portal web con las páginas que trae cada app, USB como teclado, mouse, joystick, MIDI, red o disco, red Wi-Fi propia con QR (que puede compartir la salida de la placa), Ethernet optativo con un módulo W5500 y herramientas para la red por cable (probador de boca, encontrar un equipo de dirección desconocida, captura para Wireshark, vigía con Wake-on-LAN), Bluetooth con el iPhone (notificaciones con emojis en color, su música y atender o rechazar llamadas) y como teclado y mouse inalámbrico de una computadora, el firmware del C6 actualizable desde la placa, Zigbee (la placa como concentrador propio donde se prueba casi cualquier equipo, emisores IR de Tuya, y la placa haciéndose pasar por un equipo en la red de Home Assistant), íconos dibujados en dos estilos, SSH en los dos sentidos (una consola de la placa y un terminal a otras máquinas), un teclado con ñ y acentos, copiar y pegar (también desde la computadora por el portal), un buscador que se abre deslizando hacia abajo en el inicio, y taller con I2C, SPI, 1-Wire, GPIO, CAN, tiras LED direccionables y RS485: Modbus (maestro, esclavo, monitor, perfiles de equipos y pasarela TCP), DMX con RDM y nodo Art-Net/sACN, y una consola de luces que también se maneja desde el celular; y un analizador lógico (Lógica) con diez decodificadores, para las cajitas USB de 24 MHz y 8 canales o un ESP32 con su firmware propio, que se graba desde el Programador |
+| Qué se probó | las siete computadoras viejas a la velocidad de la máquina real (el Amiga en Speedball 2 y Altered Beast, la C64, la Spectrum, la TI-99, ScummVM, la Arduboy y DOS a 5 millones de instrucciones por segundo), Wi-Fi y red propia, portal, OTA con vuelta atrás, USB contra una Mac, tarjeta, sonido, juegos y casi todas las herramientas, el emulador (GBA y Neo Geo a 60 cuadros, el táctil con varios dedos a la vez), el botón BOOT, un BME280 por I2C, SPI en lazo a 40 MHz, una termocupla MAX6675 y un DS18B20 registrados por Datalog en segundo plano, el C6 actualizado a esp_hosted 3.0.9 y vuelta al de fábrica sin cables, Bluetooth con un iPhone y una MacBook a la vez (notificaciones, música y llamadas), los barridos de red con las MAC, y el host USB con pendrive, teclado, mouse, joystick en los juegos, webcam, placa de sonido y adaptadores serie, RF con una RTL-SDR (2,4 Msps sin pérdidas, FM escuchada en el parlante), BLE escuchando con el iPhone y la Mac conectados y leyendo un termómetro Xiaomi cifrado con su clave, dos cámaras IP (un timbre H.264 directo a la pantalla y una MJPEG), la grabación de pantalla en MP4 por el codificador H.264 del P4, SSH desde la Mac y hacia una Raspberry Pi, un bus CAN real con un ESP32, el teclado, copiar y pegar y el buscador, y RS485 con un ESP32 y dos módulos automáticos: Modbus en las dos direcciones, DMX con una tira de pixeles, RDM y Art-Net desde la Mac, y Ethernet con un módulo W5500 (enlace a 100 Mbit/s, noches enteras sin cortes, el probador de boca, la lista de equipos, una captura de nueve minutos sin pérdidas y el vigía), y Lógica con un FX2 clonado y un ESP32-C3: hasta 24 MHz sin perder muestras, la prueba del header decodificada y una línea UART real leída entera, y Zigbee: siete equipos en la red propia de la placa, un código IR de la tele aprendido y mandado por el emisor, y la placa emulando un equipo en un Zigbee2MQTT con un Sonoff ZBDongle-E |
 | Qué falta | probar en la placa el RC522, RF con un sensor de 433 MHz y con tráfico real de AM y FM angosta, encontrar por qué se cortó la red durante dos OTA, y con una computadora por cable: la red de banco, sus servicios y compartir la conexión en los dos sentidos |
 | El conector de 40 pines | el dibujo de referencia de todos los pines, con los puertos, los pines con que arranca cada app y los sugeridos, está en [The 40-pin header](#the-40-pin-header); la carcasa impresa, en [case/](case) |
 | Cómo se compila | ESP-IDF 5.5, `tools/build_fw.sh rev1_3`, `tools/build_apps.sh` |
