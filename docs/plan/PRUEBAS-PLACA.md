@@ -109,6 +109,8 @@ se prueba.
       d00a7882 (los caminos raros junto a su caso, sin saltos en el
       común): **4,94 M por segundo**, el reloj en 38-40 MHz; 62 ciclos
       por instrucción (172 ns). ×4,15 desde el principio.
+      5a19c670 (cada forma de ModR/M por su lado): **4,75 M, un 4 % menos**
+      (64 ciclos por instrucción), aunque en la Mac mejoraba.
 - [x] **Commodore 64 / 128** (`apps/c64`, la rama del C128 mergeada a
       `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
       `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
