@@ -286,7 +286,14 @@ of it, beside the stress disk's 7.9.
 flipping it took (`ms to flip it`, with `aos_hal_display_back()`'s wait
 for a free buffer in it) and how many frames the machine made that were
 never shown (`frames missed`): Pinball Magic drew in 7.7 ms and showed 38
-to 44 of 49.
+to 44 of 49. A second line splits the flip (`scaling` is the PPA's, `flip`
+the hand-over to the panel, `LVGL` its redraw of what is over the picture,
+`the rest` the copies from the front buffer) and gives the sprites' share
+of the drawing (`amiga_render_profile()`, the core's cycle count). On the
+board (9b3ee600) the flip took 7 to 8 ms in every game, none of it
+waiting: whether the PPA's DMA or the CPU's cache work, this says. If it
+is the PPA, the flip can move to a thread of its own while LVGL draws the
+next picture.
 
 **Built as** a static library of its own (`-O2`, position independent)
 linked into `amiga.so` (1.9 MB; the app's files `-Os`), with only the

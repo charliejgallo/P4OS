@@ -1880,6 +1880,8 @@ static int pf_code(const row_t *r, int x, int scale)
  */
 #define SPR_UNITS       (4 * 360)
 
+static uint64_t s_rprof[2];         /* (P4OS) amiga_render_profile() */
+
 static void draw_sprites(const row_t *r, uint16_t *out, bool wide)
 {
     static uint8_t col[SPR_UNITS];      /* colour or 0, per super-hires pixel */
@@ -1963,11 +1965,15 @@ static void draw_sprites(const row_t *r, uint16_t *out, bool wide)
          * across the line: 300 cells for 60 drawn), each cleared once seen,
          * so a cell two sprites share is done once, with its last colour. */
         const uint8_t *po = NULL, *pe = NULL;
+        uint8_t code[256];              /* pf_prio() of each pixel value the planes give */
         if (r->planes) {
             int d1, d2;
             delays(r, &d1, &d2);
             po = d.odd + MARGIN + FIRST_LORES - r->first - d1 / 4;
             pe = d.even + MARGIN + FIRST_LORES - r->first - d2 / 4;
+            for (int v = 0; v < 1 << r->planes; v++) {
+                code[v] = (uint8_t)pf_prio(r, v);
+            }
         }
         for (int k = 0; k < r->sprites; k++) {
             int ca = r->spr_x[k] >> 2, cb = ca + 16 * nw;
@@ -1987,8 +1993,8 @@ static void draw_sprites(const row_t *r, uint16_t *out, bool wide)
                 if (x < x0 || x >= x1) {
                     continue;
                 }
-                int code = po && x >= r->x0 && x < r->x1 ? pf_prio(r, po[c] | pe[c]) : 8;
-                if (pair[c] < code) {
+                int pc = po && x >= r->x0 && x < r->x1 ? code[po[c] | pe[c]] : 8;
+                if (pair[c] < pc) {
                     out[c] = d.rgb[v];
                 }
             }
@@ -2233,7 +2239,9 @@ static void draw(const row_t *r, uint16_t *out, bool wide, bool narrow)
         x = end;
     }
     if (r->sprites) {
+        uint32_t t0 = ami_prof_now();
         draw_sprites(r, out, false);
+        s_rprof[1] += ami_prof_now() - t0;
     }
     if (wide) {
         for (int i = PIC_W - 1; i >= 0; i--) {
@@ -2343,7 +2351,18 @@ void amiga_render_line_rgb565_direct(int y, uint16_t *dst, bool lores)
     int f = s_weave ? y & 1 : 0;
     uint32_t pinned = PINNED(__atomic_load_n(&s.state[f], __ATOMIC_ACQUIRE));
     d.row = NULL;                   /* (the core's own line no longer holds a row) */
+    uint32_t t0 = ami_prof_now();
     draw(&buffer(f, (int)pinned)[row], dst, wide, narrow);
+    s_rprof[0] += ami_prof_now() - t0;
+}
+
+/* (P4OS) The direct lines' time since the last call, as amiga_profile()
+ * counts (cycles on the board): out[0] all of it, out[1] the sprites' part */
+void amiga_render_profile(uint64_t out[2])
+{
+    out[0] = s_rprof[0];
+    out[1] = s_rprof[1];
+    s_rprof[0] = s_rprof[1] = 0;
 }
 
 /* (tune) A row whose picture is lores pixels throughout, each twice in the

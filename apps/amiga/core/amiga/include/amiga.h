@@ -101,6 +101,9 @@ void amiga_run_frame(void);
 enum { AMIGA_PROF_LINE_START, AMIGA_PROF_CPU, AMIGA_PROF_FETCH, AMIGA_PROF_COPPER, AMIGA_PROF_BLITTER,
        AMIGA_PROF_DENISE, AMIGA_PROF_OTHER, AMIGA_PROF_PAULA, AMIGA_PROF_FRAME_END, AMIGA_PROF_N };
 void amiga_profile(uint64_t out[AMIGA_PROF_N]);
+/* (P4OS) amiga_render_line_rgb565_direct()'s time since the last call, the
+ * same units: out[0] all of it, out[1] the sprites drawn in it */
+void amiga_render_profile(uint64_t out[2]);
 
 int amiga_screen_hz(void);
 int amiga_screen_height(void);      /* AMIGA_SCREEN_HEIGHT, NTSC's less */

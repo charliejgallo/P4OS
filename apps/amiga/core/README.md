@@ -69,9 +69,11 @@ Each change is marked `(P4OS)` in the source.
   `AMIGA_STATE_VERSION` 3 for it (an older state is refused, not misread).
 - `display.c`: `amiga_render_line_rgb565_direct()`, a line drawn straight
   into the caller's buffer (no copy through the core's own line).
+  `amiga_render_profile()`: the direct lines' time and the sprites' part.
 - `display.c`: `draw_sprites()` on a lores line (the narrow path) works in
   lores pixels, not super-hires units, skips a sprite's empty words, visits only the sprites' own
-  cells after (clearing them as it goes) and reads the playfields' priority with the planes' pointers worked out once
+  cells after (clearing them as it goes) and reads the playfields' priority (a table of it a line, by the planes'
+  value) with the planes' pointers worked out once
   (`pf_prio()`, shared with `pf_code()`): the same pixels.
 - `am_core_port.h`: every system header first, then the core's symbols
   hidden (`#pragma GCC visibility push(hidden)`): no GOT inside the

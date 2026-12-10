@@ -154,6 +154,7 @@ struct am_play {
     uint32_t    log_ms, shown, flips, directs;
     uint64_t    draw_us;
     uint64_t    flip_us, back_us;   /* the rest of a picture: scaled and flipped; back()'s wait in it */
+    uint64_t    scale_us, hand_us, refr_us;     /* in it: the PPA's scaling, the flip itself, LVGL's redraw */
     uint32_t    missed;             /* frames the machine made that were never shown */
 };
 
@@ -1036,13 +1037,17 @@ static bool present_flip(am_play_t *g)
     if (age == UINT32_MAX) r->whole = false;
     if (g->pad_refr || !r->whole) {
         g->pad_refr = false;
+        uint64_t t0 = aos_hal_uptime_us();
         lv_refr_now(NULL);
+        g->refr_us += aos_hal_uptime_us() - t0;
     }
     int rot = aos_hal_display_get_rotation();
     rect_t p = g->pic;
-    if (!aos_hal_display_blit_into_fit(fb, p.x + g->ox, p.y + g->oy, p.w, p.h, g->img + g->ip.off, g->ip.w, g->ip.h,
-                                       g->ip.stride, false))
-        return false;
+    uint64_t t1 = aos_hal_uptime_us();
+    bool scaled = aos_hal_display_blit_into_fit(fb, p.x + g->ox, p.y + g->oy, p.w, p.h, g->img + g->ip.off, g->ip.w,
+                                                g->ip.h, g->ip.stride, false);
+    g->scale_us += aos_hal_uptime_us() - t1;
+    if (!scaled) return false;
     const uint16_t *front = NULL;
     int sw, sh;
     if (!r->whole || r->nd) {
@@ -1060,7 +1065,10 @@ static bool present_flip(am_play_t *g)
         for (int i = 0; i < r->nd; i++) copy_box(g, fb, front, r->d[i], rot);
         if (now - g->pad_ms >= PAD_SETTLE_MS) r->nd = 0;
     }
-    if (!aos_hal_display_flip(fb)) {
+    uint64_t t2 = aos_hal_uptime_us();
+    bool flipped = aos_hal_display_flip(fb);
+    g->hand_us += aos_hal_uptime_us() - t2;
+    if (!flipped) {
         r->whole = false;
         return false;
     }
@@ -1151,9 +1159,19 @@ static void log_rates(am_play_t *g, uint32_t now)
                 (double)(g->shown * 1000.0f / dt), g->ip.w, g->ip.h, g->pic.w, g->pic.h, (double)g->draw_us / sh,
                 (double)g->flip_us / sh, (double)g->back_us / sh, (unsigned)g->flips, (unsigned)g->directs,
                 (unsigned)g->missed);
+    /* the flip's parts (the PPA's scaling, the flip itself, LVGL's redraw
+     * of what is over the picture, the rest: copies from the front buffer)
+     * and the sprites' share of the drawing (the core's count) */
+    uint64_t rp[2];
+    amiga_render_profile(rp);
+    aos_hal_log(AM_TAG, "a picture's flip: scaling %.2f ms, flip %.2f, LVGL %.2f, the rest %.2f | sprites %u%% of the drawing",
+                (double)g->scale_us / sh, (double)g->hand_us / sh, (double)g->refr_us / sh,
+                (double)(g->flip_us - g->back_us - g->scale_us - g->hand_us - g->refr_us) / sh,
+                rp[0] ? (unsigned)((rp[1] * 100 + rp[0] / 2) / rp[0]) : 0u);
     g->log_ms = now;
     g->shown = g->flips = g->directs = 0;
     g->draw_us = g->flip_us = g->back_us = 0;
+    g->scale_us = g->hand_us = g->refr_us = 0;
     g->missed = 0;
 }
 
