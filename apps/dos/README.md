@@ -275,6 +275,23 @@ in the cache).
 **On the Mac** (instructions an emulated one): the 22-byte loop 45.1 ->
 42.0 (main: 166).
 
+**On the board (7a537250):** 4.30 million instructions a second (x1.08;
+x3.6 from the start), 33-34 MHz 286, 71 cycles an instruction. The
+opcode F1 that shows at some 8500 cycles is the BIOS's trap (F1 and a
+byte, in the ROM's segment: `xt_bios_hle`), the timer's INT 8 18.2
+times a second: its own work is a few words of the BDA; the rest is code
+fetched cold (the ROM's stub, the BIOS in C, the PIC's EOI), some
+0.04% of the core.
+
+**Then (the fifth round): the blocks' order.** GCC puts the rare ways of
+a function at its end; in a 56 KB function they are out of a
+conditional branch's reach (4 KB), so each check became a branch over a
+jump, taken on the common way: 782 of them in the loop. With
+`reorder-blocks-algorithm=simple` they stay near their case: 115, the
+common way falls through, and the loop is 4% shorter. GCC already
+schedules for an in-order core (its default model, Rocket, single
+issue).
+
 **The time, and the profile.** Every 5 s, beside the frames a second,
 two lines. The first is the whole frame, the frames not profiled, by the
 board's cycle counter (`mcycle`) an instruction: the plain loop's own

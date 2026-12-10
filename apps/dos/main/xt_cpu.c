@@ -24,8 +24,13 @@
 #ifndef __clang__
 /* no-crossjumping, no-tree-tail-merge: the loop's cases each end with their
  * own copy of the next instruction's start and jump (xt_exec.inc), which
- * GCC would otherwise fold back into one shared jump */
-#pragma GCC optimize("O2", "jump-tables", "tree-switch-conversion", "no-crossjumping", "no-tree-tail-merge")
+ * GCC would otherwise fold back into one shared jump. reorder-blocks-
+ * algorithm=simple: the rare ways stay near their case instead of at the
+ * end of a 56 KB function, out of a branch's reach (4 KB), where every
+ * check became a branch over a jump, taken on the common way (782 of
+ * them in the loop; 115 so) */
+#pragma GCC optimize("O2", "jump-tables", "tree-switch-conversion", "no-crossjumping", "no-tree-tail-merge", \
+                     "reorder-blocks-algorithm=simple")
 #endif
 
 #include "xt.h"
