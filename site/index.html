@@ -72,7 +72,8 @@
       in portrait or landscape. Twenty-five built-in apps, and a Store on the board that installs
       @@APP_COUNT@@ more from the microSD card, @@GAME_COUNT@@ of them games.</p>
     <p>Since 0.40, <a href="#retro">seven old computers</a>: an Amiga 500, a Commodore 64 and 128, a ZX
-      Spectrum, a PC booting FreeDOS, ScummVM, a TI-99/4A and the Arduboy.</p>
+      Spectrum, a PC booting FreeDOS, ScummVM, a TI-99/4A and the Arduboy, beside an emulator of fourteen
+      consoles.</p>
     <p>And a <a href="#workshop">workshop assistant</a>: a USB analyser, a software radio, a logic analyser,
       I2C, SPI and 1-Wire with 112 sensors, a programmer for other chips, CAN, Modbus and DMX, each tried on
       the bench. Open source, MIT licence.</p>
@@ -353,9 +354,10 @@
 </section>
 
 <section id="retro" class="retro">
-  <h2>Old computers</h2>
+  <h2>Old computers and emulators</h2>
   <p class="intro">Since 0.40, seven machines of the eighties and nineties, each its own app in the Store,
-    written or adapted for the board and <strong>played on the real board at the real machine's speed</strong>.
+    written or adapted for the board, beside the <strong>Emulator</strong> and its fourteen consoles; all
+    <strong>played on the real board at the real machine's speed</strong>.
     They work by touch (on-screen keyboards and joysticks that can be hidden), with a USB or Bluetooth
     keyboard, mouse or gamepad, upright or lying down.</p>
   <figure class="banner"><img loading="lazy" src="img/release-0.40-retro.jpg" width="2034" height="562" alt="The seven apps side by side: the Amiga's disk list, the Commodore 128 in 80 columns, a ZX Spectrum game, a sudoku under DOS, a ScummVM adventure, the TI-99/4A and an Arduboy game"></figure>
@@ -365,7 +367,7 @@
       Kickstart, the Commodore's, the TI's), you copy your own to the card, and the app says what it found
       and what it misses. <strong>Plenty runs with nothing of yours:</strong> AROS on the Amiga, FreeDOS on
       the PC, the Spectrum's own ROMs (Amstrad lets emulators give them away) and four complete ScummVM games
-      in the Store.</p>
+      in the Store. The Emulator brings no game or BIOS either: its consoles play yours.</p>
   </div>
 
   <div class="machines">
@@ -433,9 +435,21 @@
       <p class="needs">Its games, from the card</p>
       <button type="button" class="btn small" data-open-app="demo.arduboy">In the Store</button>
     </article>
+    <article class="machine">
+      <div class="m-head"><!-- @@ICON demo.emulador @@ --><h3>Emulator, fourteen consoles</h3></div>
+      <img loading="lazy" src="img/app-emulador-snes.png" width="720" height="1280" alt="A free homebrew game on the Super Nintendo core, with the console's pad on the screen">
+      <p>The NES, Game Boy and Game Boy Color, Game Boy Advance, Super Nintendo, Mega Drive, Master System,
+        Game Gear, ColecoVision, PC Engine, Neo Geo, and the Atari 2600, 7800 and Lynx, each core a module loaded
+        only while its game plays. Save states with their picture, fast forward, USB gamepads.</p>
+      <p class="measured">The Game Boy Advance at 59.7 frames a second with gpSP's recompiler for RISC-V; the Neo
+        Geo at 59.</p>
+      <p class="needs">Your games (and the Neo Geo's and ColecoVision's BIOS)</p>
+      <button type="button" class="btn small" data-open-app="demo.emulador">In the Store</button>
+    </article>
   </div>
   <p class="more">What each one costs and how it was measured:
-    <a href="https://github.com/charliejgallo/P4OS#old-computers">the README's Old computers</a> ·
+    <a href="https://github.com/charliejgallo/P4OS#old-computers">the README's Old computers</a> and
+    <a href="https://github.com/charliejgallo/P4OS#emulador">Emulador</a> ·
     <a href="https://github.com/charliejgallo/P4OS/releases/tag/v0.40.0">the 0.40.0 release</a> ·
     each app's README in <a href="https://github.com/charliejgallo/P4OS/tree/main/apps">apps/</a></p>
 </section>
@@ -569,7 +583,7 @@
   <h2>The apps in the Store</h2>
   <p>The catalogue of release @@VERSION@@. Each one is installed on the board from the Store.
     <strong>Tap an app</strong> for its pictures and the whole of its description, as the Store shows them.
-    The seven <a href="#retro">old computers</a> and <a href="#develop">Hello</a> have sections of their own.</p>
+    The <a href="#retro">old computers and the Emulator</a> and <a href="#develop">Hello</a> have sections of their own.</p>
 <!-- @@APPS@@ -->
   <dialog id="appcard" aria-labelledby="ac-name">
     <div class="ac-head">
