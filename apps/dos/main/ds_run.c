@@ -42,7 +42,8 @@
 #define PACE_MS      60             /* sound kept queued ahead            */
 #define STACK_BYTES  (24 * 1024)    /* PSRAM                               */
 #define STATS_MS     5000
-#define PROF_EVERY   64             /* the CPU's profile: a frame in so many */
+#define PROF_EVERY   64             /* the CPU's profile: a frame in so many, */
+                                    /* by turns its parts and its opcodes */
 #define KEYQ         256
 #define MAX_KHZ      400000
 #define MIN_KHZ      4772
@@ -333,6 +334,48 @@ static void log_profile(uint64_t loop_t, uint64_t loop_n)
 #undef PER
 }
 
+/* The opcodes' profile: the ten that took the most, each one's share of
+ * the time and its cycles (the board's) an instruction. The mark each
+ * instruction carries is made up, as the parts', from the plain loop. */
+static void log_ops(uint64_t loop_t, uint64_t loop_n)
+{
+    static uint64_t t[256];
+    static uint32_t n[256];
+    uint64_t instr, raw = 0, cnt = 0;
+    xt_cpu_profile_ops(t, n, &instr);
+    for (int i = 0; i < 256; i++) {
+        raw += t[i];
+        cnt += n[i];
+    }
+    if (!cnt || !loop_n) return;
+    /* a mark, 16.16: what the timed instructions took beyond the plain loop's */
+    uint64_t want = loop_t * cnt / loop_n;
+    uint64_t mark16 = raw > want ? ((raw - want) << 16) / cnt : 0;
+    uint64_t tot = 0;
+    for (int i = 0; i < 256; i++) {
+        uint64_t c = (mark16 * n[i]) >> 16;
+        t[i] = t[i] > c ? t[i] - c : 0;
+        tot += t[i];
+    }
+    if (!tot) return;
+    uint32_t hz = xt_prof_hz();
+    char line[400];
+    int len = snprintf(line, sizeof line, "opcodes (a frame in %d, %u k instructions; %s an instruction):",
+                       PROF_EVERY * 2, (unsigned)(cnt / 1000), hz ? "ns" : "cycles");
+    for (int k = 0; k < 10 && len < (int)sizeof line - 40; k++) {
+        int best = -1;
+        for (int i = 0; i < 256; i++)
+            if (n[i] && (best < 0 || t[i] > t[best])) best = i;
+        if (best < 0 || !t[best]) break;
+        unsigned share = (unsigned)((t[best] * 1000 + tot / 2) / tot);
+        uint64_t per10 = hz ? t[best] * 10000000000ull / hz / n[best] : (t[best] * 10 + n[best] / 2) / n[best];
+        len += snprintf(line + len, sizeof line - (size_t)len, " %02X %u.%u%% %u.%u%s", best, share / 10, share % 10,
+                        (unsigned)(per10 / 10), (unsigned)(per10 % 10), k < 9 ? "," : "");
+        n[best] = 0;
+    }
+    aos_hal_log(DS_TAG, "%s", line);
+}
+
 /* The frames not profiled, whole: the counter's time of each step of a
  * frame and the plain loop's own, an instruction; and the clock's. */
 enum { FT_CPU, FT_END, FT_PICTURE, FT_SOUND, FT_N };
@@ -406,6 +449,7 @@ static void worker(void *arg)
         /* now and then a frame with the CPU's parts timed (slower) */
         bool prof = ++prof_n % PROF_EVERY == 0;
         xt_prof_on = prof;
+        xt_prof_ops = (prof_n / PROF_EVERY) & 1;
         uint32_t c0 = xt_prof_now();
         if (xt_sound_opl_busy(m)) {
             if (!aos_hal_worker_split(halves, NULL)) {
@@ -495,6 +539,7 @@ static void worker(void *arg)
             xt_cpu_loop_time(&loop_t, &loop_n);
             log_time(loop_t, loop_n);
             log_profile(loop_t, loop_n);
+            log_ops(loop_t, loop_n);
             stats_ms = now_ms;
             n_frames = 0;
             busy_us = 0;

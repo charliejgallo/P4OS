@@ -223,6 +223,30 @@ picture as a snapshot), takes 5,199 million of the Mac's instructions a
 thousand frames, 6,608 on main: most of it is the 64 KB picture and the
 AdLib each frame, not the CPU.
 
+**On the board (779a89f6):** 3.08 million instructions a second (x1.25),
+24.5 MHz 286; the whole frame 99-100 cycles an instruction, 98 of them
+the CPU's loop; the profile now adds up (with its marks 168-173, a mark
+13): fetch/decode 31-32%, execute 49-50%, flags 4%, memory 4%, loop
+11%.
+
+**Then (the third round):**
+
+- **The threading was not there on the board.** GCC's cross-jumping
+  folded every case's copy of the next instruction back into one shared
+  jump (clang, in the Mac, had kept them). Now xt_cpu.c is compiled
+  without it (`no-crossjumping`, `no-tree-tail-merge`): 90 jumps through
+  the table in the loop's code instead of one.
+- **SHL, SHR, SAR by one and MUL, IMUL leave their flags lazy** (their
+  own kinds of lazy state), as ADD does: no read and write of FLAGS, no
+  parity table, each its own case (D0, D1).
+- **ModR/M's fields in registers**, not on the stack, and a direct
+  address (`[disp16]`) without the table.
+- **INC and DEC keep CF in the lazy result** (bit 31), and CF is found by
+  a table of where each kind keeps it: no switch.
+
+**On the Mac** (instructions an emulated one): the 22-byte loop 58.5 ->
+45.1 (main: 166).
+
 **The time, and the profile.** Every 5 s, beside the frames a second,
 two lines. The first is the whole frame, the frames not profiled, by the
 board's cycle counter (`mcycle`) an instruction: the plain loop's own
@@ -235,7 +259,7 @@ and the same by the clock:
           the sound out S; by the clock C ns
 
 The second: one frame in 64 runs a copy of the loop that marks where
-each part begins. What a mark costs is made up from the plain loop's
+each part begins (by turns with the third, below). What a mark costs is made up from the plain loop's
 time over the same 5 s (the marked copy made as fast as the plain one),
 not measured alone:
 
@@ -249,7 +273,15 @@ and writes and the stack; flags: worked out from the lazy state (a
 conditional jump, ADC, PUSHF); I/O: ports, INT, the BIOS, the
 exceptions; loop: between instructions (the count, the budget, the
 interrupts). Those frames are left out of the "as fast as it goes"
-speed's measure. In the Mac (`xthost -P`, every frame, a mark at its
+speed's measure. The third line, from the other profiled frames: each
+instruction timed start to start and added to its opcode (the last byte
+of its prefixes; an interrupt taken after it counts with it), the ten
+that took the most, their share and their cycles each:
+
+    [dos] opcodes (a frame in 128, N k instructions; cycles an instruction):
+          F7 22.1% 2.5, 03 20.7% 2.4, ...
+
+In the Mac (`xthost -P`, every frame, a mark at its
 cost alone) the loop above gives fetch/decode 29%, execute 47%, memory
 5%, flags 3%, loop 17%. **To be measured on the board** with the same
 `.COM`.

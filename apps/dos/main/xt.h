@@ -225,7 +225,7 @@ struct xt {
     uint16_t ip, fl;
     /* the arithmetic flags, lazily: the last operation that set them, its
      * operands and result; worked out when something reads them */
-    uint8_t  lop, lcf;
+    uint8_t  lop;
     uint32_t lres, la, lb;
     uint16_t ip0;                   /* the instruction's start         */
     int32_t  cyc;                   /* the budget left (8088 cycles)  */
@@ -379,6 +379,10 @@ typedef struct {
     uint64_t mark16;                /* what a mark was taken to cost, 16.16 */
 } xt_prof_t;
 void xt_cpu_profile(xt_prof_t *p, uint64_t plain_t, uint64_t plain_n);
+/* xt_prof_ops: the profiled runs time each instruction, start to start,
+ * and add it to its opcode's (the last byte of its prefixes) instead */
+extern bool xt_prof_ops;
+void xt_cpu_profile_ops(uint64_t t[256], uint32_t n[256], uint64_t *instr);
 uint32_t xt_prof_hz(void);          /* the sums' unit: 0 the CPU's cycles, else a counter's Hz */
 uint32_t xt_prof_now(void);         /* the counter */
 /* the plain loop (not the profile's): its time since the last call, the

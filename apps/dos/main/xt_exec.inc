@@ -14,11 +14,16 @@
 
 #if XT_PROF
 #define P_TO(p)  prof_to(&pf, p)
+/* the opcodes' profile: an instruction's time, start to start, to its opcode */
+#define P_OPSTART() prof_op(&pf)
+#define P_OP()   (pf.op = op)
 /* a part inside the instruction, back to the execution after it */
 #define P_IN(part, expr) ({ P_TO(part); __typeof__(expr) v_ = (expr); P_TO(XT_PROF_EXEC); v_; })
 #define P_DO(part, stmt) do { P_TO(part); stmt; P_TO(XT_PROF_EXEC); } while (0)
 #else
 #define P_TO(p)  ((void)0)
+#define P_OPSTART() ((void)0)
+#define P_OP()   ((void)0)
 #define P_IN(part, expr) (expr)
 #define P_DO(part, stmt) do { stmt; } while (0)
 #endif
@@ -76,27 +81,33 @@
 #define MODRM() do {                                                    \
         P_TO(XT_PROF_DECODE);                                           \
         uint8_t b_ = FETCH8_RAW();                                      \
-        e.mod = b_ >> 6;                                                \
-        e.reg = (b_ >> 3) & 7;                                          \
-        e.rm = b_ & 7;                                                  \
-        if (e.mod != 3) {                                               \
-            uint32_t d_ = EA_TAB[(b_ >> 3 & 0x18) | e.rm];              \
+        e_mod = b_ >> 6;                                                \
+        e_reg = (b_ >> 3) & 7;                                          \
+        e_rm = b_ & 7;                                                  \
+        if (e_mod == 3) {                                               \
+        } else if ((b_ & 0xC7) == 0x06) {   /* [disp16]: no registers */\
+            e_off = (uint16_t)(cp[ip] | cp[ip + 1] << 8);               \
+            ip += 2;                                                    \
+            e_seg = seg >= 0 ? seg : XS_DS;                             \
+            left -= 6;                                                  \
+        } else {                                                        \
+            uint32_t d_ = EA_TAB[(b_ >> 3 & 0x18) | e_rm];              \
             uint32_t o_ = (uint32_t)m->r.w[d_ & 15] + m->r.w[(d_ >> 4) & 15]; \
             unsigned l_ = (d_ >> 10) & 3;                               \
             if (l_ == 1) o_ += (uint32_t)(int32_t)(int8_t)cp[ip];       \
             else if (l_ == 2) o_ += (uint32_t)(cp[ip] | cp[ip + 1] << 8); \
             ip += l_;                                                   \
-            e.off = (uint16_t)o_;                                       \
-            e.seg = seg >= 0 ? seg : (int)((d_ >> 8) & 3);              \
+            e_off = (uint16_t)o_;                                       \
+            e_seg = seg >= 0 ? seg : (int)((d_ >> 8) & 3);              \
             left -= (int32_t)(d_ >> 12);                                \
         }                                                               \
         P_TO(XT_PROF_EXEC);                                             \
     } while (0)
 
-#define GET8()   (e.mod == 3 ? R8(e.rm) : (left -= 4, RB(e.seg, e.off)))
-#define GET16()  (e.mod == 3 ? m->r.w[e.rm] : (left -= 8, RW(e.seg, e.off)))
-#define PUT8(v)  do { uint8_t v_ = (uint8_t)(v); if (e.mod == 3) R8(e.rm) = v_; else { left -= 4; WB(e.seg, e.off, v_); } } while (0)
-#define PUT16(v) do { uint16_t v_ = (uint16_t)(v); if (e.mod == 3) m->r.w[e.rm] = v_; else { left -= 8; WW(e.seg, e.off, v_); } } while (0)
+#define GET8()   (e_mod == 3 ? R8(e_rm) : (left -= 4, RB(e_seg, e_off)))
+#define GET16()  (e_mod == 3 ? m->r.w[e_rm] : (left -= 8, RW(e_seg, e_off)))
+#define PUT8(v)  do { uint8_t v_ = (uint8_t)(v); if (e_mod == 3) R8(e_rm) = v_; else { left -= 4; WB(e_seg, e_off, v_); } } while (0)
+#define PUT16(v) do { uint16_t v_ = (uint16_t)(v); if (e_mod == 3) m->r.w[e_rm] = v_; else { left -= 8; WW(e_seg, e_off, v_); } } while (0)
 
 /* the 286's exceptions and the invalid opcodes */
 #define FAULT(n)  OUTCALL(XT_PROF_IO, fault(m, n))
@@ -114,12 +125,14 @@
         P_TO(XT_PROF_LOOP);                                             \
         ACCOUNT();                                                      \
         if (UNLIKELY(rare) || UNLIKELY(left <= 0)) goto next_rare;      \
+        P_OPSTART();                                                    \
         P_TO(XT_PROF_DECODE);                                           \
         seg = -1;                                                       \
         rep = 0;                                                        \
         if (UNLIKELY(ip >= lim)) goto refill;                           \
         ip0 = ip;                                                       \
         op = FETCH8_RAW();                                              \
+        P_OP();                                                         \
         P_TO(XT_PROF_EXEC);                                             \
         goto *T[op];                                                    \
     } while (0)
@@ -145,7 +158,10 @@ static void EXEC_ATTR EXEC_NAME(xt_t *m, bool once)
     unsigned rare = once ? 2 : 0;
     int seg, rep;
     uint8_t op;
-    ea_t e = { 0, 0, 0, 0, 0 };              /* (set by MODRM before any use) */
+    /* the ModR/M: its fields and the address (set by MODRM before any use) */
+    unsigned e_mod = 0, e_reg = 0, e_rm = 0;
+    int e_seg = 0;
+    uint16_t e_off = 0;
     static const void *const T[256] = {
         &&op_00, &&op_01, &&op_02, &&op_03, &&op_04, &&op_05, &&op_06, &&op_07,
         &&op_08, &&op_09, &&op_0A, &&op_0B, &&op_0C, &&op_0D, &&op_0E, &&op_0F,
@@ -258,6 +274,7 @@ start:
         t[0] = m->s[XS_CS]; t[1] = ip; t[2] = AX; t[3] = m->r.w[XR_SP]; t[4] = BX; t[5] = DX;
     }
 #endif
+    P_OPSTART();
     P_TO(XT_PROF_DECODE);
     seg = -1;
     rep = 0;
@@ -275,6 +292,7 @@ fetch:
     ip0 = ip;
     op = FETCH8_RAW();
 dispatch:
+    P_OP();
     P_TO(XT_PROF_EXEC);
     goto *T[op];
     /* The cases, entered by T: the switch is only their frame (a break
@@ -303,10 +321,10 @@ dispatch:
      * each case (A), the ALU's switch gone; ADC and SBB, rarer, by the
      * shared way to the next */
 #define ALU_NEXT(A) do { if ((A) == 2 || (A) == 3) goto next; NEXT(); } while (0)
-#define ALU_EB_GB(A) { MODRM(); uint8_t r_ = alu8(m, A, GET8(), R8(e.reg)); if (A != 7) PUT8(r_); left -= 3; ALU_NEXT(A); }
-#define ALU_EW_GW(A) { MODRM(); uint16_t r_ = alu16(m, A, GET16(), m->r.w[e.reg]); if (A != 7) PUT16(r_); left -= 3; ALU_NEXT(A); }
-#define ALU_GB_EB(A) { MODRM(); uint8_t s_ = GET8(); uint8_t r_ = alu8(m, A, R8(e.reg), s_); if (A != 7) R8(e.reg) = r_; left -= 3; ALU_NEXT(A); }
-#define ALU_GW_EW(A) { MODRM(); uint16_t s_ = GET16(); uint16_t r_ = alu16(m, A, m->r.w[e.reg], s_); if (A != 7) m->r.w[e.reg] = r_; left -= 3; ALU_NEXT(A); }
+#define ALU_EB_GB(A) { MODRM(); uint8_t r_ = alu8(m, A, GET8(), R8(e_reg)); if (A != 7) PUT8(r_); left -= 3; ALU_NEXT(A); }
+#define ALU_EW_GW(A) { MODRM(); uint16_t r_ = alu16(m, A, GET16(), m->r.w[e_reg]); if (A != 7) PUT16(r_); left -= 3; ALU_NEXT(A); }
+#define ALU_GB_EB(A) { MODRM(); uint8_t s_ = GET8(); uint8_t r_ = alu8(m, A, R8(e_reg), s_); if (A != 7) R8(e_reg) = r_; left -= 3; ALU_NEXT(A); }
+#define ALU_GW_EW(A) { MODRM(); uint16_t s_ = GET16(); uint16_t r_ = alu16(m, A, m->r.w[e_reg], s_); if (A != 7) m->r.w[e_reg] = r_; left -= 3; ALU_NEXT(A); }
 #define ALU_AL_IB(A) { uint8_t s_ = FETCH8(); uint8_t r_ = alu8(m, A, AL, s_); if (A != 7) AL = r_; left -= 4; ALU_NEXT(A); }
 #define ALU_AX_IW(A) { uint16_t s_ = FETCH16(); uint16_t r_ = alu16(m, A, AX, s_); if (A != 7) AX = r_; left -= 4; ALU_NEXT(A); }
     case 0x00: op_00: ALU_EB_GB(0)
@@ -392,8 +410,8 @@ dispatch:
             uint8_t o2 = FETCH8();
             if (o2 == 0x01) {
                 MODRM();
-                if (e.reg == 4) PUT16(0xFFF0);                      /* SMSW */
-                else if (e.reg == 6) (void)GET16();                 /* LMSW: real mode stays */
+                if (e_reg == 4) PUT16(0xFFF0);                      /* SMSW */
+                else if (e_reg == 6) (void)GET16();                 /* LMSW: real mode stays */
                 else FAULT(6);
             } else if (o2 == 0x05 || o2 == 0x06) {
                 /* LOADALL, CLTS: nothing to do in real mode */
@@ -519,13 +537,13 @@ dispatch:
     case 0x62: op_62:
         if (!m->is286) goto jcc;
         MODRM();
-        if (e.mod == 3) {
+        if (e_mod == 3) {
             FAULT(6);
             break;
         }
         {
-            int16_t v = (int16_t)m->r.w[e.reg];
-            int16_t lo = (int16_t)RW(e.seg, e.off), hi = (int16_t)RW(e.seg, (uint16_t)(e.off + 2));
+            int16_t v = (int16_t)m->r.w[e_reg];
+            int16_t lo = (int16_t)RW(e_seg, e_off), hi = (int16_t)RW(e_seg, (uint16_t)(e_off + 2));
             if (v < lo || v > hi) FAULT(5);
             left -= 33;
         }
@@ -558,7 +576,7 @@ dispatch:
             int32_t b = op == 0x69 ? (int16_t)FETCH16() : (int8_t)FETCH8();
             int32_t r = a * b;
             FSYNC();
-            m->r.w[e.reg] = (uint16_t)r;
+            m->r.w[e_reg] = (uint16_t)r;
             bool ov = r != (int16_t)r;
             FL = (uint16_t)((FL & ~(XF_CF | XF_OF)) | (ov ? XF_CF | XF_OF : 0));
             left -= 80;
@@ -611,8 +629,8 @@ dispatch:
     case 0x80: op_80: case 0x82: op_82: {
         MODRM();
         uint8_t v = GET8();
-        uint8_t r = alu8(m, e.reg, v, FETCH8());
-        if (e.reg != 7) PUT8(r);
+        uint8_t r = alu8(m, e_reg, v, FETCH8());
+        if (e_reg != 7) PUT8(r);
         left -= 4;
         NEXT();
     }
@@ -620,83 +638,83 @@ dispatch:
         MODRM();
         uint16_t v = GET16();
         uint16_t imm = op == 0x81 ? FETCH16() : (uint16_t)(int8_t)FETCH8();
-        uint16_t r = alu16(m, e.reg, v, imm);
-        if (e.reg != 7) PUT16(r);
+        uint16_t r = alu16(m, e_reg, v, imm);
+        if (e_reg != 7) PUT16(r);
         left -= 4;
         NEXT();
     }
     case 0x84: op_84:
         MODRM();
-        logic8(m, (uint8_t)(GET8() & R8(e.reg)));
+        logic8(m, (uint8_t)(GET8() & R8(e_reg)));
         left -= 3;
         NEXT();
     case 0x85: op_85:
         MODRM();
-        logic16(m, (uint16_t)(GET16() & m->r.w[e.reg]));
+        logic16(m, (uint16_t)(GET16() & m->r.w[e_reg]));
         left -= 3;
         NEXT();
     case 0x86: op_86: {
         MODRM();
         uint8_t v = GET8();
-        PUT8(R8(e.reg));
-        R8(e.reg) = v;
+        PUT8(R8(e_reg));
+        R8(e_reg) = v;
         left -= 4;
         NEXT();
     }
     case 0x87: op_87: {
         MODRM();
         uint16_t v = GET16();
-        PUT16(m->r.w[e.reg]);
-        m->r.w[e.reg] = v;
+        PUT16(m->r.w[e_reg]);
+        m->r.w[e_reg] = v;
         left -= 4;
         NEXT();
     }
     case 0x88: op_88:
         MODRM();
-        PUT8(R8(e.reg));
+        PUT8(R8(e_reg));
         left -= 2;
         NEXT();
     case 0x89: op_89:
         MODRM();
-        PUT16(m->r.w[e.reg]);
+        PUT16(m->r.w[e_reg]);
         left -= 2;
         NEXT();
     case 0x8A: op_8A: {
         MODRM();
         uint8_t v = GET8();
-        R8(e.reg) = v;
+        R8(e_reg) = v;
         left -= 2;
         NEXT();
     }
     case 0x8B: op_8B: {
         MODRM();
         uint16_t v = GET16();
-        m->r.w[e.reg] = v;
+        m->r.w[e_reg] = v;
         left -= 2;
         NEXT();
     }
     case 0x8C: op_8C:
         MODRM();
-        if (m->is286 && e.reg > 3) {
+        if (m->is286 && e_reg > 3) {
             FAULT(6);
             break;
         }
-        PUT16(m->s[e.reg & 3]);
+        PUT16(m->s[e_reg & 3]);
         left -= 2;
         break;
     case 0x8D: op_8D:
         MODRM();
-        if (e.mod == 3) {
+        if (e_mod == 3) {
             INVALID();
             break;
         }
-        m->r.w[e.reg] = e.off;
+        m->r.w[e_reg] = e_off;
         left -= 2;
         NEXT();
     case 0x8E: op_8E: {
         MODRM();
-        int s = e.reg & 3;
-        if (m->is286 && (e.reg > 3 || s == XS_CS)) {
+        int s = e_reg & 3;
+        if (m->is286 && (e_reg > 3 || s == XS_CS)) {
             FAULT(6);
             break;
         }
@@ -787,12 +805,12 @@ dispatch:
             uint8_t v = GET8();
             int n = FETCH8() & 31;
             left -= 4 * n;
-            PUT8(shift(m, e.reg, v, n, false));
+            PUT8(shift(m, e_reg, v, n, false));
         } else {
             uint16_t v = GET16();
             int n = FETCH8() & 31;
             left -= 4 * n;
-            PUT16(shift(m, e.reg, v, n, true));
+            PUT16(shift(m, e_reg, v, n, true));
         }
         left -= 5;
         break;
@@ -806,13 +824,13 @@ dispatch:
     }
     case 0xC4: op_C4: case 0xC5: op_C5:
         MODRM();
-        if (e.mod == 3) {
+        if (e_mod == 3) {
             INVALID();
             break;
         }
         {
-            uint16_t v = RW(e.seg, e.off), s = RW(e.seg, (uint16_t)(e.off + 2));
-            m->r.w[e.reg] = v;
+            uint16_t v = RW(e_seg, e_off), s = RW(e_seg, (uint16_t)(e_off + 2));
+            m->r.w[e_reg] = v;
             xt_cpu_setseg(m, op == 0xC4 ? XS_ES : XS_DS, s);
         }
         left -= 24;
@@ -887,17 +905,33 @@ dispatch:
         goto next_slow;
     }
 
-    case 0xD0: op_D0: case 0xD1: op_D1: case 0xD2: op_D2: case 0xD3: op_D3: {
+    case 0xD0: op_D0: {                             /* by one: SHL, SHR, SAR lazily */
         MODRM();
-        int n = (op & 2) ? CL : 1;
+        uint8_t v = GET8();
+        if (e_reg >= 4 && e_reg != 6) PUT8(shift1(m, (int)e_reg, v, false));
+        else PUT8(shift(m, (int)e_reg, v, 1, false));
+        left -= 6;
+        NEXT();
+    }
+    case 0xD1: op_D1: {
+        MODRM();
+        uint16_t v = GET16();
+        if (e_reg >= 4 && e_reg != 6) PUT16(shift1(m, (int)e_reg, v, true));
+        else PUT16(shift(m, (int)e_reg, v, 1, true));
+        left -= 6;
+        NEXT();
+    }
+    case 0xD2: op_D2: case 0xD3: op_D3: {          /* by CL */
+        MODRM();
+        int n = CL;
         if (m->is286) n &= 31;
         left -= 4 * n;
         if (op & 1) {
             uint16_t v = GET16();
-            PUT16(n == 1 && e.reg >= 4 && e.reg != 6 ? shift1(m, e.reg, v, 0x8000) : shift(m, e.reg, v, n, true));
+            PUT16(shift(m, (int)e_reg, v, n, true));
         } else {
             uint8_t v = GET8();
-            PUT8(n == 1 && e.reg >= 4 && e.reg != 6 ? shift1(m, e.reg, v, 0x80) : shift(m, e.reg, v, n, false));
+            PUT8(shift(m, (int)e_reg, v, n, false));
         }
         left -= 2;
         NEXT();
@@ -1018,7 +1052,7 @@ dispatch:
     case 0xF6: op_F6: case 0xF7: op_F7: {
         MODRM();
         bool w = op & 1;
-        switch (e.reg) {
+        switch (e_reg) {
         case 0: case 1:
             if (w) {
                 uint16_t v = GET16();
@@ -1042,8 +1076,8 @@ dispatch:
         case 4: case 5: {
             /* CF and OF; SF, PF from the high half and ZF clear, as an
              * 8088 leaves them (a 286's are undefined: the same), AF clear
-             * (undefined): no lazy state to settle first */
-            bool sign = e.reg == 5;
+             * (undefined): left lazy, LF_MUL */
+            bool sign = e_reg == 5;
             bool ov;
             if (w) {
                 uint16_t v = GET16();
@@ -1061,13 +1095,12 @@ dispatch:
                 ov = sign ? (int16_t)AX != (int8_t)AL : AH != 0;
                 left -= sign ? 80 : 70;
             }
-            m->lop = LF_NONE;
-            FL = (uint16_t)((FL & ~ARITH) | (ov ? XF_CF | XF_OF : 0) |
-                            ((w ? szp16v(DX) : szp8v(AH)) & ~XF_ZF));
+            m->lop = w ? LF_MUL16 : LF_MUL8;
+            m->lres = (w ? DX : AH) | (uint32_t)ov << (w ? 16 : 8);
             break;
         }
         default: {
-            bool sign = e.reg == 7;
+            bool sign = e_reg == 7;
             bool ok;
             if (w) {
                 ok = div16(m, GET16(), sign);
@@ -1093,10 +1126,10 @@ dispatch:
     case 0xFD: op_FD: FL |= XF_DF; left -= 2; break;
     case 0xFE: op_FE: {
         MODRM();
-        if (e.reg <= 1) {
+        if (e_reg <= 1) {
             uint8_t v = GET8();
             unsigned cf = CF_NOW();
-            PUT8(inc8(m, v, e.reg == 1, cf));
+            PUT8(inc8(m, v, e_reg == 1, cf));
         } else {
             INVALID();
             break;
@@ -1106,11 +1139,11 @@ dispatch:
     }
     case 0xFF: op_FF: {
         MODRM();
-        switch (e.reg) {
+        switch (e_reg) {
         case 0: case 1: {
             uint16_t v = GET16();
             unsigned cf = CF_NOW();
-            PUT16(inc16(m, v, e.reg == 1, cf));
+            PUT16(inc16(m, v, e_reg == 1, cf));
             left -= 3;
             break;
         }
@@ -1122,11 +1155,11 @@ dispatch:
             break;
         }
         case 3: {
-            if (e.mod == 3) {
+            if (e_mod == 3) {
                 INVALID();
                 break;
             }
-            uint16_t nip = RW(e.seg, e.off), ncs = RW(e.seg, (uint16_t)(e.off + 2));
+            uint16_t nip = RW(e_seg, e_off), ncs = RW(e_seg, (uint16_t)(e_off + 2));
             PUSH(m->s[XS_CS]);
             PUSH((uint16_t)ip);
             SETCS(ncs);
@@ -1139,22 +1172,22 @@ dispatch:
             left -= 11;
             break;
         case 5: {
-            if (e.mod == 3) {
+            if (e_mod == 3) {
                 INVALID();
                 break;
             }
-            uint16_t nip = RW(e.seg, e.off), ncs = RW(e.seg, (uint16_t)(e.off + 2));
+            uint16_t nip = RW(e_seg, e_off), ncs = RW(e_seg, (uint16_t)(e_off + 2));
             SETCS(ncs);
             ip = nip;
             left -= 24;
             break;
         }
         default: {
-            if (e.reg == 7 && m->is286) {
+            if (e_reg == 7 && m->is286) {
                 FAULT(6);
                 break;
             }
-            if (e.mod == 3 && e.rm == XR_SP && !m->is286) {
+            if (e_mod == 3 && e_rm == XR_SP && !m->is286) {
                 SP -= 2;
                 WW(XS_SS, SP, SP);
             } else {
@@ -1173,6 +1206,7 @@ dispatch:
     goto next;
 
 out:
+    P_OPSTART();
     P_TO(XT_PROF_LOOP);
     SAVE();
 #if XT_PROF
@@ -1183,6 +1217,8 @@ out:
 #undef P_TO
 #undef P_IN
 #undef P_DO
+#undef P_OPSTART
+#undef P_OP
 #undef SAVE
 #undef LOAD
 #undef OUTCALL

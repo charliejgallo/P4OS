@@ -22,7 +22,10 @@
  * a LOCK.
  */
 #ifndef __clang__
-#pragma GCC optimize("O2", "jump-tables", "tree-switch-conversion")
+/* no-crossjumping, no-tree-tail-merge: the loop's cases each end with their
+ * own copy of the next instruction's start and jump (xt_exec.inc), which
+ * GCC would otherwise fold back into one shared jump */
+#pragma GCC optimize("O2", "jump-tables", "tree-switch-conversion", "no-crossjumping", "no-tree-tail-merge")
 #endif
 
 #include "xt.h"
@@ -200,7 +203,11 @@ static void set_flags(xt_t *m, uint16_t f)
  * FL as they always did.
  * ------------------------------------------------------------------------ */
 
-enum { LF_NONE, LF_ADD8, LF_ADD16, LF_SUB8, LF_SUB16, LF_LOG8, LF_LOG16, LF_INC8, LF_INC16, LF_DEC8, LF_DEC16 };
+/* the shifts by one (SHL, SHR, SAR) too: the result with CF above it (bit
+ * 8 or 16), SHR's operand for OF; AF set, as shift() sets it */
+enum { LF_NONE, LF_ADD8, LF_ADD16, LF_SUB8, LF_SUB16, LF_LOG8, LF_LOG16, LF_INC8, LF_INC16, LF_DEC8, LF_DEC16,
+       LF_SHL8, LF_SHL16, LF_SHR8, LF_SHR16, LF_SAR8, LF_SAR16,
+       LF_MUL8, LF_MUL16 };          /* MUL, IMUL: the high half, CF=OF above it */
 
 static AINLINE uint16_t szp8v(uint32_t r)
 {
@@ -230,13 +237,21 @@ static uint16_t HOT lazy_eval(const xt_t *m)
     case LF_LOG8: return szp8v(r);
     case LF_LOG16: return szp16v(r);
     case LF_INC8:
-        return (uint16_t)(m->lcf | ((a ^ b ^ r) & 0x10) | (((r ^ a) & (r ^ b) & 0x80) << 4) | szp8v(r));
+        return (uint16_t)(((r >> 31) & 1) | ((a ^ 1 ^ r) & 0x10) | (((r ^ a) & (r ^ 1) & 0x80) << 4) | szp8v(r));
     case LF_INC16:
-        return (uint16_t)(m->lcf | ((a ^ b ^ r) & 0x10) | (((r ^ a) & (r ^ b) & 0x8000) >> 4) | szp16v(r));
+        return (uint16_t)(((r >> 31) & 1) | ((a ^ 1 ^ r) & 0x10) | (((r ^ a) & (r ^ 1) & 0x8000) >> 4) | szp16v(r));
     case LF_DEC8:
-        return (uint16_t)(m->lcf | ((a ^ b ^ r) & 0x10) | (((a ^ b) & (a ^ r) & 0x80) << 4) | szp8v(r));
+        return (uint16_t)(((r >> 31) & 1) | ((a ^ 1 ^ r) & 0x10) | (((a ^ 1) & (a ^ r) & 0x80) << 4) | szp8v(r));
     case LF_DEC16:
-        return (uint16_t)(m->lcf | ((a ^ b ^ r) & 0x10) | (((a ^ b) & (a ^ r) & 0x8000) >> 4) | szp16v(r));
+        return (uint16_t)(((r >> 31) & 1) | ((a ^ 1 ^ r) & 0x10) | (((a ^ 1) & (a ^ r) & 0x8000) >> 4) | szp16v(r));
+    case LF_MUL8: return (uint16_t)((((r >> 8) & 1) ? XF_CF | XF_OF : 0) | (szp8v(r) & ~XF_ZF));
+    case LF_MUL16: return (uint16_t)((((r >> 16) & 1) ? XF_CF | XF_OF : 0) | (szp16v(r) & ~XF_ZF));
+    case LF_SHL8: return (uint16_t)(((r >> 8) & 1) | ((((r >> 7) ^ (r >> 8)) & 1) << 11) | XF_AF | szp8v(r));
+    case LF_SHL16: return (uint16_t)(((r >> 16) & 1) | ((((r >> 15) ^ (r >> 16)) & 1) << 11) | XF_AF | szp16v(r));
+    case LF_SHR8: return (uint16_t)(((r >> 8) & 1) | (((a >> 7) & 1) << 11) | XF_AF | szp8v(r));
+    case LF_SHR16: return (uint16_t)(((r >> 16) & 1) | (((a >> 15) & 1) << 11) | XF_AF | szp16v(r));
+    case LF_SAR8: return (uint16_t)(((r >> 8) & 1) | XF_AF | szp8v(r));
+    case LF_SAR16: return (uint16_t)(((r >> 16) & 1) | XF_AF | szp16v(r));
     default: return (uint16_t)(m->fl & ARITH);
     }
 }
@@ -254,22 +269,28 @@ static AINLINE uint16_t flags_now(const xt_t *m)
     return m->lop ? (uint16_t)((m->fl & ~ARITH) | lazy_eval(m)) : m->fl;
 }
 
+/* where CF is in lres, by the lazy operation (INC and DEC keep the one
+ * before them in bit 31; LOG's results never reach it) */
+static const uint8_t CF_POS[] = {
+    [LF_ADD8] = 8, [LF_ADD16] = 16, [LF_SUB8] = 8, [LF_SUB16] = 16, [LF_LOG8] = 31, [LF_LOG16] = 31,
+    [LF_INC8] = 31, [LF_INC16] = 31, [LF_DEC8] = 31, [LF_DEC16] = 31, [LF_SHL8] = 8, [LF_SHL16] = 16,
+    [LF_SHR8] = 8, [LF_SHR16] = 16, [LF_SAR8] = 8, [LF_SAR16] = 16, [LF_MUL8] = 8, [LF_MUL16] = 16,
+};
+
 static AINLINE unsigned cf_now(const xt_t *m)
 {
-    switch (m->lop) {
-    case LF_NONE: return m->fl & XF_CF;
-    case LF_ADD8: case LF_SUB8: return (m->lres >> 8) & 1;
-    case LF_ADD16: case LF_SUB16: return (m->lres >> 16) & 1;
-    case LF_LOG8: case LF_LOG16: return 0;
-    default: return m->lcf;
-    }
+    unsigned op = m->lop;
+    if (op == LF_NONE) return m->fl & XF_CF;
+    return (m->lres >> CF_POS[op]) & 1;
 }
 
 static AINLINE bool zf_now(const xt_t *m)
 {
     switch (m->lop) {
     case LF_NONE: return (m->fl & XF_ZF) != 0;
-    case LF_ADD8: case LF_SUB8: case LF_LOG8: case LF_INC8: case LF_DEC8: return (m->lres & 0xFF) == 0;
+    case LF_ADD8: case LF_SUB8: case LF_LOG8: case LF_INC8: case LF_DEC8:
+    case LF_SHL8: case LF_SHR8: case LF_SAR8: return (m->lres & 0xFF) == 0;
+    case LF_MUL8: case LF_MUL16: return false;
     default: return (m->lres & 0xFFFF) == 0;
     }
 }
@@ -336,17 +357,19 @@ static AINLINE void logic16(xt_t *m, uint16_t r)
 /* INC and DEC leave CF as it was */
 static AINLINE uint8_t inc8(xt_t *m, uint8_t a, bool dec, unsigned cf)
 {
-    uint32_t r = dec ? (uint32_t)a - 1 : (uint32_t)a + 1;
-    lazy(m, dec ? LF_DEC8 : LF_INC8, a, 1, r);
-    m->lcf = (uint8_t)cf;
+    uint32_t r = (dec ? (uint32_t)a - 1 : (uint32_t)a + 1) & 0xFF;
+    m->lop = dec ? LF_DEC8 : LF_INC8;               /* lb: 1, taken as known */
+    m->la = a;
+    m->lres = r | (uint32_t)cf << 31;               /* CF as it was */
     return (uint8_t)r;
 }
 
 static AINLINE uint16_t inc16(xt_t *m, uint16_t a, bool dec, unsigned cf)
 {
-    uint32_t r = dec ? (uint32_t)a - 1 : (uint32_t)a + 1;
-    lazy(m, dec ? LF_DEC16 : LF_INC16, a, 1, r);
-    m->lcf = (uint8_t)cf;
+    uint32_t r = (dec ? (uint32_t)a - 1 : (uint32_t)a + 1) & 0xFFFF;
+    m->lop = dec ? LF_DEC16 : LF_INC16;
+    m->la = a;
+    m->lres = r | (uint32_t)cf << 31;
     return (uint16_t)r;
 }
 
@@ -383,11 +406,6 @@ static AINLINE uint16_t alu16(xt_t *m, int op, uint16_t a, uint16_t b)
  * ModR/M
  * ------------------------------------------------------------------------ */
 
-typedef struct {
-    uint8_t  mod, reg, rm;
-    int      seg;           /* the segment register             */
-    uint16_t off;
-} ea_t;
 
 /* The address of a ModR/M with memory (mod 0-2), by (mod << 3) | rm: the
  * two registers added (8: none, m->r.w[8] is 0), the segment << 8, the
@@ -542,28 +560,26 @@ static uint16_t HOT shift(xt_t *m, int op, uint16_t v, int count, bool word)
     return v;
 }
 
-/* SHL, SHR, SAR by one, without the loop: the flags as shift() leaves them */
-static AINLINE uint16_t shift1(xt_t *m, int op, uint16_t v, uint16_t top)
+/* SHL, SHR, SAR by one, without the loop, their flags left lazy (op: the
+ * ModR/M's reg, 4 5 or 7) */
+static AINLINE uint16_t shift1(xt_t *m, int op, uint16_t v, bool word)
 {
-    unsigned cf, of;
-    uint16_t r;
+    unsigned sz = word ? 16 : 8;
+    uint32_t r;
     if (op == 4) {
-        cf = (v & top) != 0;
-        r = (uint16_t)((v << 1) & (top | (top - 1)));
-        of = ((r & top) != 0) != cf;
+        r = (uint32_t)v << 1;                       /* CF lands above */
+        m->lop = word ? LF_SHL16 : LF_SHL8;
     } else if (op == 5) {
-        cf = v & 1;
-        r = (uint16_t)(v >> 1);
-        of = (v & top) != 0;
+        r = (uint32_t)(v >> 1) | (uint32_t)(v & 1) << sz;
+        m->la = v;
+        m->lop = word ? LF_SHR16 : LF_SHR8;
     } else {
-        cf = v & 1;
-        r = (uint16_t)((v >> 1) | (v & top));
-        of = 0;
+        uint32_t top = word ? 0x8000 : 0x80;
+        r = (uint32_t)(v >> 1) | (v & top) | (uint32_t)(v & 1) << sz;
+        m->lop = word ? LF_SAR16 : LF_SAR8;
     }
-    m->lop = LF_NONE;
-    uint16_t szp = top == 0x80 ? szp8v(r) : szp16v(r);
-    FL = (uint16_t)((FL & ~ARITH) | cf | (of ? XF_OF : 0) | XF_AF | szp);
-    return r;
+    m->lres = r;
+    return (uint16_t)(r & (word ? 0xFFFF : 0xFF));
 }
 
 /* ---------------------------------------------------------------------------
@@ -687,7 +703,8 @@ static AINLINE bool sf_now(const xt_t *m)
 {
     switch (m->lop) {
     case LF_NONE: return (m->fl & XF_SF) != 0;
-    case LF_ADD8: case LF_SUB8: case LF_LOG8: case LF_INC8: case LF_DEC8: return (m->lres & 0x80) != 0;
+    case LF_ADD8: case LF_SUB8: case LF_LOG8: case LF_INC8: case LF_DEC8:
+    case LF_SHL8: case LF_SHR8: case LF_SAR8: case LF_MUL8: return (m->lres & 0x80) != 0;
     default: return (m->lres & 0x8000) != 0;
     }
 }
@@ -766,20 +783,41 @@ uint32_t xt_prof_hz(void)
 #endif
 }
 
+bool xt_prof_ops;
+static uint64_t s_op_t[256];
+static uint32_t s_op_n[256];
+static uint64_t s_op_instr;
+
 typedef struct {
     uint32_t at;
     int part;
+    bool ops;                       /* the opcodes' profile, not the parts' */
+    int op;                         /* the instruction being timed, -1 none */
     uint32_t t[XT_PROF_N];
     uint32_t n[XT_PROF_N];
 } prof_t;
 
 static inline __attribute__((always_inline)) void prof_to(prof_t *p, int part)
 {
+    if (p->ops) return;
     uint32_t now = prof_now();
     p->t[p->part] += now - p->at;
     p->n[p->part]++;
     p->at = now;
     p->part = part;
+}
+
+/* an instruction starts: the time since the last start, to the last one's opcode */
+static inline __attribute__((always_inline)) void prof_op(prof_t *p)
+{
+    if (!p->ops) return;
+    uint32_t now = prof_now();
+    if (p->op >= 0) {
+        s_op_t[p->op] += now - p->at;
+        s_op_n[p->op]++;
+    }
+    p->at = now;
+    p->op = -1;
 }
 
 static void prof_begin(prof_t *p)
@@ -794,11 +832,17 @@ static void prof_begin(prof_t *p)
         memset(p, 0, sizeof *p);
     }
     p->part = XT_PROF_LOOP;
+    p->ops = xt_prof_ops;
+    p->op = -1;
     p->at = prof_now();
 }
 
 static void prof_end(prof_t *p, uint32_t instr)
 {
+    if (p->ops) {
+        s_op_instr += instr;
+        return;
+    }
     for (int i = 0; i < XT_PROF_N; i++) {
         s_prof[i] += p->t[i];
         s_prof_marks[i] += p->n[i];
@@ -855,6 +899,18 @@ void xt_cpu_profile(xt_prof_t *p, uint64_t plain_t, uint64_t plain_n)
 #undef XT_PROF
 #undef EXEC_NAME
 #undef EXEC_ATTR
+
+/* The opcodes' profile, taken: each one's time (with one mark an
+ * instruction in it) and count, and the instructions; starts again. */
+void xt_cpu_profile_ops(uint64_t t[256], uint32_t n[256], uint64_t *instr)
+{
+    memcpy(t, s_op_t, sizeof s_op_t);
+    memcpy(n, s_op_n, sizeof s_op_n);
+    *instr = s_op_instr;
+    memset(s_op_t, 0, sizeof s_op_t);
+    memset(s_op_n, 0, sizeof s_op_n);
+    s_op_instr = 0;
+}
 
 /* the plain loop's own time, every run: two reads of the counter a run */
 static uint64_t s_loop_t, s_loop_instr;
