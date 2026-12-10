@@ -242,7 +242,8 @@ two fields; 7.1 MB as esp32ami sizes them for AGA, which did not fit
 beside AROS's two ROMs on the board), chip RAM 512 KB or 1 MB, slow RAM
 512 KB, fast RAM 2 MB if chosen, Musashi's tables 320 KB, the Kickstart
 256 or 512 KB (AROS 1 MB with its extension), read straight into the
-working copy; the picture the screen scales 1.6 MB, a state 1.1 to 1.3 MB
+working copy; the picture the screen scales 1.6 MB, twice (one drawn
+while the other is scaled; the second once the board has flipped one), a state 1.1 to 1.3 MB
 while it is written. The worker logs what it took and what is left
 (`memory: ...`), and which allocation failed if one does.
 
@@ -293,7 +294,16 @@ of the drawing (`amiga_render_profile()`, the core's cycle count). On the
 board (9b3ee600) the flip took 7 to 8 ms in every game, none of it
 waiting: whether the PPA's DMA or the CPU's cache work, this says. If it
 is the PPA, the flip can move to a thread of its own while LVGL draws the
-next picture.
+next picture. It was all the PPA (b73386ef: scaling 6.9 to 8.3 ms, the
+flip 0.02), so now it does: **the flipper**, a thread on core 0 at
+priority 4, takes the picture once LVGL has drawn it and written it back
+from the cache, starts the PPA, sleeps while it scales (core 0 goes back
+to the 68000) and flips; LVGL draws the next picture into a second buffer
+meanwhile (1.6 MB more PSRAM; without it, LVGL does it all as before).
+Whatever needs LVGL (its redraw over the picture, copies from the front
+buffer while the on-screen controls change, a toast, the menu) is still
+done in LVGL's task, once the flipper is idle. The log's second line adds
+how many pictures the flipper showed and how long LVGL waited for it.
 
 **Built as** a static library of its own (`-O2`, position independent)
 linked into `amiga.so` (1.9 MB; the app's files `-Os`), with only the
