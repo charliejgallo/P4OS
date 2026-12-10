@@ -34,7 +34,7 @@
  * 256ths left over in m->cyc_frac; a call out that takes cycles (the
  * BIOS, a status read) changes m->cyc, and the difference comes back. */
 #define SAVE() do {                                                     \
-        int64_t t_ = (int64_t)left * m->cscale;                         \
+        int64_t t_ = (int64_t)(left + bias) * m->cscale;                \
         m->ip = (uint16_t)ip;                                           \
         m->ip0 = (uint16_t)ip0;                                         \
         saved = m->cyc = (int32_t)(t_ >> 8);                            \
@@ -44,7 +44,7 @@
 #define LOAD() do {                                                     \
         ip = m->ip;                                                     \
         lim = 0;                    /* CS, its window: maybe others */  \
-        if (m->irq_ready) rare |= 4;                                    \
+        if (m->irq_ready) DUE(4);                                       \
         if (UNLIKELY(m->cyc != saved))                                  \
             left += (int32_t)(((int64_t)(m->cyc - saved) << 8) / m->cscale); \
     } while (0)
@@ -77,6 +77,11 @@
 
 #define R8(i)         (*r8p(m, i))
 
+/* the prefixes: the segment given (-1 none), DS or it, REP */
+#define SEGOVR        ((int)(pfx & 7) - 1)
+#define DSEG          ((pfx & 7) ? (int)(pfx & 7) - 1 : XS_DS)
+#define REP           (pfx >> 3)
+
 /* ModR/M, decoded in place: an address from the table, no call */
 #define MODRM() do {                                                    \
         P_TO(XT_PROF_DECODE);                                           \
@@ -84,11 +89,11 @@
         e_mod = b_ >> 6;                                                \
         e_reg = (b_ >> 3) & 7;                                          \
         e_rm = b_ & 7;                                                  \
-        if (e_mod == 3) {                                               \
+        if (LIKELY(e_mod == 3)) {                                       \
         } else if ((b_ & 0xC7) == 0x06) {   /* [disp16]: no registers */\
-            e_off = (uint16_t)(cp[ip] | cp[ip + 1] << 8);               \
+            e_off = (uint32_t)(cp[ip] | cp[ip + 1] << 8);               \
             ip += 2;                                                    \
-            e_seg = seg >= 0 ? seg : XS_DS;                             \
+            e_seg = (pfx & 7) ? (int)(pfx & 7) - 1 : XS_DS;             \
             left -= 6;                                                  \
         } else {                                                        \
             uint32_t d_ = EA_TAB[(b_ >> 3 & 0x18) | e_rm];              \
@@ -97,8 +102,8 @@
             if (l_ == 1) o_ += (uint32_t)(int32_t)(int8_t)cp[ip];       \
             else if (l_ == 2) o_ += (uint32_t)(cp[ip] | cp[ip + 1] << 8); \
             ip += l_;                                                   \
-            e_off = (uint16_t)o_;                                       \
-            e_seg = seg >= 0 ? seg : (int)((d_ >> 8) & 3);              \
+            e_off = o_ & 0xFFFF;                                        \
+            e_seg = (pfx & 7) ? (int)(pfx & 7) - 1 : (int)((d_ >> 8) & 3); \
             left -= (int32_t)(d_ >> 12);                                \
         }                                                               \
         P_TO(XT_PROF_EXEC);                                             \
@@ -115,6 +120,11 @@
 
 #define ACCOUNT() do { icount++; } while (0)
 
+/* Something to look at after this instruction (rare's bits): the budget
+ * is moved aside (bias) and left made 0, so that the one check between
+ * instructions, left <= 0, catches it too; next_rare puts it back. */
+#define DUE(bits) do { rare |= (bits); bias += left; left = 0; } while (0)
+
 /* The end of an instruction, the next one's start and its jump: each case
  * its own copy (threaded), so the jump to the next case is predicted from
  * this one, and no jump back to a shared "next". The rest: next_rare. */
@@ -124,11 +134,10 @@
 #define NEXT() do {                                                     \
         P_TO(XT_PROF_LOOP);                                             \
         ACCOUNT();                                                      \
-        if (UNLIKELY(rare) || UNLIKELY(left <= 0)) goto next_rare;      \
+        if (UNLIKELY(left <= 0)) goto next_rare;                        \
         P_OPSTART();                                                    \
         P_TO(XT_PROF_DECODE);                                           \
-        seg = -1;                                                       \
-        rep = 0;                                                        \
+        pfx = 0;                                                        \
         if (UNLIKELY(ip >= lim)) goto refill;                           \
         ip0 = ip;                                                       \
         op = FETCH8_RAW();                                              \
@@ -155,13 +164,16 @@ static void EXEC_ATTR EXEC_NAME(xt_t *m, bool once)
     uint32_t lim = 0;
     uint8_t cbuf[32];
     /* 1: TF, a trap after this one; 2: once; 4: an interrupt may be due */
-    unsigned rare = once ? 2 : 0;
-    int seg, rep;
+    unsigned rare = 0;
+    int32_t bias = 0;                       /* the budget moved aside by DUE */
+    /* the prefixes, one register: the segment's + 1 in bits 0-2 (0 none),
+     * REP's 1 (REPE) or 2 (REPNE) in bits 3-4 */
+    unsigned pfx;
     uint8_t op;
     /* the ModR/M: its fields and the address (set by MODRM before any use) */
     unsigned e_mod = 0, e_reg = 0, e_rm = 0;
     int e_seg = 0;
-    uint16_t e_off = 0;
+    uint32_t e_off = 0;                     /* 16 bits, kept in 32 */
     static const void *const T[256] = {
         &&op_00, &&op_01, &&op_02, &&op_03, &&op_04, &&op_05, &&op_06, &&op_07,
         &&op_08, &&op_09, &&op_0A, &&op_0B, &&op_0C, &&op_0D, &&op_0E, &&op_0F,
@@ -203,14 +215,14 @@ static void EXEC_ATTR EXEC_NAME(xt_t *m, bool once)
 #endif
 
     if (once) {
-        rare |= (FL & XF_TF) != 0;
+        DUE(2 | ((FL & XF_TF) != 0));
         goto start;
     }
     if (left <= 0) goto out;
     if (m->no_irq) {
         m->no_irq = false;
-        rare |= (FL & XF_TF) != 0;
-        if (m->irq_ready) rare |= 4;
+        if (FL & XF_TF) DUE(1);
+        if (m->irq_ready) DUE(4);
         goto start;
     }
     goto slow;
@@ -222,7 +234,7 @@ static void EXEC_ATTR EXEC_NAME(xt_t *m, bool once)
 next:
     P_TO(XT_PROF_LOOP);
     ACCOUNT();
-    if (LIKELY(!rare) && LIKELY(left > 0)) goto start;
+    if (LIKELY(left > 0)) goto start;
     goto next_rare;
 
 next_slow:                                  /* POPF, IRET, HLT, the BIOS */
@@ -230,6 +242,8 @@ next_slow:                                  /* POPF, IRET, HLT, the BIOS */
     ACCOUNT();
     rare |= 4;
 next_rare:
+    left += bias;                           /* the budget back */
+    bias = 0;
     if (UNLIKELY(rare & 1)) {
         rare &= ~1u;
         OUTCALL(XT_PROF_LOOP, xt_cpu_int(m, 1));
@@ -250,12 +264,15 @@ slow:
         left = 0;                           /* nothing until the next event */
         goto out;
     }
-    rare = (rare & ~1u) | ((FL & XF_TF) != 0);
+    rare &= ~1u;
+    if (FL & XF_TF) DUE(1);
     goto start;
 
 next_noirq:                                 /* MOV SS, POP SS, STI: one more first */
     P_TO(XT_PROF_LOOP);
     ACCOUNT();
+    left += bias;
+    bias = 0;
     if (UNLIKELY(rare & 1)) {
         rare &= ~1u;
         OUTCALL(XT_PROF_LOOP, xt_cpu_int(m, 1));
@@ -264,8 +281,8 @@ next_noirq:                                 /* MOV SS, POP SS, STI: one more fir
         m->no_irq = true;
         goto out;
     }
-    rare |= (FL & XF_TF) != 0;
-    if (m->irq_ready) rare |= 4;            /* after the next one */
+    if (FL & XF_TF) DUE(1);
+    if (m->irq_ready) DUE(4);               /* after the next one */
 
 start:
 #ifdef XT_TRACE
@@ -276,8 +293,7 @@ start:
 #endif
     P_OPSTART();
     P_TO(XT_PROF_DECODE);
-    seg = -1;
-    rep = 0;
+    pfx = 0;
     if (LIKELY(ip < lim)) goto fetch;
 refill:                                     /* CS's window, or a copy */
     cp = m->srd[XS_CS];
@@ -299,13 +315,13 @@ dispatch:
      * still leaves it, for the next instruction at "next"). */
     switch (op) {
     /* the prefixes: the next byte, the same switch */
-    case 0x26: op_26: seg = XS_ES; goto prefix;
-    case 0x2E: op_2E: seg = XS_CS; goto prefix;
-    case 0x36: op_36: seg = XS_SS; goto prefix;
-    case 0x3E: op_3E: seg = XS_DS; goto prefix;
+    case 0x26: op_26: pfx = (pfx & ~7u) | (XS_ES + 1); goto prefix;
+    case 0x2E: op_2E: pfx = (pfx & ~7u) | (XS_CS + 1); goto prefix;
+    case 0x36: op_36: pfx = (pfx & ~7u) | (XS_SS + 1); goto prefix;
+    case 0x3E: op_3E: pfx = (pfx & ~7u) | (XS_DS + 1); goto prefix;
     case 0xF0: op_F0: goto prefix;
-    case 0xF2: op_F2: rep = 2; goto prefix;
-    case 0xF3: op_F3: rep = 1; goto prefix;
+    case 0xF2: op_F2: pfx = (pfx & 7u) | 2 << 3; goto prefix;
+    case 0xF3: op_F3: pfx = (pfx & 7u) | 1 << 3; goto prefix;
     prefix:
         left -= 2;
         P_TO(XT_PROF_DECODE);
@@ -584,7 +600,7 @@ dispatch:
         break;
     case 0x6C: op_6C: case 0x6D: op_6D: case 0x6E: op_6E: case 0x6F: op_6F:
         if (!m->is286) goto jcc;
-        OUTCALL(XT_PROF_IO, left -= strop(m, op, seg, rep ? 1 : 0));
+        OUTCALL(XT_PROF_IO, left -= strop(m, op, SEGOVR, REP ? 1 : 0));
         break;
 
     /* the conditional jumps, each its condition known */
@@ -772,12 +788,12 @@ dispatch:
     case 0x9E: op_9E: FSYNC(); FL = (uint16_t)((FL & 0xFF00) | (AH & 0xD5)); left -= 4; break;
     case 0x9F: op_9F: FSYNC(); AH = (uint8_t)((FL & 0xD5) | 0x02); left -= 4; break;
 
-    case 0xA0: op_A0: { uint16_t o = FETCH16(); AL = RB(seg < 0 ? XS_DS : seg, o); left -= 14; break; }
-    case 0xA1: op_A1: { uint16_t o = FETCH16(); AX = RW(seg < 0 ? XS_DS : seg, o); left -= 18; NEXT(); }
-    case 0xA2: op_A2: { uint16_t o = FETCH16(); WB(seg < 0 ? XS_DS : seg, o, AL); left -= 14; break; }
-    case 0xA3: op_A3: { uint16_t o = FETCH16(); WW(seg < 0 ? XS_DS : seg, o, AX); left -= 18; NEXT(); }
+    case 0xA0: op_A0: { uint16_t o = FETCH16(); AL = RB(DSEG, o); left -= 14; break; }
+    case 0xA1: op_A1: { uint16_t o = FETCH16(); AX = RW(DSEG, o); left -= 18; NEXT(); }
+    case 0xA2: op_A2: { uint16_t o = FETCH16(); WB(DSEG, o, AL); left -= 14; break; }
+    case 0xA3: op_A3: { uint16_t o = FETCH16(); WW(DSEG, o, AX); left -= 18; NEXT(); }
     case 0xA4: op_A4: case 0xA5: op_A5: case 0xA6: op_A6: case 0xA7: op_A7: case 0xAA: op_AA: case 0xAB: op_AB: case 0xAC: op_AC: case 0xAD: op_AD: case 0xAE: op_AE: case 0xAF: op_AF:
-        OUTCALL(XT_PROF_MEM, left -= strop(m, op, seg, rep));
+        OUTCALL(XT_PROF_MEM, left -= strop(m, op, SEGOVR, (int)REP));
         NEXT();
     case 0xA8: op_A8: { uint8_t v = FETCH8(); logic8(m, (uint8_t)(AL & v)); left -= 4; NEXT(); }
     case 0xA9: op_A9: { uint16_t v = FETCH16(); logic16(m, (uint16_t)(AX & v)); left -= 4; NEXT(); }
@@ -960,7 +976,7 @@ dispatch:
         break;
     }
     case 0xD6: op_D6: AL = CF_NOW() ? 0xFF : 0; left -= 3; break;   /* SALC */
-    case 0xD7: op_D7: AL = RB(seg < 0 ? XS_DS : seg, (uint16_t)(BX + AL)); left -= 11; break;
+    case 0xD7: op_D7: AL = RB(DSEG, (uint16_t)(BX + AL)); left -= 11; break;
     case 0xD8: op_D8: case 0xD9: op_D9: case 0xDA: op_DA: case 0xDB: op_DB: case 0xDC: op_DC: case 0xDD: op_DD: case 0xDE: op_DE: case 0xDF: op_DF:
         MODRM();                                    /* no coprocessor: nothing happens */
         left -= 2;
@@ -1239,6 +1255,9 @@ out:
 #undef FSYNC
 #undef FLAGS_PUSHED
 #undef R8
+#undef SEGOVR
+#undef DSEG
+#undef REP
 #undef MODRM
 #undef GET8
 #undef GET16
@@ -1247,5 +1266,6 @@ out:
 #undef FAULT
 #undef INVALID
 #undef ACCOUNT
+#undef DUE
 #undef SETCS
 #undef NEXT

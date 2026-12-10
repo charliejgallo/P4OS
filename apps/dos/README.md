@@ -247,6 +247,34 @@ the CPU's loop; the profile now adds up (with its marks 168-173, a mark
 **On the Mac** (instructions an emulated one): the 22-byte loop 58.5 ->
 45.1 (main: 166).
 
+**On the board (26fa76e6):** 3.98 million instructions a second (x1.29;
+x3.35 from the start), 32 MHz 286, 76-77 cycles an instruction, 76 of
+them the loop. By opcode: `ADD BX,[9002]` 110, `MOV [9000],AX` 106, MUL
+101, SHL 64, INC 54, LOOP 47, `ADD AX,BX` 45. A memory operand cost some
+60 more than a register, while the parts' profile gave the reads and
+writes themselves 4-9%: the address's way, not PSRAM (the PC's state,
+8.5 KB, and its memory are in PSRAM, but the few lines a loop uses stay
+in the cache).
+
+**Then (the fourth round):**
+
+- **One check between instructions.** Whatever is due after one (TF, an
+  interrupt, the single step of the tests) moves the budget aside and
+  leaves it 0, so `left <= 0` covers it all; next_rare puts it back.
+- **A word's access, one compare:** each segment keeps the limit its
+  window allows a word (0xFFFF, or 0 without a window) beside the
+  pointer: no NULL check and no 0xFFFF constant.
+- **The prefixes in one register** (the segment and REP), and the
+  address's offset in 32 bits: no masks, and the segment no longer
+  spilled to the stack.
+- **The CPU's other functions in its section** (segment loads, the
+  interrupt, the pages' slow way): the rare opcodes that took thousands
+  of cycles on the board were mostly code fetched cold from PSRAM, and an
+  interrupt taken after them counted with them.
+
+**On the Mac** (instructions an emulated one): the 22-byte loop 45.1 ->
+42.0 (main: 166).
+
 **The time, and the profile.** Every 5 s, beside the frames a second,
 two lines. The first is the whole frame, the frames not profiled, by the
 board's cycle counter (`mcycle`) an instruction: the plain loop's own

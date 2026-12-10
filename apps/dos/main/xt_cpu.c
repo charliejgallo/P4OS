@@ -81,24 +81,24 @@ static AINLINE void wb(xt_t *m, uint32_t a, uint8_t v)
 }
 
 /* a word at seg:off, the offset wrapping inside the segment */
-static uint16_t rws(xt_t *m, uint32_t base, uint16_t off)
+static uint16_t HOT rws(xt_t *m, uint32_t base, uint16_t off)
 {
     return (uint16_t)(rb(m, base + off) | rb(m, base + (uint16_t)(off + 1)) << 8);
 }
 
-static void wws(xt_t *m, uint32_t base, uint16_t off, uint16_t v)
+static void HOT wws(xt_t *m, uint32_t base, uint16_t off, uint16_t v)
 {
     wb(m, base + off, (uint8_t)v);
     wb(m, base + (uint16_t)(off + 1), (uint8_t)(v >> 8));
 }
 
 /* a byte through the pages, out of the way of the windows' path */
-static __attribute__((noinline)) uint8_t rb_page(xt_t *m, int s, uint16_t off)
+static __attribute__((noinline)) uint8_t HOT rb_page(xt_t *m, int s, uint16_t off)
 {
     return rb(m, m->base[s] + off);
 }
 
-static __attribute__((noinline)) void wb_page(xt_t *m, int s, uint16_t off, uint8_t v)
+static __attribute__((noinline)) void HOT wb_page(xt_t *m, int s, uint16_t off, uint8_t v)
 {
     wb(m, m->base[s] + off, v);
 }
@@ -107,49 +107,59 @@ static __attribute__((noinline)) void wb_page(xt_t *m, int s, uint16_t off, uint
  * reading) gets a pointer to it: an access is one load at [off], the
  * offset wrapping inside the segment by itself. The rest (video memory,
  * the holes, a window across the 1 MB) goes through the pages. */
-static AINLINE uint8_t rb_s(xt_t *m, int s, uint16_t off)
+static AINLINE uint8_t rb_s(xt_t *m, int s, uint32_t off)
 {
     const uint8_t *p = m->srd[s];
     return LIKELY(p != NULL) ? p[off] : rb_page(m, s, off);
 }
 
-static AINLINE uint16_t rw_s(xt_t *m, int s, uint16_t off)
+/* a word: one compare, off < the window's limit (0xFFFF, or 0 without one) */
+static AINLINE uint16_t rw_s(xt_t *m, int s, uint32_t off)
 {
-    const uint8_t *p = m->srd[s];
-    if (LIKELY(p != NULL && off != 0xFFFF)) return (uint16_t)(p[off] | p[off + 1] << 8);
-    return rws(m, m->base[s], off);
+    if (LIKELY(off < m->srlim[s])) {
+        const uint8_t *p = m->srd[s];
+        return (uint16_t)(p[off] | p[off + 1] << 8);
+    }
+    return rws(m, m->base[s], (uint16_t)off);
 }
 
-static AINLINE void wb_s(xt_t *m, int s, uint16_t off, uint8_t v)
+static AINLINE void wb_s(xt_t *m, int s, uint32_t off, uint8_t v)
 {
     uint8_t *p = m->swr[s];
     if (LIKELY(p != NULL)) p[off] = v;
     else wb_page(m, s, off, v);
 }
 
-static AINLINE void ww_s(xt_t *m, int s, uint16_t off, uint16_t v)
+static AINLINE void ww_s(xt_t *m, int s, uint32_t off, uint16_t v)
 {
-    uint8_t *p = m->swr[s];
-    if (LIKELY(p != NULL && off != 0xFFFF)) {
+    if (LIKELY(off < m->swlim[s])) {
+        uint8_t *p = m->swr[s];
         p[off] = (uint8_t)v;
         p[off + 1] = (uint8_t)(v >> 8);
         return;
     }
-    wws(m, m->base[s], off, v);
+    wws(m, m->base[s], (uint16_t)off, v);
 }
 
-static void seg_window(xt_t *m, int s)
+static void HOT seg_window(xt_t *m, int s)
 {
     uint32_t b = m->base[s], e = b + 0xFFFF;
     m->srd[s] = m->swr[s] = NULL;
+    m->srlim[s] = m->swlim[s] = 0;
     if (e >= XT_MEM_SIZE || !m->mem) return;
     uint32_t p0 = b >> 16, p1 = e >> 16;
     uint8_t *w0 = m->mem + (p0 << 16), *w1 = m->mem + (p1 << 16);
-    if (m->rd[p0] == w0 && m->rd[p1] == w1) m->srd[s] = m->mem + b;
-    if (m->wr[p0] == w0 && m->wr[p1] == w1) m->swr[s] = m->mem + b;
+    if (m->rd[p0] == w0 && m->rd[p1] == w1) {
+        m->srd[s] = m->mem + b;
+        m->srlim[s] = 0xFFFF;               /* a word at FFFF wraps: not here */
+    }
+    if (m->wr[p0] == w0 && m->wr[p1] == w1) {
+        m->swr[s] = m->mem + b;
+        m->swlim[s] = 0xFFFF;
+    }
 }
 
-void xt_cpu_setseg(xt_t *m, int s, uint16_t v)
+void HOT xt_cpu_setseg(xt_t *m, int s, uint16_t v)
 {
     m->s[s] = v;
     m->base[s] = (uint32_t)v << 4;
@@ -180,7 +190,7 @@ uint16_t xt_cpu_pop(xt_t *m)
 
 static void flags_sync(xt_t *m);
 
-uint16_t xt_cpu_flags(xt_t *m)
+uint16_t HOT xt_cpu_flags(xt_t *m)
 {
     flags_sync(m);
     if (m->is286) return (uint16_t)((FL & 0x0FD5) | 0x0002);
@@ -444,7 +454,7 @@ static AINLINE uint16_t pop16(xt_t *m)
  * Interrupts
  * ------------------------------------------------------------------------ */
 
-void xt_cpu_int(xt_t *m, uint8_t n)
+void HOT xt_cpu_int(xt_t *m, uint8_t n)
 {
     PUSH(xt_cpu_flags(m));
     FL &= (uint16_t)~(XF_IF | XF_TF);

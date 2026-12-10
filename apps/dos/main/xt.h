@@ -222,6 +222,7 @@ struct xt {
     uint16_t s[4];
     uint32_t base[4];               /* s << 4                         */
     uint8_t *srd[4], *swr[4];       /* the segment's window, if plain memory */
+    uint32_t srlim[4], swlim[4];    /* a word below it fits the window: 0xFFFF, 0 none */
     uint16_t ip, fl;
     /* the arithmetic flags, lazily: the last operation that set them, its
      * operands and result; worked out when something reads them */
