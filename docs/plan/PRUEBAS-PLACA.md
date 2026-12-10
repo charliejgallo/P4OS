@@ -67,6 +67,9 @@ se prueba.
       ~10 % entre sí. 00c4c93d, "Automático" por defecto (la mitad sólo
       cuando no llega): James Pond 49-50 cuadros con 25 mostrados, Pinball
       Magic 49-50 con 19-24, Stress test 50 con todos.
+      7e859f66 (el automático espera 3 s y dos segundos lentos seguidos):
+      Pinball Magic 49,3-50,5 cuadros, mostrados 36-48 según el momento;
+      James Pond 49-50 con 25; Stress test 50 con todos. Sin cuelgues.
 - [x] **TI-99/4A** (`apps/ti99`, mergeada a `main`): con las ROM del
       usuario en `/ti99/bios/` (no van en git), el cartucho de prueba
       `p4os` acostado a 60 cuadros, CPU 46-49 % (7,6-8,1 ms por cuadro),
