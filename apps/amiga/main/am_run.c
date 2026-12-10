@@ -63,6 +63,12 @@
 #define BEHIND_SPEED     0.96f       /* (Pinball Magic's 48.7 frames a second now and then: not behind) */
 #define CAUGHT_UP_LOAD   0.85f
 #define BEHIND_HOLD_MS   5000
+/* Not judged in the first seconds after the start or a pause (the state
+ * read back, the speaker opening, the menu), and only after two slow
+ * seconds in a row: 00c4c93d left Pinball Magic, which keeps up with every
+ * picture drawn, at every other one from then on. */
+#define BEHIND_SETTLE_MS 3000
+#define BEHIND_SECONDS   2
 #define AUDIO_MAX   2048
 
 enum {
@@ -442,7 +448,8 @@ static void worker(void *arg)
     uint32_t last_yield = (uint32_t)aos_hal_uptime_ms(), stats_ms = last_yield, flush_ms = last_yield;
     uint32_t n_frames = 0, writes_seen = 0;
     uint64_t busy_us = 0, worst_us = 0;
-    uint32_t win_ms = last_yield, win_frames = 0, behind_ms = 0;
+    uint32_t win_ms = last_yield, win_frames = 0, behind_ms = 0, settle_ms = last_yield + BEHIND_SETTLE_MS;
+    int slow_seconds = 0;
     uint64_t win_busy = 0;
     R.behind = false;
 
@@ -455,6 +462,8 @@ static void worker(void *arg)
             win_ms = (uint32_t)aos_hal_uptime_ms();     /* (a second of its own after) */
             win_frames = 0;
             win_busy = 0;
+            settle_ms = win_ms + BEHIND_SETTLE_MS;
+            slow_seconds = 0;
             continue;
         }
         uint32_t period_us = 1000000u / (uint32_t)amiga_screen_hz();
@@ -472,7 +481,9 @@ static void worker(void *arg)
         if (now_ms - win_ms >= 1000) {
             float span = (float)(now_ms - win_ms) * 1000.0f;
             float speed = (float)win_frames * (float)period_us / span, load = (float)win_busy / span;
-            if (!R.behind && speed < BEHIND_SPEED) {
+            bool judged = (int32_t)(now_ms - settle_ms) >= 0;
+            slow_seconds = judged && speed < BEHIND_SPEED ? slow_seconds + 1 : 0;
+            if (!R.behind && slow_seconds >= BEHIND_SECONDS) {
                 R.behind = true;
                 behind_ms = now_ms;
                 if (R.cfg.skip == 1)

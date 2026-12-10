@@ -56,8 +56,8 @@ and the picture 3 to 7 ms on the other core (LVGL's), with the PPA doing
 the scaling. It fits, with room, and agrees with what tanmatsu-amiga
 measured on its P4 at 360 MHz. The board's 400 MHz is a little more.
 Demos that push the chips hardest (Desert Dream on the Tanmatsu) can need
-fewer frames drawn: the menu has "frames drawn: half", which halves the
-picture's work and never slows the machine.
+fewer frames drawn: the menu has "frames drawn", automatic by default
+(below).
 
 **Measured on the board** (2026-12-09, Kickstart 1.3, `carga.adf`,
 upright; the session that installed it): 50 frames a second, **17.3 to
@@ -88,16 +88,24 @@ its code and data in PSRAM) cannot have. So, after that measurement:
 The output is the same, frame for frame (`HASH=1` over the test disks).
 On the Mac (where none of the three costs anything) the emulation stays
 at 0.14 ms a frame and the picture's conversion goes from 0.055 to 0.051
-ms. **To be measured on the board again.**
+ms.
 
-What could be cut if the board says otherwise, in order: draw half the
-frames (in the menu already); the picture at lores width always (the
-PPA widens it; hires and super-hires lines would lose detail); the sound at
-22 kHz; and, last, esp32ami's own speed-ups that trade exactness (its
-blitter is already done a line at a time). **Not measured on the board
-yet**: the app logs its figures every five seconds (`[amiga] <disk>: 50.0
-frames/s, N ms a frame (worst N), cpu N% of real time` and `shown N/s ...
-N ms a picture`).
+**On the board at the end (00c4c93d, Kickstart 1.3, frames drawn
+automatic):**
+
+| Disk | Frames a second | ms a frame (emulation) | Pictures shown |
+|---|---|---|---|
+| `carga.adf` (Stress test) | 50 | 17.4-17.9 (87-90 %) | 49.8-49.9 (all) |
+| James Pond's intro | 48.7-50 | 19.5-19.8 (96-98 %) | 24.4-25 (every other) |
+| Pinball Magic | 48.8-49.9 | 17.9-20 (89-97 %) | 19.4-24.4 (every other; see below) |
+
+A picture is 7.6-8 ms of drawing (13.2 in James Pond's intro, its sprites
+27 % of that) and 7.5-8.2 ms of the PPA's scaling, done by the flipper
+(below). The 68000 takes 60 % of a heavy game's frame, most of it working
+out its waits on the chip bus; what is left there to win is 1-2 % a
+change. The app logs its figures every five seconds (`[amiga] <disk>:
+50.0 frames/s, N ms a frame (worst N), cpu N% of real time`, the split by
+part, `shown N/s ...` and the flip's parts).
 
 ## The Kickstart: the user's, or AROS
 
@@ -313,9 +321,11 @@ every other one, 50, the same split by part. So each second the worker
 checks the last one: under 96 % of real time, the pictures go to every
 other frame (`[amiga] <disk>: behind (N% of real time): every other
 picture drawn`); once its frames take under 85 % of the time, after 5 s
-at least, they all are again (`caught up`). Pinball Magic's 48.7 frames
-a second now and then stays under the mark. "All" and "half" stay as
-they were.
+at least, they all are again (`caught up`). It is not judged in the
+first 3 s after the start or a pause, and only after two slow seconds in
+a row: with 00c4c93d Pinball Magic, which keeps up with every picture
+drawn, went to every other one early and stayed there. "All" and "half"
+stay as they were.
 
 **Built as** a static library of its own (`-O2`, position independent)
 linked into `amiga.so` (1.9 MB; the app's files `-Os`), with only the
