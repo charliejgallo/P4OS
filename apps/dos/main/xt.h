@@ -228,7 +228,7 @@ struct xt {
      * operands and result; worked out when something reads them */
     uint8_t  lop;
     uint32_t lres, la, lb;
-    uint16_t ip0;                   /* the instruction's start         */
+    uint32_t ip0;                   /* the instruction's start (16 bits) */
     int32_t  cyc;                   /* the budget left (8088 cycles)  */
     int      cscale;                /* 256: an 8088; less: a 286      */
     uint8_t  cyc_frac;              /* a 286's cycle, the 256ths left over */

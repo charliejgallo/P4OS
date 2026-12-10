@@ -36,7 +36,6 @@
 #define SAVE() do {                                                     \
         int64_t t_ = (int64_t)(left + bias) * m->cscale;                \
         m->ip = (uint16_t)ip;                                           \
-        m->ip0 = (uint16_t)ip0;                                         \
         saved = m->cyc = (int32_t)(t_ >> 8);                            \
         m->cyc_frac = (uint8_t)(t_ & 255);                              \
         m->icount = icount;                                             \
@@ -82,21 +81,25 @@
 #define DSEG          ((pfx & 7) ? (int)(pfx & 7) - 1 : XS_DS)
 #define REP           (pfx >> 3)
 
-/* ModR/M, decoded in place: an address from the table, no call */
-#define MODRM() do {                                                    \
+/* ModR/M, decoded in place: MODRM_F the fields, MODRM_EA a memory form's
+ * address (from the table, or [disp16] straight), MODRM both. The busiest
+ * cases split themselves on the form after MODRM_F, each way its own code. */
+#define MODRM_F() do {                                                  \
         P_TO(XT_PROF_DECODE);                                           \
-        uint8_t b_ = FETCH8_RAW();                                      \
-        e_mod = b_ >> 6;                                                \
-        e_reg = (b_ >> 3) & 7;                                          \
-        e_rm = b_ & 7;                                                  \
-        if (LIKELY(e_mod == 3)) {                                       \
-        } else if ((b_ & 0xC7) == 0x06) {   /* [disp16]: no registers */\
+        e_b = FETCH8_RAW();                                             \
+        e_mod = e_b >> 6;                                               \
+        e_reg = (e_b >> 3) & 7;                                         \
+        e_rm = e_b & 7;                                                 \
+    } while (0)
+
+#define MODRM_EA() do {                                                 \
+        if ((e_b & 0xC7) == 0x06) {         /* [disp16]: no registers */\
             e_off = (uint32_t)(cp[ip] | cp[ip + 1] << 8);               \
             ip += 2;                                                    \
             e_seg = (pfx & 7) ? (int)(pfx & 7) - 1 : XS_DS;             \
             left -= 6;                                                  \
         } else {                                                        \
-            uint32_t d_ = EA_TAB[(b_ >> 3 & 0x18) | e_rm];              \
+            uint32_t d_ = EA_TAB[(e_b >> 3 & 0x18) | e_rm];             \
             uint32_t o_ = (uint32_t)m->r.w[d_ & 15] + m->r.w[(d_ >> 4) & 15]; \
             unsigned l_ = (d_ >> 10) & 3;                               \
             if (l_ == 1) o_ += (uint32_t)(int32_t)(int8_t)cp[ip];       \
@@ -107,6 +110,12 @@
             left -= (int32_t)(d_ >> 12);                                \
         }                                                               \
         P_TO(XT_PROF_EXEC);                                             \
+    } while (0)
+
+#define MODRM() do {                                                    \
+        MODRM_F();                                                      \
+        if (LIKELY(e_mod == 3)) P_TO(XT_PROF_EXEC);                     \
+        else MODRM_EA();                                                \
     } while (0)
 
 #define GET8()   (e_mod == 3 ? R8(e_rm) : (left -= 4, RB(e_seg, e_off)))
@@ -139,7 +148,7 @@
         P_TO(XT_PROF_DECODE);                                           \
         pfx = 0;                                                        \
         if (UNLIKELY(ip >= lim)) goto refill;                           \
-        ip0 = ip;                                                       \
+        m->ip0 = ip;          /* a store, not a register */   \
         op = FETCH8_RAW();                                              \
         P_OP();                                                         \
         P_TO(XT_PROF_EXEC);                                             \
@@ -153,7 +162,6 @@
 static void EXEC_ATTR EXEC_NAME(xt_t *m, bool once)
 {
     uint32_t ip = m->ip;                    /* past 0xFFFF only inside one */
-    uint32_t ip0 = ip;
     uint32_t icount = m->icount;
     int32_t saved = m->cyc;
     int32_t left = m->cscale == 256 ? saved
@@ -171,7 +179,7 @@ static void EXEC_ATTR EXEC_NAME(xt_t *m, bool once)
     unsigned pfx;
     uint8_t op;
     /* the ModR/M: its fields and the address (set by MODRM before any use) */
-    unsigned e_mod = 0, e_reg = 0, e_rm = 0;
+    unsigned e_mod = 0, e_reg = 0, e_rm = 0, e_b = 0;
     int e_seg = 0;
     uint32_t e_off = 0;                     /* 16 bits, kept in 32 */
     static const void *const T[256] = {
@@ -305,7 +313,7 @@ refill:                                     /* CS's window, or a copy */
         lim = 0;
     }
 fetch:
-    ip0 = ip;
+    m->ip0 = ip;                  /* the instruction's start: for a fault, a REP */
     op = FETCH8_RAW();
 dispatch:
     P_OP();
@@ -325,7 +333,7 @@ dispatch:
     prefix:
         left -= 2;
         P_TO(XT_PROF_DECODE);
-        if (UNLIKELY(ip - ip0 >= 16)) {     /* a long run of them: the code again */
+        if (UNLIKELY(ip - m->ip0 >= 16)) {  /* a long run of them: the code again */
             ip &= 0xFFFF;
             cp = code_copy(m, cbuf, (uint16_t)ip);
             lim = 0;
@@ -337,10 +345,69 @@ dispatch:
      * each case (A), the ALU's switch gone; ADC and SBB, rarer, by the
      * shared way to the next */
 #define ALU_NEXT(A) do { if ((A) == 2 || (A) == 3) goto next; NEXT(); } while (0)
-#define ALU_EB_GB(A) { MODRM(); uint8_t r_ = alu8(m, A, GET8(), R8(e_reg)); if (A != 7) PUT8(r_); left -= 3; ALU_NEXT(A); }
-#define ALU_EW_GW(A) { MODRM(); uint16_t r_ = alu16(m, A, GET16(), m->r.w[e_reg]); if (A != 7) PUT16(r_); left -= 3; ALU_NEXT(A); }
-#define ALU_GB_EB(A) { MODRM(); uint8_t s_ = GET8(); uint8_t r_ = alu8(m, A, R8(e_reg), s_); if (A != 7) R8(e_reg) = r_; left -= 3; ALU_NEXT(A); }
-#define ALU_GW_EW(A) { MODRM(); uint16_t s_ = GET16(); uint16_t r_ = alu16(m, A, m->r.w[e_reg], s_); if (A != 7) m->r.w[e_reg] = r_; left -= 3; ALU_NEXT(A); }
+/* the four ModR/M forms, the register way and the memory way apart */
+#define ALU_EB_GB(A) {                                                  \
+        MODRM_F();                                                      \
+        if (e_mod == 3) {                                               \
+            P_TO(XT_PROF_EXEC);                                         \
+            uint8_t r_ = alu8(m, A, R8(e_rm), R8(e_reg));               \
+            if (A != 7) R8(e_rm) = r_;                                  \
+            left -= 3;                                                  \
+            ALU_NEXT(A);                                                \
+        }                                                               \
+        MODRM_EA();                                                     \
+        uint8_t r_ = alu8(m, A, RB(e_seg, e_off), R8(e_reg));           \
+        if (A != 7) WB(e_seg, e_off, r_);                               \
+        left -= (A != 7) ? 11 : 7;                                      \
+        ALU_NEXT(A);                                                    \
+    }
+#define ALU_EW_GW(A) {                                                  \
+        MODRM_F();                                                      \
+        if (e_mod == 3) {                                               \
+            P_TO(XT_PROF_EXEC);                                         \
+            uint16_t r_ = alu16(m, A, m->r.w[e_rm], m->r.w[e_reg]);     \
+            if (A != 7) m->r.w[e_rm] = r_;                              \
+            left -= 3;                                                  \
+            ALU_NEXT(A);                                                \
+        }                                                               \
+        MODRM_EA();                                                     \
+        uint16_t r_ = alu16(m, A, RW(e_seg, e_off), m->r.w[e_reg]);     \
+        if (A != 7) WW(e_seg, e_off, r_);                               \
+        left -= (A != 7) ? 19 : 11;                                     \
+        ALU_NEXT(A);                                                    \
+    }
+#define ALU_GB_EB(A) {                                                  \
+        MODRM_F();                                                      \
+        if (e_mod == 3) {                                               \
+            P_TO(XT_PROF_EXEC);                                         \
+            uint8_t r_ = alu8(m, A, R8(e_reg), R8(e_rm));               \
+            if (A != 7) R8(e_reg) = r_;                                 \
+            left -= 3;                                                  \
+            ALU_NEXT(A);                                                \
+        }                                                               \
+        MODRM_EA();                                                     \
+        uint8_t s_ = RB(e_seg, e_off);                                  \
+        uint8_t r_ = alu8(m, A, R8(e_reg), s_);                         \
+        if (A != 7) R8(e_reg) = r_;                                     \
+        left -= 7;                                                      \
+        ALU_NEXT(A);                                                    \
+    }
+#define ALU_GW_EW(A) {                                                  \
+        MODRM_F();                                                      \
+        if (e_mod == 3) {                                               \
+            P_TO(XT_PROF_EXEC);                                         \
+            uint16_t r_ = alu16(m, A, m->r.w[e_reg], m->r.w[e_rm]);     \
+            if (A != 7) m->r.w[e_reg] = r_;                             \
+            left -= 3;                                                  \
+            ALU_NEXT(A);                                                \
+        }                                                               \
+        MODRM_EA();                                                     \
+        uint16_t s_ = RW(e_seg, e_off);                                 \
+        uint16_t r_ = alu16(m, A, m->r.w[e_reg], s_);                   \
+        if (A != 7) m->r.w[e_reg] = r_;                                 \
+        left -= 11;                                                     \
+        ALU_NEXT(A);                                                    \
+    }
 #define ALU_AL_IB(A) { uint8_t s_ = FETCH8(); uint8_t r_ = alu8(m, A, AL, s_); if (A != 7) AL = r_; left -= 4; ALU_NEXT(A); }
 #define ALU_AX_IW(A) { uint16_t s_ = FETCH16(); uint16_t r_ = alu16(m, A, AX, s_); if (A != 7) AX = r_; left -= 4; ALU_NEXT(A); }
     case 0x00: op_00: ALU_EB_GB(0)
@@ -685,30 +752,55 @@ dispatch:
         left -= 4;
         NEXT();
     }
+    /* MOV: the register way and the memory way apart */
     case 0x88: op_88:
-        MODRM();
-        PUT8(R8(e_reg));
-        left -= 2;
+        MODRM_F();
+        if (e_mod == 3) {
+            P_TO(XT_PROF_EXEC);
+            R8(e_rm) = R8(e_reg);
+            left -= 2;
+            NEXT();
+        }
+        MODRM_EA();
+        WB(e_seg, e_off, R8(e_reg));
+        left -= 6;
         NEXT();
     case 0x89: op_89:
-        MODRM();
-        PUT16(m->r.w[e_reg]);
-        left -= 2;
+        MODRM_F();
+        if (e_mod == 3) {
+            P_TO(XT_PROF_EXEC);
+            m->r.w[e_rm] = m->r.w[e_reg];
+            left -= 2;
+            NEXT();
+        }
+        MODRM_EA();
+        WW(e_seg, e_off, m->r.w[e_reg]);
+        left -= 10;
         NEXT();
-    case 0x8A: op_8A: {
-        MODRM();
-        uint8_t v = GET8();
-        R8(e_reg) = v;
-        left -= 2;
+    case 0x8A: op_8A:
+        MODRM_F();
+        if (e_mod == 3) {
+            P_TO(XT_PROF_EXEC);
+            R8(e_reg) = R8(e_rm);
+            left -= 2;
+            NEXT();
+        }
+        MODRM_EA();
+        R8(e_reg) = RB(e_seg, e_off);
+        left -= 6;
         NEXT();
-    }
-    case 0x8B: op_8B: {
-        MODRM();
-        uint16_t v = GET16();
-        m->r.w[e_reg] = v;
-        left -= 2;
+    case 0x8B: op_8B:
+        MODRM_F();
+        if (e_mod == 3) {
+            P_TO(XT_PROF_EXEC);
+            m->r.w[e_reg] = m->r.w[e_rm];
+            left -= 2;
+            NEXT();
+        }
+        MODRM_EA();
+        m->r.w[e_reg] = RW(e_seg, e_off);
+        left -= 10;
         NEXT();
-    }
     case 0x8C: op_8C:
         MODRM();
         if (m->is286 && e_reg > 3) {
@@ -1259,6 +1351,8 @@ out:
 #undef DSEG
 #undef REP
 #undef MODRM
+#undef MODRM_F
+#undef MODRM_EA
 #undef GET8
 #undef GET16
 #undef PUT8

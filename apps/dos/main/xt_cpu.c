@@ -119,11 +119,11 @@ static AINLINE uint8_t rb_s(xt_t *m, int s, uint32_t off)
 }
 
 /* a word: one compare, off < the window's limit (0xFFFF, or 0 without one) */
-static AINLINE uint16_t rw_s(xt_t *m, int s, uint32_t off)
+static AINLINE uint32_t rw_s(xt_t *m, int s, uint32_t off)
 {
     if (LIKELY(off < m->srlim[s])) {
         const uint8_t *p = m->srd[s];
-        return (uint16_t)(p[off] | p[off + 1] << 8);
+        return (uint32_t)p[off] | (uint32_t)p[off + 1] << 8;   /* 16 bits, no mask */
     }
     return rws(m, m->base[s], (uint16_t)off);
 }
@@ -474,7 +474,7 @@ void HOT xt_cpu_int(xt_t *m, uint8_t n)
 /* an exception that returns to the instruction itself on a 286 */
 static void fault(xt_t *m, uint8_t n)
 {
-    if (m->is286) m->ip = m->ip0;
+    if (m->is286) m->ip = (uint16_t)m->ip0;
     xt_cpu_int(m, n);
 }
 
@@ -703,7 +703,7 @@ static int HOT strop(xt_t *m, uint8_t op, int seg, int rep)
         if (!CX) break;
         /* out of time, or an interrupt waits: again from the prefixes */
         if (m->cyc - ((cyc * m->cscale) >> 8) <= 0 || (m->irq_ready && (FL & XF_IF))) {
-            m->ip = m->ip0;
+            m->ip = (uint16_t)m->ip0;
             break;
         }
     }

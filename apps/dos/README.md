@@ -292,6 +292,27 @@ common way falls through, and the loop is 4% shorter. GCC already
 schedules for an in-order core (its default model, Rocket, single
 issue).
 
+**On the board (d00a7882):** 4.94 million instructions a second (x1.15;
+x4.15 from the start), 38-40 MHz 286, 62 cycles an instruction. Still the
+dearest: `ADD BX,[9002]` and `MOV [9000],AX`, some 60-68 cycles without
+the mark.
+
+**Then (the sixth round): the memory operands.**
+
+- **ModR/M in two steps:** the fields first, the address only for a
+  memory form. The busiest cases (the ALU's four ModR/M forms, MOV
+  88-8B) split there, the register way and the memory way each its own
+  code: the memory way reads and writes its operand straight, without
+  asking the form again.
+- **Fewer values held in registers:** the instruction's start is stored
+  (one store an instruction) rather than kept in a register, and the
+  segment of an address no longer goes to the stack and back on every
+  memory operand. A word read is 32 bits and the start is kept in 32:
+  no masks. The loop's code: 16,693 instructions, 17,347 before.
+
+**On the Mac** (instructions an emulated one): the 22-byte loop 42.0 ->
+40.4 (main: 166).
+
 **The time, and the profile.** Every 5 s, beside the frames a second,
 two lines. The first is the whole frame, the frames not profiled, by the
 board's cycle counter (`mcycle`) an instruction: the plain loop's own
