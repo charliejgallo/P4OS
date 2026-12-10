@@ -67,8 +67,6 @@
 #define TAP_AGAIN_MS    240         /* a tap waits this long for a second touch */
 #define HOLD_MS         500         /* a finger still this long: the right button */
 #define CLICK_MS        80          /* a click's press, and the gap of a double click */
-#define IMG_W           1440
-#define IMG_H           AMIGA_SCREEN_HEIGHT
 
 enum { T_MENU, T_KBD, T_MOUSE, T_JOY, T_DISK, T_N };
 enum { OWN_NONE = -1, OWN_KBD = 1, OWN_DPAD, OWN_FIRE, OWN_X0, OWN_X1, OWN_X2, OWN_PIC, OWN_LBTN, OWN_RBTN };
@@ -107,7 +105,7 @@ struct am_play {
 
     uint16_t   *img;
     am_view_t  *view;
-    int         iw, ih;
+    am_pic_t    ip;             /* what of img is the picture */
     uint32_t    seq;
     bool        have_frame, redraw;
 
@@ -143,6 +141,7 @@ struct am_play {
     am_status_t st;
     uint32_t    st_ms;
     int8_t      shown_light;
+    bool        protect_shown;
     uint8_t     shown_power;
 
     fbrec_t     fbr[FB_N];
@@ -154,7 +153,48 @@ struct am_play {
 
     uint32_t    log_ms, shown, flips, directs;
     uint64_t    draw_us;
+    uint64_t    flip_us, back_us;   /* the rest of a picture: scaled and flipped; back()'s wait in it */
+    uint64_t    scale_us, hand_us, refr_us;     /* in it: the PPA's scaling, the flip itself, LVGL's redraw */
+    uint32_t    missed;             /* frames the machine made that were never shown */
+    uint32_t    by_flipper;         /* pictures the flipper scaled and flipped (below) */
+    uint64_t    fwait_us;           /* LVGL's wait for the flipper */
+
+    uint16_t   *img2;               /* the second picture: drawn while the flipper scales the first */
+    uint32_t    over_prev;
 };
+
+/* ---------------------------------------------------------------------------
+ * The flipper
+ *
+ * The PPA's scaling of a picture to the screen took 7 to 8 ms on the board
+ * (2026-12-09), all of it in ppa_do_scale_rotate_mirror(), which blocks
+ * the task that calls it until the PPA is done. In LVGL's task that is
+ * core 1 kept from drawing the next picture: James Pond's 13.2 ms of
+ * drawing and 7 of scaling passed the 20 ms a frame has, and 3 frames a
+ * second were never shown. So the common case (a buffer whose
+ * surroundings are up to date: nothing of LVGL's to copy into it) goes to
+ * a thread of its own on core 0, above the machine's worker: it starts the
+ * PPA, sleeps while it scales (the core goes back to the 68000), flips,
+ * and LVGL draws the next picture into the other buffer meanwhile. The
+ * picture is written back from the cache by LVGL, on core 1, before it is
+ * handed over, so the driver's own write-back on core 0 finds it clean.
+ * Anything else (LVGL's redraw, the copies from the front buffer, a toast,
+ * the menu) is done in LVGL's task as before, once the flipper is idle.
+ * ------------------------------------------------------------------------ */
+
+static struct {
+    volatile bool    alive, quit;
+    volatile int     job;           /* 1: a picture to scale and flip; 0: idle */
+    am_play_t       *g;
+    const uint16_t  *src;
+    int              x, y, w, h, sw, sh, stride;
+    /* the last job's outcome and times (read by LVGL once it is idle) */
+    bool             ok, seen;
+    uint32_t         back_us, scale_us, hand_us;
+} F = { .ok = true, .seen = true };
+
+static void flip_wait(am_play_t *g);
+static void flipper_stop(am_play_t *g);
 
 static am_app_t *s_app;             /* for the mouse's and keyboard's handlers */
 
@@ -527,6 +567,7 @@ static void status_show(am_play_t *g, bool force)
 
 static void screen_build(am_app_t *a, am_play_t *g)
 {
+    flip_wait(g);                       /* (its buffer records are cleared below) */
     lv_obj_t *s = g->scr;
     if (g->kbd) {
         am_kbd_free(g->kbd);
@@ -1020,9 +1061,131 @@ static fbrec_t *fb_rec(am_play_t *g, uint16_t *fb)
     return NULL;
 }
 
-static bool present_flip(am_play_t *g, int fw, int fh)
+static void flipper(void *arg)
 {
+    (void)arg;
+    while (!F.quit) {
+        if (!__atomic_load_n(&F.job, __ATOMIC_ACQUIRE)) {
+            aos_hal_sleep_ms(1);
+            continue;
+        }
+        am_play_t *g = F.g;
+        uint64_t t0 = aos_hal_uptime_us();
+        uint16_t *fb = aos_hal_display_back();
+        uint64_t t1 = aos_hal_uptime_us();
+        fbrec_t *r = fb ? fb_rec(g, fb) : NULL;
+        uint32_t age = 0;
+        bool ok = false;
+        uint64_t t2 = t1, t3 = t1;
+        /* only a buffer with nothing of LVGL's to bring in (present_flip()
+         * does that): else this picture is not shown, and the next is
+         * presented by LVGL */
+        if (r && aos_hal_display_back_age(fb, &age, NULL) && age != UINT32_MAX && r->whole && !r->nd) {
+            ok = aos_hal_display_blit_into_fit(fb, F.x, F.y, F.w, F.h, F.src, F.sw, F.sh, F.stride, false);
+            t2 = aos_hal_uptime_us();
+            if (ok) ok = aos_hal_display_flip(fb);
+            t3 = aos_hal_uptime_us();
+        }
+        if (r && !ok) r->whole = false;
+        F.ok = ok;
+        F.back_us = (uint32_t)(t1 - t0);
+        F.scale_us = (uint32_t)(t2 - t1);
+        F.hand_us = (uint32_t)(t3 - t2);
+        F.seen = false;
+        __atomic_store_n(&F.job, 0, __ATOMIC_RELEASE);
+    }
+    F.alive = false;
+}
+
+/* Waits for the flipper's job, if one is under way, and counts it */
+static void flip_wait(am_play_t *g)
+{
+    if (__atomic_load_n(&F.job, __ATOMIC_ACQUIRE)) {
+        uint64_t t = aos_hal_uptime_us();
+        for (int ms = 0; __atomic_load_n(&F.job, __ATOMIC_ACQUIRE) && ms < 500; ms++) aos_hal_sleep_ms(1);
+        g->fwait_us += aos_hal_uptime_us() - t;
+    }
+    if (!F.seen && !__atomic_load_n(&F.job, __ATOMIC_ACQUIRE)) {
+        F.seen = true;
+        g->back_us += F.back_us;
+        g->scale_us += F.scale_us;
+        g->hand_us += F.hand_us;
+        g->flip_us += F.back_us + F.scale_us + F.hand_us;
+        if (F.ok) {
+            g->flips++;
+            g->by_flipper++;
+        }
+    }
+}
+
+static void flipper_stop(am_play_t *g)
+{
+    if (!F.alive) return;
+    F.quit = true;
+    for (int ms = 0; F.alive && ms < 1000; ms++) aos_hal_sleep_ms(1);
+    if (F.alive) aos_hal_log(AM_TAG, "the flipper did not stop");
+    else if (g) flip_wait(g);
+    __atomic_store_n(&F.job, 0, __ATOMIC_RELEASE);
+}
+
+/* After a picture LVGL presented itself (present_flip() worked, so the
+ * board flips): the second buffer and the thread, if there is memory */
+static void flipper_start(am_play_t *g)
+{
+    if (F.alive) return;
+    if (!g->img2) {
+        g->img2 = am_psram(AM_PIC_PX * 2);
+        if (!g->img2) return;               /* (one buffer: LVGL does it all, as before) */
+        memcpy(g->img2, g->img, AM_PIC_PX * 2);
+    }
+    F.quit = false;
+    F.job = 0;
+    F.seen = true;
+    F.ok = true;
+    F.g = g;
+    F.alive = true;
+    if (!aos_hal_thread_start("amiga_flip", flipper, NULL, 8 * 1024, 4)) {
+        F.alive = false;
+        aos_hal_log(AM_TAG, "no flipper: LVGL scales the pictures");
+    }
+}
+
+/* The picture in g->img to the flipper: true if it took it */
+static bool flip_post(am_play_t *g)
+{
+    if (!F.alive || !g->img2 || g->held || g->redo || g->pad_refr || (g->over & AOS_UI_OVER_TOAST)) return false;
+    flip_wait(g);
+    if (!F.ok) {
+        F.ok = true;
+        return false;                       /* (the last one was not shown: LVGL does this one) */
+    }
+    for (int i = 0; i < FB_N; i++)
+        if (g->fbr[i].fb && (!g->fbr[i].whole || g->fbr[i].nd)) return false;
+    const uint16_t *src = g->img + g->ip.off;
+    /* written back from the cache here, on core 1 (aos_hal_code_sync()'s
+     * data half; its instruction half drops nothing that is code) */
+    uint64_t t = aos_hal_uptime_us();
+    aos_hal_code_sync((void *)src, (size_t)g->ip.stride * g->ip.h * 2);
+    g->flip_us += aos_hal_uptime_us() - t;
+    rect_t p = g->pic;
+    F.src = src;
+    F.x = p.x + g->ox;
+    F.y = p.y + g->oy;
+    F.w = p.w;
+    F.h = p.h;
+    F.sw = g->ip.w;
+    F.sh = g->ip.h;
+    F.stride = g->ip.stride;
+    __atomic_store_n(&F.job, 1, __ATOMIC_RELEASE);
+    return true;
+}
+
+static bool present_flip(am_play_t *g)
+{
+    flip_wait(g);
+    uint64_t t = aos_hal_uptime_us();
     uint16_t *fb = aos_hal_display_back();
+    g->back_us += aos_hal_uptime_us() - t;
     fbrec_t *r = fb ? fb_rec(g, fb) : NULL;
     uint32_t age = 0;
     if (!r || !aos_hal_display_back_age(fb, &age, NULL)) return false;
@@ -1033,12 +1196,17 @@ static bool present_flip(am_play_t *g, int fw, int fh)
     if (age == UINT32_MAX) r->whole = false;
     if (g->pad_refr || !r->whole) {
         g->pad_refr = false;
+        uint64_t t0 = aos_hal_uptime_us();
         lv_refr_now(NULL);
+        g->refr_us += aos_hal_uptime_us() - t0;
     }
     int rot = aos_hal_display_get_rotation();
     rect_t p = g->pic;
-    if (!aos_hal_display_blit_into_fit(fb, p.x + g->ox, p.y + g->oy, p.w, p.h, g->img, fw, fh, fw, false))
-        return false;
+    uint64_t t1 = aos_hal_uptime_us();
+    bool scaled = aos_hal_display_blit_into_fit(fb, p.x + g->ox, p.y + g->oy, p.w, p.h, g->img + g->ip.off, g->ip.w,
+                                                g->ip.h, g->ip.stride, false);
+    g->scale_us += aos_hal_uptime_us() - t1;
+    if (!scaled) return false;
     const uint16_t *front = NULL;
     int sw, sh;
     if (!r->whole || r->nd) {
@@ -1056,7 +1224,10 @@ static bool present_flip(am_play_t *g, int fw, int fh)
         for (int i = 0; i < r->nd; i++) copy_box(g, fb, front, r->d[i], rot);
         if (now - g->pad_ms >= PAD_SETTLE_MS) r->nd = 0;
     }
-    if (!aos_hal_display_flip(fb)) {
+    uint64_t t2 = aos_hal_uptime_us();
+    bool flipped = aos_hal_display_flip(fb);
+    g->hand_us += aos_hal_uptime_us() - t2;
+    if (!flipped) {
         r->whole = false;
         return false;
     }
@@ -1065,8 +1236,9 @@ static bool present_flip(am_play_t *g, int fw, int fh)
 }
 
 /* The simulator: a canvas the size of the picture, scaled on the CPU. */
-static void present_canvas(am_play_t *g, int fw, int fh)
+static void present_canvas(am_play_t *g)
 {
+    int fw = g->ip.w, fh = g->ip.h;
     int pw = g->pic.w, ph = g->pic.h;
     if (!g->cv || g->cv_w != pw || g->cv_h != ph) {
         if (g->cv) lv_obj_delete(g->cv);
@@ -1083,7 +1255,7 @@ static void present_canvas(am_play_t *g, int fw, int fh)
         if (g->msg) lv_obj_move_foreground(g->msg);
     }
     for (int y = 0; y < ph; y++) {
-        const uint16_t *s = g->img + (size_t)(y * fh / ph) * fw;
+        const uint16_t *s = g->img + g->ip.off + (size_t)(y * fh / ph) * g->ip.stride;
         uint16_t *d = g->cv_buf + (size_t)y * pw;
         for (int x = 0; x < pw; x++) d[x] = s[x * fw / pw];
     }
@@ -1094,27 +1266,42 @@ static void present(am_play_t *g, bool new_frame)
 {
     if (!g->img || !g->view) return;
     if (new_frame) {
+        /* into the buffer the flipper is not reading (the one in g->img
+         * may be in its hands); with one buffer, once it is done */
+        uint16_t *dst = g->img2 ? g->img2 : g->img;
+        if (!g->img2) flip_wait(g);
         uint64_t t = aos_hal_uptime_us();
-        int xk, yk;
-        bool fresh = am_view_draw(g->view, g->cfg.ntsc, g->img, &g->iw, &g->ih, &xk, &yk);
+        bool fresh = am_view_draw(g->view, g->cfg.ntsc, dst, &g->ip);
         g->draw_us += aos_hal_uptime_us() - t;
         if (!fresh && !g->redraw) return;           /* the same picture: nothing to show */
+        if (fresh && dst != g->img) {
+            g->img2 = g->img;
+            g->img = dst;
+        }
         g->have_frame = true;
     }
-    if (!g->have_frame || !g->iw || !g->ih) return;
-    bool ok = !(g->over & AOS_UI_OVER_TOAST) && present_flip(g, g->iw, g->ih);
+    if (!g->have_frame || !g->ip.w || !g->ip.h) return;
+    if (flip_post(g)) {
+        g->redraw = false;
+        g->shown++;
+        return;
+    }
+    uint64_t t = aos_hal_uptime_us();
+    bool ok = !(g->over & AOS_UI_OVER_TOAST) && present_flip(g);
     if (!ok) {
-        ok = aos_hal_display_blit_fit(g->pic.x + g->ox, g->pic.y + g->oy, g->pic.w, g->pic.h, g->img, g->iw, g->ih,
-                                      g->iw, false);
+        ok = aos_hal_display_blit_fit(g->pic.x + g->ox, g->pic.y + g->oy, g->pic.w, g->pic.h, g->img + g->ip.off,
+                                      g->ip.w, g->ip.h, g->ip.stride, false);
         if (ok) {
             g->directs++;
             g->redo = true;
         } else {
-            present_canvas(g, g->iw, g->ih);
+            present_canvas(g);
         }
     }
+    g->flip_us += aos_hal_uptime_us() - t;
     g->redraw = false;
     g->shown++;
+    if (ok && g->flips && !F.alive && !g->held) flipper_start(g);
 }
 
 /* ---------------------------------------------------------------------------
@@ -1137,12 +1324,31 @@ static void log_rates(am_play_t *g, uint32_t now)
     }
     uint32_t dt = now - g->log_ms;
     if (dt < 5000) return;
-    aos_hal_log(AM_TAG, "shown %.1f/s (%dx%d into %dx%d, %.2f ms a picture) | %u flips, %u direct",
-                (double)(g->shown * 1000.0f / dt), g->iw, g->ih, g->pic.w, g->pic.h,
-                g->shown ? (double)g->draw_us / g->shown / 1000.0 : 0.0, (unsigned)g->flips, (unsigned)g->directs);
+    /* a picture: drawn (the core's lines), then scaled and flipped (back()'s
+     * wait for a free buffer in it); missed: frames made and never shown */
+    double sh = g->shown ? (double)g->shown * 1000.0 : 1.0;
+    aos_hal_log(AM_TAG, "shown %.1f/s (%dx%d into %dx%d, %.2f ms a picture, %.2f ms to flip it, %.2f of them waiting) | "
+                "%u flips, %u direct, %u frames missed",
+                (double)(g->shown * 1000.0f / dt), g->ip.w, g->ip.h, g->pic.w, g->pic.h, (double)g->draw_us / sh,
+                (double)g->flip_us / sh, (double)g->back_us / sh, (unsigned)g->flips, (unsigned)g->directs,
+                (unsigned)g->missed);
+    /* the flip's parts (the PPA's scaling, the flip itself, LVGL's redraw
+     * of what is over the picture, the rest: copies from the front buffer)
+     * and the sprites' share of the drawing (the core's count) */
+    uint64_t rp[2];
+    amiga_render_profile(rp);
+    aos_hal_log(AM_TAG, "a picture's flip: scaling %.2f ms, flip %.2f, LVGL %.2f, the rest %.2f | sprites %u%% of the drawing "
+                "| %u by the flipper, LVGL waited %.2f ms for it", (double)g->scale_us / sh, (double)g->hand_us / sh,
+                (double)g->refr_us / sh, (double)(g->flip_us - g->back_us - g->scale_us - g->hand_us - g->refr_us) / sh,
+                rp[0] ? (unsigned)((rp[1] * 100 + rp[0] / 2) / rp[0]) : 0u, (unsigned)g->by_flipper,
+                (double)g->fwait_us / sh);
     g->log_ms = now;
     g->shown = g->flips = g->directs = 0;
-    g->draw_us = 0;
+    g->draw_us = g->flip_us = g->back_us = 0;
+    g->scale_us = g->hand_us = g->refr_us = 0;
+    g->by_flipper = 0;
+    g->fwait_us = 0;
+    g->missed = 0;
 }
 
 static void geometry(am_app_t *a, am_play_t *g)
@@ -1192,7 +1398,12 @@ static void play_frame(am_app_t *a, am_play_t *g)
     if (!cur || strcmp(cur, a->self->desc.id) != 0) g->over |= AOS_UI_OVER_NOT_FRONT;
     bool menu = am_menu_is_open(a);
     bool hold = (g->over & ~(uint32_t)AOS_UI_OVER_TOAST) != 0 || menu;
+    if (g->over != g->over_prev) {
+        flip_wait(g);                       /* (no flip of ours lands on what LVGL draws next) */
+        g->over_prev = g->over;
+    }
     if (hold != g->held) {
+        flip_wait(g);
         g->held = hold;
         am_run_pause(hold);
         if (hold) {
@@ -1217,11 +1428,24 @@ static void play_frame(am_app_t *a, am_play_t *g)
         g->st_ms = now;
         am_run_status(&g->st);
         status_show(g, false);
+        if (g->st.protect && !g->protect_shown) {
+            g->protect_shown = true;
+            char t[300];
+            snprintf(t, sizeof t,
+                     _("Este disco busca una pista protegida (sincronismo $%04X) que la imagen no tiene: pasa con "
+                       "los discos sacados de WHDLoad o copiados sin la protección. Hace falta una copia fiel del "
+                       "original, como un ADF extendido."),
+                     (unsigned)g->st.protect);
+            aos_ui_toast(t, 8000);
+        }
     }
     uint32_t seq = g->seq;
     if (am_run_frame_ready(&g->seq)) {
-        /* every second frame only, when the setting says */
-        if (g->cfg.skip == 2 && (g->seq & 1) && seq) return;
+        /* every second frame only, when the setting says, or when it says
+         * automatic and the machine is behind (am_run.c) */
+        bool half = g->cfg.skip == 2 || (g->cfg.skip == 1 && am_run_behind());
+        if (half && (g->seq & 1) && seq) return;
+        if (!half && seq && g->seq - seq > 1) g->missed += g->seq - seq - 1;
         present(g, true);
     } else if (g->redraw && g->have_frame) {
         present(g, false);
@@ -1271,13 +1495,15 @@ bool am_play_open(am_app_t *a, const am_media_t *md, bool resume)
         if (!g) return false;
         a->G = g;
     }
-    uint16_t *keep_img = g->img;
+    flipper_stop(NULL);
+    uint16_t *keep_img = g->img, *keep_img2 = g->img2;
     am_view_t *keep_view = g->view;
     memset(g, 0, sizeof *g);
-    g->img = keep_img ? keep_img : am_psram((size_t)IMG_W * IMG_H * 2);
+    g->img2 = keep_img2;
+    g->img = keep_img ? keep_img : am_psram(AM_PIC_PX * 2);
     g->view = keep_view ? keep_view : am_view_new();
     if (!g->view || !g->img) return false;
-    memset(g->img, 0, (size_t)IMG_W * IMG_H * 2);
+    memset(g->img, 0, AM_PIC_PX * 2);
     g->md = *md;
     g->own = am_cfg_load(g->md.key, &g->cfg);
     am_view_config(g->view, &g->cfg);
@@ -1314,6 +1540,7 @@ void am_play_close(am_app_t *a)
 {
     am_play_t *g = a->G;
     if (!g || !g->open) return;
+    flipper_stop(g);                    /* (no picture of the game's flipped over what comes next) */
     am_menu_close(a);
     gestures_block(g, false);
     inputs_grab(false);
@@ -1393,6 +1620,7 @@ void am_play_destroy(am_app_t *a)
 {
     am_play_t *g = a->G;
     if (!g) return;
+    flipper_stop(g);
     if (g->open) {
         gestures_block(g, false);
         inputs_grab(false);
@@ -1401,8 +1629,10 @@ void am_play_destroy(am_app_t *a)
     }
     if (g->kbd) am_kbd_free(g->kbd);
     s_app = NULL;
+    flipper_stop(g);
     free(g->cv_buf);
     free(g->img);
+    free(g->img2);
     am_view_free(g->view);
     lv_free(g);
     a->G = NULL;
@@ -1439,8 +1669,8 @@ void am_play_apply(am_app_t *a)
     screen_build(a, g);
     am_menu_resize(a);
     /* the picture again from the last frame, with the new settings */
-    int xk, yk;
-    if (g->running) am_view_draw(g->view, g->cfg.ntsc, g->img, &g->iw, &g->ih, &xk, &yk);
+    flip_wait(g);                       /* (the flipper may be reading g->img) */
+    if (g->running) am_view_draw(g->view, g->cfg.ntsc, g->img, &g->ip);
     g->redraw = true;
 }
 

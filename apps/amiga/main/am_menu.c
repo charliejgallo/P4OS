@@ -460,11 +460,10 @@ static void tab_picture(am_app_t *a, am_menu_t *m, lv_obj_t *col)
     seg(m, col, _("Colores de un monitor PAL"), F_MONO, ONOFF, 2, NULL, c->mono);
     static const char *const SC[] = { N_("Llenar"), N_("Entera (nítida)") };
     seg(m, col, _("Escala"), F_SCALE, SC, 2, NULL, c->scale);
-    static const char *const SK[] = { N_("Todos"), N_("La mitad") };
-    static const int SKV[] = { 1, 2 };
-    seg(m, col, _("Cuadros que se dibujan"), F_SKIP, SK, 2, SKV, c->skip == 2 ? 2 : 1);
-    note(col, _("El Amiga corre siempre a su velocidad; dibujar la mitad de los cuadros alivia al procesador "
-                "en las demos más pesadas."));
+    static const char *const SK[] = { N_("Todos"), N_("Automático"), N_("La mitad") };
+    seg(m, col, _("Cuadros que se dibujan"), F_SKIP, SK, 3, NULL, c->skip);
+    note(col, _("Dibujar la imagen le quita tiempo al Amiga. En automático, cuando un juego no llega a su "
+                "velocidad se dibuja uno de cada dos cuadros y el juego corre a su velocidad."));
 }
 
 static void build_tab(am_app_t *a, int keep_sel)

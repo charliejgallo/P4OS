@@ -56,17 +56,56 @@ and the picture 3 to 7 ms on the other core (LVGL's), with the PPA doing
 the scaling. It fits, with room, and agrees with what tanmatsu-amiga
 measured on its P4 at 360 MHz. The board's 400 MHz is a little more.
 Demos that push the chips hardest (Desert Dream on the Tanmatsu) can need
-fewer frames drawn: the menu has "frames drawn: half", which halves the
-picture's work and never slows the machine.
+fewer frames drawn: the menu has "frames drawn", automatic by default
+(below).
 
-What could be cut if the board says otherwise, in order: draw half the
-frames (in the menu already); the picture at lores width always (the
-PPA widens it; hires and super-hires lines would lose detail); the sound at
-22 kHz; and, last, esp32ami's own speed-ups that trade exactness (its
-blitter is already done a line at a time). **Not measured on the board
-yet**: the app logs its figures every five seconds (`[amiga] <disk>: 50.0
-frames/s, N ms a frame (worst N), cpu N% of real time` and `shown N/s ...
-N ms a picture`).
+**Measured on the board** (2026-12-09, Kickstart 1.3, `carga.adf`,
+upright; the session that installed it): 50 frames a second, **17.3 to
+18.2 ms a frame** of emulation (86-91 % of real time, the worst 23 to 33
+ms), and 9.25 ms a picture on the other core. Some 125 times the Mac, not
+55 to 70: the board runs at 360 MHz, not 400, and the core lost what
+esp32ami has on the Tab5 and the Tanmatsu, its hot functions in IRAM and
+the 68000's state reached from `gp`, which a card app (a shared object,
+its code and data in PSRAM) cannot have. So, after that measurement:
+
+- **No GOT.** Built position independent with default visibility, every
+  access to a global (Musashi's `m68ki_cpu` in every handler, esp32ami's
+  `ami`) went through the GOT: a load from memory more, 5152 of them in
+  `cpu_unit.c`. The core's symbols are now hidden
+  (`core/am_core_port.h`): PC-relative, none left.
+- **The hot code together.** The ~200 functions a frame uses (67 KB of
+  the core's 430 KB) come first in its text, in one section
+  (`core/hot.ld`), instead of spread among 2600 others: fewer cache lines
+  and pages for the 16 KB instruction cache and the 256 KB second level.
+- **The picture drawn in place.** The core's lines go straight into the
+  picture the PPA scales (`amiga_render_line_rgb565_direct()`, its rows
+  as wide as the core's line, the shown part by its stride), not through
+  the core's own line and a copy each: two copies of every line through
+  PSRAM less (about 0.4 MB a frame) while the panel and the PPA read it.
+- Before, the picture's records went from 7.1 MB to 3.1 MB (smaller
+  records, fewer cache misses when they are drawn).
+
+The output is the same, frame for frame (`HASH=1` over the test disks).
+On the Mac (where none of the three costs anything) the emulation stays
+at 0.14 ms a frame and the picture's conversion goes from 0.055 to 0.051
+ms.
+
+**On the board at the end (00c4c93d, Kickstart 1.3, frames drawn
+automatic):**
+
+| Disk | Frames a second | ms a frame (emulation) | Pictures shown |
+|---|---|---|---|
+| `carga.adf` (Stress test) | 50 | 17.4-17.9 (87-90 %) | 49.8-49.9 (all) |
+| James Pond's intro | 48.7-50 | 19.5-19.8 (96-98 %) | 24.4-25 (every other) |
+| Pinball Magic | 48.8-49.9 | 17.9-20 (89-97 %) | 19.4-24.4 (every other; see below) |
+
+A picture is 7.6-8 ms of drawing (13.2 in James Pond's intro, its sprites
+27 % of that) and 7.5-8.2 ms of the PPA's scaling, done by the flipper
+(below). The 68000 takes 60 % of a heavy game's frame, most of it working
+out its waits on the chip bus; what is left there to win is 1-2 % a
+change. The app logs its figures every five seconds (`[amiga] <disk>:
+50.0 frames/s, N ms a frame (worst N), cpu N% of real time`, the split by
+part, `shown N/s ...` and the flip's parts).
 
 ## The Kickstart: the user's, or AROS
 
@@ -91,7 +130,11 @@ does not offer. AROS runs many AmigaDOS programs and games; trackloaders
 that call the Kickstart's ROM routines directly and some demos do not.
 
 The list says what is missing; a Kickstart in the folder that cannot be
-used says why.
+used says why. A disk of AROS's own (its volume's name says AROS, as the
+emergency floppy's "AROS Kickstart") boots only with AROS's ROM: with the
+Kickstart on automatic the app picks AROS for it, and says so when AROS is
+not on the card (with Kickstart 1.3 its startup stops at "Unable to load
+boot/amiga/AROSBootstrap").
 
 ## On the card
 
@@ -120,6 +163,20 @@ leaves, and a few seconds after the drive goes quiet. The Disks tab's
 
 Not offered: hard disks, DMS and IPF images, Amiga Forever's RP9
 packages, WHDLoad.
+
+**Disk images that are not the disk.** A plain .adf holds AmigaDOS tracks
+only. A game whose loader reads a track of its own format or its copy
+protection (Rob Northen's Copylock looks for sync word $8914) does not find
+it there, and fails: a Guru, a black screen. The `Disk.N` files of WHDLoad
+installs are such images (WHDLoad's slave reads them by offset and skips
+the protection), and so are copies made without the protection: on the
+board, Rainbow Islands' (Guru #0000000B: Copylock, $8914) and Xenon 2's
+(its own raw tracks, then $8A91: a black screen) do this, while Altered
+Beast, Speedball 2, Magic Pockets, F29 Retaliator, Wings of Fury, RoboCop
+3, James Pond and Pinball Magic from the same installs run. When a program
+looks for a sync word a plain .adf cannot hold, the screen says so once.
+UAE's extended ADF (raw tracks) holds them: a faithful copy of the
+original disk works.
 
 ## Using it
 
@@ -160,7 +217,7 @@ packages, WHDLoad.
 | Machine | continue, reset, quit; save here and back to the save; the volume; the Kickstart, the memory and PAL/NTSC (these start the machine again); the floppy drive fast (AmigaDOS disks 8x) or like the real one; whether the settings are this disk's own |
 | Disks | what is in DF0: and DF1: and out with it; this game's disks (its zip's or folder's) and the card's, each into either drive, while it runs; the disk as it came |
 | Controls | what goes under the picture, the keyboard on the screen, the touchpad's speed, what B, L and R do, the joystick's size |
-| Picture | the overscan (all, normal, tight 320 x 256), scanlines (soft, strong), a CRT's aperture grille, a PAL monitor's colours, the scale (fill or whole), frames drawn (all or half) |
+| Picture | the overscan (all, normal, tight 320 x 256), scanlines (soft, strong), a CRT's aperture grille, a PAL monitor's colours, the scale (fill or whole), frames drawn (all, automatic, half) |
 
 ## How it is made
 
@@ -193,9 +250,82 @@ two fields; 7.1 MB as esp32ami sizes them for AGA, which did not fit
 beside AROS's two ROMs on the board), chip RAM 512 KB or 1 MB, slow RAM
 512 KB, fast RAM 2 MB if chosen, Musashi's tables 320 KB, the Kickstart
 256 or 512 KB (AROS 1 MB with its extension), read straight into the
-working copy; the picture the screen scales 1.6 MB, a state 1.1 to 1.3 MB
+working copy; the picture the screen scales 1.6 MB, twice (one drawn
+while the other is scaled; the second once the board has flipped one), a state 1.1 to 1.3 MB
 while it is written. The worker logs what it took and what is left
 (`memory: ...`), and which allocation failed if one does.
+
+**Where the time goes, on the board.** Every five seconds the worker logs,
+beside the frames' times, how they split (the core's own count: the
+processor's cycle counter read between the parts of each line; a blit is
+done whole when it starts and counted apart): `<disk>: 68000 N%, fetch N%,
+copper N%, blitter N%, line end N%, line start N%, Paula N%, rest N%`. The
+68000's share holds its waits for the bus and the chips' registers it
+writes. On the Mac, Pinball Magic: 68000 57 %, Agnus's fetch 11 %, Paula
+10.5 %, Denise's line end 6.5 %, the copper 2 %, the blitter 0.4 %.
+
+**The 68000's dispatch.** Musashi finds an instruction's handler and its
+cycles in two tables (256 KB of pointers, 64 KB of cycles, in PSRAM on the
+board): the app builds esp32emu's packed table instead, one 32-bit word an
+opcode (the handler's offset in 2-byte units and its cycles), so each
+instruction loads once (`M68K_PACKED_TABLE`, the quick loop's own path;
+the core's log says "68000 dispatch: one packed table").
+
+**The worker and the other tasks.** The machine runs in the app's worker,
+on core 0 at priority 3, above the tasks that share that core with it:
+the hang watchdog's beat (`main.c`'s tick, priority 1) among them. When
+the machine keeps up it sleeps until each frame is due; when it cannot
+(James Pond's intro, 99 % of real time) it still sleeps a millisecond
+every 100 (`YIELD_MS`): with one a second, as before, the beat went 30 s
+without the processor and the watchdog restarted the board (2026-12-09);
+with one every 40, James Pond lost 2 to 4 frames a second.
+Leaving waits up to 15 s for the state saved on the way out (1.2 MB to the
+card, 2 to 3 s on the board; the HAL gives up on a worker after 3), and
+leaves the machine's memory alone if it is still writing.
+
+**Sprites in the picture.** A lores line's sprites are laid out one lores
+pixel a cell, their empty words skipped, only their own cells visited
+after, and the playfields' priority read straight from the line's planes
+(`display.c`, `draw_sprites()`): James Pond's intro (its balls are
+sprites, 3.6 a line) went from 0.24 to 0.15 ms a picture on the Mac, the
+same pixels (`HASH=1`). On the board 18 ms, then 14 with the first half
+of it, beside the stress disk's 7.9.
+
+**The picture's log** says, beside the drawing's time, what scaling and
+flipping it took (`ms to flip it`, with `aos_hal_display_back()`'s wait
+for a free buffer in it) and how many frames the machine made that were
+never shown (`frames missed`): Pinball Magic drew in 7.7 ms and showed 38
+to 44 of 49. A second line splits the flip (`scaling` is the PPA's, `flip`
+the hand-over to the panel, `LVGL` its redraw of what is over the picture,
+`the rest` the copies from the front buffer) and gives the sprites' share
+of the drawing (`amiga_render_profile()`, the core's cycle count). On the
+board (9b3ee600) the flip took 7 to 8 ms in every game, none of it
+waiting: whether the PPA's DMA or the CPU's cache work, this says. If it
+is the PPA, the flip can move to a thread of its own while LVGL draws the
+next picture. It was all the PPA (b73386ef: scaling 6.9 to 8.3 ms, the
+flip 0.02), so now it does: **the flipper**, a thread on core 0 at
+priority 4, takes the picture once LVGL has drawn it and written it back
+from the cache, starts the PPA, sleeps while it scales (core 0 goes back
+to the 68000) and flips; LVGL draws the next picture into a second buffer
+meanwhile (1.6 MB more PSRAM; without it, LVGL does it all as before).
+Whatever needs LVGL (its redraw over the picture, copies from the front
+buffer while the on-screen controls change, a toast, the menu) is still
+done in LVGL's task, once the flipper is idle. The log's second line adds
+how many pictures the flipper showed and how long LVGL waited for it.
+
+**Frames drawn: automatic** (the default). Drawing on core 1 slows the
+machine on core 0: the cores share 16 KB of instruction cache, 32 KB of
+data cache and the PSRAM. James Pond's intro (825316fb) ran 21.0 to 21.6
+ms a frame with every picture drawn, 46 frames a second, and 19.4 ms with
+every other one, 50, the same split by part. So each second the worker
+checks the last one: under 96 % of real time, the pictures go to every
+other frame (`[amiga] <disk>: behind (N% of real time): every other
+picture drawn`); once its frames take under 85 % of the time, after 5 s
+at least, they all are again (`caught up`). It is not judged in the
+first 3 s after the start or a pause, and only after two slow seconds in
+a row: with 00c4c93d Pinball Magic, which keeps up with every picture
+drawn, went to every other one early and stayed there. "All" and "half"
+stay as they were.
 
 **Built as** a static library of its own (`-O2`, position independent)
 linked into `amiga.so` (1.9 MB; the app's files `-Os`), with only the

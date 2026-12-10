@@ -36,6 +36,39 @@
 #define STACK_BYTES (24 * 1024)     /* PSRAM                              */
 #define STATS_MS    5000
 #define FLUSH_MS    3000            /* written tracks to the card, once quiet */
+/* The longest the worker runs without a sleep. It shares core 0 at
+ * priority 3 with the tasks below it, the hang watchdog's beat among them
+ * (main.c's tick, priority 1): a game that keeps the machine behind (James
+ * Pond's intro, 99 % of real time) never reached the frame's sleep, and a
+ * millisecond a second was not enough for them; the board restarted 40 s
+ * in (2026-12-09). A millisecond every 100 costs the machine 1 % while it
+ * is behind, nothing while it keeps up (every 40, James Pond lost 2 to 4
+ * frames a second). */
+#define YIELD_MS    100
+/* How long leaving waits for the worker: its loop ends within a frame, but
+ * the state saved on the way out is 1.2 MB to the card, and on the board it
+ * took 2 to 3 s (2026-12-09), against the 3 s aos_hal_worker_stop() waits
+ * before it gives up on a worker, whose memory free_all() would then free
+ * under it. */
+#define QUIT_WAIT_MS 15000
+/* "Frames drawn: automatic". Drawing a picture on core 1 slows the machine
+ * on core 0 (they share the caches and the PSRAM): James Pond's intro ran
+ * 21.0-21.6 ms a frame with every picture drawn, 46 frames a second, and
+ * 19.4 ms with every other one, 50 (2026-12-09). Each second the worker
+ * looks at the last one: under BEHIND_SPEED of real time, it is behind,
+ * and the pictures go to every other frame; it is caught up once its
+ * frames take under CAUGHT_UP_LOAD of the time, with BEHIND_HOLD_MS at
+ * least in between (drawing them all again costs some 10 %: no going back
+ * and forth). */
+#define BEHIND_SPEED     0.96f       /* (Pinball Magic's 48.7 frames a second now and then: not behind) */
+#define CAUGHT_UP_LOAD   0.85f
+#define BEHIND_HOLD_MS   5000
+/* Not judged in the first seconds after the start or a pause (the state
+ * read back, the speaker opening, the menu), and only after two slow
+ * seconds in a row: 00c4c93d left Pinball Magic, which keeps up with every
+ * picture drawn, at every other one from then on. */
+#define BEHIND_SETTLE_MS 3000
+#define BEHIND_SECONDS   2
 #define AUDIO_MAX   2048
 
 enum {
@@ -51,6 +84,8 @@ static struct {
     char                 err[240];
 
     volatile bool        paused;
+    volatile bool        quit;      /* am_run_stop(): the worker's loop ends (QUIT_WAIT_MS) */
+    volatile bool        behind;    /* am_run_behind() */
     volatile uint32_t    req;
     am_media_t           req_md[2];
     am_cfg_t             req_cfg;
@@ -159,12 +194,39 @@ static bool state_load(bool slot)
     return ok;
 }
 
+/* A loader looking for a sync word other than AmigaDOS's ($4489) on a
+ * plain .adf: the image holds AmigaDOS tracks only, so a protected or
+ * custom track (Rob Northen's Copylock looks for $8914) is not there and
+ * the program fails (a Guru, a black screen). Disk images taken out of
+ * WHDLoad installs and cracked copies without their protection do this;
+ * the screen says so once. (From the worker, during a frame.) */
+static void disk_hook(uint16_t dsklen, uint16_t sync, uint16_t adkcon, int cylinder, int side, uint32_t pt)
+{
+    (void)dsklen;
+    (void)cylinder;
+    (void)side;
+    (void)pt;
+    if (!(adkcon & 0x0400) || sync == 0x4489 || R.status.protect) return;
+    for (int d = 0; d < 2; d++) {
+        const char *p = amiga_floppy_path(d);
+        if (!p || !p[0]) continue;
+        FILE *f = fopen(p, "rb");
+        char head[8] = { 0 };
+        bool extended = f && fread(head, 1, 8, f) == 8 && !memcmp(head, "UAE-", 4);
+        if (f) fclose(f);
+        if (extended) return;               /* raw tracks: the sync may well be there */
+    }
+    R.status.protect = sync;
+    aos_hal_log(AM_TAG, "the program looks for sync $%04X, which a plain .adf cannot hold", sync);
+}
+
 /* ---------------------------------------------------------------------------
  * The machine
  * ------------------------------------------------------------------------ */
 
 static void free_all(void)
 {
+    amiga_disk_hook = NULL;
     if (R.inited) {
         amiga_release();            /* the disks out (their tracks written), the core's buffers back */
         R.inited = false;
@@ -182,7 +244,25 @@ static void free_all(void)
 static bool load(void)
 {
     R.nkicks = am_kicks_find(R.kicks, AM_KICKS_MAX);
-    const am_kick_t *k = am_kick_pick(R.kicks, R.nkicks, R.cfg.kick);
+    /* A disk of AROS's boots only with AROS's ROM (with a Kickstart its
+     * startup fails: "Unable to load boot/amiga/AROSBootstrap"): with the
+     * setting on automatic, AROS is chosen for it, or the list says so */
+    const am_kick_t *k = NULL;
+    char adf[AM_PATH_MAX], aerr[120];
+    bool aros_disk = R.md.kind != AM_M_SYSTEM && am_media_adf(&R.md, adf, sizeof adf, aerr, sizeof aerr) &&
+                     am_adf_is_aros(adf);
+    if (aros_disk && R.cfg.kick == 0) {
+        for (int i = 0; i < R.nkicks && !k; i++)
+            if (R.kicks[i].aros && R.kicks[i].ext[0]) k = &R.kicks[i];
+        if (!k) {
+            snprintf(R.err, sizeof R.err, "%s",
+                     _("Este disco es de AROS y arranca sólo con AROS: poné sus dos mitades, aros-rom.bin y "
+                       "aros-ext.bin, en la carpeta amiga/bios de la tarjeta."));
+            return false;
+        }
+        aos_hal_log(AM_TAG, "%s: an AROS disk, AROS chosen", R.md.title);
+    }
+    if (!k) k = am_kick_pick(R.kicks, R.nkicks, R.cfg.kick);
     if (!k) {
         bool aros_half = false, only_020 = false;
         for (int i = 0; i < R.nkicks; i++) {
@@ -282,6 +362,7 @@ static bool load(void)
     R.inited = true;
     amiga_floppy_turbo(R.cfg.turbo != 0);
     amiga_audio_enable(true);
+    amiga_disk_hook = disk_hook;
     snprintf(R.status.kick, sizeof R.status.kick, "%s", k->name);
     R.status.ntsc = R.cfg.ntsc;
     title_of(0, NULL);
@@ -367,13 +448,22 @@ static void worker(void *arg)
     uint32_t last_yield = (uint32_t)aos_hal_uptime_ms(), stats_ms = last_yield, flush_ms = last_yield;
     uint32_t n_frames = 0, writes_seen = 0;
     uint64_t busy_us = 0, worst_us = 0;
+    uint32_t win_ms = last_yield, win_frames = 0, behind_ms = 0, settle_ms = last_yield + BEHIND_SETTLE_MS;
+    int slow_seconds = 0;
+    uint64_t win_busy = 0;
+    R.behind = false;
 
-    while (!aos_hal_worker_should_stop()) {
+    while (!aos_hal_worker_should_stop() && !R.quit) {
         uint32_t now_ms = (uint32_t)aos_hal_uptime_ms();
         requests();
         if (R.paused) {
             aos_hal_worker_sleep(10);
             next = aos_hal_uptime_us();
+            win_ms = (uint32_t)aos_hal_uptime_ms();     /* (a second of its own after) */
+            win_frames = 0;
+            win_busy = 0;
+            settle_ms = win_ms + BEHIND_SETTLE_MS;
+            slow_seconds = 0;
             continue;
         }
         uint32_t period_us = 1000000u / (uint32_t)amiga_screen_hz();
@@ -386,6 +476,29 @@ static void worker(void *arg)
         busy_us += took;
         if (took > worst_us) worst_us = took;
         n_frames++;
+        win_busy += took;
+        win_frames++;
+        if (now_ms - win_ms >= 1000) {
+            float span = (float)(now_ms - win_ms) * 1000.0f;
+            float speed = (float)win_frames * (float)period_us / span, load = (float)win_busy / span;
+            bool judged = (int32_t)(now_ms - settle_ms) >= 0;
+            slow_seconds = judged && speed < BEHIND_SPEED ? slow_seconds + 1 : 0;
+            if (!R.behind && slow_seconds >= BEHIND_SECONDS) {
+                R.behind = true;
+                behind_ms = now_ms;
+                if (R.cfg.skip == 1)
+                    aos_hal_log(AM_TAG, "%s: behind (%.0f%% of real time): every other picture drawn", R.md.key,
+                                (double)(speed * 100.0f));
+            } else if (R.behind && load < CAUGHT_UP_LOAD && now_ms - behind_ms >= BEHIND_HOLD_MS) {
+                R.behind = false;
+                if (R.cfg.skip == 1)
+                    aos_hal_log(AM_TAG, "%s: caught up (%.0f%% busy): every picture drawn", R.md.key,
+                                (double)(load * 100.0f));
+            }
+            win_ms = now_ms;
+            win_frames = 0;
+            win_busy = 0;
+        }
         status_update();
 
         /* written tracks to the card once the drive has been quiet a while */
@@ -415,14 +528,14 @@ static void worker(void *arg)
             uint32_t wait = (uint32_t)(next - n) / 1000;
             if (wait) {
                 aos_hal_worker_sleep(wait);
-                last_yield = now_ms;
+                last_yield = (uint32_t)aos_hal_uptime_ms();
             }
         } else if (n - next > 8ull * period_us) {
             next = n;                                   /* hopelessly behind: start over */
         }
-        if (now_ms - last_yield > 1000) {
-            last_yield = now_ms;
-            aos_hal_worker_sleep(1);                    /* core 0's idle task is watched */
+        if ((uint32_t)aos_hal_uptime_ms() - last_yield >= YIELD_MS) {
+            aos_hal_worker_sleep(1);                    /* the tasks below it on core 0 (YIELD_MS) */
+            last_yield = (uint32_t)aos_hal_uptime_ms();
         }
         if (now_ms - stats_ms >= STATS_MS) {
             uint32_t dt = now_ms - stats_ms;
@@ -431,6 +544,26 @@ static void worker(void *arg)
             aos_hal_log(AM_TAG, "%s: %.1f frames/s, %.2f ms a frame (worst %.2f), cpu %.0f%% of real time",
                         R.md.key, (double)R.status.fps, n_frames ? (double)busy_us / n_frames / 1000.0 : 0.0,
                         (double)worst_us / 1000.0, (double)R.status.load);
+            /* where the frames' time went (the core's own count): line
+             * start, the 68000 (with its bus waits), Agnus's fetch, the
+             * copper, the blits, the line's end (Denise), the rest (CIAs,
+             * floppy, input, interrupts), Paula, the frame's end */
+            uint64_t pr[AMIGA_PROF_N], tot = 0;
+            amiga_profile(pr);
+            for (int i = 0; i < AMIGA_PROF_N; i++) tot += pr[i];
+            if (tot) {
+                unsigned p[AMIGA_PROF_N];
+                for (int i = 0; i < AMIGA_PROF_N; i++) p[i] = (unsigned)((pr[i] * 1000 + tot / 2) / tot);
+                aos_hal_log(AM_TAG, "%s: 68000 %u.%u%%, fetch %u.%u%%, copper %u.%u%%, blitter %u.%u%%, line end %u.%u%%, "
+                            "line start %u.%u%%, Paula %u.%u%%, rest %u.%u%%", R.md.key,
+                            p[AMIGA_PROF_CPU] / 10, p[AMIGA_PROF_CPU] % 10, p[AMIGA_PROF_FETCH] / 10,
+                            p[AMIGA_PROF_FETCH] % 10, p[AMIGA_PROF_COPPER] / 10, p[AMIGA_PROF_COPPER] % 10,
+                            p[AMIGA_PROF_BLITTER] / 10, p[AMIGA_PROF_BLITTER] % 10, p[AMIGA_PROF_DENISE] / 10,
+                            p[AMIGA_PROF_DENISE] % 10, p[AMIGA_PROF_LINE_START] / 10, p[AMIGA_PROF_LINE_START] % 10,
+                            p[AMIGA_PROF_PAULA] / 10, p[AMIGA_PROF_PAULA] % 10,
+                            (p[AMIGA_PROF_OTHER] + p[AMIGA_PROF_FRAME_END]) / 10,
+                            (p[AMIGA_PROF_OTHER] + p[AMIGA_PROF_FRAME_END]) % 10);
+            }
             stats_ms = now_ms;
             n_frames = 0;
             busy_us = worst_us = 0;
@@ -476,7 +609,17 @@ void am_run_stop(bool save_state)
 {
     R.save_state = save_state && R.state == AM_RUN_RUNNING;
     R.paused = false;
+    if (aos_hal_worker_running()) {
+        R.quit = true;
+        for (int ms = 0; aos_hal_worker_running() && ms < QUIT_WAIT_MS; ms += 10) aos_hal_sleep_ms(10);
+    }
     aos_hal_worker_stop();
+    R.quit = false;
+    if (aos_hal_worker_running()) {
+        /* still at the card: its memory stays, rather than freed under it */
+        aos_hal_log(AM_TAG, "the machine did not stop in %d ms: its memory is left allocated", QUIT_WAIT_MS);
+        return;
+    }
     R.state = AM_RUN_IDLE;
     free_all();
 }
@@ -484,6 +627,7 @@ void am_run_stop(bool save_state)
 static void request(uint32_t bit) { __atomic_or_fetch(&R.req, bit, __ATOMIC_ACQ_REL); }
 
 am_run_state_t am_run_state(void) { return R.state; }
+bool am_run_behind(void) { return R.behind && R.state == AM_RUN_RUNNING; }
 const char *am_run_error(void) { return R.err; }
 void am_run_pause(bool paused) { R.paused = paused; }
 

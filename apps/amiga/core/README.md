@@ -46,7 +46,13 @@ Each change is marked `(P4OS)` in the source.
   the internal RAM).
 - `amiga/am_rp9_none.c` (new) in place of `rp9.c`: no Amiga Forever
   packages, so no zlib or miniz inside the core.
-- `amiga.c`: `amiga_release()` gives back what the core allocated for
+- `amiga.c`, `blitter.c`, `amiga_internal.h`: `amiga_profile()`, where
+  the frames' time goes (the cycle counter, `mcycle`, read between the
+  parts of each line; the blits' own time counted apart);
+- `musashi/m68kcpu.c`: the packed dispatch table (`M68K_PACKED_TABLE`) in
+  2-byte units (RISC-V's functions are 2-aligned) and used by the quick
+  loop; `amiga.c` packs it again after rounding the cycles;
+  `amiga_release()` gives back what the core allocated for
   itself (the app closes and may be unloaded); the opcode tables' pointer
   is taken from each `amiga_init()`'s config; the debugger's 68000
   description is not referred to when the debugger is off.
@@ -61,6 +67,18 @@ Each change is marked `(P4OS)` in the source.
   instead of 7.1, the same pictures frame for frame (`tools/amihost`'s
   `HASH=1` over the test disks and Kickstarts 1.2 to 2.05 and AROS).
   `AMIGA_STATE_VERSION` 3 for it (an older state is refused, not misread).
+- `display.c`: `amiga_render_line_rgb565_direct()`, a line drawn straight
+  into the caller's buffer (no copy through the core's own line).
+  `amiga_render_profile()`: the direct lines' time and the sprites' part.
+- `display.c`: `draw_sprites()` on a lores line (the narrow path) works in
+  lores pixels, not super-hires units, skips a sprite's empty words, visits only the sprites' own
+  cells after (clearing them as it goes) and reads the playfields' priority (a table of it a line, by the planes'
+  value) with the planes' pointers worked out once
+  (`pf_prio()`, shared with `pf_code()`): the same pixels.
+- `am_core_port.h`: every system header first, then the core's symbols
+  hidden (`#pragma GCC visibility push(hidden)`): no GOT inside the
+  shared object. `hot.ld`: the -r link puts the functions a frame uses
+  first in the text.
 - `hdf.c`: stdio's calls in place of `fileno()`, `lseek()`, `read()` and
   `write()` (the firmware does not lend `fileno` to the apps). The app
   offers no hard disks; the file is linked all the same.

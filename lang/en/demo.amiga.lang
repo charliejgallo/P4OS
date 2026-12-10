@@ -14,16 +14,16 @@ No es un disco de Amiga (.adf)	Not an Amiga disk (.adf)
 #: apps/amiga/main/am_files.c:466
 No se pudo leer el disco	The disk could not be read
 
-#: apps/amiga/main/am_files.c:600
+#: apps/amiga/main/am_files.c:619
 512 KB chip + 512 KB slow (A500)	512 KB chip + 512 KB slow (A500)
 
-#: apps/amiga/main/am_files.c:600
+#: apps/amiga/main/am_files.c:619
 1 MB chip (A500 Plus)	1 MB chip (A500 Plus)
 
-#: apps/amiga/main/am_files.c:600
+#: apps/amiga/main/am_files.c:619
 1 MB chip + 512 KB slow	1 MB chip + 512 KB slow
 
-#: apps/amiga/main/am_files.c:601
+#: apps/amiga/main/am_files.c:620
 512 KB + 512 KB + 2 MB fast	512 KB + 512 KB + 2 MB fast
 
 #: apps/amiga/main/am_game.c:464
@@ -35,14 +35,17 @@ Botón izquierdo	Left button
 #: apps/amiga/main/am_game.c:473
 Botón derecho	Right button
 
-#: apps/amiga/main/am_game.c:1163
-#: apps/amiga/main/am_game.c:1302
-#: apps/amiga/main/am_game.c:1357
+#: apps/amiga/main/am_game.c:1164
+#: apps/amiga/main/am_game.c:1313
+#: apps/amiga/main/am_game.c:1368
 Tocá para volver	Tap to go back
 
-#: apps/amiga/main/am_game.c:1297
-#: apps/amiga/main/am_game.c:1353
-#: apps/amiga/main/am_game.c:1370
+#: apps/amiga/main/am_game.c:1224
+Este disco busca una pista protegida (sincronismo $%04X) que la imagen no tiene: pasa con los discos sacados de WHDLoad o copiados sin la protección. Hace falta una copia fiel del original, como un ADF extendido.	This disk looks for a protected track (sync $%04X) the image does not hold: it happens with disks taken out of WHDLoad or copied without their protection. A faithful copy of the original is needed, such as an extended ADF.
+
+#: apps/amiga/main/am_game.c:1308
+#: apps/amiga/main/am_game.c:1364
+#: apps/amiga/main/am_game.c:1381
 Cargando...	Loading...
 
 #: apps/amiga/main/am_kbd.c:443
@@ -293,7 +296,7 @@ La mitad	Half
 Cuadros que se dibujan	Frames drawn
 
 #: apps/amiga/main/am_menu.c:466
-El Amiga corre siempre a su velocidad; dibujar la mitad de los cuadros alivia al procesador en las demos más pesadas.	The Amiga always runs at its own speed; drawing half the frames eases the processor in the heaviest demos.
+Dibujar la imagen le quita tiempo al Amiga. En automático, cuando un juego no llega a su velocidad se dibuja uno de cada dos cuadros y el juego corre a su velocidad.	Drawing the picture takes time from the Amiga. On automatic, when a game cannot keep its speed, every other frame is drawn and the game runs at its speed.
 
 #: apps/amiga/main/am_menu.c:570
 Guardado	Saved
@@ -310,20 +313,23 @@ Imagen	Picture
 #: apps/amiga/main/am_run.c:116
 La disquetera no pudo leer el disco	The drive could not read the disk
 
-#: apps/amiga/main/am_run.c:194
+#: apps/amiga/main/am_run.c:224
+Este disco es de AROS y arranca sólo con AROS: poné sus dos mitades, aros-rom.bin y aros-ext.bin, en la carpeta amiga/bios de la tarjeta.	This is an AROS disk and boots only with AROS: put its two halves, aros-rom.bin and aros-ext.bin, in the card's amiga/bios folder.
+
+#: apps/amiga/main/am_run.c:239
 Falta la otra mitad de AROS: aros-ext.bin, al lado de aros-rom.bin en amiga/bios.	AROS's other half is missing: aros-ext.bin, beside aros-rom.bin in amiga/bios.
 
-#: apps/amiga/main/am_run.c:197
+#: apps/amiga/main/am_run.c:242
 Los Kickstart de amiga/bios son de un A1200 o un A4000, que tienen un 68020: hace falta el de un A500 (1.3, 2.04 o 3.1 del A500/A600) o AROS.	The Kickstarts in amiga/bios are an A1200's or an A4000's, which have a 68020: an A500's is needed (1.3, 2.04 or the A500/A600's 3.1) or AROS.
 
-#: apps/amiga/main/am_run.c:201
+#: apps/amiga/main/am_run.c:246
 Falta el Kickstart. Copiá el de tu Amiga (kick13.rom, por ejemplo) o las dos mitades libres de AROS a la carpeta amiga/bios de la tarjeta.	No Kickstart. Copy your Amiga's (kick13.rom, for instance) or AROS's two free halves to the card's amiga/bios folder.
 
-#: apps/amiga/main/am_run.c:222
+#: apps/amiga/main/am_run.c:295
 Falta memoria	Out of memory
 
-#: apps/amiga/main/am_run.c:253
+#: apps/amiga/main/am_run.c:324
 %s no arranca en este Amiga.	%s does not start on this Amiga.
 
-#: apps/amiga/main/am_run.c:442
+#: apps/amiga/main/am_run.c:526
 Otra app está usando el procesador	Another app is using the processor

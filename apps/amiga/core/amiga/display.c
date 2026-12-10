@@ -1829,6 +1829,21 @@ static void span(const row_t *r, uint16_t *out, int a, int b)
     fill(out, we, b, bc);
 }
 
+/* The playfields' priority code of their pixel v (see pf_code()) */
+static inline int pf_prio(const row_t *r, int v)
+{
+    int pf1p = r->con2 & 7, pf2p = (r->con2 >> 3) & 7;
+    if (r->con0 & BPLCON0_DPF) {
+        int p1 = s_pf1[v], p2 = s_pf2[v];
+        bool pri2 = r->con2 & BPLCON2_PF2PRI;
+        if (pri2 ? p2 : !p1 && p2) {
+            return pf2p;
+        }
+        return p1 ? pf1p : 8;
+    }
+    return v ? pf2p : 8;
+}
+
 /* The playfield's priority code at a picture pixel (BPLCON2: a sprite pair
  * shows in front of a playfield whose code is above the pair's number), or
  * 8 where the playfields are transparent; scale: the picture's pixels a
@@ -1855,16 +1870,7 @@ static int pf_code(const row_t *r, int x, int scale)
         int p = x / (2 * scale);
         v = d.odd[MARGIN + FIRST_LORES - r->first - d1 / 4 + p] | d.even[MARGIN + FIRST_LORES - r->first - d2 / 4 + p];
     }
-    int pf1p = r->con2 & 7, pf2p = (r->con2 >> 3) & 7;
-    if (con0 & BPLCON0_DPF) {
-        int p1 = s_pf1[v], p2 = s_pf2[v];
-        bool pri2 = r->con2 & BPLCON2_PF2PRI;
-        if (pri2 ? p2 : !p1 && p2) {
-            return pf2p;
-        }
-        return p1 ? pf1p : 8;
-    }
-    return v ? pf2p : 8;
+    return pf_prio(r, v);
 }
 
 /* The sprites over the line: lower numbers in front, then the playfields'
@@ -1874,19 +1880,28 @@ static int pf_code(const row_t *r, int x, int scale)
  */
 #define SPR_UNITS       (4 * 360)
 
+static uint64_t s_rprof[2];         /* (P4OS) amiga_render_profile() */
+
 static void draw_sprites(const row_t *r, uint16_t *out, bool wide)
 {
     static uint8_t col[SPR_UNITS];      /* colour or 0, per super-hires pixel */
     static uint8_t pair[SPR_UNITS];
     int lo = SPR_UNITS, hi = 0;
-    int nw = r->spr_words, width = 16 * nw;
+    int nw = r->spr_words;
     int spres = d.aga ? (r->con3 >> 6) & 3 : 0;
     int unit = spres == 2 ? 2 : spres == 3 ? 1 : 4;
     int ebank = d.aga ? ((r->con4 >> 4) & 15) * 16 : 16, obank = d.aga ? (r->con4 & 15) * 16 : 16;
+    /* (P4OS) A lores line's lores sprite pixels, each from a multiple of 4
+     * units (row_lores()): col[] and pair[] then hold one cell a lores
+     * pixel, where the narrow loop below would read one unit in 4 (James
+     * Pond's intro, its balls sprites: the picture took 18 ms on the board).
+     */
+    bool cells = d.narrow && unit == 4;
+    int cu = cells ? 1 : unit, lim = cells ? SPR_UNITS / 4 : SPR_UNITS;
     for (int k = r->sprites - 1; k >= 0; k--) {
         int n = r->spr_num[k] & 7;
         bool attached = r->spr_num[k] & 0x80;
-        int x = r->spr_x[k];
+        int x = cells ? r->spr_x[k] >> 2 : r->spr_x[k];
         const uint16_t *a = r->spr_a[k], *b = r->spr_b[k];
         /* an attached odd sprite: its bits over its partner's (k - 1) */
         const uint16_t *pa = NULL, *pb = NULL;
@@ -1894,29 +1909,41 @@ static void draw_sprites(const row_t *r, uint16_t *out, bool wide)
             pa = r->spr_a[k - 1];
             pb = r->spr_b[k - 1];
         }
-        for (int i = 0; i < width; i++) {
-            int bit = 15 - (i & 15), w = i >> 4;
-            int v = ((a[w] >> bit) & 1) | (((b[w] >> bit) & 1) << 1);
-            int c;
-            if (attached) {
-                v <<= 2;
-                if (pa) {
-                    v |= ((pa[w] >> bit) & 1) | (((pb[w] >> bit) & 1) << 1);
+        int plain = ((n & 1) ? obank : ebank) + (n >> 1) * 4;
+        for (int w = 0; w < nw; w++) {
+            unsigned aw = a[w], bw = b[w], paw = pa ? pa[w] : 0, pbw = pa ? pb[w] : 0;
+            if (!(aw | bw | paw | pbw)) {
+                continue;               /* (P4OS) a word with nothing: 16 pixels skipped */
+            }
+            for (int bit = 15; bit >= 0; bit--) {
+                int v = ((aw >> bit) & 1) | (((bw >> bit) & 1) << 1);
+                int c;
+                if (attached) {
+                    v = v << 2 | ((paw >> bit) & 1) | (((pbw >> bit) & 1) << 1);
+                    c = obank + v;
+                } else {
+                    c = plain + v;
                 }
-                c = obank + v;
-            } else {
-                c = ((n & 1) ? obank : ebank) + (n >> 1) * 4 + v;
-            }
-            if (!v) {
-                continue;
-            }
-            for (int u = x + i * unit; u < x + (i + 1) * unit; u++) {
-                if (u >= 0 && u < SPR_UNITS) {
+                if (!v) {
+                    continue;
+                }
+                int i = 16 * w + 15 - bit;
+                int u0 = x + i * cu, u1 = u0 + cu;
+                if (u0 < 0) {
+                    u0 = 0;
+                }
+                if (u1 > lim) {
+                    u1 = lim;
+                }
+                if (u0 >= u1) {
+                    continue;
+                }
+                for (int u = u0; u < u1; u++) {
                     col[u] = (uint8_t)c;
                     pair[u] = (uint8_t)(n >> 1);
-                    lo = u < lo ? u : lo;
-                    hi = u > hi ? u : hi;
                 }
+                lo = u0 < lo ? u0 : lo;
+                hi = u1 - 1 > hi ? u1 - 1 : hi;
             }
         }
         if (pa) {
@@ -1931,7 +1958,50 @@ static void draw_sprites(const row_t *r, uint16_t *out, bool wide)
      * window's edges are even, the playfields' code a lores pixel's:
      * row_lores()), so the first half's is the pixel's.
      */
-    for (int u = lo; d.narrow && u <= hi; u++) {
+    if (cells && lo <= hi) {
+        /* pf_code() at x = 2c, its lores case (row_lores(): no hires
+         * planes), its planes' pointers worked out once. Only the sprites'
+         * own cells are visited, not all from the first to the last (balls
+         * across the line: 300 cells for 60 drawn), each cleared once seen,
+         * so a cell two sprites share is done once, with its last colour. */
+        const uint8_t *po = NULL, *pe = NULL;
+        uint8_t code[256];              /* pf_prio() of each pixel value the planes give */
+        if (r->planes) {
+            int d1, d2;
+            delays(r, &d1, &d2);
+            po = d.odd + MARGIN + FIRST_LORES - r->first - d1 / 4;
+            pe = d.even + MARGIN + FIRST_LORES - r->first - d2 / 4;
+            for (int v = 0; v < 1 << r->planes; v++) {
+                code[v] = (uint8_t)pf_prio(r, v);
+            }
+        }
+        for (int k = 0; k < r->sprites; k++) {
+            int ca = r->spr_x[k] >> 2, cb = ca + 16 * nw;
+            if (ca < lo) {
+                ca = lo;
+            }
+            if (cb > hi + 1) {
+                cb = hi + 1;
+            }
+            for (int c = ca; c < cb; c++) {
+                int v = col[c];
+                if (!v) {
+                    continue;
+                }
+                col[c] = 0;
+                int x = 2 * c;
+                if (x < x0 || x >= x1) {
+                    continue;
+                }
+                int pc = po && x >= r->x0 && x < r->x1 ? code[po[c] | pe[c]] : 8;
+                if (pair[c] < pc) {
+                    out[c] = d.rgb[v];
+                }
+            }
+        }
+        return;                         /* (col[] cleared on the way) */
+    }
+    for (int u = lo; d.narrow && !cells && u <= hi; u++) {
         if (!col[u] || (u & 3)) {
             continue;
         }
@@ -2169,7 +2239,9 @@ static void draw(const row_t *r, uint16_t *out, bool wide, bool narrow)
         x = end;
     }
     if (r->sprites) {
+        uint32_t t0 = ami_prof_now();
         draw_sprites(r, out, false);
+        s_rprof[1] += ami_prof_now() - t0;
     }
     if (wide) {
         for (int i = PIC_W - 1; i >= 0; i--) {
@@ -2250,6 +2322,47 @@ static void render(int y, uint16_t *dst, bool wide, bool narrow)
         d.wide = wide;
     }
     memcpy(dst, d.line, size);
+}
+
+/* (P4OS) Line y of the presenter's frame drawn straight into dst, with no
+ * copy through the core's own line: the same pixels as
+ * amiga_render_line_rgb565() (lores false) or, after amiga_screen_lores()
+ * said yes, amiga_render_line_rgb565_lores() (lores true). On the board a
+ * line copied is PSRAM read and written once more, while the panel and the
+ * PPA read it too. dst has room for WIDE_W pixels (a line with nothing
+ * recorded is cleared PIC_W wide, a lores one too).
+ */
+static bool s_lores;                /* (defined below) */
+
+void amiga_render_line_rgb565_direct(int y, uint16_t *dst, bool lores)
+{
+    bool narrow = lores && s_lores;
+    if (lores && !s_lores) {
+        amiga_render_line_rgb565_lores(y, dst);
+        return;
+    }
+    bool wide = narrow ? false : s_wide;
+    s_draws++;
+    int row = y >> 1;
+    if (s.rows == NULL || row < 0 || row >= PIC_LINES) {
+        memset(dst, 0, (wide ? WIDE_W : narrow ? PIC_W / 2 : PIC_W) * sizeof(uint16_t));
+        return;
+    }
+    int f = s_weave ? y & 1 : 0;
+    uint32_t pinned = PINNED(__atomic_load_n(&s.state[f], __ATOMIC_ACQUIRE));
+    d.row = NULL;                   /* (the core's own line no longer holds a row) */
+    uint32_t t0 = ami_prof_now();
+    draw(&buffer(f, (int)pinned)[row], dst, wide, narrow);
+    s_rprof[0] += ami_prof_now() - t0;
+}
+
+/* (P4OS) The direct lines' time since the last call, as amiga_profile()
+ * counts (cycles on the board): out[0] all of it, out[1] the sprites' part */
+void amiga_render_profile(uint64_t out[2])
+{
+    out[0] = s_rprof[0];
+    out[1] = s_rprof[1];
+    s_rprof[0] = s_rprof[1] = 0;
 }
 
 /* (tune) A row whose picture is lores pixels throughout, each twice in the

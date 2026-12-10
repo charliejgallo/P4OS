@@ -47,6 +47,22 @@
 #define AMI_LOGW(fmt, ...)  printf("W amiga: " fmt "\n", ##__VA_ARGS__)
 #endif
 
+/* (P4OS) The processor's cycle counter (the profile, amiga.c): mcycle on
+ * the board's RISC-V, the monotonic clock's nanoseconds elsewhere */
+static inline uint32_t ami_prof_now(void)
+{
+#if defined(__riscv)
+    uint32_t c;
+    __asm__ volatile("csrr %0, mcycle" : "=r"(c));
+    return c;
+#else
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint32_t)((uint64_t)t.tv_sec * 1000000000u + (uint64_t)t.tv_nsec);
+#endif
+}
+extern uint32_t ami_prof_blit;          /* the blits' own time, so far */
+
 /* A large buffer (a disk's image): the translated code's arena given back
  * when that's what it takes (only while the machine is stopped: a disk
  * going in; amiga.c) */

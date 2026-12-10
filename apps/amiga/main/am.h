@@ -108,6 +108,9 @@ int  am_scan(am_media_t *out, int max);
  * the first time, out of its zip or .adz if it is in one), so the card's
  * own files are never written. False (err filled) when it cannot be had. */
 bool am_media_adf(const am_media_t *md, char *out, size_t n, char *err, size_t errn);
+/* An AmigaDOS disk of AROS's (its volume's name says AROS: the emergency
+ * floppy is "AROS Kickstart"), which boots only with AROS's ROM */
+bool am_adf_is_aros(const char *adf);
 /* The copy dropped: the disk as it came, the next time it goes in. */
 void am_media_forget(const am_media_t *md);
 /* The other disks of a zip, or of a folder (disk 2, 3...). */
@@ -155,6 +158,7 @@ typedef struct {
     char     kick[40];              /* the Kickstart running                     */
     char     dfname[2][AM_NAME_MAX];
     float    fps, load;
+    uint16_t protect;               /* a sync word the disk image cannot hold, looked for (0: none) */
 } am_status_t;
 
 bool am_run_start(const am_media_t *md, const am_cfg_t *cfg, bool resume);
@@ -174,6 +178,9 @@ void am_run_mouse(int dx, int dy, uint8_t buttons);
 void am_run_joy(uint8_t bits);
 /* a frame finished since *seq: the core's own triple buffer holds it */
 bool am_run_frame_ready(uint32_t *seq);
+/* The machine cannot keep real time now (measured each second, see
+ * am_run.c): "frames drawn: automatic" then draws every other one */
+bool am_run_behind(void);
 
 /* ---------------------------------------------------------------------------
  * The picture
@@ -185,10 +192,16 @@ void am_view_config(am_view_t *v, const am_cfg_t *c);
 /* The part of the frame shown (the overscan setting), in lores pixels and
  * beam lines */
 void am_view_crop(const am_cfg_t *c, bool ntsc, int *x, int *y, int *w, int *h);
-/* Draws the machine's latest frame into dst (room for 1440 x 568);
- * its width and height, and how many of the source's pixels make one
- * lores pixel across and one beam line down (1-4, 1-2). False: no frame yet. */
-bool am_view_draw(am_view_t *v, bool ntsc, uint16_t *dst, int *w, int *h, int *xk, int *yk);
+/* The picture am_view_draw() leaves: w x h pixels from dst + off, rows
+ * stride apart; xk source pixels make a lores pixel across, yk rows a beam
+ * line down (1-4, 1-2) */
+typedef struct { int w, h, stride, off, xk, yk; } am_pic_t;
+#define AM_PIC_W        1440
+#define AM_PIC_H        568
+#define AM_PIC_PX       ((size_t)AM_PIC_W * (AM_PIC_H + 1))    /* a row more: the last line's slack */
+/* Draws the machine's latest frame into dst (AM_PIC_PX pixels). False:
+ * the same frame as last time (pic still filled in). */
+bool am_view_draw(am_view_t *v, bool ntsc, uint16_t *dst, am_pic_t *pic);
 
 /* ---------------------------------------------------------------------------
  * The keyboard on the screen

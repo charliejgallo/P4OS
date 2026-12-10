@@ -501,7 +501,9 @@ static void start(int at)
 #ifdef AMI_JIT
     uint32_t d0 = blit.pt[D];
 #endif
+    uint32_t prof_t0 = ami_prof_now();
     int cck = (blit.con1 & LINE) ? blit_line() : blit_area();
+    ami_prof_blit += ami_prof_now() - prof_t0;  /* (P4OS) the profile's */
 #ifdef AMI_JIT
     {
         /* the 68EC020's translated code in what D wrote goes: between the

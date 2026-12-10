@@ -467,6 +467,25 @@ bool am_media_adf(const am_media_t *md, char *out, size_t n, char *err, size_t e
     return ok;
 }
 
+bool am_adf_is_aros(const char *adf)
+{
+    FILE *f = fopen(adf, "rb");
+    if (!f) return false;
+    fseek(f, 0, SEEK_END);
+    long size = ftell(f);
+    /* the root block in the middle: 880 on a double density disk, 1760 high */
+    long root = size >= 1802240 ? 1760 : 880;
+    uint8_t b[512];
+    bool ok = fseek(f, root * 512, SEEK_SET) == 0 && fread(b, 1, sizeof b, f) == sizeof b;
+    fclose(f);
+    /* a root block: type 2 (T_HEADER), secondary type 1 (ST_ROOT) */
+    if (!ok || b[3] != 2 || b[511] != 1) return false;
+    int n = b[432] > 30 ? 30 : b[432];
+    for (int i = 0; i + 4 <= n; i++)
+        if (!strncasecmp((const char *)b + 433 + i, "AROS", 4)) return true;
+    return false;
+}
+
 void am_media_forget(const am_media_t *md)
 {
     char p[AM_PATH_MAX];

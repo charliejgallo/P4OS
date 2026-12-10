@@ -9,10 +9,13 @@
  * Environment:
  *   DRAW=n     convert the picture every nth frame (1)
  *   LORES=1    convert lores frames at 360 pixels a line (the app's way)
+ *   DIRECT=1   convert through amiga_render_line_rgb565_direct()
  *   CHIP=1024  chip RAM in KB (512); SLOW=0 no slow RAM (512)
  *   INPUT=f:dx:dy:b;...   the mouse at frame f (b: bit 0 left, 1 right)
  *   KEYS=f:code:1|0;...   a key (raw code, hex) down or up at frame f
  *   WAV=file   the sound, 44.1 kHz stereo
+ *   DISKLOG=1  each disk DMA (length, sync word, ADKCON, cylinder, side,
+ *              where to) and each exception but the interrupts, with the PC
  *   HASH=1     a hash of every picture converted (all of each frame's
  *              lines, full width), to check that a change to the core
  *              leaves the output as it was
@@ -46,6 +49,25 @@ void ami_host_watch_hit(uint32_t addr, int bytes, uint32_t value)
     (void)addr;
     (void)bytes;
     (void)value;
+}
+
+static uint32_t s_frame;
+
+static void disk_log(uint16_t dsklen, uint16_t sync, uint16_t adkcon, int cyl, int side, uint32_t pt)
+{
+    amiga_status_t st;
+    amiga_get_status(&st);
+    fprintf(stderr, "[%5u] disk DMA %s %u words, sync %04x (%s), cyl %d side %d -> %06x, pc %06x\n", s_frame,
+            (dsklen & 0x4000) ? "write" : "read", dsklen & 0x3FFF, sync, (adkcon & 0x0400) ? "WORDSYNC" : "no sync",
+            cyl, side, (unsigned)pt, (unsigned)st.pc);
+}
+
+static void exc_log(unsigned int vector)
+{
+    if (vector >= 24 && vector < 32) return;            /* the interrupts */
+    amiga_status_t st;
+    amiga_get_status(&st);
+    fprintf(stderr, "[%5u] exception %u at pc %06x\n", s_frame, vector, (unsigned)st.pc);
 }
 
 static double now(void)
@@ -118,6 +140,10 @@ int main(int argc, char **argv)
         return 1;
     }
     if (argc > 3 && argv[3][0]) amiga_floppy_insert(0, argv[3]);
+    if (getenv("DISKLOG")) {
+        amiga_disk_hook = disk_log;
+        amiga_exception_hook = exc_log;
+    }
     amiga_audio_enable(true);
 
     static uint16_t fb[AMIGA_SCREEN_HEIGHT][AMIGA_SCREEN_WIDTH * 2];
@@ -130,6 +156,7 @@ int main(int argc, char **argv)
     bool hashing = getenv("HASH") != NULL;
     int win_n = 0;
     for (int f = 0; f < frames; f++) {
+        s_frame = (uint32_t)f;
         events(getenv("INPUT"), f, 0);
         events(getenv("KEYS"), f, 1);
         double t0 = now();
@@ -154,23 +181,41 @@ int main(int argc, char **argv)
             double t2 = now();
             amiga_screen_signature();
             int h = amiga_screen_height();
+            bool direct = getenv("DIRECT") != NULL;
             if (getenv("LORES") && amiga_screen_lores())
-                for (int y = 0; y < h; y += 2) amiga_render_line_rgb565_lores(y, fb[y]);
+                for (int y = 0; y < h; y += 2) {
+                    if (direct) amiga_render_line_rgb565_direct(y, fb[y], true);
+                    else amiga_render_line_rgb565_lores(y, fb[y]);
+                }
             else
-                for (int y = 0; y < h; y++) amiga_render_line_rgb565(y, fb[y]);
+                for (int y = 0; y < h; y++) {
+                    if (direct) amiga_render_line_rgb565_direct(y, fb[y], false);
+                    else amiga_render_line_rgb565(y, fb[y]);
+                }
             t_draw += now() - t2;
             if (hashing) {
-                int w = amiga_screen_width();
-                for (int y = 0; y < h; y++) {
-                    if (getenv("LORES")) amiga_render_line_rgb565(y, fb[y]);
+                /* the lines as converted: lores ones 360 wide, every other */
+                bool lo = getenv("LORES") && amiga_screen_lores();
+                int w = lo ? AMIGA_SCREEN_WIDTH / 2 : amiga_screen_width();
+                for (int y = 0; y < h; y += lo ? 2 : 1)
                     for (int x = 0; x < w; x++) hash = (hash ^ fb[y][x]) * 0x01000193u;
-                }
             }
         }
     }
     int drawn = (frames + draw - 1) / draw;
     printf("%d frames: emulation %.3f ms a frame (worst %.3f), picture %.3f ms a frame drawn\n", frames,
            t_emu / frames * 1e3, worst * 1e3, t_draw / drawn * 1e3);
+    {
+        uint64_t pr[AMIGA_PROF_N], tot = 0;
+        amiga_profile(pr);
+        for (int i = 0; i < AMIGA_PROF_N; i++) tot += pr[i];
+        if (tot)
+            printf("split: 68000 %.1f%%, fetch %.1f%%, copper %.1f%%, blitter %.1f%%, line end %.1f%%, line start %.1f%%, "
+                   "Paula %.1f%%, rest %.1f%%\n", pr[AMIGA_PROF_CPU] * 100.0 / tot, pr[AMIGA_PROF_FETCH] * 100.0 / tot,
+                   pr[AMIGA_PROF_COPPER] * 100.0 / tot, pr[AMIGA_PROF_BLITTER] * 100.0 / tot,
+                   pr[AMIGA_PROF_DENISE] * 100.0 / tot, pr[AMIGA_PROF_LINE_START] * 100.0 / tot,
+                   pr[AMIGA_PROF_PAULA] * 100.0 / tot, (pr[AMIGA_PROF_OTHER] + pr[AMIGA_PROF_FRAME_END]) * 100.0 / tot);
+    }
     if (hashing) printf("pictures' hash %08x (picture records %lu KB)\n", hash, (unsigned long)(amiga_picture_size() / 1024));
     if (wav) {
         uint32_t bytes = wav_frames * 4;

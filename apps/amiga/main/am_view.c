@@ -33,7 +33,6 @@
 #include <string.h>
 
 #define PIC_LORES   360             /* lores pixels across the core's picture */
-#define AM_LINE_MAX    1440
 
 struct am_view {
     am_cfg_t  cfg;
@@ -43,7 +42,6 @@ struct am_view {
     int       xk, yk, cx, cy, cw, ch;
     bool      ntsc;
     uint32_t  sig;
-    uint16_t  line[AM_LINE_MAX];
     uint8_t   s5[3][32], s6[3][64]; /* a level at 100 %, soft scanline, strong one */
 };
 
@@ -128,7 +126,7 @@ static void grille(uint16_t *row, int w)
     }
 }
 
-bool am_view_draw(am_view_t *v, bool ntsc, uint16_t *dst, int *w, int *h, int *xk, int *yk)
+bool am_view_draw(am_view_t *v, bool ntsc, uint16_t *dst, am_pic_t *pic)
 {
     if (!v || !dst) return false;
     uint32_t sig = amiga_screen_signature();
@@ -144,33 +142,36 @@ bool am_view_draw(am_view_t *v, bool ntsc, uint16_t *dst, int *w, int *h, int *x
     }
     int scan = laced ? 0 : v->cfg.scan;
     int ky = laced || scan ? 2 : 1;
+    int ow = cw * k, oh = ch * ky, stride = PIC_LORES * k, x0 = cx * k;
+    pic->w = ow;
+    pic->h = oh;
+    pic->stride = stride;
+    pic->off = x0;
+    pic->xk = k;
+    pic->yk = ky;
     if (!v->valid || k != v->xk || ky != v->yk || cx != v->cx || cy != v->cy || cw != v->cw || ch != v->ch ||
         ntsc != v->ntsc) {
         v->valid = false;
     }
-    if (v->valid && sig == v->sig) {
-        *w = cw * k;
-        *h = ch * ky;
-        *xk = k;
-        *yk = ky;
-        return false;               /* nothing new */
-    }
-    int ow = cw * k, oh = ch * ky;
-    int x0 = cx * k;
+    if (v->valid && sig == v->sig) return false;   /* nothing new */
+    /* Each line drawn by the core straight into its row, as wide as the
+     * core makes it (the PPA takes the shown part by its stride): no copy
+     * of it through PSRAM again. A row has room for the next one's start
+     * (a line with nothing recorded is cleared 720 wide), and the picture
+     * a row more at its end (am_game.c). */
     for (int r = 0; r < oh; r++) {
         int beam = cy + r / ky;
         int y = laced ? 2 * beam + (r & 1) : 2 * beam;         /* the core's line (its lines are doubled) */
-        uint16_t *row = dst + (size_t)r * ow;
+        uint16_t *row = dst + (size_t)r * stride;
         if (scan && (r & 1)) {
             /* the second of a pair: the first, darker */
-            const uint16_t *up = row - ow;
-            for (int x = 0; x < ow; x++) row[x] = shade565(v, up[x], scan);
+            const uint16_t *up = row - stride + x0;
+            uint16_t *out = row + x0;
+            for (int x = 0; x < ow; x++) out[x] = shade565(v, up[x], scan);
             continue;
         }
-        if (lores) amiga_render_line_rgb565_lores(y, v->line);
-        else amiga_render_line_rgb565(y, v->line);
-        memcpy(row, v->line + x0, (size_t)ow * 2);
-        if (v->cfg.crt) grille(row, ow);
+        amiga_render_line_rgb565_direct(y, row, lores);
+        if (v->cfg.crt) grille(row + x0, ow);
     }
     v->valid = true;
     v->sig = sig;
@@ -181,9 +182,5 @@ bool am_view_draw(am_view_t *v, bool ntsc, uint16_t *dst, int *w, int *h, int *x
     v->cw = cw;
     v->ch = ch;
     v->ntsc = ntsc;
-    *w = ow;
-    *h = oh;
-    *xk = k;
-    *yk = ky;
     return true;
 }

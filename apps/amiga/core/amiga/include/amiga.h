@@ -91,6 +91,20 @@ void amiga_reset(void);
 /* One video frame (313 lines PAL, 263 NTSC) */
 void amiga_run_frame(void);
 
+/* (P4OS) Where the frames' time went since the last call, in the
+ * processor's cycles (the board) or nanoseconds (elsewhere), by part:
+ * each line's start (the bus, Agnus's fetch planned, the blitter's slots),
+ * the 68000 (with its bus waits and the chips' registers it writes),
+ * Agnus's bitplane fetch, the copper, the blitter's blits, the line's end
+ * (Denise's line record), the rest (the CIAs, the floppy, the input,
+ * interrupts), Paula, and the frame's end */
+enum { AMIGA_PROF_LINE_START, AMIGA_PROF_CPU, AMIGA_PROF_FETCH, AMIGA_PROF_COPPER, AMIGA_PROF_BLITTER,
+       AMIGA_PROF_DENISE, AMIGA_PROF_OTHER, AMIGA_PROF_PAULA, AMIGA_PROF_FRAME_END, AMIGA_PROF_N };
+void amiga_profile(uint64_t out[AMIGA_PROF_N]);
+/* (P4OS) amiga_render_line_rgb565_direct()'s time since the last call, the
+ * same units: out[0] all of it, out[1] the sprites drawn in it */
+void amiga_render_profile(uint64_t out[2]);
+
 int amiga_screen_hz(void);
 int amiga_screen_height(void);      /* AMIGA_SCREEN_HEIGHT, NTSC's less */
 
@@ -115,6 +129,10 @@ uint32_t amiga_screen_line_key(int y);
  */
 bool amiga_screen_lores(void);
 void amiga_render_line_rgb565_lores(int y, uint16_t *dst);
+/* (P4OS) Either of the two above drawn straight into dst, without the
+ * core's own line in between (lores: the second); dst has room for
+ * 2 * AMIGA_SCREEN_WIDTH pixels */
+void amiga_render_line_rgb565_direct(int y, uint16_t *dst, bool lores);
 /* The colours as a PAL monitor shows them (true: its gamma, darker middle
  * steps) or as the registers give them (false, the start). Not while
  * the presenter draws; draw the whole picture again after.
