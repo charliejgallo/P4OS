@@ -262,6 +262,24 @@ opcode (the handler's offset in 2-byte units and its cycles), so each
 instruction loads once (`M68K_PACKED_TABLE`, the quick loop's own path;
 the core's log says "68000 dispatch: one packed table").
 
+**The worker and the other tasks.** The machine runs in the app's worker,
+on core 0 at priority 3, above the tasks that share that core with it:
+the hang watchdog's beat (`main.c`'s tick, priority 1) among them. When
+the machine keeps up it sleeps until each frame is due; when it cannot
+(James Pond's intro, 99 % of real time) it still sleeps a millisecond
+every 40 (`YIELD_MS`): with one a second, as before, the beat went 30 s
+without the processor and the watchdog restarted the board (2026-12-09).
+Leaving waits up to 15 s for the state saved on the way out (1.2 MB to the
+card, 2 to 3 s on the board; the HAL gives up on a worker after 3), and
+leaves the machine's memory alone if it is still writing.
+
+**Sprites in the picture.** A lores line's sprites are laid out one lores
+pixel a cell, their empty words skipped, and the playfields' priority read
+straight from the line's planes (`display.c`, `draw_sprites()`): James
+Pond's intro (its balls are sprites, 3.6 a line) went from 0.30 to 0.21
+ms a picture on the Mac, the same pixels (`HASH=1`). On the board it took
+18 ms, beside the stress disk's 7.6.
+
 **Built as** a static library of its own (`-O2`, position independent)
 linked into `amiga.so` (1.9 MB; the app's files `-Os`), with only the
 core's `amiga_*` functions global; in the simulator the same, linked with
