@@ -214,10 +214,8 @@ static bool power_on(void)
     xc.joy = c->pad == DS_PAD_GAMEPORT;
     xc.boot = c->boot_a ? 0 : 2;
     R.khz = xc.khz;
-    bool internal;
-    R.m = ds_mach_alloc(sizeof(xt_t), c->iram, &internal);
+    R.m = ds_psram(sizeof(xt_t));
     if (!R.m) return fail(_("Falta memoria"));
-    aos_hal_log(DS_TAG, "the PC's state: %u bytes in %s", (unsigned)sizeof(xt_t), internal ? "internal RAM" : "PSRAM");
     if (!xt_init(R.m, &xc)) {
         free(R.m);
         R.m = NULL;

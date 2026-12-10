@@ -322,13 +322,11 @@ register; on the board the store cost more than the register it freed.
 
 - **The instruction's start in a register again**, the rest of the sixth
   round kept (ModR/M's forms apart, the 32-bit word read).
-- **The PC's state in internal RAM** (xt_t, 8.5 KB: registers, lazy
-  flags, the segments' windows) when there is room to spare (96 KB left
-  to the system), as Arduboy does: every instruction reads and writes it
-  several times, and the interpreter is real time (docs/MEMORY.md). Its
-  memory (1 MB), disks and the rest stay in PSRAM. The log says where it
-  went (`the PC's state: 8544 bytes in internal RAM`); `iram=0` in
-  `ajustes.txt` puts it in PSRAM, to measure both with the same build.
+- **The PC's state in internal RAM** (xt_t, 8.5 KB), tried and taken
+  back: on the board 62.1-62.2 cycles an instruction in internal RAM,
+  61.6-62.0 in PSRAM. Its few lines stay in the cache either way, so it
+  stays in PSRAM (PSRAM first). This round, as a whole: 4.90-4.95 million
+  instructions a second, d00a7882's again.
 
 **The time, and the profile.** Every 5 s, beside the frames a second,
 two lines. The first is the whole frame, the frames not profiled, by the
