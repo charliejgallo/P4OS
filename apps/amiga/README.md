@@ -1,0 +1,249 @@
+# Amiga
+
+An Amiga 500 on the board: a 68000 at 7.09 MHz with the OCS or ECS chips
+(Agnus with the copper and the blitter, Denise with its sprites, HAM and
+interlace, Paula's four sound channels and its disk controller, the two
+8520 CIAs), 512 KB of chip RAM and 512 KB of slow RAM (or 1 MB of chip RAM,
+or 2 MB of fast RAM more), PAL or NTSC, and two floppy drives. The disks
+come from the card; the Kickstart is the user's, or AROS's free one.
+
+![The app's own paint disk, "P4OS" written with the touchpad](../../docs/img/app-amiga.png)
+![Amiga Test Kit's keyboard test lying down, AMIGA typed on the screen's A500 keyboard](../../docs/img/land-amiga.png)
+
+*The simulator, with the app's own paint disk (`tools/mkdemo.py`): "P4OS"
+written with the touchpad (tap, then touch again and slide). Lying down,
+Keir Fraser's Amiga Test Kit (public domain) testing the keyboard: AMIGA
+typed on the screen's A500 keyboard, its raw codes below.*
+
+## The speed test (2026-12-09)
+
+The Amiga was the list's limit (`docs/plan/RETRO.md`, point 6), so the
+first step was to measure before building the app.
+
+**The core.** Not UAE4ALL, UAE or PUAE: UAE4ALL's fast 68000 is Cyclone, ARM
+assembly, and the others are far heavier. esp32ami (MIT) is an Amiga written
+for the ESP32-P4 itself, on Musashi's 68000 in C, and it already runs at the
+Amiga's full speed on two P4 boards: the M5Stack Tab5 at 360 MHz ("Kick Off
+2's credits: the emulation core about half idle") and the Tanmatsu badge,
+whose port (tanmatsu-amiga, 0.3.x) measured 100 % speed with its core busy
+25 to 83 % in Everyway, 27 to 68 % in State of the Art and up to 95 % in
+Desert Dream (two-disk demo), drawing every 2nd frame in that one's
+heaviest parts. Its patches (speed, two hang fixes, save states) are MIT
+too and came along (`core/README.md`).
+
+**Measured on the Mac** (Apple M2, one core, `tools/amihost`: the app's own
+core and flags, 1500 frames, the process's CPU time):
+
+| Disk | Emulation (68000 + chips) | Picture to RGB565 (lores path) |
+|---|---|---|
+| Kickstart 1.3, no disk | 0.128 ms a frame | 0.046 ms |
+| Amiga Test Kit 1.21 | 0.149 ms | 0.076 ms |
+| `pintar.adf` (the app's paint disk) | 0.115 ms | 0.057 ms |
+| `carga.adf`: 5 bitplanes, the blitter on three of them every frame, a copper move every line, 4 sound channels, the 68000 flat out (EOR and MULU over a plane) | 0.136 ms | 0.057 ms |
+| AROS's ROM booting its floppy | 0.160 ms | 0.094 ms |
+
+A PAL frame is 20 ms. The 68000 is busy in every case (Kickstart's idle
+loop and a game's waits poll the chips): what changes from one program to
+another is the chips' work, which is why the heaviest load is only ~25 %
+over the lightest.
+
+**Estimated for the P4.** The other machines measured on the board give the
+Mac's ratio to it, for code in a card app (it runs from PSRAM through the
+cache): Neo Geo in the Emulador (another 68000 in C, Generator, with a Z80
+and the YM2610) takes 0.24 ms a frame on this Mac and 13 to 17 ms on the
+board, 55 to 70 times. So: **emulation 6 to 11 ms of the 20** (one core, the worker's)
+and the picture 3 to 7 ms on the other core (LVGL's), with the PPA doing
+the scaling. It fits, with room, and agrees with what tanmatsu-amiga
+measured on its P4 at 360 MHz. The board's 400 MHz is a little more.
+Demos that push the chips hardest (Desert Dream on the Tanmatsu) can need
+fewer frames drawn: the menu has "frames drawn: half", which halves the
+picture's work and never slows the machine.
+
+What could be cut if the board says otherwise, in order: draw half the
+frames (in the menu already); the picture at lores width always (the
+PPA widens it; hires and super-hires lines would lose detail); the sound at
+22 kHz; and, last, esp32ami's own speed-ups that trade exactness (its
+blitter is already done a line at a time). **Not measured on the board
+yet**: the app logs its figures every five seconds (`[amiga] <disk>: 50.0
+frames/s, N ms a frame (worst N), cpu N% of real time` and `shown N/s ...
+N ms a picture`).
+
+## The Kickstart: the user's, or AROS
+
+The Kickstart ROM is copyrighted (Commodore, now Cloanto) and **is not in
+the app, the repository or any pack**. The user copies their own to the
+card's `amiga/bios/`, with any name: the app tells them apart by what is in
+them (the version in the header, checked). Kickstart 1.3 (34.5) is the
+best for an A500's games and is chosen by itself; 1.2, 2.04, 2.05 and the
+A500/A600's 3.1 (40.63) also run. The A1200's and A4000's (3.0, 3.1 40.68)
+start a 68020 and are refused, said so in the menu. Amiga Forever's
+encrypted ROMs (with `rom.key`) need decrypting first.
+
+**AROS**, the free alternative (AROS Public License): its two halves,
+`aros-rom.bin` and `aros-ext.bin`, from an AROS m68k build
+(aros.sourceforge.io: `boot/amiga/` in the `amiga-m68k-boot-iso`), go in
+the same folder, under any names (recognised by their "AROS ROM" and
+"AROS EXT" headers). With no other Kickstart the app picks AROS. Tried in the
+simulator with the 2026-12-09 nightly: it boots, and its emergency floppy
+(`Emergency-Boot.adf` from the same ISO) starts AROS's shell and asks for
+the rest of the system ("AROS Live CD"), which needs a hard disk the app
+does not offer. AROS runs many AmigaDOS programs and games; trackloaders
+that call the Kickstart's ROM routines directly and some demos do not.
+
+The list says what is missing; a Kickstart in the folder that cannot be
+used says why.
+
+## On the card
+
+```
+/sdcard/amiga/
+    *.adf *.adz *.zip           the disks (an .adz is a gzipped .adf; a zip
+                                may hold several disks of a game)
+    <game>/                     or a folder per game: its disks, and a
+                                picture (<game>.png or cover.png)
+    <disk>.png, .jpg            a picture beside a disk, for the list
+    bios/                       the Kickstarts, AROS's two halves
+    ajustes.txt                 the settings for every disk
+    recientes.txt               the order they were last played in
+    .cfg/<disk>.txt             a disk's own settings
+    .save/<disk>.adf            the copy the Amiga reads and writes
+    .save/<disk>.st             where it was left (the whole machine)
+    .save/<disk>_1.st           the menu's "save here"
+```
+
+**The card's disks are never written.** The first time a disk goes in, the
+app copies it (or unpacks it from its zip or .adz) to `.save/`, and the
+Amiga writes there: high scores, saved games, a formatted disk. The
+written tracks reach the file when the disk comes out, when the app
+leaves, and a few seconds after the drive goes quiet. The Disks tab's
+"Start from scratch with the original disk" drops the copy and the save.
+
+Not offered: hard disks, DMS and IPF images, Amiga Forever's RP9
+packages, WHDLoad.
+
+## Using it
+
+- **The list**: "No disk" (Kickstart's hand with the disk, or AROS's start)
+  heads it, then the disks, the last played first. A tap starts it where
+  it was left, if it was played before.
+- **The mouse**: the picture is always a touchpad, as a laptop's: slide to
+  move the pointer (a count a lores pixel at the normal speed); a tap is a
+  click (two taps, a double click); tap and touch again to drag with the
+  left button held; a finger held still half a second, or two fingers,
+  press the right button (Workbench's menus: hold, slide to the item,
+  lift). The same as esp32ami's touchpad on the Tab5. A USB mouse
+  (`aos_ui_hwmouse_handler`) is the Amiga's mouse as it is; a Bluetooth
+  one will be too once the firmware takes Bluetooth mice as input (today
+  the board is a Bluetooth mouse, not a host for one: asked in
+  `docs/internal/HANDOFF-NUEVAS-APPS.md`).
+- **Under the picture**, swapped from the toolbar: the A500's keyboard, a
+  touchpad with the two buttons, a joystick (the cross, FIRE and three keys
+  of the user's choosing, FIRE 2, Space and Return at first) in port 2, or
+  nothing. The keyboard shows by itself always, never or only while no USB
+  keyboard is plugged in (the menu; watched as it runs).
+- **The keyboard on the screen**: the A500's US layout, six rows (the
+  keypad left out). Shift, Ctrl, Alt and the Amiga keys stay down for the
+  next key when tapped alone; Caps Lock locks. Ctrl and both Amiga keys
+  reset the Amiga, as on the real one.
+- **A USB keyboard** is the Amiga's, key by key by position (US): the
+  keypad is the keypad, the Windows keys the Amiga keys, Insert and End
+  Help, Caps Lock a lock. F12 opens the menu. (Bluetooth keyboards: when
+  the firmware takes them as input, `docs/internal/HANDOFF-NUEVAS-APPS.md`.)
+- **A gamepad** (`docs/GAMEPAD.md`): the cross and A are the joystick in
+  port 2, B, L and R what the menu says, START the menu.
+- **The toolbar's "DF0:"** opens the menu on its disks.
+
+**The menu** sits beside the paused machine, never over its picture:
+
+| Tab | What |
+|---|---|
+| Machine | continue, reset, quit; save here and back to the save; the volume; the Kickstart, the memory and PAL/NTSC (these start the machine again); the floppy drive fast (AmigaDOS disks 8x) or like the real one; whether the settings are this disk's own |
+| Disks | what is in DF0: and DF1: and out with it; this game's disks (its zip's or folder's) and the card's, each into either drive, while it runs; the disk as it came |
+| Controls | what goes under the picture, the keyboard on the screen, the touchpad's speed, what B, L and R do, the joystick's size |
+| Picture | the overscan (all, normal, tight 320 x 256), scanlines (soft, strong), a CRT's aperture grille, a PAL monitor's colours, the scale (fill or whole), frames drawn (all or half) |
+
+## How it is made
+
+| File | What |
+|---|---|
+| `main/amigaapp.c` | the app: life cycle, icon |
+| `main/am_run.c` | the machine in the worker (core 0): the Kickstart, the memory, pacing by the clock and the speaker, disks, states |
+| `main/am_view.c` | the picture (on LVGL's core 1, from the core's line records): overscan, scanlines, the grille |
+| `main/am_game.c` | the screen: layout, the toolbar, the touchpad, the joystick, fingers, mice, gamepads, presenting with the PPA |
+| `main/am_kbd.c` | the A500's keyboard on the screen, a USB keyboard's keys to the Amiga's |
+| `main/am_menu.c` | the pause menu |
+| `main/am_lib.c` | the list |
+| `main/am_files.c` | the card: disks, copies, Kickstarts, settings, recents |
+| `main/am_zip.c`, `am_tinfl.c` | zips and .adz, unpacked into `.save/` |
+| `main/am_port.c` | what the core asks of the app: PSRAM, the log, libgcc's bit counting |
+| `core/` | the machine: esp32ami and Musashi, `core/README.md` |
+| `tools/amihost.c`, `amihost.sh` | the machine on the Mac: the speed test, pictures, sound |
+| `tools/mkdemo.py`, `m68kasm.py` | the app's own test disks, and the small 68000 assembler they are made with |
+
+**Two cores.** As esp32ami splits it on the Tab5: the 68000 and the chips
+run a frame at a time in the HAL's worker on core 0; the core keeps three
+frames of line records, and LVGL's timer on core 1 pins the newest and
+turns its lines into pixels (only when the frame changed), which the PPA
+scales into the panel's free buffer before the flip. In the simulator, a
+canvas.
+
+**Built as** a static library of its own (`-O2`, position independent)
+linked into `amiga.so` (1.9 MB; the app's files `-Os`), with only the
+core's `amiga_*` functions global; in the simulator the same, linked with
+`-r` into one object (`sim.cmake`).
+
+### The app's own disks
+
+`python3 tools/mkdemo.py <dir>` writes two bootblock disks, assembled with
+the small 68000 assembler beside it (`m68kasm.py`); tried with Kickstart
+1.3 and with AROS (they take the machine over from the bootblock, so any
+Kickstart that boots a floppy will do):
+
+- `pintar.adf`: a pointer (sprite 0) that follows the mouse, the left
+  button paints, the right one clears (with the blitter); colour bars the
+  blitter keeps moving at the top and a copper gradient behind. For
+  trying the mouse and for the pictures.
+- `carga.adf`: the speed test's load: five bitplanes, the blitter on three
+  of them every frame, a copper move on every line, four sound channels,
+  the 68000 flat out until the frame's end.
+
+### On the Mac
+
+```
+apps/amiga/tools/amihost.sh /tmp/amihost
+/tmp/amihost kick13.rom 1500 disk.adf out.ppm         # LORES=1, WAV=, INPUT=, KEYS=: see amihost.c
+```
+
+## Tried
+
+- The simulator (`sim/build-amiga`, `-DP4OS_SIM_APPS="hello_app;amiga"`,
+  port 8171): the list with pictures; Kickstart 1.3 and AROS booting;
+  `pintar.adf` painted with the touchpad (tap, touch again and slide; the
+  touchpad's left button), `carga.adf`, Amiga Test Kit 1.21 (its keyboard
+  test reading the screen's keyboard right), AROS's emergency disk to its
+  shell; upright and lying down; the keyboard, the touchpad and the
+  joystick under the picture; the menu's four tabs; scanlines and the
+  grille; saving on the way out and going on where it was (a 1.3 MB state);
+  English. The simulator's mouse is the finger there.
+- `tools/build_apps.sh amiga`: `amiga.so` 1.9 MB, ABI 100, 177 symbols,
+  all in the firmware's table.
+- **Not on the board**: nothing installed (the speed there, a real USB
+  mouse and keyboard, the PPA's path, the sound).
+
+## Licences
+
+| Part | Files | Licence |
+|---|---|---|
+| The app | `main/`, `tools/` | MIT, as the repository |
+| esp32ami (Robert Lucencic) | `core/amiga/` | MIT (`core/LICENSE.esp32ami`) |
+| Musashi (Karl Stenerud), as esp32emu carries it | `core/musashi/`, `core/emudbg/` | MIT (`core/musashi/readme.txt`, `core/LICENSE.esp32emu`) |
+| tanmatsu-amiga's patches (Anne Jan Brouwer, Robert Lucencic) | applied in `core/` | MIT |
+| P4OS's changes to the core | `core/`, marked `(P4OS)` | MIT |
+| miniz's inflate (tinfl) | `third/tinfl.c`, `third/tinfl.h` | MIT (in the files) |
+
+Not in the repository, used to try the app: Kickstart 1.3 (the user's own,
+on the Mac only), AROS's ROMs and emergency disk (APL, the 2026-12-09
+nightly) and Keir Fraser's Amiga Test Kit 1.21 (public domain). A pack of
+freely distributable disks could come later, each with its licence; none is
+offered now. Amiga, Kickstart and Workbench are trademarks of their
+owners; the app contains no Commodore code.
