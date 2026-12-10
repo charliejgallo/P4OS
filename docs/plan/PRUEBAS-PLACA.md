@@ -57,6 +57,10 @@ se prueba.
       Pond baja a 46-48 cuadros (20,4-21,4 ms, imagen 14 ms) y Pinball
       Magic a 49 (19,9 ms, se muestran 38-44). En la placa el 68000 se
       lleva el 60 % del cuadro en los dos.
+      9b3ee600 (cede 1 ms cada 100, sprites más rápidos): sin cuelgues;
+      Pinball Magic 47,7-49,8 cuadros, James Pond 48-49 con la imagen en
+      13,2 ms + 7 ms de flip (pierde ~3 por segundo), Stress test 50 (16,8-
+      17,4 ms). El flip lleva 7-8 ms en los tres.
 - [x] **TI-99/4A** (`apps/ti99`, mergeada a `main`): con las ROM del
       usuario en `/ti99/bios/` (no van en git), el cartucho de prueba
       `p4os` acostado a 60 cuadros, CPU 46-49 % (7,6-8,1 ms por cuadro),
