@@ -98,6 +98,11 @@ se prueba.
       24,5 MHz; 99-100 ciclos de la placa por instrucción (277 ns), el
       bucle de la CPU el 98 % del cuadro. Perfil: ejecutar 49-50 %,
       decodificar 31-32 %, el bucle 11 %, memoria 4 %, flags 4 %.
+      26fa76e6 (el despacho encadenado que GCC ya no junta, MUL y
+      corrimientos perezosos): **3,98 M por segundo**, el reloj en 32 MHz;
+      77 ciclos por instrucción (213 ns). Por opcode, con el perfil (~20
+      ciclos de marca incluidos): ADD r,[m] 109, MOV [m],r 106-115, MUL
+      93-101, SHL 64-71, INC 54, LOOP 47, ADD r,r 42-45.
 - [x] **Commodore 64 / 128** (`apps/c64`, la rama del C128 mergeada a
       `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
       `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
