@@ -61,6 +61,12 @@ se prueba.
       Pinball Magic 47,7-49,8 cuadros, James Pond 48-49 con la imagen en
       13,2 ms + 7 ms de flip (pierde ~3 por segundo), Stress test 50 (16,8-
       17,4 ms). El flip lleva 7-8 ms en los tres.
+      825316fb (el escalado y el flip en un hilo del núcleo 0): no se
+      pierden imágenes; James Pond 46-47 cuadros, Pinball Magic 49-50. Con
+      "la mitad" James Pond llega a 50 (19,4 ms): los núcleos se frenan
+      ~10 % entre sí. 00c4c93d, "Automático" por defecto (la mitad sólo
+      cuando no llega): James Pond 49-50 cuadros con 25 mostrados, Pinball
+      Magic 49-50 con 19-24, Stress test 50 con todos.
 - [x] **TI-99/4A** (`apps/ti99`, mergeada a `main`): con las ROM del
       usuario en `/ti99/bios/` (no van en git), el cartucho de prueba
       `p4os` acostado a 60 cuadros, CPU 46-49 % (7,6-8,1 ms por cuadro),
