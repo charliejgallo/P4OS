@@ -51,6 +51,7 @@
   <a class="brand" href="#">P4OS</a>
   <nav>
     <a href="#workshop">Workshop</a>
+    <a class="wide" href="#wireless">Wireless</a>
     <a href="#install">Install</a>
     <a href="#apps">Apps</a>
     <a class="wide" href="#develop">Develop</a>
@@ -257,6 +258,97 @@
     <a href="https://github.com/charliejgallo/P4OS/blob/main/docs/USB.md">docs/USB.md</a></p>
 </section>
 
+<section id="wireless" class="wireless">
+  <h2>Wireless</h2>
+  <p class="intro">The board's second chip, an ESP32-C6, is its radio: <strong>Wi-Fi 6</strong> at 2.4 GHz,
+    <strong>Bluetooth LE</strong> and <strong>802.15.4</strong> for Zigbee, one chip for the three. P4OS updates its
+    firmware from the board itself, with no cable, and puts each radio to work: the phone, the house's
+    devices, the speakers, the mesh.</p>
+
+  <article class="tool">
+    <div class="tool-text">
+      <h3>The iPhone, over Bluetooth</h3>
+      <p>Paired from the iPhone's own Settings, as a watch would be.</p>
+      <ul>
+        <li>Its <strong>notifications</strong> on the banner, the lock screen and the notification centre,
+          with every emoji in colour (4,012, Google's Noto set); clearing one on the board clears it on the
+          phone.</li>
+        <li>Its <strong>music</strong>, shown and driven from the control centre and the lock screen, and
+          its battery and time.</li>
+        <li><strong>Calls</strong> answered or rejected on the board.</li>
+        <li>And the other way: the board as a <strong>Bluetooth keyboard, mouse and media keys</strong> for
+          a Mac or a PC, with the Macro pad's keys and trackpad.</li>
+      </ul>
+      <p class="more">Tried with an iPhone 15 Pro Max and a MacBook Air at the same time ·
+        <a href="https://github.com/charliejgallo/P4OS/blob/main/docs/BLUETOOTH.md">docs/BLUETOOTH.md</a></p>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/sim-bluetooth.png" width="720" height="1280" alt="Settings, Bluetooth: the paired iPhone and the keyboard mode"><figcaption>Settings, Bluetooth</figcaption></figure>
+      <figure class="strip-wide"><img loading="lazy" src="img/sim-emoji-banner.png" width="720" height="160" alt="A notification from the iPhone on the board's banner, with colour emoji"><figcaption>A notification, in colour emoji</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="tool">
+    <div class="tool-text">
+      <h3>Zigbee: a hub, and a test bench</h3>
+      <ul>
+        <li><strong>A hub of its own:</strong> sensors, relays, dimmers, covers, thermostats and locks join the
+          board's network and show what they measure; almost any device can be tried, named where the board
+          knows it and raw where it does not. Tuya devices by name, from a table of 1,400.</li>
+        <li><strong>IR blasters</strong> learn and send a remote's codes, for the Infrared app too.</li>
+        <li><strong>Posing as a device</strong> on Home Assistant's network (ZHA or Zigbee2MQTT): a light and a
+          sensor that write down everything the coordinator asks.</li>
+        <li>Its devices published to <strong>Home Assistant over MQTT</strong>, with discovery, as
+          Zigbee2MQTT does.</li>
+      </ul>
+      <p class="more"><a href="https://github.com/charliejgallo/P4OS#zigbee-a-hub-a-test-bench-and-a-fake-device">The README's Zigbee</a></p>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/photo-zigbee-hub.jpg" width="960" height="1280" alt="The board's Zigbee network listing a door sensor, a two-relay module, a temperature sensor and a water sensor, with the devices in front"><figcaption>The board as the hub, with its devices</figcaption></figure>
+      <figure><img loading="lazy" src="img/zigbee-emular.jpg" width="960" height="1280" alt="The board posing as a Zigbee light and sensor next to a laptop with Zigbee2MQTT showing the same values; the addresses are blurred"><figcaption>Posing as a device for Zigbee2MQTT</figcaption></figure>
+      <figure><img loading="lazy" src="img/app-zigbee-net.png" width="720" height="1280" alt="My network: a Tuya temperature sensor and an IR blaster with four saved codes"><figcaption>My network, and an IR blaster</figcaption></figure>
+      <figure><img loading="lazy" src="img/app-zigbee-emu.png" width="720" height="1280" alt="Emulate: the light on, sliders for temperature, humidity and battery, and the coordinator's requests"><figcaption>Emulate</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="tool">
+    <div class="tool-text">
+      <h3>Network speakers</h3>
+      <p>The board's sound on a speaker of the house, picked from the control centre as on an iPhone:
+        <strong>AirPlay</strong>, <strong>Google Cast</strong> (Nest, Chromecast) and <strong>DLNA</strong>
+        (Sonos, Denon/HEOS, Yamaha MusicCast, many TVs). The whole mix goes, in stereo, the music untouched,
+        and the board's own controls still rule it.</p>
+      <p class="more"><a href="https://github.com/charliejgallo/P4OS/blob/main/docs/NETWORK-AUDIO.md">docs/NETWORK-AUDIO.md</a></p>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/sys-audio-output.png" width="720" height="1280" alt="The control centre's audio output picker: this board, an AirPlay, a Google Cast and a DLNA speaker"><figcaption>Audio output, in the control centre</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="tool">
+    <div class="tool-text">
+      <h3>Its own Wi-Fi, a scanner, a mesh</h3>
+      <ul>
+        <li><strong>An access point of its own</strong>, next to the home network or alone, joined with a QR
+          code; it can share the board's way out, the wire or the home Wi-Fi.</li>
+        <li><strong>BLE:</strong> everything the devices around advertise, explained; a radar and a finder;
+          thermometers' readings decoded, the encrypted ones (a stock Xiaomi) with their key; a GATT explorer.</li>
+        <li><strong>Malla:</strong> a Meshtastic client for a LoRa node, over USB, the network or Bluetooth:
+          chats, nodes, the map, telemetry.</li>
+        <li><strong>Central MQTT:</strong> a broker of the board's own for the devices at home, an explorer,
+          and a bridge to Home Assistant's broker.</li>
+      </ul>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/app-wifi-ap.png" width="360" height="640" alt="Settings, Wi-Fi: the board's own access point with its two QR codes, one to join and one to open the portal"><figcaption>Its own network, by QR code</figcaption></figure>
+      <figure><img loading="lazy" src="img/photo-ble-xiaomi.jpg" width="720" height="1280" alt="BLE on the board showing a Xiaomi thermometer's decrypted readings next to the thermometer"><figcaption>A Xiaomi thermometer, decrypted</figcaption></figure>
+      <figure><img loading="lazy" src="img/app-ble-radar.png" width="360" height="640" alt="BLE's radar of the devices around by estimated distance"><figcaption>BLE radar</figcaption></figure>
+      <figure><img loading="lazy" src="img/app-malla-mapa.png" width="720" height="1280" alt="Malla's map of the Meshtastic nodes around the base node, by distance"><figcaption>Meshtastic nodes, in Malla</figcaption></figure>
+      <figure><img loading="lazy" src="img/land-mqttx.png" width="1280" height="720" alt="Central MQTT lying down: the broker, its clients and the topics"><figcaption>Central MQTT</figcaption></figure>
+    </div>
+  </article>
+</section>
+
 <section class="board">
   <h2>The board</h2>
   <p>The Waveshare ESP32-P4-WIFI6-Touch-LCD-5 is a 5" 720×1280 touch board with an
@@ -279,7 +371,7 @@
       algebra system, a data logger, Lua and MicroPython.</p></article>
     <article><h3>Wireless</h3>
       <p>A Zigbee hub of its own, the iPhone's notifications and music over Bluetooth, the board as a
-      Bluetooth keyboard, AirPlay, Google Cast and DLNA speakers, a Wi-Fi network joined by QR code.</p></article>
+      Bluetooth keyboard, AirPlay, Google Cast and DLNA speakers, a Wi-Fi network joined by QR code. More in <a href="#wireless">Wireless</a>.</p></article>
     <article><h3>Python and Lua</h3>
       <p>MicroPython 1.29 with a console, the network and <code>mip</code>, and Lua; a <code>.py</code> on the
       card is an app in the launcher. And a computer algebra system with graphs, geometry and statistics.</p></article>
