@@ -70,8 +70,8 @@ Each change is marked `(P4OS)` in the source.
 - `display.c`: `amiga_render_line_rgb565_direct()`, a line drawn straight
   into the caller's buffer (no copy through the core's own line).
 - `display.c`: `draw_sprites()` on a lores line (the narrow path) works in
-  lores pixels, not super-hires units, skips a sprite's empty words and
-  reads the playfields' priority with the planes' pointers worked out once
+  lores pixels, not super-hires units, skips a sprite's empty words, visits only the sprites' own
+  cells after (clearing them as it goes) and reads the playfields' priority with the planes' pointers worked out once
   (`pf_prio()`, shared with `pf_code()`): the same pixels.
 - `am_core_port.h`: every system header first, then the core's symbols
   hidden (`#pragma GCC visibility push(hidden)`): no GOT inside the

@@ -41,9 +41,10 @@
  * (main.c's tick, priority 1): a game that keeps the machine behind (James
  * Pond's intro, 99 % of real time) never reached the frame's sleep, and a
  * millisecond a second was not enough for them; the board restarted 40 s
- * in (2026-12-09). A millisecond every 40 costs the machine 2.5 % while it
- * is behind, nothing while it keeps up. */
-#define YIELD_MS    40
+ * in (2026-12-09). A millisecond every 100 costs the machine 1 % while it
+ * is behind, nothing while it keeps up (every 40, James Pond lost 2 to 4
+ * frames a second). */
+#define YIELD_MS    100
 /* How long leaving waits for the worker: its loop ends within a frame, but
  * the state saved on the way out is 1.2 MB to the card, and on the board it
  * took 2 to 3 s (2026-12-09), against the 3 s aos_hal_worker_stop() waits

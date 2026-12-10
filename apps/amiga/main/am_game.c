@@ -153,6 +153,8 @@ struct am_play {
 
     uint32_t    log_ms, shown, flips, directs;
     uint64_t    draw_us;
+    uint64_t    flip_us, back_us;   /* the rest of a picture: scaled and flipped; back()'s wait in it */
+    uint32_t    missed;             /* frames the machine made that were never shown */
 };
 
 static am_app_t *s_app;             /* for the mouse's and keyboard's handlers */
@@ -1021,7 +1023,9 @@ static fbrec_t *fb_rec(am_play_t *g, uint16_t *fb)
 
 static bool present_flip(am_play_t *g)
 {
+    uint64_t t = aos_hal_uptime_us();
     uint16_t *fb = aos_hal_display_back();
+    g->back_us += aos_hal_uptime_us() - t;
     fbrec_t *r = fb ? fb_rec(g, fb) : NULL;
     uint32_t age = 0;
     if (!r || !aos_hal_display_back_age(fb, &age, NULL)) return false;
@@ -1102,6 +1106,7 @@ static void present(am_play_t *g, bool new_frame)
         g->have_frame = true;
     }
     if (!g->have_frame || !g->ip.w || !g->ip.h) return;
+    uint64_t t = aos_hal_uptime_us();
     bool ok = !(g->over & AOS_UI_OVER_TOAST) && present_flip(g);
     if (!ok) {
         ok = aos_hal_display_blit_fit(g->pic.x + g->ox, g->pic.y + g->oy, g->pic.w, g->pic.h, g->img + g->ip.off,
@@ -1113,6 +1118,7 @@ static void present(am_play_t *g, bool new_frame)
             present_canvas(g);
         }
     }
+    g->flip_us += aos_hal_uptime_us() - t;
     g->redraw = false;
     g->shown++;
 }
@@ -1137,12 +1143,18 @@ static void log_rates(am_play_t *g, uint32_t now)
     }
     uint32_t dt = now - g->log_ms;
     if (dt < 5000) return;
-    aos_hal_log(AM_TAG, "shown %.1f/s (%dx%d into %dx%d, %.2f ms a picture) | %u flips, %u direct",
-                (double)(g->shown * 1000.0f / dt), g->ip.w, g->ip.h, g->pic.w, g->pic.h,
-                g->shown ? (double)g->draw_us / g->shown / 1000.0 : 0.0, (unsigned)g->flips, (unsigned)g->directs);
+    /* a picture: drawn (the core's lines), then scaled and flipped (back()'s
+     * wait for a free buffer in it); missed: frames made and never shown */
+    double sh = g->shown ? (double)g->shown * 1000.0 : 1.0;
+    aos_hal_log(AM_TAG, "shown %.1f/s (%dx%d into %dx%d, %.2f ms a picture, %.2f ms to flip it, %.2f of them waiting) | "
+                "%u flips, %u direct, %u frames missed",
+                (double)(g->shown * 1000.0f / dt), g->ip.w, g->ip.h, g->pic.w, g->pic.h, (double)g->draw_us / sh,
+                (double)g->flip_us / sh, (double)g->back_us / sh, (unsigned)g->flips, (unsigned)g->directs,
+                (unsigned)g->missed);
     g->log_ms = now;
     g->shown = g->flips = g->directs = 0;
-    g->draw_us = 0;
+    g->draw_us = g->flip_us = g->back_us = 0;
+    g->missed = 0;
 }
 
 static void geometry(am_app_t *a, am_play_t *g)
@@ -1232,6 +1244,7 @@ static void play_frame(am_app_t *a, am_play_t *g)
     if (am_run_frame_ready(&g->seq)) {
         /* every second frame only, when the setting says */
         if (g->cfg.skip == 2 && (g->seq & 1) && seq) return;
+        if (g->cfg.skip != 2 && seq && g->seq - seq > 1) g->missed += g->seq - seq - 1;
         present(g, true);
     } else if (g->redraw && g->have_frame) {
         present(g, false);

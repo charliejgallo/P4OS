@@ -267,18 +267,26 @@ on core 0 at priority 3, above the tasks that share that core with it:
 the hang watchdog's beat (`main.c`'s tick, priority 1) among them. When
 the machine keeps up it sleeps until each frame is due; when it cannot
 (James Pond's intro, 99 % of real time) it still sleeps a millisecond
-every 40 (`YIELD_MS`): with one a second, as before, the beat went 30 s
-without the processor and the watchdog restarted the board (2026-12-09).
+every 100 (`YIELD_MS`): with one a second, as before, the beat went 30 s
+without the processor and the watchdog restarted the board (2026-12-09);
+with one every 40, James Pond lost 2 to 4 frames a second.
 Leaving waits up to 15 s for the state saved on the way out (1.2 MB to the
 card, 2 to 3 s on the board; the HAL gives up on a worker after 3), and
 leaves the machine's memory alone if it is still writing.
 
 **Sprites in the picture.** A lores line's sprites are laid out one lores
-pixel a cell, their empty words skipped, and the playfields' priority read
-straight from the line's planes (`display.c`, `draw_sprites()`): James
-Pond's intro (its balls are sprites, 3.6 a line) went from 0.30 to 0.21
-ms a picture on the Mac, the same pixels (`HASH=1`). On the board it took
-18 ms, beside the stress disk's 7.6.
+pixel a cell, their empty words skipped, only their own cells visited
+after, and the playfields' priority read straight from the line's planes
+(`display.c`, `draw_sprites()`): James Pond's intro (its balls are
+sprites, 3.6 a line) went from 0.24 to 0.15 ms a picture on the Mac, the
+same pixels (`HASH=1`). On the board 18 ms, then 14 with the first half
+of it, beside the stress disk's 7.9.
+
+**The picture's log** says, beside the drawing's time, what scaling and
+flipping it took (`ms to flip it`, with `aos_hal_display_back()`'s wait
+for a free buffer in it) and how many frames the machine made that were
+never shown (`frames missed`): Pinball Magic drew in 7.7 ms and showed 38
+to 44 of 49.
 
 **Built as** a static library of its own (`-O2`, position independent)
 linked into `amiga.so` (1.9 MB; the app's files `-Os`), with only the

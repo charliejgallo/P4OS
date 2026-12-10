@@ -1958,7 +1958,10 @@ static void draw_sprites(const row_t *r, uint16_t *out, bool wide)
      */
     if (cells && lo <= hi) {
         /* pf_code() at x = 2c, its lores case (row_lores(): no hires
-         * planes), its planes' pointers worked out once */
+         * planes), its planes' pointers worked out once. Only the sprites'
+         * own cells are visited, not all from the first to the last (balls
+         * across the line: 300 cells for 60 drawn), each cleared once seen,
+         * so a cell two sprites share is done once, with its last colour. */
         const uint8_t *po = NULL, *pe = NULL;
         if (r->planes) {
             int d1, d2;
@@ -1966,19 +1969,31 @@ static void draw_sprites(const row_t *r, uint16_t *out, bool wide)
             po = d.odd + MARGIN + FIRST_LORES - r->first - d1 / 4;
             pe = d.even + MARGIN + FIRST_LORES - r->first - d2 / 4;
         }
-        for (int c = lo; c <= hi; c++) {
-            if (!col[c]) {
-                continue;
+        for (int k = 0; k < r->sprites; k++) {
+            int ca = r->spr_x[k] >> 2, cb = ca + 16 * nw;
+            if (ca < lo) {
+                ca = lo;
             }
-            int x = 2 * c;
-            if (x < x0 || x >= x1) {
-                continue;
+            if (cb > hi + 1) {
+                cb = hi + 1;
             }
-            int code = po && x >= r->x0 && x < r->x1 ? pf_prio(r, po[c] | pe[c]) : 8;
-            if (pair[c] < code) {
-                out[c] = d.rgb[col[c]];
+            for (int c = ca; c < cb; c++) {
+                int v = col[c];
+                if (!v) {
+                    continue;
+                }
+                col[c] = 0;
+                int x = 2 * c;
+                if (x < x0 || x >= x1) {
+                    continue;
+                }
+                int code = po && x >= r->x0 && x < r->x1 ? pf_prio(r, po[c] | pe[c]) : 8;
+                if (pair[c] < code) {
+                    out[c] = d.rgb[v];
+                }
             }
         }
+        return;                         /* (col[] cleared on the way) */
     }
     for (int u = lo; d.narrow && !cells && u <= hi; u++) {
         if (!col[u] || (u & 3)) {
