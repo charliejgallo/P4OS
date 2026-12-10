@@ -111,6 +111,10 @@ se prueba.
       por instrucción (172 ns). ×4,15 desde el principio.
       5a19c670 (cada forma de ModR/M por su lado): **4,75 M, un 4 % menos**
       (64 ciclos por instrucción), aunque en la Mac mejoraba.
+      eb5374b8 (el comienzo de la instrucción otra vez en un registro, el
+      estado de la PC en RAM interna): 4,90-4,95 M, vuelve a lo de
+      d00a7882. Con el estado en PSRAM (`iram=0`) da lo mismo (4,95 M): la
+      caché alcanza para esos 8 KB.
 - [x] **Commodore 64 / 128** (`apps/c64`, la rama del C128 mergeada a
       `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
       `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
