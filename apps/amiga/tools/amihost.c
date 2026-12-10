@@ -210,9 +210,11 @@ int main(int argc, char **argv)
         amiga_profile(pr);
         for (int i = 0; i < AMIGA_PROF_N; i++) tot += pr[i];
         if (tot)
-            printf("split: line start %.0f%%, line (68000, copper, blitter) %.0f%%, line end %.0f%%, CIAs+floppy %.0f%%, "
-                   "Paula %.0f%%, frame end %.0f%%\n", pr[0] * 100.0 / tot, pr[1] * 100.0 / tot, pr[2] * 100.0 / tot,
-                   pr[3] * 100.0 / tot, pr[4] * 100.0 / tot, pr[5] * 100.0 / tot);
+            printf("split: 68000 %.1f%%, fetch %.1f%%, copper %.1f%%, blitter %.1f%%, line end %.1f%%, line start %.1f%%, "
+                   "Paula %.1f%%, rest %.1f%%\n", pr[AMIGA_PROF_CPU] * 100.0 / tot, pr[AMIGA_PROF_FETCH] * 100.0 / tot,
+                   pr[AMIGA_PROF_COPPER] * 100.0 / tot, pr[AMIGA_PROF_BLITTER] * 100.0 / tot,
+                   pr[AMIGA_PROF_DENISE] * 100.0 / tot, pr[AMIGA_PROF_LINE_START] * 100.0 / tot,
+                   pr[AMIGA_PROF_PAULA] * 100.0 / tot, (pr[AMIGA_PROF_OTHER] + pr[AMIGA_PROF_FRAME_END]) * 100.0 / tot);
     }
     if (hashing) printf("pictures' hash %08x (picture records %lu KB)\n", hash, (unsigned long)(amiga_picture_size() / 1024));
     if (wav) {

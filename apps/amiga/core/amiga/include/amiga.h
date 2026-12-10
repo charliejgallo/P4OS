@@ -94,11 +94,12 @@ void amiga_run_frame(void);
 /* (P4OS) Where the frames' time went since the last call, in the
  * processor's cycles (the board) or nanoseconds (elsewhere), by part:
  * each line's start (the bus, Agnus's fetch planned, the blitter's slots),
- * the line itself (the 68000 with its bus waits, the copper and the
- * blitter as their times come), its end (Denise's line record, the fetch),
- * the CIAs, the floppy and the input, Paula, and the frame's end */
-enum { AMIGA_PROF_LINE_START, AMIGA_PROF_CPU, AMIGA_PROF_DENISE, AMIGA_PROF_OTHER, AMIGA_PROF_PAULA,
-       AMIGA_PROF_FRAME_END, AMIGA_PROF_N };
+ * the 68000 (with its bus waits and the chips' registers it writes),
+ * Agnus's bitplane fetch, the copper, the blitter's blits, the line's end
+ * (Denise's line record), the rest (the CIAs, the floppy, the input,
+ * interrupts), Paula, and the frame's end */
+enum { AMIGA_PROF_LINE_START, AMIGA_PROF_CPU, AMIGA_PROF_FETCH, AMIGA_PROF_COPPER, AMIGA_PROF_BLITTER,
+       AMIGA_PROF_DENISE, AMIGA_PROF_OTHER, AMIGA_PROF_PAULA, AMIGA_PROF_FRAME_END, AMIGA_PROF_N };
 void amiga_profile(uint64_t out[AMIGA_PROF_N]);
 
 int amiga_screen_hz(void);

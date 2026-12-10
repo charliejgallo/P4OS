@@ -248,11 +248,19 @@ while it is written. The worker logs what it took and what is left
 
 **Where the time goes, on the board.** Every five seconds the worker logs,
 beside the frames' times, how they split (the core's own count: the
-processor's cycle counter read around each part of each line):
-`<disk>: line start N%, line N%, line end N%, CIAs+floppy N%, Paula N%,
-frame end N%`. "Line" is the 68000 with its waits for the bus, the copper
-and the blitter. On the Mac: Pinball Magic 73 % line, 11 % Paula; the
-speed test's load 63 % and 16 %.
+processor's cycle counter read between the parts of each line; a blit is
+done whole when it starts and counted apart): `<disk>: 68000 N%, fetch N%,
+copper N%, blitter N%, line end N%, line start N%, Paula N%, rest N%`. The
+68000's share holds its waits for the bus and the chips' registers it
+writes. On the Mac, Pinball Magic: 68000 57 %, Agnus's fetch 11 %, Paula
+10.5 %, Denise's line end 6.5 %, the copper 2 %, the blitter 0.4 %.
+
+**The 68000's dispatch.** Musashi finds an instruction's handler and its
+cycles in two tables (256 KB of pointers, 64 KB of cycles, in PSRAM on the
+board): the app builds esp32emu's packed table instead, one 32-bit word an
+opcode (the handler's offset in 2-byte units and its cycles), so each
+instruction loads once (`M68K_PACKED_TABLE`, the quick loop's own path;
+the core's log says "68000 dispatch: one packed table").
 
 **Built as** a static library of its own (`-O2`, position independent)
 linked into `amiga.so` (1.9 MB; the app's files `-Os`), with only the

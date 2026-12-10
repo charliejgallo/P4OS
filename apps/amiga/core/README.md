@@ -46,8 +46,12 @@ Each change is marked `(P4OS)` in the source.
   the internal RAM).
 - `amiga/am_rp9_none.c` (new) in place of `rp9.c`: no Amiga Forever
   packages, so no zlib or miniz inside the core.
-- `amiga.c`: `amiga_profile()`, where the frames' time goes by part of
-  the line (the cycle counter, `mcycle`, read around each);
+- `amiga.c`, `blitter.c`, `amiga_internal.h`: `amiga_profile()`, where
+  the frames' time goes (the cycle counter, `mcycle`, read between the
+  parts of each line; the blits' own time counted apart);
+- `musashi/m68kcpu.c`: the packed dispatch table (`M68K_PACKED_TABLE`) in
+  2-byte units (RISC-V's functions are 2-aligned) and used by the quick
+  loop; `amiga.c` packs it again after rounding the cycles;
   `amiga_release()` gives back what the core allocated for
   itself (the app closes and may be unloaded); the opcode tables' pointer
   is taken from each `amiga_init()`'s config; the debugger's 68000

@@ -477,17 +477,25 @@ static void worker(void *arg)
             aos_hal_log(AM_TAG, "%s: %.1f frames/s, %.2f ms a frame (worst %.2f), cpu %.0f%% of real time",
                         R.md.key, (double)R.status.fps, n_frames ? (double)busy_us / n_frames / 1000.0 : 0.0,
                         (double)worst_us / 1000.0, (double)R.status.load);
-            /* where the frames' time went (the core's own count: the line's
-             * parts; "line" is the 68000 with its bus waits, the copper and
-             * the blitter) */
+            /* where the frames' time went (the core's own count): line
+             * start, the 68000 (with its bus waits), Agnus's fetch, the
+             * copper, the blits, the line's end (Denise), the rest (CIAs,
+             * floppy, input, interrupts), Paula, the frame's end */
             uint64_t pr[AMIGA_PROF_N], tot = 0;
             amiga_profile(pr);
             for (int i = 0; i < AMIGA_PROF_N; i++) tot += pr[i];
             if (tot) {
-                aos_hal_log(AM_TAG, "%s: line start %u%%, line %u%%, line end %u%%, CIAs+floppy %u%%, Paula %u%%, "
-                            "frame end %u%%", R.md.key, (unsigned)(pr[0] * 100 / tot), (unsigned)(pr[1] * 100 / tot),
-                            (unsigned)(pr[2] * 100 / tot), (unsigned)(pr[3] * 100 / tot),
-                            (unsigned)(pr[4] * 100 / tot), (unsigned)(pr[5] * 100 / tot));
+                unsigned p[AMIGA_PROF_N];
+                for (int i = 0; i < AMIGA_PROF_N; i++) p[i] = (unsigned)((pr[i] * 1000 + tot / 2) / tot);
+                aos_hal_log(AM_TAG, "%s: 68000 %u.%u%%, fetch %u.%u%%, copper %u.%u%%, blitter %u.%u%%, line end %u.%u%%, "
+                            "line start %u.%u%%, Paula %u.%u%%, rest %u.%u%%", R.md.key,
+                            p[AMIGA_PROF_CPU] / 10, p[AMIGA_PROF_CPU] % 10, p[AMIGA_PROF_FETCH] / 10,
+                            p[AMIGA_PROF_FETCH] % 10, p[AMIGA_PROF_COPPER] / 10, p[AMIGA_PROF_COPPER] % 10,
+                            p[AMIGA_PROF_BLITTER] / 10, p[AMIGA_PROF_BLITTER] % 10, p[AMIGA_PROF_DENISE] / 10,
+                            p[AMIGA_PROF_DENISE] % 10, p[AMIGA_PROF_LINE_START] / 10, p[AMIGA_PROF_LINE_START] % 10,
+                            p[AMIGA_PROF_PAULA] / 10, p[AMIGA_PROF_PAULA] % 10,
+                            (p[AMIGA_PROF_OTHER] + p[AMIGA_PROF_FRAME_END]) / 10,
+                            (p[AMIGA_PROF_OTHER] + p[AMIGA_PROF_FRAME_END]) % 10);
             }
             stats_ms = now_ms;
             n_frames = 0;

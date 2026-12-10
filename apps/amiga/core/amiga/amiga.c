@@ -259,6 +259,8 @@ bool amiga_init(const amiga_config_t *config)
         for (int op = 0; op < 0x10000 && !ami.cpu_shift; op++) {
             cycles[op] = (uint8_t)((cycles[op] + 3) & ~3);
         }
+        m68k_cycles_changed();      /* (P4OS) the packed table takes the rounded cycles */
+        AMI_LOGI("68000 dispatch: %s", m68k_packed_dispatch() ? "one packed table" : "two tables");
     }
     m68k_set_int_ack_callback(int_ack);
     m68k_set_reset_instr_callback(reset_instruction);
@@ -349,6 +351,36 @@ static inline bool on_cpu_bus(uint32_t pc)
 }
 
 static bool s_wait_check;           /* (run_cpu(): look for a wait loop) */
+
+/* (P4OS) Where a frame's time goes, in the processor's cycles (the
+ * board's RISC-V: mcycle, one instruction to read; the monotonic clock's
+ * nanoseconds elsewhere): the counter read between the parts of each line
+ * and added up until amiga_profile() takes them. A blit is done whole
+ * when it starts, from the 68000's or the copper's write: blitter.c counts
+ * its own time (ami_prof_blit), taken off the part it fell in. */
+static uint64_t s_prof[AMIGA_PROF_N];
+static uint64_t s_prof_at;
+static uint32_t s_prof_blit_seen;
+uint32_t ami_prof_blit;
+
+static inline void prof(int part)
+{
+    uint32_t t = ami_prof_now();
+    uint32_t dt = t - (uint32_t)s_prof_at, b = ami_prof_blit - s_prof_blit_seen;
+    if (b > dt) {
+        b = dt;
+    }
+    s_prof_blit_seen = ami_prof_blit;
+    s_prof[part] += dt - b;
+    s_prof[AMIGA_PROF_BLITTER] += b;
+    s_prof_at = t;
+}
+
+void amiga_profile(uint64_t out[AMIGA_PROF_N])
+{
+    memcpy(out, s_prof, sizeof s_prof);
+    memset(s_prof, 0, sizeof s_prof);
+}
 
 static void run_cpu(int until)
 {
@@ -441,10 +473,12 @@ static void run_line(void)
                 break;
             }
             run_cpu(line_end);
+            prof(AMIGA_PROF_CPU);
             continue;
         }
         if (next > ami.cycle) {
             run_cpu(next);
+            prof(AMIGA_PROF_CPU);
             continue;
         }
         /* the earliest event is due */
@@ -454,9 +488,11 @@ static void run_line(void)
             ami_update_irq();           /* (the request as the CPU left it) */
         } else if (next == display_fetch_at()) {
             display_fetch();
+            prof(AMIGA_PROF_FETCH);
         } else if (next == copper_next()) {
             int fetch = display_fetch_at();
             copper_run(ami.cycle, min_int(line_end, fetch));
+            prof(AMIGA_PROF_COPPER);
         } else if (blit.busy && next == blit.end) {
             blitter_finish();
         } else if (next == cia[0].next) {
@@ -471,44 +507,13 @@ static void run_line(void)
             run_cpu(ami.cycle + 1);
             m68k_set_irq(ami.ipl);
         }
+        prof(AMIGA_PROF_OTHER);
     }
-}
-
-/* (P4OS) Where a frame's time goes, in the processor's cycles: the
- * counter read around each part of a line (one instruction on the board's
- * RISC-V: mcycle; the monotonic clock's nanoseconds elsewhere), added up
- * until amiga_profile() takes them. A few hundred reads a frame. */
-static uint64_t s_prof[AMIGA_PROF_N];
-
-static inline uint64_t prof_now(void)
-{
-#if defined(__riscv)
-    uint32_t c;
-    __asm__ volatile("csrr %0, mcycle" : "=r"(c));
-    return c;
-#else
-    struct timespec t;
-    clock_gettime(CLOCK_MONOTONIC, &t);
-    return (uint64_t)t.tv_sec * 1000000000u + (uint64_t)t.tv_nsec;
-#endif
-}
-
-#define PROF(part)                                      \
-    do {                                                \
-        uint64_t t_ = prof_now();                       \
-        s_prof[part] += (uint32_t)(t_ - prof_at);       \
-        prof_at = t_;                                   \
-    } while (0)
-
-void amiga_profile(uint64_t out[AMIGA_PROF_N])
-{
-    memcpy(out, s_prof, sizeof s_prof);
-    memset(s_prof, 0, sizeof s_prof);
 }
 
 void amiga_run_frame(void)
 {
-    uint64_t prof_at = prof_now();
+    s_prof_at = ami_prof_now();
     ami.long_lines = ami_ntsc_beam();
     ami.lines = ami.long_lines ? (ami.lof ? 263 : 262) : (ami.lof ? 313 : 312);
     int frame_cycles = ami_line_start(ami.lines);
@@ -533,18 +538,17 @@ void amiga_run_frame(void)
         if (ami.stall > 4 * CYCLES_LINE) {
             ami.stall = 4 * CYCLES_LINE;
         }
-        PROF(AMIGA_PROF_LINE_START);
+        prof(AMIGA_PROF_LINE_START);
         run_line();
-        PROF(AMIGA_PROF_CPU);
         display_line_end();
-        PROF(AMIGA_PROF_DENISE);
+        prof(AMIGA_PROF_DENISE);
         cia_tod_tick(&cia[1]);
         floppy_sync(ami.line_start + 2 * ami_line_cck(ami.line));
         gayle_line();
         input_line();
-        PROF(AMIGA_PROF_OTHER);
+        prof(AMIGA_PROF_OTHER);
         audio_line();
-        PROF(AMIGA_PROF_PAULA);
+        prof(AMIGA_PROF_PAULA);
     }
 
     /* everything that keeps a time moves back by the frame */
@@ -581,7 +585,7 @@ void amiga_run_frame(void)
     if (reset_in > 0 && --reset_in == 0) {
         warm_reset();
     }
-    PROF(AMIGA_PROF_FRAME_END);
+    prof(AMIGA_PROF_FRAME_END);
 #ifndef ESP_PLATFORM
     (void)insns_before;
 #endif

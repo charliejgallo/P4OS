@@ -89,7 +89,7 @@ static uintptr_t m68ki_packed_base;
 		if(packed_) \
 		{ \
 			uint32_t e_ = packed_[ir]; \
-			((void (*)(void))(m68ki_packed_base + ((uintptr_t)(e_ & 0xFFFFFF) << 2)))(); \
+			((void (*)(void))(m68ki_packed_base + ((uintptr_t)(e_ & 0xFFFFFF) << 1)))(); \
 			USE_CYCLES(e_ >> 24); \
 		} \
 		else \
@@ -1056,6 +1056,27 @@ static __attribute__((noinline)) void M68K_FAST_FUNC(m68ki_quick_loop)(void)
 {
 	void (**const jump)(void) = instruction_jump_table;
 	const unsigned char *const cycles = m68ki_cpu.cyc_instruction;
+#ifdef M68K_PACKED_TABLE
+	/* (P4OS) With the packed table: one 32-bit load an instruction (the
+	 * handler's offset and its cycles) instead of one from each of two
+	 * tables, 256 and 64 KB in PSRAM on the board */
+	const uint32_t *const packed = m68ki_packed;
+	if(packed)
+	{
+		const uintptr_t base = m68ki_packed_base;
+		do
+		{
+			M68K_QUICK_CALLBACK(REG_PC);
+			REG_PPC = REG_PC;
+			uint ir = m68ki_read_opcode_16();
+			REG_IR = ir;
+			uint32_t e = packed[ir];
+			((void (*)(void))(base + ((uintptr_t)(e & 0xFFFFFF) << 1)))();
+			USE_CYCLES(e >> 24);
+		} while(!m68ki_tracing && GET_CYCLES() > 0);
+		return;
+	}
+#endif
 	do
 	{
 		M68K_QUICK_CALLBACK(REG_PC);
@@ -1314,15 +1335,17 @@ void m68k_use_table_copies(void *buf)
 			lo = h < lo ? h : lo;
 			hi = h > hi ? h : hi;
 		}
-		fits = ((hi - lo) >> 2) < 0x1000000;
+		/* (P4OS) in 2-byte units: RISC-V's compressed instructions leave
+		 * functions 2-aligned, so the 4-byte units never fitted there */
+		fits = ((hi - lo) >> 1) < 0x1000000;
 		for (i = 0; fits && i < 0x10000; i++)
-			fits = (((uintptr_t)m68ki_static_instruction_jump_table[i] - lo) & 3) == 0;
+			fits = (((uintptr_t)m68ki_static_instruction_jump_table[i] - lo) & 1) == 0;
 		if (fits)
 		{
 			uint32_t *packed = buf;
 			for (i = 0; i < 0x10000; i++)
 				packed[i] = ((uint32_t)cycles[i] << 24) |
-				            (uint32_t)(((uintptr_t)m68ki_static_instruction_jump_table[i] - lo) >> 2);
+				            (uint32_t)(((uintptr_t)m68ki_static_instruction_jump_table[i] - lo) >> 1);
 			m68ki_packed_base = lo;
 			m68ki_packed = packed;
 			instruction_jump_table = (void (**)(void))m68ki_static_instruction_jump_table;
