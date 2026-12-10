@@ -121,3 +121,6 @@ PAIRS = {
     "demo.amiga": ("#FFC870", "#2D7BF0"),
 }
 ART = {}
+
+# The user's choice (2026-12-10): a for all seven.
+ART.update({app: v["a"] for app, v in VARIANTS.items()})
