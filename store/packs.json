@@ -110,14 +110,14 @@
   "sha256": "1da5fb3b4f682c4bab066033afe6770ad6573d4f88f9a35603004bc5e22a669c"
  },
  "juguete.pak": {
-  "tag": "v0.38.0",
-  "size": 5234190,
-  "sha256": "4b80a58a6fa788032c7bec2608a63b9ba6f41dd424d9a003716be5b01526766b"
+  "tag": "v0.39.1",
+  "size": 5521674,
+  "sha256": "a4bee0b5d4e3dff6860d6bf61aec35a91f53bccf517290b14116e20078feeaa2"
  },
  "linea.pak": {
-  "tag": "v0.38.0",
-  "size": 3910399,
-  "sha256": "2c22a41b50b1476b954f76dc60b1e5ded1d1f8a7afa7bf885db24b3d34a703a3"
+  "tag": "v0.39.1",
+  "size": 4142153,
+  "sha256": "4feb7b8671a29a11289f07a86f8726a87ec1cbc12e8a784c362431e7a71ad8a1"
  },
  "lumbre_p4.pak": {
   "tag": "v0.35.1",
@@ -248,6 +248,176 @@
   "tag": "v0.28.0",
   "size": 3092480,
   "sha256": "2bcddba6fb38a64f4e46fb24d2a747a1d4b57d8449eae5406d3f179516fdeaaf"
+ },
+ "scummvm_datos_p4.pak": {
+  "tag": "v0.31.0",
+  "size": 2549069,
+  "sha256": "8cc42cee206895b35734158971298efe8d7676371cf52384b053b4c71bce42c6"
+ },
+ "scummvm_drascula_p4.pak": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "cc116fa5334f226adda1a4d507ba123bee0ed683ae7a32204895c26ae33c8943"
+ },
+ "scummvm_drascula_p4.pak.1": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "d3d71716a81de0c83207d857471067ec7b5cf0d15fbafdb744c40a28b7ba1a25"
+ },
+ "scummvm_drascula_p4.pak.10": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "698ce11fe9569c5ef3c67cf154297a88447ebd12b11efb33045611c3d87e6ab1"
+ },
+ "scummvm_drascula_p4.pak.11": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "cc0de07a1dbbbfd2ab48d610824fd605fa6c629adc614990b097cd94238a9bcf"
+ },
+ "scummvm_drascula_p4.pak.12": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "17164d0ba6f29989a527a943334a7df119d32ee698010341b12a55fd09e5886c"
+ },
+ "scummvm_drascula_p4.pak.13": {
+  "tag": "v0.31.0",
+  "size": 949181,
+  "sha256": "e6131166e11925de7bbdc1448bea4c4478b6d18479cf91f9b08ded2dcc612e2c"
+ },
+ "scummvm_drascula_p4.pak.2": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "685a86ebac800269c864c8e89a1c5229b93b067e3d7135c31c0e44d4c7ec3dc7"
+ },
+ "scummvm_drascula_p4.pak.3": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "b57b06ce54f976952fede80c3afd959c1b0aaff0f7e788245a97fc86c3f55851"
+ },
+ "scummvm_drascula_p4.pak.4": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "a806bc1e7154f7aa57fcb5200e59865d5fe39134e6a54e95642367441c8f5cb9"
+ },
+ "scummvm_drascula_p4.pak.5": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "c0b3ca5c22f1f6272363b211fa80f77443374ef3cfcb1ef5f1cf34cfe93434da"
+ },
+ "scummvm_drascula_p4.pak.6": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "46d9fbb3d4cfaefa0a80a9f6d36bb7da07de9297a0baec546139da6c872afd14"
+ },
+ "scummvm_drascula_p4.pak.7": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "3670df3bc288bbc91f7cdf85aefb5f1c5c661c959dfcb42fec9a0c1c842a3b81"
+ },
+ "scummvm_drascula_p4.pak.8": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "d4dfc38820bb9ec2de8f37ff7a0320bf65182f8cbc2eba8897cf2850cd101542"
+ },
+ "scummvm_drascula_p4.pak.9": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "23aa814ee3504c19318f9177437d938e215d824181bf1297d8864e2a6b981de6"
+ },
+ "scummvm_lure_es_p4.pak": {
+  "tag": "v0.31.0",
+  "size": 3474533,
+  "sha256": "d99da1fd6a19bf2d00bd4505fc2a6281d73d6dbd53945a54f137bb8fb1982bea"
+ },
+ "scummvm_lure_p4.pak": {
+  "tag": "v0.31.0",
+  "size": 5639243,
+  "sha256": "ecacca151ea50d906abf95669993a5d5cd64a6b7ac3808463c4fd7204fafca1d"
+ },
+ "scummvm_queen_p4.pak": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "c599adac92689c0f4f1e536c69b3e5301a4325723d0aa4ae19c00f31bbb0664d"
+ },
+ "scummvm_queen_p4.pak.1": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "a9ea354101b5cf9278401a91db1756524df5cae241388158803e76a56d69f214"
+ },
+ "scummvm_queen_p4.pak.2": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "bd1e5538fb2c27be3f16c4694b0533eef90427bfa5e75154daf38e9c1d09e249"
+ },
+ "scummvm_queen_p4.pak.3": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "5267338e17133b753132d593522f098fb088f06e20dfb8c99c74dc174212766a"
+ },
+ "scummvm_queen_p4.pak.4": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "fb76ececc45a9e0d9ece795a473b41adf0b13447a623d38888c7af1595463b20"
+ },
+ "scummvm_queen_p4.pak.5": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "2936f8a18ec0bfcb2ffdea71f49bc107a79c8c3edc669f3e3ed0fe5ddd63ddc8"
+ },
+ "scummvm_queen_p4.pak.6": {
+  "tag": "v0.31.0",
+  "size": 4328599,
+  "sha256": "03243bba486e8bc0469ab4625c63c9d97bdb422f0b2455ad3d1751e4c46f4a12"
+ },
+ "scummvm_sky_p4.pak": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "6e2b44db053e013447fb5b92f179df903c30b4d9e3ddbb271d973946a89d25bc"
+ },
+ "scummvm_sky_p4.pak.1": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "607914c564727dc2c278bb0492459622e14544ceca8bf9e5bc9d0afd94a7ad73"
+ },
+ "scummvm_sky_p4.pak.2": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "a7916257a66f32b5a5eab7b1bc06aafecf3b66e3b461004548deb35ed9f9fe27"
+ },
+ "scummvm_sky_p4.pak.3": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "92ac0d145b46e47929e8b4490dec3b263b861d6dcc1b43311f231062d2a1205b"
+ },
+ "scummvm_sky_p4.pak.4": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "4e3933e3910a81cd149332c3e9d904c833ff695731d6fc2e6c2d102061ed04e0"
+ },
+ "scummvm_sky_p4.pak.5": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "3fcbeb7ad08d9f9aec02a3cc055510c6fdc7028987aa01b4705298b321023c23"
+ },
+ "scummvm_sky_p4.pak.6": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "9cf727be6f0d03e26c02843eb4746075c98fc499275b6a2f1e46f58446eb20a5"
+ },
+ "scummvm_sky_p4.pak.7": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "a3b2bfd6fdb61aad8db73b31b394d8312be580f65eb2112de0e0bc86e99d9291"
+ },
+ "scummvm_sky_p4.pak.8": {
+  "tag": "v0.31.0",
+  "size": 8000000,
+  "sha256": "7c2ca2d5fa8b30c8553d3669691ff7b2ae74ad7227af818e16d7f2d2027a6dd6"
+ },
+ "scummvm_sky_p4.pak.9": {
+  "tag": "v0.31.0",
+  "size": 862231,
+  "sha256": "e95f4ee69a6ed30a88ab64ff574e97907e695226d81d4fc98b25a0bd7c8df0e2"
  },
  "sudoku_p4.pak": {
   "tag": "v0.30.0",

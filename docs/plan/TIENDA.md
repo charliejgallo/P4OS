@@ -1500,6 +1500,17 @@ proyecto).
   y el Traductor que lee en voz alta. Sin packs nuevos; los 582 archivos
   del catálogo, sin un error; las dos imágenes dicen `v0.39.1`.
 
+- **Para la 0.40.0 (2026-12-10), los packs nuevos:** `juguete.pak` y
+  `linea.pak` con 133 apps (los siete emuladores), subidos a `v0.39.1` (la
+  última publicada: las copias que había ahí no las nombraba el catálogo,
+  que apuntaba a `v0.38.0`); y **los seis de ScummVM** (los cuatro juegos
+  que ScummVM regala, Lure en castellano y los datos de los motores; 34
+  archivos, 242 MB, `apps/scummvm/tools/make_packs.py`) subidos a
+  `v0.31.0`, como los de idioma del Traductor: no entran en
+  `CARRIED_PACKS` y quedan ahí. Comparados después por tamaño y SHA-256
+  con los de GitHub; `gen_store.py packs` para los dos tags y `c6.bin`
+  otra vez a `v0.33.0`.
+
 ## Preguntas abiertas
 
 1. **El nombre.** "Tienda" se entiende, pero no se vende nada. Alternativas:
