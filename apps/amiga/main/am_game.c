@@ -1153,7 +1153,7 @@ static void flipper_start(am_play_t *g)
 /* The picture in g->img to the flipper: true if it took it */
 static bool flip_post(am_play_t *g)
 {
-    if (!F.alive || !g->img2 || g->redo || g->pad_refr || (g->over & AOS_UI_OVER_TOAST)) return false;
+    if (!F.alive || !g->img2 || g->held || g->redo || g->pad_refr || (g->over & AOS_UI_OVER_TOAST)) return false;
     flip_wait(g);
     if (!F.ok) {
         F.ok = true;
