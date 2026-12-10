@@ -55,7 +55,12 @@ Each change is marked `(P4OS)` in the source.
   one").
 - `audio.c`, `hdboard.c`: `audio_release()`, `hdboard_release()`.
 - `display.c`: `amiga_screen_laced()` (the picture's interlace, for the
-  scanlines).
+  scanlines); a line's record sized for OCS and ECS in the 68000-only
+  build (32 colours, 196 bitplane words, one word a sprite, in place of
+  AGA's 256, 896 and 4): the picture's six frames of records take 3.1 MB
+  instead of 7.1, the same pictures frame for frame (`tools/amihost`'s
+  `HASH=1` over the test disks and Kickstarts 1.2 to 2.05 and AROS).
+  `AMIGA_STATE_VERSION` 3 for it (an older state is refused, not misread).
 - `hdf.c`: stdio's calls in place of `fileno()`, `lseek()`, `read()` and
   `write()` (the firmware does not lend `fileno` to the apps). The app
   offers no hard disks; the file is linked all the same.
