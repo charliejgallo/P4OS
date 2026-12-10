@@ -1,0 +1,346 @@
+# amoledos-lang 1   es -> it
+# demo.c64.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/c64/main/cx_files.c:565
+Pepto (PAL)	Pepto (PAL)
+
+#: apps/c64/main/cx_files.c:568
+Colodore	Colodore
+
+#: apps/c64/main/cx_files.c:571
+Colores de la comunidad	Colori della community
+
+#: apps/c64/main/cx_files.c:574
+Pepto (NTSC)	Pepto (NTSC)
+
+#: apps/c64/main/cx_files.c:577
+Monitor verde	Monitor verde
+
+#: apps/c64/main/cx_files.c:578
+Monitor ámbar	Monitor ambra
+
+#: apps/c64/main/cx_files.c:579
+Blanco y negro	Bianco e nero
+
+#: apps/c64/main/cx_game.c:999
+#: apps/c64/main/cx_game.c:1180
+Tocá para volver	Tocca per tornare
+
+#: apps/c64/main/cx_game.c:1116
+Joystick en el puerto %d	Joystick nella porta %d
+
+#: apps/c64/main/cx_game.c:1126
+80 columnas (el VDC)	80 colonne (il VDC)
+
+#: apps/c64/main/cx_game.c:1126
+40 columnas (el VIC)	40 colonne (il VIC)
+
+#: apps/c64/main/cx_game.c:1175
+#: apps/c64/main/cx_game.c:1223
+Cargando...	Caricamento...
+
+#: apps/c64/main/cx_lib.c:145
+Discos	Dischi
+
+#: apps/c64/main/cx_lib.c:145
+Disco	Disco
+
+#: apps/c64/main/cx_lib.c:146
+Cinta	Cassetta
+
+#: apps/c64/main/cx_lib.c:147
+Cinta (T64)	Cassetta (T64)
+
+#: apps/c64/main/cx_lib.c:148
+Programa	Programma
+
+#: apps/c64/main/cx_lib.c:149
+#: apps/c64/main/cx_menu.c:410
+Cartucho	Cartuccia
+
+#: apps/c64/main/cx_lib.c:150
+La máquina sola, para escribir en BASIC	Solo la macchina, per scrivere in BASIC
+
+#: apps/c64/main/cx_lib.c:151
+Un C128: BASIC 7.0 en 40 u 80 columnas	Un C128: BASIC 7.0 a 40 o 80 colonne
+
+#: apps/c64/main/cx_lib.c:205
+#: apps/c64/main/cx_lib.c:438
+Buscando en la tarjeta...	Ricerca sulla microSD...
+
+#: apps/c64/main/cx_lib.c:259
+%d programa	%d programma
+
+#: apps/c64/main/cx_lib.c:259
+%d programas	%d programmi
+
+#: apps/c64/main/cx_lib.c:265
+Faltan %s. Las ROM del C64 tienen dueño y no vienen con la app: copialas a la carpeta c64/bios de la tarjeta (sirven los archivos de otro emulador, como kernal, basic y chargen; también las Open ROMs libres de MEGA65). Para la carga exacta, además, la de la 1541.	Mancano: %s. Le ROM del C64 hanno un proprietario e non sono incluse nell'app: copiale nella cartella c64/bios della microSD (vanno bene i file di un altro emulatore, come kernal, basic e chargen; anche le Open ROMs libere di MEGA65). Per il caricamento esatto, anche quella del 1541.
+
+#: apps/c64/main/cx_lib.c:269
+Faltan las ROM	Mancano le ROM
+
+#: apps/c64/main/cx_lib.c:339
+Poné discos (.d64), cintas (.tap, .t64), cartuchos (.crt) o programas (.prg), sueltos o en .zip, en la carpeta %s de la tarjeta, o una carpeta por juego. Hay mucho software libre de la escena del C64.	Metti dischi (.d64), cassette (.tap, .t64), cartucce (.crt) o programmi (.prg), sciolti o in .zip, nella cartella %s della microSD, o una cartella per gioco. La scena del C64 ha molto software libero.
+
+#: apps/c64/main/cx_lib.c:343
+No hay programas en la tarjeta	Nessun programma sulla microSD
+
+#: apps/c64/main/cx_lib.c:348
+Para el C128 faltan %s en c64/bios (sirven los de otro emulador: basiclo, basichi, el kernal de 16 KB y el chargen de 8 KB).	Per il C128 mancano %s in c64/bios (vanno bene quelle di un altro emulatore: basiclo, basichi, il kernal da 16 KB e il chargen da 8 KB).
+
+#: apps/c64/main/cx_lib.c:351
+El C128	Il C128
+
+#: apps/c64/main/cx_menu.c:289
+Seguir	Continua
+
+#: apps/c64/main/cx_menu.c:290
+Reiniciar	Riavvia
+
+#: apps/c64/main/cx_menu.c:291
+Salir	Esci
+
+#: apps/c64/main/cx_menu.c:294
+Guardar aquí	Salva qui
+
+#: apps/c64/main/cx_menu.c:295
+Volver a lo guardado	Torna al salvataggio
+
+#: apps/c64/main/cx_menu.c:297
+Mudo	Muto
+
+#: apps/c64/main/cx_menu.c:298
+Volumen	Volume
+
+#: apps/c64/main/cx_menu.c:300
+Computadora (cambiarla reinicia)	Computer (cambiarlo riavvia)
+
+#: apps/c64/main/cx_menu.c:305
+Para el C128 faltan en c64/bios: %s.	Per il C128 mancano in c64/bios: %s.
+
+#: apps/c64/main/cx_menu.c:311
+40 columnas (VIC)	40 colonne (VIC)
+
+#: apps/c64/main/cx_menu.c:311
+80 columnas (VDC)	80 colonne (VDC)
+
+#: apps/c64/main/cx_menu.c:312
+La pantalla del C128	Lo schermo del C128
+
+#: apps/c64/main/cx_menu.c:315
+Video (cambiarlo reinicia la máquina)	Video (cambiarlo riavvia la macchina)
+
+#: apps/c64/main/cx_menu.c:317
+Sonido	Suono
+
+#: apps/c64/main/cx_menu.c:321
+Rápida	Veloce
+
+#: apps/c64/main/cx_menu.c:321
+Exacta (1541)	Esatto (1541)
+
+#: apps/c64/main/cx_menu.c:322
+Carga de disco	Caricamento disco
+
+#: apps/c64/main/cx_menu.c:324
+La exacta necesita la ROM de la 1541 en c64/bios.	Quello esatto richiede la ROM del 1541 in c64/bios.
+
+#: apps/c64/main/cx_menu.c:325
+Con las Open ROMs la carga rápida sólo hace LOAD; para lo demás, la exacta.	Con le Open ROMs il caricamento veloce fa solo LOAD; per il resto, quello esatto.
+
+#: apps/c64/main/cx_menu.c:326
+La rápida carga al instante; si un juego se cuelga cargando, probá la exacta.	Quello veloce carica all'istante; se un gioco si blocca durante il caricamento, prova quello esatto.
+
+#: apps/c64/main/cx_menu.c:330
+#: apps/c64/main/cx_menu.c:483
+#: apps/c64/main/cx_menu.c:485
+No	No
+
+#: apps/c64/main/cx_menu.c:330
+#: apps/c64/main/cx_menu.c:485
+Sí	Sì
+
+#: apps/c64/main/cx_menu.c:331
+Acelerar mientras carga	Accelera durante il caricamento
+
+#: apps/c64/main/cx_menu.c:332
+Todos los programas	Tutti i programmi
+
+#: apps/c64/main/cx_menu.c:332
+Sólo este	Solo questo
+
+#: apps/c64/main/cx_menu.c:333
+Estos ajustes valen para	Queste impostazioni valgono per
+
+#: apps/c64/main/cx_menu.c:334
+Joystick: A elige, B vuelve, L y R cambian de pestaña.	Controller: A sceglie, B torna indietro, L e R cambiano sezione.
+
+#: apps/c64/main/cx_menu.c:356
+Disquetera	Drive floppy
+
+#: apps/c64/main/cx_menu.c:364
+Sacar el disco	Estrai il disco
+
+#: apps/c64/main/cx_menu.c:366
+No hay un disco puesto.	Nessun disco inserito.
+
+#: apps/c64/main/cx_menu.c:373
+Los discos de este juego	I dischi di questo gioco
+
+#: apps/c64/main/cx_menu.c:377
+Poner otro de la tarjeta	Inserisci un altro dalla microSD
+
+#: apps/c64/main/cx_menu.c:391
+Ver más	Mostra altro
+
+#: apps/c64/main/cx_menu.c:394
+Datasette	Datasette
+
+#: apps/c64/main/cx_menu.c:405
+Sacar la cinta	Estrai la cassetta
+
+#: apps/c64/main/cx_menu.c:407
+No hay una cinta puesta.	Nessuna cassetta inserita.
+
+#: apps/c64/main/cx_menu.c:417
+Sacar el cartucho (reinicia)	Estrai la cartuccia (riavvia)
+
+#: apps/c64/main/cx_menu.c:419
+Escribir por vos	Digitato per te
+
+#: apps/c64/main/cx_menu.c:433
+Puerto 1	Porta 1
+
+#: apps/c64/main/cx_menu.c:433
+Puerto 2	Porta 2
+
+#: apps/c64/main/cx_menu.c:435
+El joystick está en el	Il joystick è nella
+
+#: apps/c64/main/cx_menu.c:436
+Casi todos los juegos usan el puerto 2; si el tuyo no se mueve, probá el 1.	Quasi tutti i giochi usano la porta 2; se il tuo non si muove, prova la 1.
+
+#: apps/c64/main/cx_menu.c:440
+Sin teclado USB	Senza tastiera USB
+
+#: apps/c64/main/cx_menu.c:440
+Siempre	Sempre
+
+#: apps/c64/main/cx_menu.c:440
+Nunca	Mai
+
+#: apps/c64/main/cx_menu.c:441
+El teclado en la pantalla	La tastiera sullo schermo
+
+#: apps/c64/main/cx_menu.c:442
+Botón B (y la primera tecla junto a FIRE)	Pulsante B (e il primo tasto accanto a FIRE)
+
+#: apps/c64/main/cx_menu.c:443
+Botón L (la segunda)	Pulsante L (il secondo)
+
+#: apps/c64/main/cx_menu.c:444
+Botón R (la tercera)	Pulsante R (il terzo)
+
+#: apps/c64/main/cx_menu.c:445
+Chico	Piccolo
+
+#: apps/c64/main/cx_menu.c:445
+Mediano	Medio
+
+#: apps/c64/main/cx_menu.c:445
+Grande	Grande
+
+#: apps/c64/main/cx_menu.c:446
+El joystick en la pantalla	Il joystick sullo schermo
+Oculto	Nascosto
+
+#: apps/c64/main/cx_menu.c:452
+Paleta	Palette
+
+#: apps/c64/main/cx_menu.c:481
+Completo	Intero
+
+#: apps/c64/main/cx_menu.c:481
+Fino	Sottile
+
+#: apps/c64/main/cx_menu.c:481
+Sin borde	Senza bordo
+
+#: apps/c64/main/cx_menu.c:482
+Borde	Bordo
+
+#: apps/c64/main/cx_menu.c:483
+Suaves	Leggere
+
+#: apps/c64/main/cx_menu.c:483
+Marcadas	Marcate
+
+#: apps/c64/main/cx_menu.c:484
+Líneas de barrido	Linee di scansione
+
+#: apps/c64/main/cx_menu.c:486
+Máscara de monitor CRT	Maschera monitor CRT
+
+#: apps/c64/main/cx_menu.c:487
+Colores suaves de TV	Colori TV morbidi
+
+#: apps/c64/main/cx_menu.c:490
+Brillo	Luminosità
+
+#: apps/c64/main/cx_menu.c:493
+Saturación	Saturazione
+
+#: apps/c64/main/cx_menu.c:494
+Llenar	Riempi
+
+#: apps/c64/main/cx_menu.c:494
+Entera (nítida)	Intera (nitida)
+
+#: apps/c64/main/cx_menu.c:495
+Escala	Scala
+
+#: apps/c64/main/cx_menu.c:594
+Guardado	Salvato
+
+#: apps/c64/main/cx_menu.c:610
+Puesto	Inserito
+
+#: apps/c64/main/cx_menu.c:673
+Máquina	Macchina
+
+#: apps/c64/main/cx_menu.c:673
+Medios	Supporti
+
+#: apps/c64/main/cx_menu.c:673
+Controles	Controlli
+
+#: apps/c64/main/cx_menu.c:673
+Imagen	Immagine
+
+#: apps/c64/main/cx_run.c:268
+No se pudo leer el archivo	Impossibile leggere il file
+
+#: apps/c64/main/cx_run.c:305
+Este cartucho no se puede usar	Questa cartuccia non si può usare
+
+#: apps/c64/main/cx_run.c:307
+El archivo está dañado o no es de C64	Il file è danneggiato o non è del C64
+
+#: apps/c64/main/cx_run.c:322
+#: apps/c64/main/cx_run.c:386
+Faltan las ROM del C128: %s.\nPonelas en la carpeta c64/bios de la tarjeta.	Mancano le ROM del C128: %s.\nMettile nella cartella c64/bios della microSD.
+
+#: apps/c64/main/cx_run.c:389
+Faltan las ROM del C64: %s.\nPonelas en la carpeta c64/bios de la tarjeta.	Mancano le ROM del C64: %s.\nMettile nella cartella c64/bios della microSD.
+
+#: apps/c64/main/cx_run.c:396
+#: apps/c64/main/cx_run.c:649
+Falta memoria	Memoria insufficiente
+
+#: apps/c64/main/cx_run.c:660
+Otra app está usando el procesador	Un'altra app sta usando il processore

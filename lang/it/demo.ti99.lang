@@ -1,0 +1,312 @@
+# amoledos-lang 1   es -> it
+# demo.ti99.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/ti99/main/ti_files.c:94
+#: apps/ti99/main/ti_menu.c:419
+Cartucho	Cartuccia
+
+#: apps/ti99/main/ti_files.c:94
+#: apps/ti99/main/ti_files.c:459
+Disco	Disco
+
+#: apps/ti99/main/ti_files.c:519
+#: apps/ti99/main/ti_menu.c:331
+Normal	Normale
+
+#: apps/ti99/main/ti_files.c:519
+Viva	Vivace
+
+#: apps/ti99/main/ti_files.c:519
+Televisor	Vecchia TV
+
+#: apps/ti99/main/ti_files.c:519
+Grises	Grigi
+
+#: apps/ti99/main/ti_files.c:519
+Fósforo verde	Fosforo verde
+
+#: apps/ti99/main/ti_files.c:519
+Ámbar	Ambra
+
+#: apps/ti99/main/ti_game.c:395
+#: apps/ti99/main/ti_menu.c:421
+Discos	Dischi
+
+#: apps/ti99/main/ti_game.c:422
+Menú	Menu
+
+#: apps/ti99/main/ti_game.c:423
+Teclado	Tastiera
+
+#: apps/ti99/main/ti_game.c:424
+Joystick	Joystick
+
+#: apps/ti99/main/ti_game.c:999
+#: apps/ti99/main/ti_game.c:1140
+Tocá para volver	Tocca per tornare
+
+#: apps/ti99/main/ti_game.c:1133
+#: apps/ti99/main/ti_game.c:1184
+#: apps/ti99/main/ti_game.c:1289
+Cargando...	Caricamento...
+
+#: apps/ti99/main/ti_lib.c:181
+#: apps/ti99/main/ti_lib.c:432
+Buscando cartuchos y discos...	Ricerca cartucce e dischi...
+
+#: apps/ti99/main/ti_lib.c:230
+  ·  con disco	  ·  con disco
+
+#: apps/ti99/main/ti_lib.c:232
+Faltan las ROM de la consola	Mancano le ROM della console
+
+#: apps/ti99/main/ti_lib.c:240
+Las ROM de la TI-99/4A son de Texas Instruments y no vienen con la app. Poné en la carpeta %s de la tarjeta las de la consola (994arom.bin y 994agrom.bin, sueltas o en ti99_4a.zip) y, para los discos, la del controlador (disk.bin, o ti99_fdc.zip).	Le ROM della TI-99/4A sono di Texas Instruments e non sono incluse nell'app. Metti nella cartella %s della microSD quelle della console (994arom.bin e 994agrom.bin, sciolte o in ti99_4a.zip) e, per i dischi, quella del controller (disk.bin, o ti99_fdc.zip).
+
+#: apps/ti99/main/ti_lib.c:263
+%d cartucho o disco	%d cartuccia o disco
+
+#: apps/ti99/main/ti_lib.c:263
+%d cartuchos y discos	%d cartucce e dischi
+
+#: apps/ti99/main/ti_lib.c:278
+No hay cartuchos ni discos en la tarjeta	Nessuna cartuccia né disco sulla microSD
+
+#: apps/ti99/main/ti_lib.c:283
+Poné cartuchos (.rpk, o los .bin de cada uno: C, D, G) y discos (.dsk) en la carpeta %s de la tarjeta, sueltos, en un .zip o una carpeta por juego. Mientras tanto, prendé la consola de arriba y escribí en TI BASIC.	Metti cartucce (.rpk, o i .bin di ognuna: C, D, G) e dischi (.dsk) nella cartella %s della microSD, sciolti, in uno .zip o una cartella per gioco. Intanto accendi la console qui sopra e scrivi in TI BASIC.
+
+#: apps/ti99/main/ti_media.c:160
+Faltan la ROM y las GROM de la consola	Mancano la ROM e le GROM della console
+
+#: apps/ti99/main/ti_media.c:161
+Falta la ROM de la consola	Manca la ROM della console
+
+#: apps/ti99/main/ti_media.c:162
+Faltan las GROM de la consola	Mancano le GROM della console
+
+#: apps/ti99/main/ti_media.c:256
+El cartucho no tiene layout.xml	La cartuccia non ha layout.xml
+
+#: apps/ti99/main/ti_media.c:377
+El cartucho no tiene ROM ni GROM	La cartuccia non ha né ROM né GROM
+
+#: apps/ti99/main/ti_media.c:381
+#: apps/ti99/main/ti_run.c:278
+#: apps/ti99/main/ti_run.c:486
+Falta memoria	Memoria esaurita
+
+#: apps/ti99/main/ti_menu.c:238
+#: apps/ti99/main/ti_menu.c:324
+#: apps/ti99/main/ti_menu.c:326
+No	No
+
+#: apps/ti99/main/ti_menu.c:238
+Sí	Sì
+
+#: apps/ti99/main/ti_menu.c:277
+Seguir	Continua
+
+#: apps/ti99/main/ti_menu.c:278
+Reiniciar	Riavvia
+
+#: apps/ti99/main/ti_menu.c:279
+Salir	Esci
+
+#: apps/ti99/main/ti_menu.c:281
+Mudo	Muto
+
+#: apps/ti99/main/ti_menu.c:282
+Volumen	Volume
+
+#: apps/ti99/main/ti_menu.c:284
+Todos los programas	Tutti i programmi
+
+#: apps/ti99/main/ti_menu.c:284
+Sólo este	Solo questo
+
+#: apps/ti99/main/ti_menu.c:285
+Estos ajustes valen para	Queste impostazioni valgono per
+
+#: apps/ti99/main/ti_menu.c:287
+Joystick: A elige, B vuelve, START sigue jugando.	Controller: A sceglie, B torna indietro, START continua a giocare.
+
+#: apps/ti99/main/ti_menu.c:296
+Colores	Colori
+
+#: apps/ti99/main/ti_menu.c:324
+Suaves	Leggere
+
+#: apps/ti99/main/ti_menu.c:324
+Marcadas	Marcate
+
+#: apps/ti99/main/ti_menu.c:325
+Líneas de barrido	Scanline
+
+#: apps/ti99/main/ti_menu.c:326
+Suave	Leggera
+
+#: apps/ti99/main/ti_menu.c:326
+Marcada	Marcata
+
+#: apps/ti99/main/ti_menu.c:327
+Máscara de televisor	Maschera TV
+
+#: apps/ti99/main/ti_menu.c:330
+Brillo	Luminosità
+
+#: apps/ti99/main/ti_menu.c:331
+Entero	Intero
+
+#: apps/ti99/main/ti_menu.c:331
+Fino	Sottile
+
+#: apps/ti99/main/ti_menu.c:331
+Sin borde	Senza bordo
+
+#: apps/ti99/main/ti_menu.c:332
+Borde	Bordo
+
+#: apps/ti99/main/ti_menu.c:333
+Entera (nítida)	Intera (nitida)
+
+#: apps/ti99/main/ti_menu.c:333
+Llenar	Riempi
+
+#: apps/ti99/main/ti_menu.c:334
+Escala	Scala
+
+#: apps/ti99/main/ti_menu.c:348
+#: apps/ti99/main/ti_menu.c:378
+Vacía	Vuota
+
+#: apps/ti99/main/ti_menu.c:348
+#: apps/ti99/main/ti_menu.c:378
+Ninguno	Nessuna
+
+#: apps/ti99/main/ti_menu.c:359
+Cambiar	Cambia
+
+#: apps/ti99/main/ti_menu.c:372
+El cartucho	La cartuccia
+
+#: apps/ti99/main/ti_menu.c:373
+El disco de	Il disco in
+
+#: apps/ti99/main/ti_menu.c:377
+Volver	Indietro
+
+#: apps/ti99/main/ti_menu.c:381
+Disco nuevo	Nuovo disco
+
+#: apps/ti99/main/ti_menu.c:384
+Cambiar el cartucho arranca la máquina de nuevo.	Cambiare la cartuccia riavvia la macchina.
+
+#: apps/ti99/main/ti_menu.c:385
+El disco cambia en el momento, con la máquina andando. Lo que el programa escribe en él queda en una copia aparte.	Il disco cambia subito, con la macchina in funzione. Quello che il programma ci scrive resta in una copia a parte.
+
+#: apps/ti99/main/ti_menu.c:405
+No hay cartuchos en la carpeta ti99/ de la tarjeta.	Nessuna cartuccia nella cartella ti99/ della microSD.
+
+#: apps/ti99/main/ti_menu.c:406
+No hay discos en la carpeta ti99/ de la tarjeta: tocá \"Disco nuevo\".	Nessun disco nella cartella ti99/ della microSD: tocca \"Nuovo disco\".
+
+#: apps/ti99/main/ti_menu.c:425
+Sin el controlador de disco: falta su ROM (disk.bin) en la carpeta ti99/bios/.	Senza controller del disco: manca la sua ROM (disk.bin) nella cartella ti99/bios/.
+
+#: apps/ti99/main/ti_menu.c:426
+El controlador de disco está apagado (abajo).	Il controller del disco è spento (sotto).
+
+#: apps/ti99/main/ti_menu.c:439
+Este cartucho para todos los discos	Questa cartuccia per tutti i dischi
+
+#: apps/ti99/main/ti_menu.c:443
+Expansión de memoria de 32K	Espansione di memoria da 32K
+
+#: apps/ti99/main/ti_menu.c:444
+Controlador de disco	Controller del disco
+
+#: apps/ti99/main/ti_menu.c:445
+Elegir el cartucho solo al prender	Scelta automatica della cartuccia all'accensione
+
+#: apps/ti99/main/ti_menu.c:446
+ALPHA LOCK al prender	ALPHA LOCK all'accensione
+
+#: apps/ti99/main/ti_menu.c:447
+La memoria y el controlador valen al prender de nuevo:	La memoria e il controller valgono alla prossima accensione:
+
+#: apps/ti99/main/ti_menu.c:450
+Prender de nuevo	Riaccendi
+
+#: apps/ti99/main/ti_menu.c:456
+Siempre	Sempre
+
+#: apps/ti99/main/ti_menu.c:456
+Nunca	Mai
+
+#: apps/ti99/main/ti_menu.c:456
+Sin teclado físico	Senza tastiera fisica
+
+#: apps/ti99/main/ti_menu.c:457
+Teclado en pantalla	Tastiera su schermo
+
+#: apps/ti99/main/ti_menu.c:458
+Con \"Sin teclado físico\", se oculta solo cuando hay un teclado enchufado en la placa. La tecla Teclado de la barra lo muestra y lo oculta igual.	Con \"Senza tastiera fisica\", si nasconde da sola quando c'è una tastiera collegata alla scheda. Il tasto Tastiera della barra la mostra e la nasconde comunque.
+
+#: apps/ti99/main/ti_menu.c:460
+Joystick en pantalla	Joystick su schermo
+
+#: apps/ti99/main/ti_menu.c:461
+Cursor (FCTN)	Cursor (FCTN)
+
+#: apps/ti99/main/ti_menu.c:461
+#: apps/ti99/main/ti_menu.c:463
+Joystick 1	Joystick 1
+
+#: apps/ti99/main/ti_menu.c:462
+Flechas del teclado físico	Frecce della tastiera fisica
+
+#: apps/ti99/main/ti_menu.c:463
+Joystick 2	Joystick 2
+
+#: apps/ti99/main/ti_menu.c:464
+El primer joystick USB es	Il primo controller USB è
+
+#: apps/ti99/main/ti_menu.c:465
+Un segundo joystick USB es el otro.	Un secondo controller USB è l'altro.
+
+#: apps/ti99/main/ti_menu.c:467
+Botón B	Pulsante B
+
+#: apps/ti99/main/ti_menu.c:467
+Botón L	Pulsante L
+
+#: apps/ti99/main/ti_menu.c:467
+Botón R	Pulsante R
+
+#: apps/ti99/main/ti_menu.c:468
+Teclas en los botones del joystick	Tasti sui pulsanti del controller
+
+#: apps/ti99/main/ti_menu.c:486
+A es el disparo del joystick; START abre este menú.	A è il fuoco del joystick; START apre questo menu.
+
+#: apps/ti99/main/ti_menu.c:605
+No se pudo crear el disco	Impossibile creare il disco
+
+#: apps/ti99/main/ti_menu.c:687
+Juego	Gioco
+
+#: apps/ti99/main/ti_menu.c:687
+Imagen	Immagine
+
+#: apps/ti99/main/ti_menu.c:687
+Máquina	Macchina
+
+#: apps/ti99/main/ti_menu.c:687
+Controles	Controlli
+
+#: apps/ti99/main/ti_run.c:496
+Otra app está usando el procesador	Un'altra app sta usando il processore

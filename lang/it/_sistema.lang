@@ -13769,3 +13769,24 @@ no hay una voz para ese idioma en la tarjeta (/tts)	nessuna voce per questa ling
 
 #: apps/charla  (nombre de app)
 Charla	Chat IA
+
+#: apps/amiga  (nombre de app)
+Amiga	Amiga
+
+#: apps/arduboy  (nombre de app)
+Arduboy	Arduboy
+
+#: apps/c64  (nombre de app)
+Commodore 64	Commodore 64
+
+#: apps/dos  (nombre de app)
+DOS	DOS
+
+#: apps/scummvm  (nombre de app)
+ScummVM	ScummVM
+
+#: apps/spectrum  (nombre de app)
+ZX Spectrum	ZX Spectrum
+
+#: apps/ti99  (nombre de app)
+TI-99/4A	TI-99/4A

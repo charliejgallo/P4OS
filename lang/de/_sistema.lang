@@ -13729,3 +13729,24 @@ Otros bloques (WiFi, USB, audio)	Andere Blöcke (WLAN, USB, Audio)
 Las pilas más grandes:	Die größten Stacks:
 El código, las fuentes y las variables del sistema son fijos: los pone el firmware al arrancar. Lo de las apps abiertas y los servicios (red, audio, Bluetooth) no se puede separar: es lo que queda de lo usado.	Code, Schriften und Variablen des Systems sind fest: Die Firmware legt sie beim Start an. Was offene Apps und Dienste (Netz, Audio, Bluetooth) belegen, lässt sich nicht trennen: Es ist der Rest des belegten Teils.
 no hay una voz para ese idioma en la tarjeta (/tts)	für diese Sprache gibt es keine Stimme auf der Karte (/tts)
+
+#: apps/amiga  (nombre de app)
+Amiga	Amiga
+
+#: apps/arduboy  (nombre de app)
+Arduboy	Arduboy
+
+#: apps/c64  (nombre de app)
+Commodore 64	Commodore 64
+
+#: apps/dos  (nombre de app)
+DOS	DOS
+
+#: apps/scummvm  (nombre de app)
+ScummVM	ScummVM
+
+#: apps/spectrum  (nombre de app)
+ZX Spectrum	ZX Spectrum
+
+#: apps/ti99  (nombre de app)
+TI-99/4A	TI-99/4A

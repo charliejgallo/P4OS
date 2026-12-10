@@ -1,0 +1,335 @@
+# amoledos-lang 1   es -> it
+# demo.amiga.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/amiga/main/am_files.c:284
+Sin disco	Nessun disco
+
+#: apps/amiga/main/am_files.c:463
+No es un disco de Amiga (.adf)	Non è un disco Amiga (.adf)
+
+#: apps/amiga/main/am_files.c:466
+No se pudo leer el disco	Impossibile leggere il disco
+
+#: apps/amiga/main/am_files.c:619
+512 KB chip + 512 KB slow (A500)	512 KB chip + 512 KB slow (A500)
+
+#: apps/amiga/main/am_files.c:619
+1 MB chip (A500 Plus)	1 MB chip (A500 Plus)
+
+#: apps/amiga/main/am_files.c:619
+1 MB chip + 512 KB slow	1 MB chip + 512 KB slow
+
+#: apps/amiga/main/am_files.c:620
+512 KB + 512 KB + 2 MB fast	512 KB + 512 KB + 2 MB fast
+
+#: apps/amiga/main/am_game.c:464
+Deslizá para mover el mouse. Un toque es un clic; tocá y volvé a apoyar para arrastrar; el dedo quieto (o dos dedos) es el botón derecho	Scorri per muovere il mouse. Un tocco è un clic; tocca e riappoggia il dito per trascinare; il dito fermo (o due dita) è il tasto destro
+
+#: apps/amiga/main/am_game.c:472
+Botón izquierdo	Tasto sinistro
+
+#: apps/amiga/main/am_game.c:473
+Botón derecho	Tasto destro
+
+#: apps/amiga/main/am_game.c:1164
+#: apps/amiga/main/am_game.c:1313
+#: apps/amiga/main/am_game.c:1368
+Tocá para volver	Tocca per tornare
+
+#: apps/amiga/main/am_game.c:1224
+Este disco busca una pista protegida (sincronismo $%04X) que la imagen no tiene: pasa con los discos sacados de WHDLoad o copiados sin la protección. Hace falta una copia fiel del original, como un ADF extendido.	Questo disco cerca una traccia protetta (sync $%04X) che l'immagine non ha: succede con i dischi estratti da WHDLoad o copiati senza la protezione. Serve una copia fedele dell'originale, come un ADF esteso.
+
+#: apps/amiga/main/am_game.c:1308
+#: apps/amiga/main/am_game.c:1364
+#: apps/amiga/main/am_game.c:1381
+Cargando...	Caricamento...
+
+#: apps/amiga/main/am_kbd.c:443
+Clic	Clic
+
+#: apps/amiga/main/am_kbd.c:443
+Clic der.	Clic dx
+
+#: apps/amiga/main/am_lib.c:153
+#: apps/amiga/main/am_menu.c:645
+Discos	Dischi
+
+#: apps/amiga/main/am_lib.c:153
+Disco	Disco
+
+#: apps/amiga/main/am_lib.c:154
+La disquetera vacía: el Kickstart pide un disco (AROS arranca solo)	Drive vuoto: il Kickstart chiede un disco (AROS si avvia da solo)
+
+#: apps/amiga/main/am_lib.c:205
+#: apps/amiga/main/am_lib.c:446
+Buscando en la tarjeta...	Ricerca sulla microSD...
+
+#: apps/amiga/main/am_lib.c:259
+%d disco	%d disco
+
+#: apps/amiga/main/am_lib.c:259
+%d discos	%d dischi
+
+#: apps/amiga/main/am_lib.c:267
+Falta el Kickstart	Manca il Kickstart
+
+#: apps/amiga/main/am_lib.c:268
+El Kickstart del Amiga tiene dueño (Cloanto) y no viene con la app: copiá el de tu Amiga a la carpeta amiga/bios de la tarjeta (el 1.3 de un A500 es el que más juegos arranca; también sirven 2.04, 2.05 y el 3.1 del A500/A600; cualquier nombre). La alternativa libre es AROS: sus dos mitades, aros-rom.bin y aros-ext.bin, de aros.sourceforge.io (licencia APL). Con AROS anda el Workbench libre y bastantes juegos, no todos.	Il Kickstart dell'Amiga ha un proprietario (Cloanto) e non è incluso nell'app: copia quello del tuo Amiga nella cartella amiga/bios della microSD (l'1.3 di un A500 è quello che avvia più giochi; vanno bene anche 2.04, 2.05 e il 3.1 dell'A500/A600; nome qualsiasi). L'alternativa libera è AROS: le sue due metà, aros-rom.bin e aros-ext.bin, da aros.sourceforge.io (licenza APL). Con AROS funzionano il Workbench libero e parecchi giochi, non tutti.
+
+#: apps/amiga/main/am_lib.c:356
+Poné discos de Amiga (.adf, .adz), sueltos o en .zip, en la carpeta %s de la tarjeta, o una carpeta por juego con sus discos. Hay demos, juegos y el Workbench libre de AROS para bajar.	Metti dischi Amiga (.adf, .adz), sciolti o in .zip, nella cartella %s della microSD, o una cartella per gioco con i suoi dischi. Ci sono demo, giochi e il Workbench libero di AROS da scaricare.
+
+#: apps/amiga/main/am_lib.c:359
+No hay discos en la tarjeta	Nessun disco sulla microSD
+
+#: apps/amiga/main/am_menu.c:325
+Seguir	Continua
+
+#: apps/amiga/main/am_menu.c:326
+Reiniciar	Riavvia
+
+#: apps/amiga/main/am_menu.c:327
+Salir	Esci
+
+#: apps/amiga/main/am_menu.c:330
+Guardar aquí	Salva qui
+
+#: apps/amiga/main/am_menu.c:331
+Volver a lo guardado	Torna al salvataggio
+
+#: apps/amiga/main/am_menu.c:333
+Mudo	Muto
+
+#: apps/amiga/main/am_menu.c:334
+Volumen	Volume
+
+#: apps/amiga/main/am_menu.c:341
+Automático	Automatico
+
+#: apps/amiga/main/am_menu.c:341
+ninguno	nessuno
+
+#: apps/amiga/main/am_menu.c:346
+ (del A1200: no sirve)	 (di un A1200: non va)
+
+#: apps/amiga/main/am_menu.c:347
+ (falta aros-ext)	 (manca aros-ext)
+
+#: apps/amiga/main/am_menu.c:350
+Kickstart (cambiarlo reinicia la máquina)	Kickstart (cambiarlo riavvia la macchina)
+
+#: apps/amiga/main/am_menu.c:354
+Memoria (cambiarla reinicia la máquina)	Memoria (cambiarla riavvia la macchina)
+
+#: apps/amiga/main/am_menu.c:356
+Video (cambiarlo reinicia la máquina)	Video (cambiarlo riavvia la macchina)
+
+#: apps/amiga/main/am_menu.c:357
+Como la real	Come quello vero
+
+#: apps/amiga/main/am_menu.c:357
+Rápida	Veloce
+
+#: apps/amiga/main/am_menu.c:358
+Disquetera	Drive floppy
+
+#: apps/amiga/main/am_menu.c:359
+La rápida gira ocho veces más ligero con los discos de AmigaDOS; los que tienen cargador propio van siempre a la velocidad real. Vale desde el próximo disco que se pone.	In Veloce il drive gira otto volte più in fretta con i dischi AmigaDOS; quelli con un caricatore proprio vanno sempre alla velocità reale. Vale dal prossimo disco inserito.
+
+#: apps/amiga/main/am_menu.c:361
+Todos los discos	Tutti i dischi
+
+#: apps/amiga/main/am_menu.c:361
+Sólo este	Solo questo
+
+#: apps/amiga/main/am_menu.c:362
+Estos ajustes valen para	Queste impostazioni valgono per
+
+#: apps/amiga/main/am_menu.c:363
+Joystick: A elige, B vuelve, L y R cambian de pestaña. Ctrl y las dos teclas Amiga juntas reinician el Amiga, como el de verdad.	Controller: A sceglie, B torna indietro, L e R cambiano sezione. Ctrl e i due tasti Amiga insieme riavviano l'Amiga, come su quello vero.
+
+#: apps/amiga/main/am_menu.c:382
+Un disco	Un disco
+
+#: apps/amiga/main/am_menu.c:388
+Sacarlo	Espelli
+
+#: apps/amiga/main/am_menu.c:390
+Vacía.	Vuoto.
+
+#: apps/amiga/main/am_menu.c:398
+Los discos de este juego	I dischi di questo gioco
+
+#: apps/amiga/main/am_menu.c:401
+Poner otro de la tarjeta	Inserisci un altro dalla microSD
+
+#: apps/amiga/main/am_menu.c:410
+No hay otros discos en la carpeta amiga de la tarjeta.	Non ci sono altri dischi nella cartella amiga della microSD.
+
+#: apps/amiga/main/am_menu.c:415
+Ver más	Mostra altro
+
+#: apps/amiga/main/am_menu.c:418
+El disco como vino	Il disco com'era
+
+#: apps/amiga/main/am_menu.c:419
+El Amiga escribe en una copia del disco (los puntajes, lo que se guarda): el de la tarjeta queda como estaba. Esto tira la copia y lo guardado y arranca de cero.	L'Amiga scrive su una copia del disco (punteggi, salvataggi): quello sulla microSD resta com'era. Questo butta via la copia e i salvataggi e riparte da zero.
+
+#: apps/amiga/main/am_menu.c:424
+Empezar de cero con el disco original	Riparti da zero con il disco originale
+
+#: apps/amiga/main/am_menu.c:431
+Touchpad	Touchpad
+
+#: apps/amiga/main/am_menu.c:431
+Joystick	Joystick
+
+#: apps/amiga/main/am_menu.c:431
+Nada	Niente
+
+#: apps/amiga/main/am_menu.c:433
+Debajo de la imagen, sin teclado	Sotto l'immagine, senza tastiera
+
+#: apps/amiga/main/am_menu.c:434
+La imagen misma es un touchpad siempre: deslizá para mover el mouse y tocá para hacer clic (dos toques, doble clic). Para arrastrar, tocá y volvé a apoyar el dedo. El dedo quieto medio segundo, o dos dedos, aprietan el botón derecho: los menús del Workbench se abren así, se desliza hasta la opción y se suelta. Un mouse USB también anda. El joystick va en el puerto 2.	L'immagine stessa è sempre un touchpad: scorri per muovere il mouse e tocca per fare clic (due tocchi, doppio clic). Per trascinare, tocca e riappoggia il dito. Il dito fermo mezzo secondo, o due dita, premono il tasto destro: i menu del Workbench si aprono così, si scorre fino alla voce e si solleva il dito. Funziona anche un mouse USB. Il joystick va nella porta 2.
+
+#: apps/amiga/main/am_menu.c:439
+Sin teclado USB	Senza tastiera USB
+
+#: apps/amiga/main/am_menu.c:439
+Siempre	Sempre
+
+#: apps/amiga/main/am_menu.c:439
+Nunca	Mai
+
+#: apps/amiga/main/am_menu.c:440
+El teclado en la pantalla	La tastiera sullo schermo
+
+#: apps/amiga/main/am_menu.c:441
+Lento	Lento
+
+#: apps/amiga/main/am_menu.c:441
+#: apps/amiga/main/am_menu.c:454
+Normal	Normale
+
+#: apps/amiga/main/am_menu.c:441
+Rápido	Veloce
+
+#: apps/amiga/main/am_menu.c:441
+Muy rápido	Molto veloce
+
+#: apps/amiga/main/am_menu.c:443
+Velocidad del touchpad	Velocità del touchpad
+
+#: apps/amiga/main/am_menu.c:444
+Botón B (y la primera tecla junto a FIRE)	Pulsante B (e il primo tasto accanto a FIRE)
+
+#: apps/amiga/main/am_menu.c:445
+Botón L (la segunda)	Pulsante L (il secondo)
+
+#: apps/amiga/main/am_menu.c:446
+Botón R (la tercera)	Pulsante R (il terzo)
+
+#: apps/amiga/main/am_menu.c:447
+Chico	Piccolo
+
+#: apps/amiga/main/am_menu.c:447
+Mediano	Medio
+
+#: apps/amiga/main/am_menu.c:447
+Grande	Grande
+
+#: apps/amiga/main/am_menu.c:448
+Tamaño del joystick en la pantalla	Dimensione del joystick sullo schermo
+
+#: apps/amiga/main/am_menu.c:454
+Todo	Tutto
+
+#: apps/amiga/main/am_menu.c:454
+Justo	Stretto
+
+#: apps/amiga/main/am_menu.c:455
+Overscan (el borde alrededor)	Overscan (il bordo intorno)
+
+#: apps/amiga/main/am_menu.c:456
+#: apps/amiga/main/am_menu.c:458
+No	No
+
+#: apps/amiga/main/am_menu.c:456
+Suaves	Leggere
+
+#: apps/amiga/main/am_menu.c:456
+Marcadas	Marcate
+
+#: apps/amiga/main/am_menu.c:457
+Líneas de barrido	Linee di scansione
+
+#: apps/amiga/main/am_menu.c:458
+Sí	Sì
+
+#: apps/amiga/main/am_menu.c:459
+Máscara de monitor CRT	Maschera monitor CRT
+
+#: apps/amiga/main/am_menu.c:460
+Colores de un monitor PAL	Colori di un monitor PAL
+
+#: apps/amiga/main/am_menu.c:461
+Llenar	Riempi
+
+#: apps/amiga/main/am_menu.c:461
+Entera (nítida)	Intera (nitida)
+
+#: apps/amiga/main/am_menu.c:462
+Escala	Scala
+
+#: apps/amiga/main/am_menu.c:463
+Todos	Tutti
+
+#: apps/amiga/main/am_menu.c:463
+La mitad	La metà
+
+#: apps/amiga/main/am_menu.c:465
+Cuadros que se dibujan	Fotogrammi disegnati
+
+#: apps/amiga/main/am_menu.c:466
+Dibujar la imagen le quita tiempo al Amiga. En automático, cuando un juego no llega a su velocidad se dibuja uno de cada dos cuadros y el juego corre a su velocidad.	Disegnare l'immagine toglie tempo all'Amiga. In automatico, quando un gioco non tiene la sua velocità si disegna un fotogramma su due e il gioco va alla sua velocità.
+
+#: apps/amiga/main/am_menu.c:570
+Guardado	Salvato
+
+#: apps/amiga/main/am_menu.c:645
+Máquina	Macchina
+
+#: apps/amiga/main/am_menu.c:645
+Controles	Controlli
+
+#: apps/amiga/main/am_menu.c:645
+Imagen	Immagine
+
+#: apps/amiga/main/am_run.c:116
+La disquetera no pudo leer el disco	Il drive non è riuscito a leggere il disco
+
+#: apps/amiga/main/am_run.c:224
+Este disco es de AROS y arranca sólo con AROS: poné sus dos mitades, aros-rom.bin y aros-ext.bin, en la carpeta amiga/bios de la tarjeta.	Questo è un disco AROS e si avvia solo con AROS: metti le sue due metà, aros-rom.bin e aros-ext.bin, nella cartella amiga/bios della microSD.
+
+#: apps/amiga/main/am_run.c:239
+Falta la otra mitad de AROS: aros-ext.bin, al lado de aros-rom.bin en amiga/bios.	Manca l'altra metà di AROS: aros-ext.bin, accanto ad aros-rom.bin in amiga/bios.
+
+#: apps/amiga/main/am_run.c:242
+Los Kickstart de amiga/bios son de un A1200 o un A4000, que tienen un 68020: hace falta el de un A500 (1.3, 2.04 o 3.1 del A500/A600) o AROS.	I Kickstart in amiga/bios sono di un A1200 o di un A4000, che hanno un 68020: serve quello di un A500 (1.3, 2.04 o il 3.1 dell'A500/A600) o AROS.
+
+#: apps/amiga/main/am_run.c:246
+Falta el Kickstart. Copiá el de tu Amiga (kick13.rom, por ejemplo) o las dos mitades libres de AROS a la carpeta amiga/bios de la tarjeta.	Manca il Kickstart. Copia quello del tuo Amiga (kick13.rom, per esempio) o le due metà libere di AROS nella cartella amiga/bios della microSD.
+
+#: apps/amiga/main/am_run.c:295
+Falta memoria	Memoria insufficiente
+
+#: apps/amiga/main/am_run.c:324
+%s no arranca en este Amiga.	%s non si avvia su questo Amiga.
+
+#: apps/amiga/main/am_run.c:526
+Otra app está usando el procesador	Un'altra app sta usando il processore

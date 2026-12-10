@@ -1,0 +1,195 @@
+# amoledos-lang 1   es -> it
+# demo.arduboy.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/arduboy/main/ab_files.c:559
+OLED	OLED
+
+#: apps/arduboy/main/ab_files.c:560
+Blanco y negro	Bianco e nero
+
+#: apps/arduboy/main/ab_files.c:561
+Ámbar	Ambra
+
+#: apps/arduboy/main/ab_files.c:562
+Verde de monitor	Verde monitor
+
+#: apps/arduboy/main/ab_files.c:563
+Game Boy	Game Boy
+
+#: apps/arduboy/main/ab_files.c:564
+LCD azul	LCD blu
+
+#: apps/arduboy/main/ab_files.c:565
+Papel	Carta
+
+#: apps/arduboy/main/ab_files.c:566
+A medida	Personalizzata
+
+#: apps/arduboy/main/ab_game.c:826
+#: apps/arduboy/main/ab_game.c:944
+Tocá para volver	Tocca per tornare
+
+#: apps/arduboy/main/ab_game.c:938
+#: apps/arduboy/main/ab_game.c:986
+Cargando...	Caricamento...
+
+#: apps/arduboy/main/ab_lib.c:178
+#: apps/arduboy/main/ab_lib.c:369
+Buscando juegos...	Ricerca giochi...
+
+#: apps/arduboy/main/ab_lib.c:206
+%d juego	%d gioco
+
+#: apps/arduboy/main/ab_lib.c:206
+%d juegos	%d giochi
+
+#: apps/arduboy/main/ab_lib.c:220
+No hay juegos en la tarjeta	Nessun gioco sulla microSD
+
+#: apps/arduboy/main/ab_lib.c:224
+Poné los juegos (.hex o .arduboy) en la carpeta %s de la tarjeta, sueltos o una carpeta por juego. Hay muchos libres en la comunidad de Arduboy.	Metti i giochi (.hex o .arduboy) nella cartella %s della microSD, sciolti o una cartella per gioco. La community Arduboy ne ha molti liberi.
+
+#: apps/arduboy/main/ab_menu.c:275
+Seguir	Continua
+
+#: apps/arduboy/main/ab_menu.c:276
+Reiniciar	Riavvia
+
+#: apps/arduboy/main/ab_menu.c:277
+Salir	Esci
+
+#: apps/arduboy/main/ab_menu.c:279
+Mudo	Muto
+
+#: apps/arduboy/main/ab_menu.c:280
+Volumen	Volume
+
+#: apps/arduboy/main/ab_menu.c:282
+Todos los juegos	Tutti i giochi
+
+#: apps/arduboy/main/ab_menu.c:282
+Sólo este juego	Solo questo gioco
+
+#: apps/arduboy/main/ab_menu.c:283
+Estos ajustes valen para	Queste impostazioni valgono per
+
+#: apps/arduboy/main/ab_menu.c:285
+Joystick: A elige, B vuelve, START sigue jugando.	Controller: A sceglie, B torna indietro, START continua a giocare.
+
+#: apps/arduboy/main/ab_menu.c:294
+Paleta	Palette
+
+#: apps/arduboy/main/ab_menu.c:316
+Tinta (lo encendido)	Inchiostro (pixel accesi)
+
+#: apps/arduboy/main/ab_menu.c:317
+Fondo (lo apagado)	Sfondo (pixel spenti)
+
+#: apps/arduboy/main/ab_menu.c:319
+#: apps/arduboy/main/ab_menu.c:321
+#: apps/arduboy/main/ab_menu.c:323
+No	No
+
+#: apps/arduboy/main/ab_menu.c:319
+Suave	Leggera
+
+#: apps/arduboy/main/ab_menu.c:319
+Marcada	Marcata
+
+#: apps/arduboy/main/ab_menu.c:320
+Grilla de LCD	Griglia LCD
+
+#: apps/arduboy/main/ab_menu.c:321
+Suaves	Leggere
+
+#: apps/arduboy/main/ab_menu.c:321
+Marcadas	Marcate
+
+#: apps/arduboy/main/ab_menu.c:322
+Líneas de barrido	Scanline
+
+#: apps/arduboy/main/ab_menu.c:323
+Poco	Poco
+
+#: apps/arduboy/main/ab_menu.c:323
+Medio	Medio
+
+#: apps/arduboy/main/ab_menu.c:323
+Mucho	Molto
+
+#: apps/arduboy/main/ab_menu.c:324
+Fantasma (estela de LCD)	Ghosting (scia LCD)
+
+#: apps/arduboy/main/ab_menu.c:327
+Brillo	Luminosità
+
+#: apps/arduboy/main/ab_menu.c:328
+Entera (nítida)	Intera (nitida)
+
+#: apps/arduboy/main/ab_menu.c:328
+Llenar	Riempi
+
+#: apps/arduboy/main/ab_menu.c:329
+Escala	Scala
+
+#: apps/arduboy/main/ab_menu.c:335
+Cuerpo	Scocca
+
+#: apps/arduboy/main/ab_menu.c:336
+Botones A y B	Pulsanti A e B
+
+#: apps/arduboy/main/ab_menu.c:337
+Cruz	Croce
+
+#: apps/arduboy/main/ab_menu.c:338
+Chicos	Piccoli
+
+#: apps/arduboy/main/ab_menu.c:338
+Medianos	Medi
+
+#: apps/arduboy/main/ab_menu.c:338
+Grandes	Grandi
+
+#: apps/arduboy/main/ab_menu.c:339
+Tamaño de los controles	Dimensione dei controlli
+
+#: apps/arduboy/main/ab_menu.c:343
+Altura de los controles (acostada)	Altezza dei controlli (in orizzontale)
+
+#: apps/arduboy/main/ab_menu.c:343
+Altura de los controles (de pie)	Altezza dei controlli (in verticale)
+
+#: apps/arduboy/main/ab_menu.c:346
+Cruz a la izquierda	Croce a sinistra
+
+#: apps/arduboy/main/ab_menu.c:346
+Cruz a la derecha	Croce a destra
+
+#: apps/arduboy/main/ab_menu.c:347
+Lados	Lati
+
+#: apps/arduboy/main/ab_menu.c:490
+Juego	Gioco
+
+#: apps/arduboy/main/ab_menu.c:490
+Imagen	Immagine
+
+#: apps/arduboy/main/ab_menu.c:490
+Consola	Console
+
+#: apps/arduboy/main/ab_run.c:260
+#: apps/arduboy/main/ab_run.c:405
+Falta memoria	Memoria esaurita
+
+#: apps/arduboy/main/ab_run.c:269
+No se pudo leer el juego	Impossibile leggere il gioco
+
+#: apps/arduboy/main/ab_run.c:276
+El archivo .hex está dañado	Il file .hex è danneggiato
+
+#: apps/arduboy/main/ab_run.c:416
+Otra app está usando el procesador	Un'altra app sta usando il processore

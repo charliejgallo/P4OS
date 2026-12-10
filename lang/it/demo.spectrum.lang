@@ -1,0 +1,264 @@
+# amoledos-lang 1   es -> it
+# demo.spectrum.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/spectrum/main/zx_files.c:431
+#: apps/spectrum/main/zx_menu.c:313
+Normal	Normale
+
+#: apps/spectrum/main/zx_files.c:434
+Viva	Vivace
+
+#: apps/spectrum/main/zx_files.c:437
+Televisor	Vecchia TV
+
+#: apps/spectrum/main/zx_files.c:440
+Grises	Grigi
+
+#: apps/spectrum/main/zx_files.c:443
+Fósforo verde	Fosforo verde
+
+#: apps/spectrum/main/zx_files.c:446
+Ámbar	Ambra
+
+#: apps/spectrum/main/zx_game.c:385
+Sin cinta	Nessun nastro
+
+#: apps/spectrum/main/zx_game.c:414
+Menú	Menu
+
+#: apps/spectrum/main/zx_game.c:415
+Teclado	Tastiera
+
+#: apps/spectrum/main/zx_game.c:416
+Joystick	Joystick
+
+#: apps/spectrum/main/zx_game.c:425
+#: apps/spectrum/main/zx_game.c:427
+FUEGO	FUOCO
+
+#: apps/spectrum/main/zx_game.c:928
+#: apps/spectrum/main/zx_game.c:1064
+Tocá para volver	Tocca per tornare
+
+#: apps/spectrum/main/zx_game.c:1059
+#: apps/spectrum/main/zx_game.c:1107
+#: apps/spectrum/main/zx_game.c:1206
+Cargando...	Caricamento...
+
+#: apps/spectrum/main/zx_lib.c:183
+#: apps/spectrum/main/zx_lib.c:415
+Buscando programas...	Ricerca programmi...
+
+#: apps/spectrum/main/zx_lib.c:232
+BASIC	BASIC
+
+#: apps/spectrum/main/zx_lib.c:251
+%d programa	%d programma
+
+#: apps/spectrum/main/zx_lib.c:251
+%d programas	%d programmi
+
+#: apps/spectrum/main/zx_lib.c:266
+No hay programas en la tarjeta	Nessun programma sulla microSD
+
+#: apps/spectrum/main/zx_lib.c:271
+Poné cintas (.tap, .tzx), snapshots (.z80, .sna) o discos del +3 (.dsk) en la carpeta %s de la tarjeta, sueltos, en un .zip o una carpeta por juego. Mientras tanto, prendé una máquina de arriba y escribí en BASIC.	Metti nastri (.tap, .tzx), snapshot (.z80, .sna) o dischi del +3 (.dsk) nella cartella %s della microSD, sciolti, in uno .zip o una cartella per gioco. Intanto accendi una delle macchine qui sopra e scrivi in BASIC.
+
+#: apps/spectrum/main/zx_menu.c:227
+#: apps/spectrum/main/zx_menu.c:306
+#: apps/spectrum/main/zx_menu.c:308
+No	No
+
+#: apps/spectrum/main/zx_menu.c:227
+Sí	Sì
+
+#: apps/spectrum/main/zx_menu.c:245
+Seguir	Continua
+
+#: apps/spectrum/main/zx_menu.c:246
+Reiniciar	Riavvia
+
+#: apps/spectrum/main/zx_menu.c:247
+Salir	Esci
+
+#: apps/spectrum/main/zx_menu.c:253
+Cinta	Nastro
+
+#: apps/spectrum/main/zx_menu.c:257
+Parar	Stop
+
+#: apps/spectrum/main/zx_menu.c:258
+Reproducir	Riproduci
+
+#: apps/spectrum/main/zx_menu.c:259
+Rebobinar	Riavvolgi
+
+#: apps/spectrum/main/zx_menu.c:260
+Carga rápida	Caricamento rapido
+
+#: apps/spectrum/main/zx_menu.c:261
+Escuchar la cinta	Ascolta il nastro
+
+#: apps/spectrum/main/zx_menu.c:264
+Mudo	Muto
+
+#: apps/spectrum/main/zx_menu.c:265
+Volumen	Volume
+
+#: apps/spectrum/main/zx_menu.c:267
+Todos los programas	Tutti i programmi
+
+#: apps/spectrum/main/zx_menu.c:267
+Sólo este	Solo questo
+
+#: apps/spectrum/main/zx_menu.c:268
+Estos ajustes valen para	Queste impostazioni valgono per
+
+#: apps/spectrum/main/zx_menu.c:270
+Joystick: A elige, B vuelve, START sigue jugando.	Controller: A sceglie, B torna indietro, START continua a giocare.
+
+#: apps/spectrum/main/zx_menu.c:279
+Colores	Colori
+
+#: apps/spectrum/main/zx_menu.c:306
+Suaves	Leggere
+
+#: apps/spectrum/main/zx_menu.c:306
+Marcadas	Marcate
+
+#: apps/spectrum/main/zx_menu.c:307
+Líneas de barrido	Scanline
+
+#: apps/spectrum/main/zx_menu.c:308
+Suave	Leggera
+
+#: apps/spectrum/main/zx_menu.c:308
+Marcada	Marcata
+
+#: apps/spectrum/main/zx_menu.c:309
+Máscara de televisor	Maschera TV
+
+#: apps/spectrum/main/zx_menu.c:312
+Brillo	Luminosità
+
+#: apps/spectrum/main/zx_menu.c:313
+Entero	Intero
+
+#: apps/spectrum/main/zx_menu.c:313
+Fino	Sottile
+
+#: apps/spectrum/main/zx_menu.c:313
+Sin borde	Senza bordo
+
+#: apps/spectrum/main/zx_menu.c:314
+Borde	Bordo
+
+#: apps/spectrum/main/zx_menu.c:315
+Entera (nítida)	Intera (nitida)
+
+#: apps/spectrum/main/zx_menu.c:315
+Llenar	Riempi
+
+#: apps/spectrum/main/zx_menu.c:316
+Escala	Scala
+
+#: apps/spectrum/main/zx_menu.c:323
+Automático	Automatico
+
+#: apps/spectrum/main/zx_menu.c:325
+Modelo	Modello
+
+#: apps/spectrum/main/zx_menu.c:338
+Un snapshot corre siempre en la máquina donde se sacó.	Uno snapshot gira sempre sulla macchina dove è stato fatto.
+
+#: apps/spectrum/main/zx_menu.c:339
+Un disco corre siempre en el +3.	Un disco gira sempre sul +3.
+
+#: apps/spectrum/main/zx_menu.c:340
+Automático: un 128K para las cintas. El cambio vale al cargar de nuevo.	Automatico: un 128K per i nastri. La modifica vale quando ricarichi.
+
+#: apps/spectrum/main/zx_menu.c:344
+Cargar de nuevo	Ricarica
+
+#: apps/spectrum/main/zx_menu.c:346
+Cursor	Cursor
+
+#: apps/spectrum/main/zx_menu.c:347
+Interfaz del joystick	Interfaccia joystick
+
+#: apps/spectrum/main/zx_menu.c:359
+Sinclair 1: 6 7 8 9 0. Sinclair 2: 1 2 3 4 5. Cursor: 5 6 7 8 0. QAOP: Q A O P y espacio.	Sinclair 1: 6 7 8 9 0. Sinclair 2: 1 2 3 4 5. Cursor: 5 6 7 8 0. QAOP: Q A O P e spazio.
+
+#: apps/spectrum/main/zx_menu.c:365
+Siempre	Sempre
+
+#: apps/spectrum/main/zx_menu.c:365
+Nunca	Mai
+
+#: apps/spectrum/main/zx_menu.c:365
+Sin teclado físico	Senza tastiera fisica
+
+#: apps/spectrum/main/zx_menu.c:366
+Teclado en pantalla	Tastiera su schermo
+
+#: apps/spectrum/main/zx_menu.c:367
+Con \"Sin teclado físico\", se oculta solo cuando hay un teclado enchufado en la placa. La tecla Teclado de la barra lo muestra y lo oculta igual.	Con \"Senza tastiera fisica\", si nasconde da sola quando c'è una tastiera collegata alla scheda. Il tasto Tastiera della barra la mostra e la nasconde comunque.
+
+#: apps/spectrum/main/zx_menu.c:369
+Joystick en pantalla	Joystick su schermo
+
+#: apps/spectrum/main/zx_menu.c:371
+Botón B	Pulsante B
+
+#: apps/spectrum/main/zx_menu.c:371
+Botón L	Pulsante L
+
+#: apps/spectrum/main/zx_menu.c:371
+Botón R	Pulsante R
+
+#: apps/spectrum/main/zx_menu.c:372
+Teclas en los botones del joystick	Tasti sui pulsanti del controller
+
+#: apps/spectrum/main/zx_menu.c:380
+Fuego	Fuoco
+
+#: apps/spectrum/main/zx_menu.c:390
+A es el fuego del joystick; START abre este menú.	A è il fuoco del joystick; START apre questo menu.
+
+#: apps/spectrum/main/zx_menu.c:538
+Juego	Gioco
+
+#: apps/spectrum/main/zx_menu.c:538
+Imagen	Immagine
+
+#: apps/spectrum/main/zx_menu.c:538
+Máquina	Macchina
+
+#: apps/spectrum/main/zx_menu.c:538
+Controles	Controlli
+
+#: apps/spectrum/main/zx_run.c:241
+No se pudo leer el programa	Impossibile leggere il programma
+
+#: apps/spectrum/main/zx_run.c:251
+Este snapshot es de una máquina que la app no tiene	Questo snapshot è di una macchina che l'app non ha
+
+#: apps/spectrum/main/zx_run.c:261
+#: apps/spectrum/main/zx_run.c:544
+Falta memoria	Memoria esaurita
+
+#: apps/spectrum/main/zx_run.c:288
+El disco está dañado o no es de +3	Il disco è danneggiato o non è del +3
+
+#: apps/spectrum/main/zx_run.c:295
+La cinta está dañada	Il nastro è danneggiato
+
+#: apps/spectrum/main/zx_run.c:320
+El snapshot está dañado	Lo snapshot è danneggiato
+
+#: apps/spectrum/main/zx_run.c:554
+Otra app está usando el procesador	Un'altra app sta usando il processore
