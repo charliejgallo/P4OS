@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.40.1 — 2026-12-11
+
+The DOS app, updated in the Store; the firmware is 0.40.0's.
+
+- **Windows 3.0, 3.1 and 3.11 run in standard mode** (`WIN /S`): the 286
+  has its protected mode now (descriptors, the four rings, gates, tasks,
+  its exceptions, LOADALL), 1 to 4 MB of extended memory chosen in the menu,
+  the A20 line, INT 15h's block moves and the AT's ways back to real mode
+  that DOSX and HIMEM.SYS use. On the board Program Manager is up some 20 s
+  after opening the app, and an idle Windows (which polls INT 2Fh 1689h
+  instead of halting) leaves the core at 3 %. Windows is not in the app:
+  you bring your own disks; `apps/dos/README.md` has how to install it.
+- **The interpreter, four times faster on the board**: from 1.2 to about
+  5 million instructions a second, a 286 at 40 MHz (one loop function,
+  threaded dispatch, lazy flags for shifts and MUL, the rare paths out of
+  the common one), measured on a busy loop with no waits.
+- **Fixed: a file changed in place came back to the card as zeros** outside
+  the bytes changed (the C: made from the card's folder emptied its copy
+  before reading the rest from it). Windows' Setup hit it in USER.EXE; any
+  program that rewrites part of a save file did too. In 0.40.0.
+
 ## 0.40.0 — 2026-12-10
 
 Old computers and consoles, as apps of the Store, each tried on the board
