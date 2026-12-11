@@ -276,6 +276,7 @@ struct xt {
     int      poll_n;                /* how many in a row, close together */
     uint32_t idle_halts;            /* the times it slept, for the log */
     bool     idle_woke;             /* an IRQ since Windows's last idle call */
+    bool     slept;                 /* halted in a frame (cleared by the caller) */
     uint32_t activity;              /* video memory and port writes     */
     uint32_t poll_activity;
 

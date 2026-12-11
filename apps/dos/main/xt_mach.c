@@ -1149,7 +1149,10 @@ void xt_frame_cpu(xt_t *m)
             xt_bios_warm_reset(m);
             m->cyc = 0;
         }
-        if (m->halted && m->cyc > 0) m->cyc = 0;
+        if (m->halted) {
+            m->slept = true;
+            if (m->cyc > 0) m->cyc = 0;
+        }
         m->slice_cyc = m->cyc;
         m->ticks = next;
         if (m->ticks >= m->pit0_next) pit0_fire(m);
