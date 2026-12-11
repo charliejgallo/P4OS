@@ -45,10 +45,10 @@ Encendiendo la PC...	Switching the PC on...
 #: apps/dos/main/ds_menu.c:255
 #: apps/dos/main/ds_menu.c:393
 #: apps/dos/main/ds_menu.c:395
-No	No
+No	Off
 
 #: apps/dos/main/ds_menu.c:255
-Sí	Yes
+Sí	On
 
 #: apps/dos/main/ds_menu.c:274
 %.1f MHz, %.0f%% del procesador de la placa	%.1f MHz, %.0f%% of the board's processor
