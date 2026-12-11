@@ -417,16 +417,28 @@ static uint8_t kbd_read(xt_t *m)
 }
 
 /* a byte the CPU sent to the keyboard (port 60h) */
+/* An AT's way back from protected mode: the CPU reset (by the 8042, port
+ * 92h, a triple fault), the memory kept; the BIOS's POST looks at the
+ * CMOS's shutdown byte (0Fh) and may go straight to 40:67. The CPU stops
+ * here: the slice's budget is spent. */
+void xt_cpu_reset_request(xt_t *m)
+{
+    m->cpu_reset = true;
+    m->cyc = -1000000;
+}
+
 static void kbd_data(xt_t *m, uint8_t v)
 {
     xt_kbd_t *k = &m->kbd;
     if (k->cmd == 0x60) {                       /* the 8042's command byte */
         k->cmd = 0;
+        k->cmdbyte = v;
         return;
     }
     if (k->cmd == 0xD1) {                       /* the output port: A20, reset */
         k->cmd = 0;
-        if (!(v & 1)) m->reboot = true;
+        if (m->cfg.cpu == XT_CPU_286) xt_set_a20(m, (v & 2) != 0);
+        if (!(v & 1)) xt_cpu_reset_request(m);
         return;
     }
     if (k->cmd == 0xED || k->cmd == 0xF3) {     /* the LEDs', the rate's byte */
@@ -447,12 +459,20 @@ static void kbd_cmd(xt_t *m, uint8_t v)
 {
     xt_kbd_t *k = &m->kbd;
     switch (v) {
-    case 0x20: k->latch = 0x45; k->full = true; break;
+    case 0x20: k->latch = k->cmdbyte; k->full = true; break;
     case 0x60: case 0xD1: k->cmd = v; break;
     case 0xAA: k->latch = 0x55; k->full = true; break;
     case 0xAB: k->latch = 0x00; k->full = true; break;
-    case 0xFE: case 0xF0: case 0xFC: m->reboot = true; break;
-    default: break;
+    case 0xD0:                                  /* the output port: A20 (bit 1), not in reset (0) */
+        k->latch = (uint8_t)(0xDD | (m->a20 ? 2 : 0));
+        k->full = true;
+        break;
+    case 0xDD: if (m->cfg.cpu == XT_CPU_286) xt_set_a20(m, false); break;
+    case 0xDF: if (m->cfg.cpu == XT_CPU_286) xt_set_a20(m, true); break;
+    default:
+        /* F0-FF: a pulse on the output port's low bits; bit 0, the reset */
+        if (v >= 0xF0 && !(v & 1)) xt_cpu_reset_request(m);
+        break;
     }
 }
 
@@ -776,7 +796,7 @@ static uint8_t xt_in_(xt_t *m, uint16_t port)
     case 0x82: return m->dma.page[3];
     case 0x83: return m->dma.page[1];
     case 0x87: return m->dma.page[0];
-    case 0x92: return m->sysctl;
+    case 0x92: return (uint8_t)((m->sysctl & ~3) | (m->a20 ? 2 : 0));
     case 0x201: return joy_in(m);
     default: break;
     }
@@ -821,9 +841,12 @@ void xt_out(xt_t *m, uint16_t port, uint8_t v)
     case 0x82: m->dma.page[3] = v; return;
     case 0x83: m->dma.page[1] = v; return;
     case 0x87: m->dma.page[0] = v; return;
-    case 0x92:
+    case 0x92:                                  /* the "fast" A20 and reset */
+        if (m->cfg.cpu == XT_CPU_286) {
+            xt_set_a20(m, (v & 2) != 0);
+            if ((v & 1) && !(m->sysctl & 1)) xt_cpu_reset_request(m);
+        }
         m->sysctl = v;
-        if (v & 1) m->reboot = true;
         return;
     case 0x201: m->joy.fired = xt_now(m); return;
     default: break;
@@ -843,6 +866,14 @@ void xt_out(xt_t *m, uint16_t port, uint8_t v)
 /* ---------------------------------------------------------------------------
  * Memory
  * ------------------------------------------------------------------------ */
+
+void xt_set_a20(xt_t *m, bool on)
+{
+    if (m->a20 == on && m->amask) return;
+    m->a20 = on;
+    m->amask = on ? 0xFFFFFF : 0xFFFFF;
+    xt_cpu_remap(m);                            /* the windows across 1 MB */
+}
 
 uint8_t xt_mem_rd(xt_t *m, uint32_t a)
 {
@@ -869,10 +900,12 @@ void xt_mem_wr(xt_t *m, uint32_t a, uint8_t v)
 void xt_map(xt_t *m)
 {
     int ram_pages = m->cfg.mem_kb / 64;
-    for (int i = 0; i < 16; i++) {
+    int top = (int)(m->mem_size >> 16);         /* 16 + the extended's pages */
+    for (int i = 0; i < 256; i++) {
         m->rd[i] = m->wr[i] = NULL;
-        if (i < ram_pages) m->rd[i] = m->wr[i] = m->mem + (uint32_t)i * 0x10000;
+        if (i < ram_pages || (i >= 16 && i < top)) m->rd[i] = m->wr[i] = m->mem + (uint32_t)i * 0x10000;
     }
+    m->rd[0xFF] = m->rom;                       /* the ROM again under 16 MB, as an AT */
     /* a last part page (640 KB is 10 whole ones) */
     m->rd[0xB] = m->mem + 0xB0000;              /* reads straight, writes mark the picture */
     m->rd[0xF] = m->rom;
@@ -895,7 +928,11 @@ bool xt_init(xt_t *m, const xt_config_t *cfg)
     m->cfg = *cfg;
     if (m->cfg.mem_kb < 128 || m->cfg.mem_kb > 640) m->cfg.mem_kb = 640;
     m->cfg.mem_kb &= ~63;
-    m->mem = psram(XT_MEM_SIZE);
+    if (m->cfg.cpu != XT_CPU_286 || m->cfg.ext_kb < 0) m->cfg.ext_kb = 0;
+    if (m->cfg.ext_kb > XT_EXT_MAX_KB) m->cfg.ext_kb = XT_EXT_MAX_KB;
+    m->cfg.ext_kb &= ~63;
+    m->mem_size = XT_MEM_SIZE + (uint32_t)m->cfg.ext_kb * 1024;
+    m->mem = psram(m->mem_size);
     m->vram = psram(256 * 1024);
     m->fb = psram(XT_FB_W * XT_FB_H);
     if (!m->mem || !m->vram || !m->fb) {
@@ -928,7 +965,10 @@ void xt_free(xt_t *m)
 
 void xt_reset(xt_t *m)
 {
-    memset(m->mem, 0, XT_MEM_SIZE);
+    memset(m->mem, 0, m->mem_size);
+    m->a20 = false;
+    m->amask = 0xFFFFF;
+    m->cpu_reset = false;
     memset(m->vram, 0, 256 * 1024);
     memset(m->pic, 0, sizeof m->pic);
     m->pic[0].imr = m->pic[1].imr = 0xFF;
@@ -952,6 +992,16 @@ void xt_reset(xt_t *m)
     m->cmos[0x14] = 0x01;                       /* equipment */
     m->cmos[0x15] = (uint8_t)m->cfg.mem_kb;
     m->cmos[0x16] = (uint8_t)(m->cfg.mem_kb >> 8);
+    m->cmos[0x17] = m->cmos[0x30] = (uint8_t)m->cfg.ext_kb;    /* the extended, KB */
+    m->cmos[0x18] = m->cmos[0x31] = (uint8_t)(m->cfg.ext_kb >> 8);
+    m->cmos[0x12] = 0x00;                       /* no hard disk types: the BIOS's own */
+    {
+        unsigned sum = 0;                       /* the checksum of 10h-2Dh */
+        for (int i = 0x10; i <= 0x2D; i++) sum += m->cmos[i];
+        m->cmos[0x2E] = (uint8_t)(sum >> 8);
+        m->cmos[0x2F] = (uint8_t)sum;
+    }
+    m->kbd.cmdbyte = 0x45;
     m->reboot = false;
     m->halted = false;
     m->joy.fired = 0;
@@ -1007,6 +1057,10 @@ void xt_frame_cpu(xt_t *m)
         m->slice_cyc = m->cyc;
         m->slice_end = next;
         if (m->cyc > 0) xt_cpu_run(m);
+        if (m->cpu_reset) {                     /* the 286 back to real mode */
+            xt_bios_warm_reset(m);
+            m->cyc = 0;
+        }
         if (m->halted && m->cyc > 0) m->cyc = 0;
         m->slice_cyc = m->cyc;
         m->ticks = next;

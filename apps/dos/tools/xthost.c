@@ -7,13 +7,13 @@
  * Options: -c <folder> (C:, a folder), -C <image> (C:, a hard disk image),
  * -a <image> (A:), -b <image> (B:), -v cga|ega|vga|hgc, -p 8088|286,
  * -k <kHz> (the clock; 0 as fast as it goes), -A (boot A:), -n (no
- * AdLib/SB), -w <wav> (the sound, into a file), -P (the CPU's profile
+ * AdLib/SB), -x <KB> (a 286's extended memory), -w <wav> (the sound, into a file), -P (the CPU's profile
  * after each run: the share of each part, as the app logs it).
  *
  * Commands, in order: f<N> run N frames; t<text> type it (\n is Enter);
  * k<hex> a scancode pressed and let go (e0xx for the gray ones); s<file>
  * the screen into a BMP; m<dx>,<dy>,<buttons> the mouse; q sync the
- * folder; i print the CPU's state.
+ * folder; i print the CPU's state; v the text screen, as text.
  *
  * It prints how long each run took in the Mac's CPU time, and the
  * emulated MHz that corresponds to.
@@ -229,6 +229,7 @@ int main(int argc, char **argv)
         else if (!strcmp(o, "-D")) use_defer = true;
         else if (!strcmp(o, "-P")) use_prof = xt_prof_on = true;
         else if (!strcmp(o, "-k")) cfg.khz = (uint32_t)atoi(argv[++i]);
+        else if (!strcmp(o, "-x")) cfg.ext_kb = atoi(argv[++i]);
         else if (!strcmp(o, "-w")) {
             wav = fopen(argv[++i], "wb");
             if (wav) fseek(wav, 44, SEEK_SET);
@@ -313,6 +314,21 @@ int main(int argc, char **argv)
                    (unsigned long long)m->pit0_next, m->pit[0].mode, m->pit[0].reload, m->pit[0].armed,
                    (unsigned long long)m->pit[0].start);
             break;
+        case 'v': {                             /* the text screen (80x25 at B800), as text */
+            uint16_t start = (uint16_t)(m->v.crtc[12] << 8 | m->v.crtc[13]);
+            for (int y = 0; y < 25; y++) {
+                char line[81];
+                int n = 0;
+                for (int x = 0; x < 80; x++) {
+                    uint8_t ch = m->mem[0xB8000 + (((uint32_t)start + (uint32_t)(y * 80 + x)) * 2 & 0x7FFF)];
+                    line[n++] = ch >= 32 && ch < 127 ? (char)ch : ' ';
+                }
+                while (n && line[n - 1] == ' ') n--;
+                line[n] = 0;
+                printf("|%s\n", line);
+            }
+            break;
+        }
         case 'i':
             printf("CS:IP %04X:%04X SS:SP %04X:%04X AX %04X BX %04X CX %04X DX %04X FL %04X halted %d mode %02X, "
                    "%u instructions\n",

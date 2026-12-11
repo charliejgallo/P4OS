@@ -60,12 +60,50 @@
 /* memory, through the segments' windows */
 #undef PUSH
 #undef POP
-#define RB(s, o)      P_IN(XT_PROF_MEM, rb_s(m, s, o))
-#define RW(s, o)      P_IN(XT_PROF_MEM, rw_s(m, s, o))
-#define WB(s, o, v)   P_DO(XT_PROF_MEM, wb_s(m, s, o, v))
-#define WW(s, o, v)   P_DO(XT_PROF_MEM, ww_s(m, s, o, v))
-#define PUSH(v)       P_DO(XT_PROF_MEM, SP -= 2; ww_s(m, XS_SS, SP, (uint16_t)(v)))
-#define POP()         P_IN(XT_PROF_MEM, pop16(m))
+/* The window's one compare, or the slow way; that one may leave a
+ * protected-mode fault waiting (a limit, the rights): then the
+ * instruction stops there, undone, and the fault is delivered from its
+ * start (pm_pending). Real mode never has one. */
+#define PMCHK() do { if (UNLIKELY(m->pmfault)) goto pm_pending; } while (0)
+#define RB(s, o) P_IN(XT_PROF_MEM, ({                                   \
+        int rbs_ = (s);                                                 \
+        uint32_t rbo_ = (o);                                            \
+        uint8_t rbv_;                                                   \
+        if (LIKELY(rbo_ < m->srlimb[rbs_])) rbv_ = m->srd[rbs_][rbo_];  \
+        else { rbv_ = rb_slow(m, rbs_, rbo_); PMCHK(); }                \
+        rbv_; }))
+#define RW(s, o) P_IN(XT_PROF_MEM, ({                                   \
+        int rws_ = (s);                                                 \
+        uint32_t rwo_ = (o), rwv_;                                      \
+        if (LIKELY(rwo_ < m->srlim[rws_])) {                            \
+            const uint8_t *rwp_ = m->srd[rws_];                         \
+            rwv_ = (uint32_t)rwp_[rwo_] | (uint32_t)rwp_[rwo_ + 1] << 8; \
+        } else { rwv_ = rw_slow(m, rws_, rwo_); PMCHK(); }              \
+        rwv_; }))
+#define WB(s, o, v) P_DO(XT_PROF_MEM, {                                 \
+        int wbs_ = (s);                                                 \
+        uint32_t wbo_ = (o);                                            \
+        uint8_t wbv_ = (uint8_t)(v);                                    \
+        if (LIKELY(wbo_ < m->swlimb[wbs_])) m->swr[wbs_][wbo_] = wbv_;  \
+        else { wb_slow(m, wbs_, wbo_, wbv_); PMCHK(); } })
+#define WW(s, o, v) P_DO(XT_PROF_MEM, {                                 \
+        int wws_ = (s);                                                 \
+        uint32_t wwo_ = (o);                                            \
+        uint16_t wwv_ = (uint16_t)(v);                                  \
+        if (LIKELY(wwo_ < m->swlim[wws_])) {                            \
+            uint8_t *wwp_ = m->swr[wws_];                               \
+            wwp_[wwo_] = (uint8_t)wwv_;                                 \
+            wwp_[wwo_ + 1] = (uint8_t)(wwv_ >> 8);                      \
+        } else { ww_slow(m, wws_, wwo_, wwv_); PMCHK(); } })
+/* the stack: SP moves once the write is done (a fault leaves it) */
+#define PUSH(v) do {                                                    \
+        uint16_t puv_ = (uint16_t)(v), pus_ = (uint16_t)(SP - 2);       \
+        WW(XS_SS, pus_, puv_);                                          \
+        SP = pus_;                                                      \
+    } while (0)
+#define POP() ({ uint16_t pov_ = (uint16_t)RW(XS_SS, SP); SP = (uint16_t)(SP + 2); pov_; })
+/* the top of the stack, SP not moved yet */
+#define PEEK(n) ((uint16_t)RW(XS_SS, (uint16_t)(SP + (n))))
 
 /* the flags, from the lazy state */
 #define COND(c)       P_IN(XT_PROF_FLAGS, cond(m, c))
@@ -125,7 +163,23 @@
 #define PUT16(v) do { uint16_t v_ = (uint16_t)(v); if (e_mod == 3) m->r.w[e_rm] = v_; else { left -= 8; WW(e_seg, e_off, v_); } } while (0)
 
 /* the 286's exceptions and the invalid opcodes */
-#define FAULT(n)  OUTCALL(XT_PROF_IO, fault(m, n))
+#define PMFAULT(v, e) do { xt_pm_raise(m, v, e); goto pm_pending; } while (0)
+#define FAULT(n) do {                                                   \
+        if (UNLIKELY(m->pm)) PMFAULT(n, 0);                             \
+        OUTCALL(XT_PROF_IO, fault(m, n));                               \
+    } while (0)
+/* a call into xt_pm.c: its fault, if any, waits; the instruction stops */
+#define PMCALL(stmt) do { OUTCALL(XT_PROF_IO, stmt); PMCHK(); } while (0)
+/* a segment register: real mode at once; protected mode, its descriptor */
+#define LOADSEG(sr, v) do {                                             \
+        int lss_ = (sr);                                                \
+        uint16_t lsv_ = (uint16_t)(v);                                  \
+        if (UNLIKELY(m->pm)) PMCALL(xt_pm_load_seg(m, lss_, lsv_));     \
+        else xt_cpu_setseg(m, lss_, lsv_);                              \
+    } while (0)
+/* protected mode: what CPL > IOPL may not do */
+#define IOPL_CHECK() do { if (UNLIKELY(m->pm) && m->cpl > ((FL >> 12) & 3)) PMFAULT(13, 0); } while (0)
+#define CPL0_CHECK() do { if (UNLIKELY(m->pm) && m->cpl) PMFAULT(13, 0); } while (0)
 #define INVALID() do { if (m->is286) FAULT(6); } while (0)
 
 #define ACCOUNT() do { icount++; } while (0)
@@ -144,17 +198,29 @@
 #define NEXT() do {                                                     \
         P_TO(XT_PROF_LOOP);                                             \
         ACCOUNT();                                                      \
-        if (UNLIKELY(left <= 0)) goto next_rare;                        \
-        P_OPSTART();                                                    \
-        P_TO(XT_PROF_DECODE);                                           \
-        pfx = 0;                                                        \
-        if (UNLIKELY(ip >= lim)) goto refill;                           \
-        ip0 = ip;                                                       \
-        op = FETCH8_RAW();                                              \
-        P_OP();                                                         \
-        P_TO(XT_PROF_EXEC);                                             \
-        goto *T[op];                                                    \
+        /* the common way falls through to the jump; the rare ones are   \
+         * plain jumps after it, each from a block of its own (the empty \
+         * asm: GCC would fold the block into the branch, which then     \
+         * can't reach: a conditional branch reaches 4 KB, the loop is   \
+         * 60, and it becomes a branch over a jump, taken every time) */ \
+        if (LIKELY(left > 0)) {                                         \
+            P_OPSTART();                                                \
+            P_TO(XT_PROF_DECODE);                                       \
+            pfx = 0;                                                    \
+            if (LIKELY(ip < lim)) {                                     \
+                ip0 = ip;                                               \
+                op = FETCH8_RAW();                                      \
+                P_OP();                                                 \
+                P_TO(XT_PROF_EXEC);                                     \
+                goto *T[op];                                            \
+            }                                                           \
+            STUB();                                                     \
+            goto refill;                                                \
+        }                                                               \
+        STUB();                                                         \
+        goto next_rare;                                                 \
     } while (0)
+#define STUB() __asm__ volatile("")
 #endif
 
 /* CS changed: the code's pointer again */
@@ -258,7 +324,9 @@ next_rare:
     bias = 0;
     if (UNLIKELY(rare & 1)) {
         rare &= ~1u;
+        ip0 = ip;                           /* a fault delivering it: from here */
         OUTCALL(XT_PROF_LOOP, xt_cpu_int(m, 1));
+        PMCHK();
     }
     if (UNLIKELY(rare & 2) || left <= 0) goto out;
     if (!(rare & 4)) goto start;
@@ -268,7 +336,9 @@ slow:
     if (m->irq_ready && (FL & XF_IF)) {
         int v = xt_pic_ack(m);
         if (v >= 0) {
+            ip0 = ip;
             OUTCALL(XT_PROF_LOOP, xt_cpu_int(m, (uint8_t)v));
+            PMCHK();
             left -= 61;
         }
     }
@@ -287,7 +357,9 @@ next_noirq:                                 /* MOV SS, POP SS, STI: one more fir
     bias = 0;
     if (UNLIKELY(rare & 1)) {
         rare &= ~1u;
+        ip0 = ip;
         OUTCALL(XT_PROF_LOOP, xt_cpu_int(m, 1));
+        PMCHK();
     }
     if (UNLIKELY(rare & 2) || left <= 0) {
         m->no_irq = true;
@@ -308,9 +380,9 @@ start:
     pfx = 0;
     if (LIKELY(ip < lim)) goto fetch;
 refill:                                     /* CS's window, or a copy */
-    cp = m->srd[XS_CS];
-    if (LIKELY(cp != NULL) && ip <= 0xFFE0) {
-        lim = 0xFFE1;
+    cp = m->cwin;
+    if (LIKELY(cp != NULL) && ip < m->cwlim) {
+        lim = m->cwlim;
     } else {
         ip &= 0xFFFF;
         cp = code_copy(m, cbuf, (uint16_t)ip);
@@ -475,14 +547,16 @@ dispatch:
         left -= 14;
         NEXT();
     case 0x07: op_07: case 0x1F: op_1F: {
-        uint16_t v = POP();
-        xt_cpu_setseg(m, op >> 3, v);
+        uint16_t v = PEEK(0);
+        LOADSEG(op >> 3, v);
+        SP = (uint16_t)(SP + 2);
         left -= 12;
         NEXT();
     }
     case 0x17: op_17: {
-        uint16_t v = POP();
-        xt_cpu_setseg(m, XS_SS, v);
+        uint16_t v = PEEK(0);
+        LOADSEG(XS_SS, v);
+        SP = (uint16_t)(SP + 2);
         left -= 12;
         goto next_noirq;
     }
@@ -494,20 +568,99 @@ dispatch:
             break;
         }
         {
+            /* the 286's own: protected mode's system instructions */
             uint8_t o2 = FETCH8();
-            if (o2 == 0x01) {
+            switch (o2) {
+            case 0x00:                              /* SLDT STR LLDT LTR VERR VERW */
+                if (!m->pm) {
+                    FAULT(6);
+                    break;
+                }
                 MODRM();
-                if (e_reg == 4) PUT16(0xFFF0);                      /* SMSW */
-                else if (e_reg == 6) (void)GET16();                 /* LMSW: real mode stays */
-                else FAULT(6);
-            } else if (o2 == 0x05 || o2 == 0x06) {
-                /* LOADALL, CLTS: nothing to do in real mode */
-            } else {
+                switch (e_reg) {
+                case 0: PUT16(m->ldt_sel); break;
+                case 1: PUT16(m->tr_sel); break;
+                case 2: { uint16_t v = GET16(); CPL0_CHECK(); PMCALL(xt_pm_lldt(m, v)); break; }
+                case 3: { uint16_t v = GET16(); CPL0_CHECK(); PMCALL(xt_pm_ltr(m, v)); break; }
+                case 4: case 5: {
+                    uint16_t v = GET16(), o;
+                    bool z = xt_pm_probe(m, v, e_reg == 4 ? 2 : 3, &o);
+                    FSYNC();
+                    FL = (uint16_t)((FL & ~XF_ZF) | (z ? XF_ZF : 0));
+                    break;
+                }
+                default: FAULT(6);
+                }
+                left -= 15;
+                break;
+            case 0x01:                              /* SGDT SIDT LGDT LIDT SMSW LMSW */
+                MODRM();
+                if (e_reg <= 3) {
+                    if (e_mod == 3) {
+                        FAULT(6);
+                        break;
+                    }
+                    uint32_t *bp = e_reg & 1 ? &m->idt_base : &m->gdt_base;
+                    uint16_t *lp = e_reg & 1 ? &m->idt_limit : &m->gdt_limit;
+                    if (e_reg <= 1) {               /* the 286 stores FFh as the top byte */
+                        WW(e_seg, e_off, *lp);
+                        WW(e_seg, (uint16_t)(e_off + 2), (uint16_t)*bp);
+                        WW(e_seg, (uint16_t)(e_off + 4), (uint16_t)(0xFF00 | (*bp >> 16)));
+                    } else {
+                        CPL0_CHECK();
+                        uint16_t l = (uint16_t)RW(e_seg, e_off), b0 = (uint16_t)RW(e_seg, (uint16_t)(e_off + 2));
+                        uint8_t b2 = RB(e_seg, (uint16_t)(e_off + 4));
+                        *lp = l;
+                        *bp = b0 | (uint32_t)b2 << 16;
+                    }
+                } else if (e_reg == 4) {
+                    PUT16(0xFFF0 | m->msw);
+                } else if (e_reg == 6) {            /* LMSW: PE may be set, not cleared */
+                    uint16_t v = GET16();
+                    CPL0_CHECK();
+                    bool was = m->pm;
+                    m->msw = (uint16_t)((m->msw & XMSW_PE) | (v & 0x0F));
+                    if (!was && (m->msw & XMSW_PE)) {
+                        m->pm = true;
+                        m->cpl = 0;
+                        xt_cpu_remap(m);            /* the windows by the rights now */
+                        lim = 0;
+                    }
+                } else {
+                    FAULT(6);
+                }
+                left -= 11;
+                break;
+            case 0x02: case 0x03: {                 /* LAR, LSL */
+                if (!m->pm) {
+                    FAULT(6);
+                    break;
+                }
+                MODRM();
+                uint16_t v = GET16(), o = 0;
+                bool z = xt_pm_probe(m, v, o2 == 0x02 ? 0 : 1, &o);
+                if (z) m->r.w[e_reg] = o;
+                FSYNC();
+                FL = (uint16_t)((FL & ~XF_ZF) | (z ? XF_ZF : 0));
+                left -= 16;
+                break;
+            }
+            case 0x05:                              /* LOADALL */
+                CPL0_CHECK();
+                OUTCALL(XT_PROF_IO, xt_pm_loadall(m));
+                lim = 0;
+                left -= 195;
+                break;
+            case 0x06:                              /* CLTS */
+                CPL0_CHECK();
+                m->msw &= (uint16_t)~XMSW_TS;
+                left -= 2;
+                break;
+            default:
                 FAULT(6);
             }
-            left -= 3;
         }
-        break;
+        goto next_slow;
 
     case 0x27: op_27: {                                    /* DAA */
         FSYNC();
@@ -635,7 +788,23 @@ dispatch:
             left -= 33;
         }
         break;
-    case 0x63: op_63: case 0x64: op_64: case 0x65: op_65: case 0x66: op_66: case 0x67: op_67:
+    case 0x63: op_63:
+        if (!m->is286) goto jcc;
+        if (!m->pm) {
+            FAULT(6);
+            break;
+        }
+        {                                           /* ARPL: the selector's RPL raised to the register's */
+            MODRM();
+            uint16_t d = GET16(), r = m->r.w[e_reg];
+            bool z = (d & 3) < (r & 3);
+            if (z) PUT16((d & ~3) | (r & 3));
+            FSYNC();
+            FL = (uint16_t)((FL & ~XF_ZF) | (z ? XF_ZF : 0));
+            left -= 10;
+        }
+        break;
+    case 0x64: op_64: case 0x65: op_65: case 0x66: op_66: case 0x67: op_67:
         if (!m->is286) goto jcc;
         FAULT(6);
         break;
@@ -671,7 +840,9 @@ dispatch:
         break;
     case 0x6C: op_6C: case 0x6D: op_6D: case 0x6E: op_6E: case 0x6F: op_6F:
         if (!m->is286) goto jcc;
+        IOPL_CHECK();
         OUTCALL(XT_PROF_IO, left -= strop(m, op, SEGOVR, REP ? 1 : 0));
+        PMCHK();
         break;
 
     /* the conditional jumps, each its condition known */
@@ -831,7 +1002,7 @@ dispatch:
             break;
         }
         uint16_t v = GET16();
-        xt_cpu_setseg(m, s, v);
+        LOADSEG(s, v);
         lim = 0;                                    /* MOV CS, the 8086's */
         left -= 2;
         if (s == XS_SS) {
@@ -861,6 +1032,11 @@ dispatch:
     case 0x99: op_99: DX = (AX & 0x8000) ? 0xFFFF : 0; left -= 5; break;
     case 0x9A: op_9A: {
         uint16_t nip = FETCH16(), ncs = FETCH16();
+        if (UNLIKELY(m->pm)) {
+            PMCALL(xt_pm_far(m, ncs, nip, true));
+            left -= 41;
+            break;
+        }
         PUSH(m->s[XS_CS]);
         PUSH((uint16_t)ip);
         SETCS(ncs);
@@ -868,7 +1044,10 @@ dispatch:
         left -= 36;
         break;
     }
-    case 0x9B: op_9B: left -= 3; break;
+    case 0x9B: op_9B:                               /* WAIT: TS with MP, #NM */
+        if ((m->msw & (XMSW_MP | XMSW_TS)) == (XMSW_MP | XMSW_TS)) FAULT(7);
+        left -= 3;
+        break;
     case 0x9C: op_9C: {
         uint16_t f = FLAGS_PUSHED();
         PUSH(f);
@@ -877,7 +1056,8 @@ dispatch:
     }
     case 0x9D: op_9D: {
         uint16_t f = POP();
-        set_flags(m, f);
+        if (UNLIKELY(m->pm)) xt_pm_popf(m, f);
+        else set_flags(m, f);
         left -= 12;
         goto next_slow;
     }
@@ -890,6 +1070,7 @@ dispatch:
     case 0xA3: op_A3: { uint16_t o = FETCH16(); WW(DSEG, o, AX); left -= 18; NEXT(); }
     case 0xA4: op_A4: case 0xA5: op_A5: case 0xA6: op_A6: case 0xA7: op_A7: case 0xAA: op_AA: case 0xAB: op_AB: case 0xAC: op_AC: case 0xAD: op_AD: case 0xAE: op_AE: case 0xAF: op_AF:
         OUTCALL(XT_PROF_MEM, left -= strop(m, op, SEGOVR, (int)REP));
+        PMCHK();
         NEXT();
     case 0xA8: op_A8: { uint8_t v = FETCH8(); logic8(m, (uint8_t)(AL & v)); left -= 4; NEXT(); }
     case 0xA9: op_A9: { uint16_t v = FETCH16(); logic16(m, (uint16_t)(AX & v)); left -= 4; NEXT(); }
@@ -942,8 +1123,8 @@ dispatch:
         }
         {
             uint16_t v = RW(e_seg, e_off), s = RW(e_seg, (uint16_t)(e_off + 2));
+            LOADSEG(op == 0xC4 ? XS_ES : XS_DS, s);
             m->r.w[e_reg] = v;
-            xt_cpu_setseg(m, op == 0xC4 ? XS_ES : XS_DS, s);
         }
         left -= 24;
         break;
@@ -990,6 +1171,11 @@ dispatch:
     case 0xCA: op_CA: case 0xCB: op_CB:
     ret_far: {
         uint16_t n = op == 0xCA ? FETCH16() : 0;
+        if (UNLIKELY(m->pm)) {
+            PMCALL(xt_pm_retf(m, n));
+            left -= 32;
+            break;
+        }
         ip = POP();
         uint16_t s = POP();
         SETCS(s);
@@ -997,17 +1183,33 @@ dispatch:
         left -= 32;
         break;
     }
-    case 0xCC: op_CC: OUTCALL(XT_PROF_IO, xt_cpu_int(m, 3)); left -= 72; break;
-    case 0xCD: op_CD: { uint8_t n = FETCH8(); OUTCALL(XT_PROF_IO, xt_cpu_int(m, n)); left -= 71; NEXT(); }
+    case 0xCC: op_CC:
+        if (UNLIKELY(m->pm)) PMCALL(xt_pm_int_soft(m, 3));
+        else OUTCALL(XT_PROF_IO, xt_cpu_int(m, 3));
+        left -= 72;
+        break;
+    case 0xCD: op_CD: {
+        uint8_t n = FETCH8();
+        if (UNLIKELY(m->pm)) PMCALL(xt_pm_int_soft(m, n));
+        else OUTCALL(XT_PROF_IO, xt_cpu_int(m, n));
+        left -= 71;
+        NEXT();
+    }
     case 0xCE: op_CE:
         if (FLAGS_NOW() & XF_OF) {
-            OUTCALL(XT_PROF_IO, xt_cpu_int(m, 4));
+            if (UNLIKELY(m->pm)) PMCALL(xt_pm_int_soft(m, 4));
+            else OUTCALL(XT_PROF_IO, xt_cpu_int(m, 4));
             left -= 73;
         } else {
             left -= 4;
         }
         break;
     case 0xCF: op_CF: {
+        if (UNLIKELY(m->pm)) {
+            PMCALL(xt_pm_iret(m));
+            left -= 44;
+            goto next_slow;
+        }
         ip = POP();
         uint16_t s = POP();
         SETCS(s);
@@ -1075,6 +1277,7 @@ dispatch:
     case 0xD7: op_D7: AL = RB(DSEG, (uint16_t)(BX + AL)); left -= 11; break;
     case 0xD8: op_D8: case 0xD9: op_D9: case 0xDA: op_DA: case 0xDB: op_DB: case 0xDC: op_DC: case 0xDD: op_DD: case 0xDE: op_DE: case 0xDF: op_DF:
         MODRM();                                    /* no coprocessor: nothing happens */
+        if (m->msw & (XMSW_EM | XMSW_TS)) FAULT(7); /* #NM: an emulator's, a task's */
         left -= 2;
         break;
 
@@ -1110,16 +1313,18 @@ dispatch:
         }
         break;
     }
-    case 0xE4: op_E4: { uint8_t p = FETCH8(); OUTCALL(XT_PROF_IO, AL = xt_in(m, p)); left -= 10; break; }
+    case 0xE4: op_E4: { uint8_t p = FETCH8(); IOPL_CHECK(); OUTCALL(XT_PROF_IO, AL = xt_in(m, p)); left -= 10; break; }
     case 0xE5: op_E5: {
         uint8_t p = FETCH8();
+        IOPL_CHECK();
         OUTCALL(XT_PROF_IO, AL = xt_in(m, p); AH = xt_in(m, (uint8_t)(p + 1)));
         left -= 14;
         break;
     }
-    case 0xE6: op_E6: { uint8_t p = FETCH8(); OUTCALL(XT_PROF_IO, xt_out(m, p, AL)); left -= 10; break; }
+    case 0xE6: op_E6: { uint8_t p = FETCH8(); IOPL_CHECK(); OUTCALL(XT_PROF_IO, xt_out(m, p, AL)); left -= 10; break; }
     case 0xE7: op_E7: {
         uint8_t p = FETCH8();
+        IOPL_CHECK();
         OUTCALL(XT_PROF_IO, xt_out(m, p, AL); xt_out(m, (uint8_t)(p + 1), AH));
         left -= 14;
         break;
@@ -1134,19 +1339,24 @@ dispatch:
     case 0xE9: op_E9: { uint16_t d = FETCH16(); ip = (uint16_t)(ip + d); left -= 15; NEXT(); }
     case 0xEA: op_EA: {
         uint16_t nip = FETCH16(), ncs = FETCH16();
+        if (UNLIKELY(m->pm)) {
+            PMCALL(xt_pm_far(m, ncs, nip, false));
+            left -= 15;
+            break;
+        }
         SETCS(ncs);
         ip = nip;
         left -= 15;
         break;
     }
     case 0xEB: op_EB: { int8_t d = (int8_t)FETCH8(); ip = (uint16_t)(ip + d); left -= 15; NEXT(); }
-    case 0xEC: op_EC: OUTCALL(XT_PROF_IO, AL = xt_in(m, DX)); left -= 8; break;
-    case 0xED: op_ED: OUTCALL(XT_PROF_IO, AL = xt_in(m, DX); AH = xt_in(m, (uint16_t)(DX + 1))); left -= 12; break;
-    case 0xEE: op_EE: OUTCALL(XT_PROF_IO, xt_out(m, DX, AL)); left -= 8; break;
-    case 0xEF: op_EF: OUTCALL(XT_PROF_IO, xt_out(m, DX, AL); xt_out(m, (uint16_t)(DX + 1), AH)); left -= 12; break;
+    case 0xEC: op_EC: IOPL_CHECK(); OUTCALL(XT_PROF_IO, AL = xt_in(m, DX)); left -= 8; break;
+    case 0xED: op_ED: IOPL_CHECK(); OUTCALL(XT_PROF_IO, AL = xt_in(m, DX); AH = xt_in(m, (uint16_t)(DX + 1))); left -= 12; break;
+    case 0xEE: op_EE: IOPL_CHECK(); OUTCALL(XT_PROF_IO, xt_out(m, DX, AL)); left -= 8; break;
+    case 0xEF: op_EF: IOPL_CHECK(); OUTCALL(XT_PROF_IO, xt_out(m, DX, AL); xt_out(m, (uint16_t)(DX + 1), AH)); left -= 12; break;
 
     case 0xF1: op_F1:                                      /* the BIOS, from the ROM */
-        if (m->s[XS_CS] != 0xF000) {
+        if (m->s[XS_CS] != 0xF000 || m->pm) {
             goto prefix;                            /* elsewhere a LOCK, as on an 8088 */
         }
         {
@@ -1157,6 +1367,7 @@ dispatch:
         }
         goto next_slow;
     case 0xF4: op_F4:
+        CPL0_CHECK();
         m->halted = true;
         left -= 2;
         goto next_slow;
@@ -1229,8 +1440,9 @@ dispatch:
     }
     case 0xF8: op_F8: FSYNC(); FL &= (uint16_t)~XF_CF; left -= 2; NEXT();
     case 0xF9: op_F9: FSYNC(); FL |= XF_CF; left -= 2; NEXT();
-    case 0xFA: op_FA: FL &= (uint16_t)~XF_IF; left -= 2; break;
+    case 0xFA: op_FA: IOPL_CHECK(); FL &= (uint16_t)~XF_IF; left -= 2; break;
     case 0xFB: op_FB:
+        IOPL_CHECK();
         FL |= XF_IF;
         left -= 2;
         goto next_noirq;
@@ -1272,6 +1484,11 @@ dispatch:
                 break;
             }
             uint16_t nip = RW(e_seg, e_off), ncs = RW(e_seg, (uint16_t)(e_off + 2));
+            if (UNLIKELY(m->pm)) {
+                PMCALL(xt_pm_far(m, ncs, nip, true));
+                left -= 53;
+                break;
+            }
             PUSH(m->s[XS_CS]);
             PUSH((uint16_t)ip);
             SETCS(ncs);
@@ -1289,6 +1506,11 @@ dispatch:
                 break;
             }
             uint16_t nip = RW(e_seg, e_off), ncs = RW(e_seg, (uint16_t)(e_off + 2));
+            if (UNLIKELY(m->pm)) {
+                PMCALL(xt_pm_far(m, ncs, nip, false));
+                left -= 24;
+                break;
+            }
             SETCS(ncs);
             ip = nip;
             left -= 24;
@@ -1316,6 +1538,11 @@ dispatch:
         __builtin_unreachable();
     }
     goto next;
+
+pm_pending:                                 /* a protected-mode fault: from the instruction's start */
+    ip = ip0;
+    OUTCALL(XT_PROF_IO, xt_pm_deliver(m));
+    goto next_slow;
 
 out:
     P_OPSTART();
@@ -1362,8 +1589,16 @@ out:
 #undef PUT8
 #undef PUT16
 #undef FAULT
+#undef PMFAULT
+#undef PMCALL
+#undef PMCHK
+#undef LOADSEG
+#undef IOPL_CHECK
+#undef CPL0_CHECK
+#undef PEEK
 #undef INVALID
 #undef ACCOUNT
 #undef DUE
 #undef SETCS
 #undef NEXT
+#undef STUB
