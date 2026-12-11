@@ -135,6 +135,13 @@ se prueba.
       segmento más rápidas): Windows quieto **2-3 % de CPU** (antes 86 %);
       moviendo el mouse 18-19 %, 16 imágenes por segundo. El modo real,
       4,78-4,86 M (un 2 % menos que 4,93).
+      **Un reinicio al cerrar DOS** (0.40.0, 2026-12-11): abierta desde la
+      tercera página del inicio, cerrada, abierta y cerrada a los 15 s;
+      panic en `lv_obj_get_scroll_x` desde `aos_home_back` (el inicio,
+      soltado para la app grande, todavía sin armar: `s_pages` NULL). Del
+      firmware, no de DOS. Arreglado en `fe5aacaa`; por OTA
+      (`v0.40.1-5-gfe5aacaa`), tres vueltas de abrir y cerrar DOS desde la
+      tercera página sin un reinicio.
 - [x] **Commodore 64 / 128** (`apps/c64`, la rama del C128 mergeada a
       `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
       `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
