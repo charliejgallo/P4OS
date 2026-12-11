@@ -1517,6 +1517,13 @@ proyecto).
   (`docs/internal/RELEASE-0.40.0.md`); "Nuevas", las siete. Notas con una
   imagen de las siete (`docs/img/release-0.40-retro.jpg`) y capturas de
   cada una. Publicada, `releases/latest` sirve su catálogo.
+- **La 0.40.1 salió el 2026-12-11** (tag `v0.40.1` en `86ac4554`): la app
+  DOS con el modo protegido del 286 y Windows 3.x en modo estándar, el
+  intérprete cuatro veces más rápido y el arreglo del disco de la tarjeta
+  que devolvía en ceros lo no tocado de un archivo. Sin firmware ni packs
+  nuevos; borrador con 84 archivos, las 651 referencias sin un error. Las
+  notas, con la captura de Windows en la placa y el aviso de que no viene
+  ninguna parte de Windows. Publicada, `releases/latest` sirve su catálogo.
 
 ## Preguntas abiertas
 
