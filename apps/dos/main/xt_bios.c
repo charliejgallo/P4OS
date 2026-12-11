@@ -788,9 +788,45 @@ static void int15(xt_t *m)
         AH = 0;
         return;
     }
-    case 0x88:
-        AX = 0;
+    case 0x87: {                                /* move a block, above 1 MB too (a 286) */
+        if (m->cfg.cpu != XT_CPU_286) break;
+        /* ES:SI: a GDT; the source's descriptor at 10h, the target's at 18h */
+        uint32_t g = XT_SEGOFF(m->s[XS_ES], m->r.w[XR_SI]);
+        uint32_t src = rd16(m, g + 0x12) | (uint32_t)rd8(m, g + 0x14) << 16;
+        uint32_t dst = rd16(m, g + 0x1A) | (uint32_t)rd8(m, g + 0x1C) << 16;
+        uint32_t n = (uint32_t)m->r.w[XR_CX] * 2;
+        if (n > 0x10000) {
+            AH = 0x03;                          /* bad count: as a 286's BIOS, a GDT error */
+            xt_bios_set_cf(m, true);
+            return;
+        }
+        bool a20 = m->a20;
+        xt_set_a20(m, true);                    /* in protected mode the 24 bits */
+        for (uint32_t i = 0; i < n; i++) xt_wb(m, dst + i, xt_rb(m, src + i));
+        xt_set_a20(m, a20);
+        m->cyc -= (int32_t)(n * 2);             /* the 286 copies a word in some 4 cycles */
+        AH = 0;
+        xt_bios_set_cf(m, false);
+        return;
+    }
+    case 0x89:                                  /* into protected mode (ES:SI a GDT) */
+        if (m->cfg.cpu != XT_CPU_286) break;
+        xt_pm_bios_enter(m, XT_SEGOFF(m->s[XS_ES], m->r.w[XR_SI]), BH, BL);
+        return;                                 /* a bad GDT: its fault waits */
+    case 0x88:                                  /* the extended memory, KB */
+        AX = m->cfg.cpu == XT_CPU_286 ? (uint16_t)m->cfg.ext_kb : 0;
         xt_bios_set_cf(m, m->cfg.cpu != XT_CPU_286);
+        return;
+    case 0x24:                                  /* A20 (PS/2 and later BIOSes) */
+        if (m->cfg.cpu != XT_CPU_286) break;
+        switch (AL) {
+        case 0x00: xt_set_a20(m, false); AH = 0; break;
+        case 0x01: xt_set_a20(m, true); AH = 0; break;
+        case 0x02: AH = 0; AL = m->a20 ? 1 : 0; m->r.w[XR_CX] = 0; break;
+        case 0x03: AH = 0; m->r.w[XR_BX] = 3; break;    /* the 8042 and port 92h */
+        default: AH = 0x86; xt_bios_set_cf(m, true); return;
+        }
+        xt_bios_set_cf(m, false);
         return;
     case 0xC0:
         xt_cpu_setseg(m, XS_ES, 0xF000);
@@ -803,9 +839,68 @@ static void int15(xt_t *m)
         xt_bios_set_cf(m, false);
         return;
     default:
-        AH = 0x86;
-        xt_bios_set_cf(m, true);
-        return;
+        break;
+    }
+    AH = 0x86;                                  /* not here (an XT's 87h, 88h, 24h) */
+    xt_bios_set_cf(m, true);
+}
+
+/* An AT's CPU reset with the memory kept: what the shutdown byte (CMOS
+ * 0Fh) asks for. 05h: the PICs' EOI and a far jump through 40:67; 0Ah:
+ * the jump without the EOI; 0Bh, 0Ch: SS:SP from 40:67 and an IRET, a
+ * RETF; 09h: a block move's return (below). Anything else is a power on. The way DOS extenders, HIMEM and
+ * Windows's DOSX come back from protected mode on a 286. */
+void xt_bios_warm_reset(xt_t *m)
+{
+    uint8_t why = m->cmos[0x0F];
+#ifdef XT_HOST
+    if (getenv("XT_PMLOG"))
+        fprintf(stderr, "cpu reset: shutdown byte %02X, from %04X:%04X pm %d, to %04X:%04X\n", why, m->s[XS_CS], m->ip,
+                m->pm, xt_rw(m, 0x469), xt_rw(m, 0x467));
+#endif
+    m->cmos[0x0F] = 0;
+    m->cpu_reset = false;
+    xt_cpu_reset(m);
+    uint16_t off = rd16(m, BDA(0x67)), seg = rd16(m, BDA(0x69));
+    switch (why) {
+    case 0x05:
+        xt_out(m, 0xA0, 0x20);
+        xt_out(m, 0x20, 0x20);
+        /* fall through */
+    case 0x0A:
+        xt_cpu_setseg(m, XS_CS, seg);
+        m->ip = off;
+        break;
+    case 0x09:
+        /* the end of an AT BIOS's own block move (INT 15h 87h): SS:SP from
+         * 40:67, then what it saved there: DS, ES, the eight registers
+         * (POPA's order) and the INT's frame. DOS extenders (Windows's
+         * DOSX) come back to real mode by it, the frame their own. */
+        xt_cpu_setseg(m, XS_SS, seg);
+        m->r.w[XR_SP] = off;
+        xt_cpu_setseg(m, XS_DS, xt_cpu_pop(m));
+        xt_cpu_setseg(m, XS_ES, xt_cpu_pop(m));
+        {
+            static const int POPA[8] = { XR_DI, XR_SI, XR_BP, XR_SP, XR_BX, XR_DX, XR_CX, XR_AX };
+            for (int i = 0; i < 8; i++) {
+                uint16_t v = xt_cpu_pop(m);
+                if (POPA[i] != XR_SP) m->r.w[POPA[i]] = v;
+            }
+        }
+        m->ip = xt_cpu_pop(m);
+        xt_cpu_setseg(m, XS_CS, xt_cpu_pop(m));
+        m->fl = (uint16_t)(xt_cpu_pop(m) & 0x0FD5);
+        break;
+    case 0x0B: case 0x0C:
+        xt_cpu_setseg(m, XS_SS, seg);
+        m->r.w[XR_SP] = off;
+        m->ip = xt_cpu_pop(m);
+        xt_cpu_setseg(m, XS_CS, xt_cpu_pop(m));
+        if (why == 0x0B) m->fl = (uint16_t)(xt_cpu_pop(m) & 0x0FD5);
+        break;
+    default:
+        m->reboot = true;                       /* a power on: the app's, the host's */
+        break;
     }
 }
 

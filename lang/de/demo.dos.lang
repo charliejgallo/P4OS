@@ -16,7 +16,7 @@ Mouse	Maus
 
 #: apps/dos/main/ds_game.c:363
 #: apps/dos/main/ds_game.c:907
-#: apps/dos/main/ds_menu.c:560
+#: apps/dos/main/ds_menu.c:571
 Discos	Disketten
 
 #: apps/dos/main/ds_game.c:368
@@ -43,214 +43,220 @@ Tocá para abrir el menú	Tippen öffnet das Menü
 Encendiendo la PC...	Der PC startet...
 
 #: apps/dos/main/ds_menu.c:255
-#: apps/dos/main/ds_menu.c:383
-#: apps/dos/main/ds_menu.c:385
+#: apps/dos/main/ds_menu.c:393
+#: apps/dos/main/ds_menu.c:395
 No	Nein
 
 #: apps/dos/main/ds_menu.c:255
 Sí	Ja
 
-#: apps/dos/main/ds_menu.c:270
+#: apps/dos/main/ds_menu.c:274
 %.1f MHz, %.0f%% del procesador de la placa	%.1f MHz, %.0f%% des Prozessors der Platine
 
-#: apps/dos/main/ds_menu.c:276
+#: apps/dos/main/ds_menu.c:280
 Seguir	Weiter
 
-#: apps/dos/main/ds_menu.c:278
+#: apps/dos/main/ds_menu.c:282
 Apagar y prender	Aus- und einschalten
 
-#: apps/dos/main/ds_menu.c:279
+#: apps/dos/main/ds_menu.c:283
 Salir	Beenden
 
-#: apps/dos/main/ds_menu.c:281
+#: apps/dos/main/ds_menu.c:285
 Mudo	Stumm
 
-#: apps/dos/main/ds_menu.c:282
+#: apps/dos/main/ds_menu.c:286
 Volumen	Lautstärke
 
-#: apps/dos/main/ds_menu.c:284
+#: apps/dos/main/ds_menu.c:288
 Velocidad	Geschwindigkeit
 
-#: apps/dos/main/ds_menu.c:288
+#: apps/dos/main/ds_menu.c:292
 Lo más rápido	So schnell wie möglich
 
-#: apps/dos/main/ds_menu.c:291
+#: apps/dos/main/ds_menu.c:295
 Muchos juegos de la época van demasiado rápido en una PC rápida: 4,77 MHz es la XT de IBM. La velocidad cambia en el momento.	Viele Spiele jener Zeit laufen auf einem schnellen PC zu schnell: 4,77 MHz ist IBMs XT. Die Geschwindigkeit ändert sich sofort.
 
-#: apps/dos/main/ds_menu.c:295
+#: apps/dos/main/ds_menu.c:299
 Los cambios de abajo valen al apagar y prender la PC.	Die Änderungen unten gelten nach dem Aus- und Einschalten des PCs.
 
-#: apps/dos/main/ds_menu.c:302
+#: apps/dos/main/ds_menu.c:306
 Procesador	Prozessor
 
-#: apps/dos/main/ds_menu.c:304
+#: apps/dos/main/ds_menu.c:308
 Placa de video	Grafikkarte
 
-#: apps/dos/main/ds_menu.c:307
+#: apps/dos/main/ds_menu.c:311
 Mouse (en COM1)	Maus (an COM1)
 
-#: apps/dos/main/ds_menu.c:310
+#: apps/dos/main/ds_menu.c:314
 Memoria	Speicher
 
-#: apps/dos/main/ds_menu.c:311
-El 286 corre en modo real, como un AT rápido: los programas para 8086, 80186 y 286. Sin coprocesador ni memoria extendida.	Der 286 läuft im Real Mode wie ein schneller AT: Programme für 8086, 80186 und 286. Ohne Koprozessor und ohne Erweiterungsspeicher.
+#: apps/dos/main/ds_menu.c:316
+Ninguna	Keiner
 
-#: apps/dos/main/ds_menu.c:319
+#: apps/dos/main/ds_menu.c:318
+Memoria extendida	Erweiterter Speicher
+
+#: apps/dos/main/ds_menu.c:320
+El 286 tiene modo real y modo protegido, como un AT: los programas para 8086, 80186 y 286, HIMEM, los extensores de DOS y Windows 3.x en modo estándar, que pide 1 MB extendido. Sin coprocesador.	Der 286 hat Real Mode und Protected Mode wie ein AT: Programme für 8086, 80186 und 286, HIMEM, DOS-Extender und Windows 3.x im Standardmodus, das 1 MB erweiterten Speicher braucht. Ohne Koprozessor.
+
+#: apps/dos/main/ds_menu.c:329
 Unidad	Laufwerk
 
-#: apps/dos/main/ds_menu.c:322
+#: apps/dos/main/ds_menu.c:332
 (vacía)	(leer)
 
-#: apps/dos/main/ds_menu.c:330
+#: apps/dos/main/ds_menu.c:340
 Sacar el disquete	Diskette auswerfen
 
-#: apps/dos/main/ds_menu.c:330
+#: apps/dos/main/ds_menu.c:340
 Ninguno	Keines
 
-#: apps/dos/main/ds_menu.c:342
+#: apps/dos/main/ds_menu.c:352
 No hay imágenes de disquete en la carpeta dos/ de la tarjeta (.img, .ima).	Im Ordner dos/ der Karte liegen keine Diskettenabbilder (.img, .ima).
 
-#: apps/dos/main/ds_menu.c:343
+#: apps/dos/main/ds_menu.c:353
 No hay carpetas ni imágenes de disco rígido en dos/.	In dos/ gibt es keine Ordner oder Festplattenabbilder.
 
-#: apps/dos/main/ds_menu.c:344
+#: apps/dos/main/ds_menu.c:354
 El disquete cambia en el momento: el programa lo ve como un disco nuevo.	Die Diskette wechselt sofort: das Programm sieht sie als neue Diskette.
 
-#: apps/dos/main/ds_menu.c:345
+#: apps/dos/main/ds_menu.c:355
 Una carpeta de dos/ es un disco rígido: lo que DOS escribe vuelve a la tarjeta. El cambio vale al apagar y prender la PC.	Ein Ordner in dos/ ist eine Festplatte: was DOS schreibt, landet wieder auf der Karte. Die Änderung gilt nach dem Aus- und Einschalten.
 
-#: apps/dos/main/ds_menu.c:349
+#: apps/dos/main/ds_menu.c:359
 Arrancar de	Starten von
 
-#: apps/dos/main/ds_menu.c:350
+#: apps/dos/main/ds_menu.c:360
 Los juegos que arrancan solos de un disquete, desde A:. FreeDOS está en C:, la carpeta dos/c.	Spiele, die selbst von Diskette starten, von A:. FreeDOS liegt auf C:, dem Ordner dos/c.
 
-#: apps/dos/main/ds_menu.c:353
+#: apps/dos/main/ds_menu.c:363
 Escribir FreeDOS en dos/c de nuevo	FreeDOS erneut nach dos/c schreiben
 
-#: apps/dos/main/ds_menu.c:359
+#: apps/dos/main/ds_menu.c:369
 Colores	Farben
 
-#: apps/dos/main/ds_menu.c:383
+#: apps/dos/main/ds_menu.c:393
 Suaves	Weich
 
-#: apps/dos/main/ds_menu.c:383
+#: apps/dos/main/ds_menu.c:393
 Marcadas	Stark
 
-#: apps/dos/main/ds_menu.c:384
+#: apps/dos/main/ds_menu.c:394
 Líneas de barrido	Scanlines
 
-#: apps/dos/main/ds_menu.c:385
+#: apps/dos/main/ds_menu.c:395
 Suave	Weich (M)
 
-#: apps/dos/main/ds_menu.c:385
+#: apps/dos/main/ds_menu.c:395
 Marcada	Stark (M)
 
-#: apps/dos/main/ds_menu.c:386
+#: apps/dos/main/ds_menu.c:396
 Máscara de monitor	Monitormaske
 
-#: apps/dos/main/ds_menu.c:389
+#: apps/dos/main/ds_menu.c:399
 Brillo	Helligkeit
 
-#: apps/dos/main/ds_menu.c:390
+#: apps/dos/main/ds_menu.c:400
 4:3, como el monitor	4:3, wie der Monitor
 
-#: apps/dos/main/ds_menu.c:390
+#: apps/dos/main/ds_menu.c:400
 Llenar	Füllen
 
-#: apps/dos/main/ds_menu.c:391
+#: apps/dos/main/ds_menu.c:401
 Forma	Form
 
-#: apps/dos/main/ds_menu.c:392
+#: apps/dos/main/ds_menu.c:402
 Las líneas de barrido se ven en los modos de 200 líneas (CGA, EGA y el 13h del VGA).	Scanlines sieht man in den Modi mit 200 Zeilen (CGA, EGA und Modus 13h der VGA).
 
-#: apps/dos/main/ds_menu.c:398
+#: apps/dos/main/ds_menu.c:408
 Siempre	Immer
 
-#: apps/dos/main/ds_menu.c:398
+#: apps/dos/main/ds_menu.c:408
 Nunca	Nie
 
-#: apps/dos/main/ds_menu.c:398
+#: apps/dos/main/ds_menu.c:408
 Sin teclado físico	Ohne echte Tastatur
 
-#: apps/dos/main/ds_menu.c:399
+#: apps/dos/main/ds_menu.c:409
 Teclado en pantalla	Bildschirmtastatur
 
-#: apps/dos/main/ds_menu.c:400
+#: apps/dos/main/ds_menu.c:410
 Con \"Sin teclado físico\", se oculta solo cuando hay un teclado conectado. La tecla Teclado de la barra lo muestra y lo oculta igual. Shift, Ctrl y Alt tocados solos esperan la tecla siguiente.	Mit \"Ohne echte Tastatur\" verschwindet sie, sobald eine Tastatur angeschlossen ist. Die Taste Tastatur in der Leiste zeigt und versteckt sie trotzdem. Shift, Strg und Alt allein angetippt warten auf die nächste Taste.
 
-#: apps/dos/main/ds_menu.c:403
+#: apps/dos/main/ds_menu.c:413
 Lento	Langsam
 
-#: apps/dos/main/ds_menu.c:403
+#: apps/dos/main/ds_menu.c:413
 Normal	Normal
 
-#: apps/dos/main/ds_menu.c:403
+#: apps/dos/main/ds_menu.c:413
 Rápido	Schnell
 
-#: apps/dos/main/ds_menu.c:403
+#: apps/dos/main/ds_menu.c:413
 Muy rápido	Sehr schnell
 
-#: apps/dos/main/ds_menu.c:405
+#: apps/dos/main/ds_menu.c:415
 Mouse con el dedo	Maus mit dem Finger
 
-#: apps/dos/main/ds_menu.c:406
+#: apps/dos/main/ds_menu.c:416
 El dedo sobre la imagen mueve el mouse como un touchpad: tocar es hacer clic, tocar con dos dedos es el botón derecho, y dejar el dedo quieto un momento aprieta el izquierdo para arrastrar. Un mouse USB o Bluetooth anda solo. DOS lo ve en COM1 (CuteMouse).	Ein Finger auf dem Bild bewegt die Maus wie ein Touchpad: Tippen ist ein Klick, Tippen mit zwei Fingern die rechte Taste, und ein kurz ruhender Finger hält die linke zum Ziehen. Eine USB- oder Bluetooth-Maus funktioniert einfach. DOS sieht sie an COM1 (CuteMouse).
 
-#: apps/dos/main/ds_menu.c:410
+#: apps/dos/main/ds_menu.c:420
 Teclas	Tasten
 
-#: apps/dos/main/ds_menu.c:410
+#: apps/dos/main/ds_menu.c:420
 Joystick de la PC	Joystick des PCs
 
-#: apps/dos/main/ds_menu.c:411
+#: apps/dos/main/ds_menu.c:421
 El joystick de la placa	Gamepad der Platine
 
-#: apps/dos/main/ds_menu.c:413
+#: apps/dos/main/ds_menu.c:423
 La cruz y la palanca son el joystick del puerto de juegos; A y B sus botones. L y R, las teclas de abajo. Cambia al apagar y prender la PC.	Steuerkreuz und Stick sind der Joystick am Gameport, A und B seine Knöpfe. L und R die Tasten unten. Gilt nach dem Aus- und Einschalten.
 
-#: apps/dos/main/ds_menu.c:415
+#: apps/dos/main/ds_menu.c:425
 La cruz son las flechas; A, B, L y R, las teclas de abajo.	Das Steuerkreuz sind die Pfeiltasten; A, B, L und R die Tasten unten.
 
-#: apps/dos/main/ds_menu.c:417
+#: apps/dos/main/ds_menu.c:427
 Botón A	Knopf A
 
-#: apps/dos/main/ds_menu.c:417
+#: apps/dos/main/ds_menu.c:427
 Botón B	Knopf B
 
-#: apps/dos/main/ds_menu.c:417
+#: apps/dos/main/ds_menu.c:427
 Botón L	Knopf L
 
-#: apps/dos/main/ds_menu.c:417
+#: apps/dos/main/ds_menu.c:427
 Botón R	Knopf R
 
-#: apps/dos/main/ds_menu.c:418
+#: apps/dos/main/ds_menu.c:428
 Teclas en los botones	Tasten auf den Knöpfen
 
-#: apps/dos/main/ds_menu.c:425
+#: apps/dos/main/ds_menu.c:435
 START abre este menú.	START öffnet dieses Menü.
 
-#: apps/dos/main/ds_menu.c:500
+#: apps/dos/main/ds_menu.c:511
 FreeDOS está en dos/c de nuevo	FreeDOS liegt wieder in dos/c
 
-#: apps/dos/main/ds_menu.c:500
+#: apps/dos/main/ds_menu.c:511
 No se pudo escribir FreeDOS	FreeDOS konnte nicht geschrieben werden
 
-#: apps/dos/main/ds_menu.c:560
+#: apps/dos/main/ds_menu.c:571
 Imagen	Bild
 
-#: apps/dos/main/ds_menu.c:560
+#: apps/dos/main/ds_menu.c:571
 Controles	Steuerung
 
-#: apps/dos/main/ds_run.c:213
-#: apps/dos/main/ds_run.c:217
-#: apps/dos/main/ds_run.c:430
+#: apps/dos/main/ds_run.c:219
+#: apps/dos/main/ds_run.c:223
+#: apps/dos/main/ds_run.c:584
 Falta memoria	Zu wenig Speicher
 
-#: apps/dos/main/ds_run.c:224
+#: apps/dos/main/ds_run.c:231
 No hay un disco para arrancar: falta la carpeta dos/c	Kein Startdatenträger: der Ordner dos/c fehlt
 
-#: apps/dos/main/ds_run.c:440
+#: apps/dos/main/ds_run.c:594
 Otra app está usando el procesador	Eine andere App benutzt den Prozessor
 
 #: apps/dos/main/ds_view.c:56

@@ -208,6 +208,7 @@ static bool power_on(void)
     if (!xc.khz) xc.khz = 20000;
     xc.video = c->video;
     xc.mem_kb = c->mem_kb;
+    xc.ext_kb = c->cpu == XT_CPU_286 ? c->ext_kb : 0;
     xc.adlib = c->adlib;
     xc.sb = c->sb;
     xc.mouse = c->mouse;
@@ -229,10 +230,11 @@ static bool power_on(void)
     }
     if (!m->disk[2] && !m->disk[0]) return fail(_("No hay un disco para arrancar: falta la carpeta dos/c"));
     xt_reset(m);
-    aos_hal_log(DS_TAG, "on: %s at %u kHz, %s, %d KB, A:%s B:%s C:%s D:%s", c->cpu == XT_CPU_286 ? "286" : "8088",
-                (unsigned)xc.khz, c->video == XT_VID_CGA ? "CGA" : c->video == XT_VID_EGA ? "EGA"
-                                  : c->video == XT_VID_HGC ? "Hercules" : "VGA",
-                c->mem_kb, c->drive[0], c->drive[1], c->drive[2], c->drive[3]);
+    aos_hal_log(DS_TAG, "on: %s at %u kHz, %s, %d KB + %d KB extended, A:%s B:%s C:%s D:%s",
+                c->cpu == XT_CPU_286 ? "286" : "8088", (unsigned)xc.khz,
+                c->video == XT_VID_CGA ? "CGA" : c->video == XT_VID_EGA ? "EGA"
+                : c->video == XT_VID_HGC ? "Hercules" : "VGA",
+                c->mem_kb, xc.ext_kb, c->drive[0], c->drive[1], c->drive[2], c->drive[3]);
     return true;
 }
 
@@ -429,6 +431,7 @@ static void worker(void *arg)
     uint32_t last_yield = (uint32_t)aos_hal_uptime_ms(), stats_ms = last_yield, adapt_ms = last_yield;
     uint32_t n_frames = 0, ins0 = m->icount, prof_n = 0;
     uint64_t busy_us = 0, adapt_busy = 0, adapt_total = 0;
+    bool adapt_slept = false;
     {
         xt_prof_t junk;                         /* from now on */
         uint64_t jt, jn;
@@ -450,6 +453,7 @@ static void worker(void *arg)
         bool prof = ++prof_n % PROF_EVERY == 0;
         xt_prof_on = prof;
         xt_prof_ops = (prof_n / PROF_EVERY) & 1;
+        m->slept = false;
         uint32_t c0 = xt_prof_now();
         if (xt_sound_opl_busy(m)) {
             if (!aos_hal_worker_split(halves, NULL)) {
@@ -489,18 +493,25 @@ static void worker(void *arg)
         if (R.cfg.speed == DS_SPEED_MAX && !prof) {    /* the profile's frame: slower */
             adapt_busy += spent;
             adapt_total += period_us;
+            /* a frame the CPU slept in (HLT, DOS or Windows idle) says
+             * nothing of what the board could do: the clock may come down
+             * on it but not go up (it ran to 400 MHz on an idle prompt,
+             * then the first busy frames ran long) */
+            if (m->slept) adapt_slept = true;
             if (now_ms - adapt_ms >= 500 && adapt_total) {
                 /* 85% of the time, a step at a time */
                 uint64_t want = adapt_total * 85 / 100;
                 uint64_t k = (uint64_t)R.khz * want / (adapt_busy ? adapt_busy : 1);
                 if (k > (uint64_t)R.khz * 3 / 2) k = (uint64_t)R.khz * 3 / 2;
                 if (k < (uint64_t)R.khz / 2) k = R.khz / 2;
+                if (adapt_slept && k > R.khz) k = R.khz;
                 if (k > MAX_KHZ) k = MAX_KHZ;
                 if (k < MIN_KHZ) k = MIN_KHZ;
                 R.khz = (uint32_t)k;
                 xt_set_speed(m, R.cfg.cpu, R.khz);
                 adapt_ms = now_ms;
                 adapt_busy = adapt_total = 0;
+                adapt_slept = false;
             }
         }
 

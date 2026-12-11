@@ -739,7 +739,11 @@ static bool chain_clean(sync_t *y, uint32_t first, uint32_t size)
 }
 
 /* writes the file whose chain starts at 'first' to 'path'; its clusters
- * then belong to node 'ni' on the card */
+ * then belong to node 'ni' on the card. Into a file beside it first: the
+ * clusters DOS did not touch are read from the card's file, which must
+ * still be whole while they are (a program that changes a few bytes of a
+ * file in place - Windows's Setup stamping the owner's name in USER.EXE -
+ * got zeros everywhere else). */
 static bool write_out(sync_t *y, const char *path, uint32_t first, uint32_t size, uint32_t ni)
 {
     struct xt_vfat *f = y->f;
@@ -748,7 +752,9 @@ static bool write_out(sync_t *y, const char *path, uint32_t first, uint32_t size
         f->rf = NULL;
         f->rf_node = UINT32_MAX;
     }
-    FILE *fp = fopen(path, "wb");
+    char tmp[1100];
+    snprintf(tmp, sizeof tmp, "%s.~p4", path);
+    FILE *fp = fopen(tmp, "wb");
     if (!fp) return false;
     uint32_t left = size, c = first;
     bool ok = true;
@@ -762,7 +768,17 @@ static bool write_out(sync_t *y, const char *path, uint32_t first, uint32_t size
         c = y->fat[c];
     }
     fclose(fp);
-    if (!ok) return false;
+    if (f->rf) {                                    /* the reads above may have opened it */
+        fclose(f->rf);
+        f->rf = NULL;
+        f->rf_node = UINT32_MAX;
+    }
+    if (!ok) {
+        remove(tmp);
+        return false;
+    }
+    remove(path);                                   /* the card's FAT: rename does not replace */
+    if (rename(tmp, path) != 0) return false;
     /* the card has it now: its clusters read from there, the overlay lets go */
     uint32_t n = clusters_for(f, size);
     c = first;

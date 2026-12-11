@@ -1,7 +1,8 @@
 # DOS
 
-A PC of the XT/AT years on the board, booting FreeDOS: an 8088 or a 286
-in real mode, CGA, EGA, VGA or Hercules, the speaker, an AdLib and a Sound
+A PC of the XT/AT years on the board, booting FreeDOS: an 8088, or a 286
+with its protected mode and up to 4 MB of extended memory, CGA, EGA, VGA
+or Hercules, the speaker, an AdLib and a Sound
 Blaster, a serial mouse and the game port. An app of the card (`dos.so`,
 `demo.dos`); the PC is its own code, and it carries FreeDOS
 (`freedos/README.md`), which it writes to the card the first time.
@@ -19,10 +20,33 @@ strong scanlines and the monitor's mask.*
 ## What it does
 
 - **The PC:** an 8088 (every instruction, the undocumented aliases too:
-  POP CS, SALC, the 60-6F jumps) or a 286 in real mode (the 80186's
-  instructions, the 286's flags, faults that return to the instruction);
-  640 KB, 512 or 256. No coprocessor, no protected mode and no extended
-  memory: programs for the 386 (DPMI, DOS extenders) do not run.
+  POP CS, SALC, the 60-6F jumps) or a 286 (the 80186's instructions, the
+  286's flags, faults that return to the instruction, and its protected
+  mode: below); 640 KB, 512 or 256, and on the 286 1, 2 or 4 MB above
+  it. No coprocessor; programs for the 386 (DPMI's 32 bits, DOS/4GW) do
+  not run.
+- **The 286's protected mode** (`main/xt_pm.c`), what Windows 3.x's
+  standard mode (DOSX, KRNL286, HIMEM) and the 16-bit DOS extenders ask
+  for: selectors and the descriptor tables (GDT, LDT, IDT) with each
+  segment register's hidden descriptor; the four rings; call, interrupt,
+  trap and task gates; the 286's TSS and the task switch (JMP, CALL, INT,
+  IRET with NT); the exceptions with their error codes (#GP #NP #SS #TS,
+  the double fault, the shutdown); LMSW SMSW LGDT LIDT SGDT SIDT LLDT SLDT
+  LTR STR LAR LSL VERR VERW ARPL CLTS, and LOADALL (HIMEM's way to the
+  extended memory from real mode on a 286); IOPL for CLI STI and the
+  ports; CS's limit where an instruction starts (one that runs past it
+  is let through). Real mode does not pay for it: a segment's window honours its
+  limit with the same one compare, and a fault can only come from the
+  slow way.
+- **The AT:** the memory above 1 MB, A20 by the 8042 and by port 92h,
+  INT 15h 87h (a block across), 88h (how much), 89h (into protected mode
+  by the BIOS) and 24h (A20); the RTC's interrupts on IRQ 8 (periodic at
+  register A's rate, the update ended, the alarm; register C read to
+  acknowledge), its binary and 12-hour formats; the way
+  back to real mode, as an AT: the CPU reset by the 8042, port 92h or a
+  shutdown, the memory kept, and the BIOS on through 40:67 as the CMOS's
+  shutdown byte (0Fh) says; the second 8259, the CMOS with the memory's
+  sizes and its checksum.
 - **The speed:** 4.77 MHz (IBM's XT), 8, 10, 12 or 20 MHz, or as fast as
   the board goes. Each instruction costs its 8088 cycles (the register
   form's, plus the effective address and the bus, 4 a byte); a 286 pays
@@ -367,10 +391,65 @@ cost alone) the loop above gives fetch/decode 29%, execute 47%, memory
 5%, flags 3%, loop 17%. **To be measured on the board** with the same
 `.COM`.
 
+## Windows 3.x
+
+Windows 3.0, 3.1 and 3.11 run in **standard mode** on the 286 (`WIN /S`;
+enhanced mode wants a 386): DOSX, KRNL286, HIMEM.SYS, the VGA driver
+(640x480, 16 colours), Windows's own serial mouse driver on COM1 and its
+keyboard driver. Windows is not in the app: the user puts their own copy.
+
+**Installing it**, with the 286, 1 MB of extended memory or more (the PC
+tab) and VGA:
+
+1. The six disks' images in `dos/` on the card; in the menu (Disks), the
+   first in A:. At the prompt: `A:` and `SETUP`. Custom Setup (C) shows
+   what it found: VGA, "Microsoft, or IBM PS/2" for the mouse (it is the
+   serial one too), the keyboard.
+2. When Setup asks for the next disk, change A: from the menu and press
+   Enter. Setup's second half is Windows itself, already in standard mode.
+3. Setup writes `C:\CONFIG.SYS` with `DEVICE=C:\WINDOWS\HIMEM.SYS`, but the
+   app's FreeDOS reads `C:\FDCONFIG.SYS`: that line goes there (before the
+   `SHELL=` line). And the `SMARTDRV` line Setup puts first in
+   `AUTOEXEC.BAT` is better taken out: its write-behind cache can keep
+   writes from reaching the card when the app is closed.
+4. `WIN /S`.
+
+Idle, Windows doesn't halt: its kernel loops calling INT 2Fh AX=1689h.
+The app takes that call as a HLT (the CPU asleep until the next
+interrupt), so an idle Windows leaves the board alone.
+
+Or the same folder (`C:\WINDOWS`) installed elsewhere, copied to the
+card's `dos/c/`, with the two files as above.
+
+**Checked in `xthost`** with the user's Windows 3.11 (the retail disks):
+Setup from A: (the disks changed as it asked), its Windows half, HIMEM.SYS
+3.07 (A20 by port 92h, the HMA), and `WIN /S` to the Program Manager in
+3 s of the emulated PC at 39 MHz (20 million instructions), the board's
+"as fast as it goes" rate; the mouse and the keyboard in it, Solitaire.
+What it took: the CMOS's shutdown byte 09h (how DOSX comes back to real
+mode: a triple fault, then the BIOS's block move return), and a bug of the
+folder disk, found here: a file changed in place (Setup writes the
+owner's name into `USER.EXE`) went back to the card as zeros except for
+the bytes changed, so Windows would not start ("Error loading
+USER.EXE"). Any program that rewrote part of a file lost the rest.
+
 ## Tested
 
 - The CPU against SingleStepTests' 8088 suite (MIT): 2.9 million tests,
   all pass but the flags an 8088 pushes on a divide error (undefined).
+- The 286's protected mode and the AT's memory with `tools/pmtest.s`
+  (PMTEST.COM, built by `tools/pmtest.sh`; `tools/pmcheck.py` reads its
+  46 results): INT 15h 87h and 88h, A20 both ways, a GDT and an IDT, the
+  extended memory through a descriptor, #DE #UD #GP #NP #SS with their
+  error codes, LAR LSL VERR VERW, ring 3 by IRET, a call gate to ring 0
+  with a parameter copied and RETF to ring 3, INT through a ring 3 trap
+  gate (the stack from the TSS), CLI at CPL 3 (#GP) and with IOPL 3, a
+  conforming segment, an expand-down one, a task switch and its IRET,
+  IRQ 0 through the IDT, the way back by the 8042 (CMOS 0Ah, 40:67), a
+  triple fault and the same way back, LOADALL from real mode, a near jump
+  past a code segment's limit (#GP), the RTC's periodic IRQ 8 with its
+  own INT 70h, INT 15h 89h and the reset back. All pass, in `xthost` and
+  in the simulator's app; the first 40, also on the board.
 - FreeDOS boots on the 8088 and the 286, on VGA and the others; `DIR`,
   `MD`, `COPY`, `TYPE`, `DEL`, `REN`, `EDIT` (keyboard and mouse), and the
   files written go back to the folder (checked on the Mac).
@@ -381,19 +460,23 @@ cost alone) the loop above gives fetch/decode 29%, execute 47%, memory
   checked with a program.
 - In the simulator: upright and lying down, the keyboard on the screen,
   the touchpad and its buttons, the menu.
-- Not on the board yet, and no 386 programs (FreeDOS's own games repo is
-  mostly DJGPP/DPMI ones).
+- Windows 3.11 in standard mode, the user's copy (above).
+- Not yet: Windows on the board, FreeDOS's own XMS driver (HIMEMX wants a
+  386; Windows's HIMEM.SYS does it), and 386 programs (FreeDOS's own games
+  repo is mostly DJGPP/DPMI ones).
 
 ## Files
 
 | | |
 |---|---|
 | `main/xt.h`, `xt_*.c` | the PC: CPU, machine, BIOS, video, disks, folder, sound, OPL2, fonts |
+| `main/xt_pm.c` | the 286's protected mode: descriptors, gates, tasks, exceptions, LOADALL |
 | `main/xt_exec.inc` | the CPU's loop, in `xt_cpu.c` twice: plain and with the profile |
 | `main/ds.h`, `ds_*.c`, `dos.c` | the app: card, worker, picture, keyboard, screen, menu |
 | `freedos/` | FreeDOS's files (`tools/mkfreedos.py`), into C by `freedos.cmake` |
 | `tools/xthost.c` | the PC in the Mac: boots, types, mouse, screenshots, WAV, the profile (`-P`) |
 | `tools/xtcpu_test.c`, `sst_conv.py` | the CPU against SingleStepTests |
+| `tools/pmtest.s`, `pmtest.sh`, `pmcheck.py` | the 286's protected mode and the AT's memory, from DOS |
 | `tools/mkfont.py` | the fonts (`main/xt_font.c`) |
 
 ## Licences

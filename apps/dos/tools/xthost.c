@@ -2,18 +2,22 @@
  * P4OS - DOS: the PC in the Mac, to try it without the app.
  *
  *   cc -O2 -I apps/dos/main apps/dos/tools/xthost.c apps/dos/main/xt_*.c -o xthost
+ *   (with -DXT_HOST, XT_PMLOG=1 in the environment logs protected mode's
+ *   exceptions and the CPU's resets, with the CMOS's shutdown byte)
  *   ./xthost [options] <commands>
  *
  * Options: -c <folder> (C:, a folder), -C <image> (C:, a hard disk image),
  * -a <image> (A:), -b <image> (B:), -v cga|ega|vga|hgc, -p 8088|286,
  * -k <kHz> (the clock; 0 as fast as it goes), -A (boot A:), -n (no
- * AdLib/SB), -w <wav> (the sound, into a file), -P (the CPU's profile
+ * AdLib/SB), -x <KB> (a 286's extended memory), -w <wav> (the sound, into a file), -P (the CPU's profile
  * after each run: the share of each part, as the app logs it).
  *
  * Commands, in order: f<N> run N frames; t<text> type it (\n is Enter);
  * k<hex> a scancode pressed and let go (e0xx for the gray ones); s<file>
  * the screen into a BMP; m<dx>,<dy>,<buttons> the mouse; q sync the
- * folder; i print the CPU's state.
+ * folder; i print the CPU's state; v the text screen, as text; A<image>
+ * A:'s floppy changed; K<sc>+<sc> keys held together. @<fifo>: the
+ * commands from a pipe, a line each (exit: stop), the machine kept.
  *
  * It prints how long each run took in the Mac's CPU time, and the
  * emulated MHz that corresponds to.
@@ -178,6 +182,24 @@ static void run(xt_t *m, int frames)
            emu > 0 ? dt * 100 / emu : 0, dt > 0 ? (m->icount - i0) / dt / 1e6 : 0);
     if (use_prof) {
         static const char *NAMES[XT_PROF_N] = { "fetch/decode", "execute", "memory", "flags", "I/O", "loop" };
+        if (xt_prof_ops) {                  /* XT_PROF_OPS=1: the opcodes, the twelve that took the most */
+            static uint64_t t[256];
+            static uint32_t n[256];
+            uint64_t instr, tot = 0;
+            xt_cpu_profile_ops(t, n, &instr);
+            for (int k = 0; k < 256; k++) tot += t[k];
+            printf("opcodes, %llu instructions:", (unsigned long long)instr);
+            for (int r = 0; r < 12 && tot; r++) {
+                int b = -1;
+                for (int k = 0; k < 256; k++)
+                    if (n[k] && (b < 0 || t[k] > t[b])) b = k;
+                if (b < 0) break;
+                printf(" %02X %.1f%% (%u)", b, t[b] * 100.0 / tot, n[b]);
+                n[b] = 0;
+            }
+            printf("\n");
+            return;
+        }
         xt_prof_t p;
         xt_cpu_profile(&p, 0, 0);           /* every frame profiled: the marks' cost as measured alone */
         uint64_t tot = 0;
@@ -209,6 +231,119 @@ static void type(xt_t *m, const char *s)
     }
 }
 
+/* one command (see the top); false: stop */
+static bool command(xt_t *m, const char *s)
+{
+    switch (s[0]) {
+    case 'A':                                   /* A:'s floppy changed (A alone: out) */
+        if (m->disk[0]) xt_disk_close(m->disk[0]);
+        m->disk[0] = s[1] ? xt_disk_open(s + 1, true) : NULL;
+        m->changed[0] = true;
+        if (s[1] && !m->disk[0]) printf("cannot open %s\n", s + 1);
+        break;
+    case 'K': {                                 /* keys held together: K38+3E is Alt+F4 */
+        unsigned sc[8];
+        int n = 0;
+        const char *p = s + 1;
+        while (*p && n < 8) {
+            sc[n++] = (unsigned)strtoul(p, (char **)&p, 16);
+            if (*p == '+') p++;
+            else break;
+        }
+        for (int k = 0; k < n; k++) {
+            xt_key(m, (uint16_t)sc[k], true);
+            run(m, 2);
+        }
+        for (int k = n - 1; k >= 0; k--) {
+            xt_key(m, (uint16_t)sc[k], false);
+            run(m, 2);
+        }
+        break;
+    }
+    case 'f': run(m, atoi(s + 1)); break;
+    case 't': type(m, s + 1); break;
+    case 'k': {
+        unsigned sc = (unsigned)strtoul(s + 1, NULL, 16);
+        xt_key(m, (uint16_t)sc, true);
+        run(m, 2);
+        xt_key(m, (uint16_t)sc, false);
+        run(m, 2);
+        break;
+    }
+    case 's':
+        if (use_snap) {
+            if (snap_have) {
+                xt_vout_t o = { m->fb, m->pal, 0, 0, false };
+                xt_video_draw(&snap, &o);
+                m->fb_w = o.w;
+                m->fb_h = o.h;
+                m->mono = o.mono;
+            }
+        } else {
+            m->v.dirty = true;
+            xt_video_render(m);
+        }
+        shot(m, s + 1);
+        break;
+    case 'm': {
+        int dx = 0, dy = 0, bt = 0;
+        sscanf(s + 1, "%d,%d,%d", &dx, &dy, &bt);
+        xt_mouse(m, dx, dy, (uint8_t)bt);
+        break;
+    }
+    case 'q':
+        for (int d = 0; d < XT_DRIVES; d++)
+            if (m->disk[d]) xt_disk_sync(m->disk[d]);
+        break;
+#ifdef XT_TRACE
+    case 'T': {
+        extern uint16_t xt_trace[1024][6];
+        extern unsigned xt_trace_n;
+        int n = atoi(s + 1);
+        if (n <= 0 || n > 1024) n = 64;
+        for (unsigned k = xt_trace_n - (unsigned)n; k != xt_trace_n; k++) {
+            uint16_t *t = xt_trace[k & 1023];
+            uint32_t a = XT_SEGOFF(t[0], t[1]);
+            printf("%04X:%04X %02X %02X %02X %02X  AX=%04X BX=%04X DX=%04X SP=%04X\n", t[0], t[1], xt_rb(m, a),
+                   xt_rb(m, a + 1), xt_rb(m, a + 2), xt_rb(m, a + 3), t[2], t[4], t[5], t[3]);
+        }
+        break;
+    }
+#endif
+    case 'u':
+        printf("uart mcr %02X ier %02X lcr %02X lsr %02X qn %d dx %d dy %d btn %d/%d | pic imr %02X irr %02X isr %02X\n",
+               m->uart.mcr, m->uart.ier, m->uart.lcr, m->uart.lsr, m->uart.qn, m->uart.dx, m->uart.dy,
+               m->uart.btn, m->uart.btn_sent, m->pic[0].imr, m->pic[0].irr, m->pic[0].isr);
+        printf("ticks %llu pit0_next %llu mode %d reload %u armed %d start %llu\n", (unsigned long long)m->ticks,
+               (unsigned long long)m->pit0_next, m->pit[0].mode, m->pit[0].reload, m->pit[0].armed,
+               (unsigned long long)m->pit[0].start);
+        break;
+    case 'v': {                             /* the text screen (80x25 at B800), as text */
+        uint16_t start = (uint16_t)(m->v.crtc[12] << 8 | m->v.crtc[13]);
+        for (int y = 0; y < 25; y++) {
+            char line[81];
+            int n = 0;
+            for (int x = 0; x < 80; x++) {
+                uint8_t ch = m->mem[0xB8000 + (((uint32_t)start + (uint32_t)(y * 80 + x)) * 2 & 0x7FFF)];
+                line[n++] = ch >= 32 && ch < 127 ? (char)ch : ' ';
+            }
+            while (n && line[n - 1] == ' ') n--;
+            line[n] = 0;
+            printf("|%s\n", line);
+        }
+        break;
+    }
+    case 'i':
+        printf("CS:IP %04X:%04X SS:SP %04X:%04X AX %04X BX %04X CX %04X DX %04X FL %04X halted %d mode %02X, "
+               "%u instructions\n",
+               m->s[XS_CS], m->ip, m->s[XS_SS], m->r.w[XR_SP], m->r.w[0], m->r.w[3], m->r.w[1], m->r.w[2], m->fl,
+               m->halted, m->v.mode, (unsigned)m->icount);
+        break;
+    default: break;
+    }
+    return true;
+}
+
 int main(int argc, char **argv)
 {
     static xt_t M;
@@ -227,8 +362,12 @@ int main(int argc, char **argv)
         else if (!strcmp(o, "-n")) cfg.adlib = cfg.sb = false;
         else if (!strcmp(o, "-S")) use_snap = true;
         else if (!strcmp(o, "-D")) use_defer = true;
-        else if (!strcmp(o, "-P")) use_prof = xt_prof_on = true;
+        else if (!strcmp(o, "-P")) {
+            use_prof = xt_prof_on = true;
+            xt_prof_ops = getenv("XT_PROF_OPS") != NULL;
+        }
         else if (!strcmp(o, "-k")) cfg.khz = (uint32_t)atoi(argv[++i]);
+        else if (!strcmp(o, "-x")) cfg.ext_kb = atoi(argv[++i]);
         else if (!strcmp(o, "-w")) {
             wav = fopen(argv[++i], "wb");
             if (wav) fseek(wav, 44, SEEK_SET);
@@ -254,73 +393,20 @@ int main(int argc, char **argv)
     snap.vram = calloc(1, 0x40000);
     for (; i < argc; i++) {
         const char *s = argv[i];
-        switch (s[0]) {
-        case 'f': run(m, atoi(s + 1)); break;
-        case 't': type(m, s + 1); break;
-        case 'k': {
-            unsigned sc = (unsigned)strtoul(s + 1, NULL, 16);
-            xt_key(m, (uint16_t)sc, true);
-            run(m, 2);
-            xt_key(m, (uint16_t)sc, false);
-            run(m, 2);
-            break;
-        }
-        case 's':
-            if (use_snap) {
-                if (snap_have) {
-                    xt_vout_t o = { m->fb, m->pal, 0, 0, false };
-                    xt_video_draw(&snap, &o);
-                    m->fb_w = o.w;
-                    m->fb_h = o.h;
-                    m->mono = o.mono;
-                }
-            } else {
-                m->v.dirty = true;
-                xt_video_render(m);
+        if (s[0] == '@') {                      /* @fifo: commands a line at a time, the machine kept */
+            FILE *in = fopen(s + 1, "r");
+            char line[1024];
+            while (in && fgets(line, sizeof line, in)) {
+                line[strcspn(line, "\r\n")] = 0;
+                if (!strcmp(line, "exit")) break;
+                if (line[0]) command(m, line);
+                printf("@done %s\n", line);
+                fflush(stdout);
             }
-            shot(m, s + 1);
-            break;
-        case 'm': {
-            int dx = 0, dy = 0, bt = 0;
-            sscanf(s + 1, "%d,%d,%d", &dx, &dy, &bt);
-            xt_mouse(m, dx, dy, (uint8_t)bt);
-            break;
+            if (in) fclose(in);
+            continue;
         }
-        case 'q':
-            for (int d = 0; d < XT_DRIVES; d++)
-                if (m->disk[d]) xt_disk_sync(m->disk[d]);
-            break;
-#ifdef XT_TRACE
-        case 'T': {
-            extern uint16_t xt_trace[1024][6];
-            extern unsigned xt_trace_n;
-            int n = atoi(s + 1);
-            if (n <= 0 || n > 1024) n = 64;
-            for (unsigned k = xt_trace_n - (unsigned)n; k != xt_trace_n; k++) {
-                uint16_t *t = xt_trace[k & 1023];
-                uint32_t a = XT_SEGOFF(t[0], t[1]);
-                printf("%04X:%04X %02X %02X %02X %02X  AX=%04X BX=%04X DX=%04X SP=%04X\n", t[0], t[1], xt_rb(m, a),
-                       xt_rb(m, a + 1), xt_rb(m, a + 2), xt_rb(m, a + 3), t[2], t[4], t[5], t[3]);
-            }
-            break;
-        }
-#endif
-        case 'u':
-            printf("uart mcr %02X ier %02X lcr %02X lsr %02X qn %d dx %d dy %d btn %d/%d | pic imr %02X irr %02X isr %02X\n",
-                   m->uart.mcr, m->uart.ier, m->uart.lcr, m->uart.lsr, m->uart.qn, m->uart.dx, m->uart.dy,
-                   m->uart.btn, m->uart.btn_sent, m->pic[0].imr, m->pic[0].irr, m->pic[0].isr);
-            printf("ticks %llu pit0_next %llu mode %d reload %u armed %d start %llu\n", (unsigned long long)m->ticks,
-                   (unsigned long long)m->pit0_next, m->pit[0].mode, m->pit[0].reload, m->pit[0].armed,
-                   (unsigned long long)m->pit[0].start);
-            break;
-        case 'i':
-            printf("CS:IP %04X:%04X SS:SP %04X:%04X AX %04X BX %04X CX %04X DX %04X FL %04X halted %d mode %02X, "
-                   "%u instructions\n",
-                   m->s[XS_CS], m->ip, m->s[XS_SS], m->r.w[XR_SP], m->r.w[0], m->r.w[3], m->r.w[1], m->r.w[2], m->fl,
-                   m->halted, m->v.mode, (unsigned)m->icount);
-            break;
-        default: break;
-        }
+        command(m, s);
     }
     wav_close();
     xt_free(m);

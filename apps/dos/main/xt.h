@@ -35,7 +35,8 @@
 #pragma GCC visibility push(hidden)
 #endif
 
-#define XT_MEM_SIZE     0x100000u
+#define XT_MEM_SIZE     0x100000u       /* the first megabyte              */
+#define XT_EXT_MAX_KB   4096            /* the 286's memory above it, at most */
 #define XT_PIT_HZ       1193182u
 #define XT_AUDIO_RATE   44100
 #define XT_FB_W         720             /* the biggest picture: 720x400 text */
@@ -56,6 +57,14 @@ enum { XT_VK_TEXT, XT_VK_CGA4, XT_VK_CGA2, XT_VK_PLANAR, XT_VK_VGA256, XT_VK_HGC
 #define XF_IF 0x0200
 #define XF_DF 0x0400
 #define XF_OF 0x0800
+#define XF_IOPL 0x3000              /* the 286's protected mode: I/O privilege */
+#define XF_NT 0x4000                /* ... a nested task                     */
+
+/* the 286's machine status word */
+#define XMSW_PE 0x0001
+#define XMSW_MP 0x0002
+#define XMSW_EM 0x0004
+#define XMSW_TS 0x0008
 
 /* segment registers, in the order the instructions number them */
 enum { XS_ES, XS_CS, XS_SS, XS_DS };
@@ -104,6 +113,7 @@ typedef struct {
     bool     full;              /* the latch holds one not yet read   */
     uint64_t next;              /* when the next one may be sent      */
     uint8_t  cmd;               /* an 8042 command awaiting its byte  */
+    uint8_t  cmdbyte;           /* the 8042's command byte (20h/60h)  */
     bool     xt_ack;            /* XT: port 61h bit 7 held            */
 } xt_kbd_t;
 
@@ -212,6 +222,7 @@ typedef struct {
     uint32_t khz;                   /* the CPU's clock, 0: as fast as it goes */
     int      video;                 /* XT_VID_*                       */
     int      mem_kb;                /* 256..640                       */
+    int      ext_kb;                /* above 1 MB (a 286): 0, 1024, 2048, 4096 */
     bool     adlib, sb, mouse, joy;
     int      boot;                  /* drive: 0 A:, 2 C:              */
 } xt_config_t;
@@ -220,9 +231,19 @@ struct xt {
     /* the CPU */
     union { uint16_t w[9]; uint8_t b[18]; } r;  /* w[8]: always 0, "no register" */
     uint16_t s[4];
-    uint32_t base[4];               /* s << 4                         */
-    uint8_t *srd[4], *swr[4];       /* the segment's window, if plain memory */
-    uint32_t srlim[4], swlim[4];    /* a word below it fits the window: 0xFFFF, 0 none */
+    /* each segment register's hidden descriptor: in real mode the base is
+     * s << 4 (the limit and rights stay as they are: LOADALL may set them) */
+    uint32_t base[4];
+    uint32_t slimit[4];             /* 0..0xFFFF                       */
+    uint8_t  sar[4];                /* the access rights byte; 0 unusable (a null selector) */
+    /* the window: a pointer to [base, base + limit] where it is plain
+     * memory; a byte at off fits if off < *limb, a word if off < *lim
+     * (0: no window, the slow way with its checks) */
+    uint8_t *srd[4], *swr[4];
+    uint32_t srlim[4], swlim[4];
+    uint32_t srlimb[4], swlimb[4];
+    const uint8_t *cwin;            /* CS's, to fetch from (no rights asked) */
+    uint32_t cwlim;                 /* an instruction may start below it */
     uint16_t ip, fl;
     /* the arithmetic flags, lazily: the last operation that set them, its
      * operands and result; worked out when something reads them */
@@ -236,17 +257,37 @@ struct xt {
     bool     irq_ready;             /* the PIC has one to give         */
     bool     no_irq;                /* after MOV SS / POP SS           */
     bool     is286;
+    /* the 286's protected mode */
+    bool     pm;                    /* msw's PE, here for the hot paths */
+    uint8_t  cpl;
+    uint16_t msw;
+    uint32_t gdt_base, idt_base;
+    uint16_t gdt_limit, idt_limit;
+    uint16_t ldt_sel, tr_sel;
+    uint32_t ldt_base, tr_base;
+    uint16_t ldt_limit, tr_limit;
+    uint8_t  ldt_ar, tr_ar;
+    /* a protected-mode fault waiting: the loop delivers it (xt_pm.c) */
+    bool     pmfault;
+    uint8_t  pm_vec;
+    uint16_t pm_err;
     uint32_t icount;                /* instructions, for the stats     */
     uint32_t poll_icount;           /* the last empty keyboard poll    */
     int      poll_n;                /* how many in a row, close together */
     uint32_t idle_halts;            /* the times it slept, for the log */
+    bool     idle_woke;             /* an IRQ since Windows's last idle call */
+    bool     slept;                 /* halted in a frame (cleared by the caller) */
     uint32_t activity;              /* video memory and port writes     */
     uint32_t poll_activity;
 
-    /* memory: 64 KB pages; NULL goes through xt_mem_rd/wr */
+    /* memory: 64 KB pages over the 286's 16 MB; NULL goes through
+     * xt_mem_rd/wr. mem: the first megabyte and the extended after it */
     uint8_t *mem;
-    uint8_t *rd[16];
-    uint8_t *wr[16];
+    uint32_t mem_size;              /* 1 MB + the extended             */
+    uint32_t amask;                 /* the address's bits: A20 off, 20 */
+    bool     a20;
+    uint8_t *rd[256];
+    uint8_t *wr[256];
     uint8_t *vram;                  /* EGA/VGA: 4 planes x 64 KB      */
     uint8_t *rom;                   /* F0000-FFFFF                     */
 
@@ -270,6 +311,7 @@ struct xt {
     xt_video_t  v;
     xt_sound_t  snd;
     uint8_t     cmos[128], cmos_idx;
+    uint64_t    rtc_next, rtc_sec_next;     /* the RTC's next periodic IRQ, next second */
     uint8_t     sysctl;             /* port 92h                        */
     uint8_t     ppi_b;              /* XT: port 61h                    */
 
@@ -288,6 +330,7 @@ struct xt {
 
     /* the BIOS's own */
     bool        reboot;             /* Ctrl+Alt+Del                    */
+    bool        cpu_reset;          /* the 286's reset, memory kept (40:67) */
     bool        boot_failed;
     char        msg[96];            /* something for the app to say    */
     uint32_t    hle_count[256];
@@ -312,6 +355,8 @@ int  xt_pic_ack(xt_t *m);                           /* the vector, -1 none */
 uint8_t xt_in(xt_t *m, uint16_t port);
 void xt_out(xt_t *m, uint16_t port, uint8_t v);
 uint8_t xt_mem_rd(xt_t *m, uint32_t a);             /* the pages without a pointer */
+void xt_set_a20(xt_t *m, bool on);                  /* the address line 20 */
+void xt_cpu_reset_request(xt_t *m);                 /* the 8042's, port 92h's, a triple fault */
 void xt_mem_wr(xt_t *m, uint32_t a, uint8_t v);
 void xt_map(xt_t *m);                               /* the pages again, after a video mode */
 int  xt_dma_read(xt_t *m, int ch);                  /* a byte on a DMA channel, -1 masked */
@@ -326,13 +371,13 @@ void xt_joystick(xt_t *m, int x, int y, int x2, int y2, uint8_t buttons);
 /* memory helpers for the BIOS */
 static inline uint8_t xt_rb(xt_t *m, uint32_t a)
 {
-    a &= 0xFFFFF;
+    a &= m->amask;
     uint8_t *p = m->rd[a >> 16];
     return p ? p[a & 0xFFFF] : xt_mem_rd(m, a);
 }
 static inline void xt_wb(xt_t *m, uint32_t a, uint8_t v)
 {
-    a &= 0xFFFFF;
+    a &= m->amask;
     uint8_t *p = m->wr[a >> 16];
     if (p) p[a & 0xFFFF] = v;
     else xt_mem_wr(m, a, v);
@@ -357,6 +402,26 @@ void xt_cpu_remap(xt_t *m);                         /* the pages changed */
 void xt_cpu_push(xt_t *m, uint16_t v);
 uint16_t xt_cpu_pop(xt_t *m);
 uint16_t xt_cpu_flags(xt_t *m);                     /* as PUSHF pushes them */
+/* a segment register's whole hidden part (protected mode, LOADALL) */
+void xt_cpu_setcache(xt_t *m, int s, uint16_t sel, uint32_t base, uint16_t limit, uint8_t ar);
+
+/* ---------------------------------------------------------------------------
+ * xt_pm.c: the 286's protected mode
+ * ------------------------------------------------------------------------ */
+void xt_pm_raise(xt_t *m, int vec, uint16_t err);   /* a fault, waiting (the first one wins) */
+void xt_pm_deliver(xt_t *m);                        /* the waiting fault, from m->ip */
+void xt_pm_interrupt(xt_t *m, uint8_t vec);         /* an IRQ or a trap (TF): through the IDT */
+bool xt_pm_int_soft(xt_t *m, uint8_t vec);          /* INT n, INT 3, INTO: the gate's DPL asked */
+bool xt_pm_load_seg(xt_t *m, int s, uint16_t sel);  /* DS ES SS: MOV, POP, LDS, LES */
+bool xt_pm_far(xt_t *m, uint16_t sel, uint16_t off, bool call);
+bool xt_pm_retf(xt_t *m, uint16_t n);
+bool xt_pm_iret(xt_t *m);
+void xt_pm_popf(xt_t *m, uint16_t f);
+bool xt_pm_lldt(xt_t *m, uint16_t sel);
+bool xt_pm_ltr(xt_t *m, uint16_t sel);
+bool xt_pm_probe(xt_t *m, uint16_t sel, int what, uint16_t *out);  /* LAR LSL VERR VERW: ZF */
+void xt_pm_loadall(xt_t *m);
+bool xt_pm_bios_enter(xt_t *m, uint32_t gdt, uint8_t irq0, uint8_t irq8);  /* INT 15h 89h */
 
 /* The profile: while xt_prof_on, xt_cpu_run takes the time of each part of
  * the instructions; xt_cpu_profile() gives the sums (cycles on the board)
@@ -395,6 +460,7 @@ void xt_cpu_loop_time(uint64_t *t, uint64_t *instr);
  * ------------------------------------------------------------------------ */
 void xt_bios_init(xt_t *m);                         /* the ROM, the vectors, the BDA */
 void xt_bios_hle(xt_t *m, uint8_t id);              /* the F1 trap */
+void xt_bios_warm_reset(xt_t *m);                   /* the CPU reset, the memory kept (CMOS 0Fh) */
 /* the flags the interrupt will return (at SS:SP+4) */
 void xt_bios_set_cf(xt_t *m, bool cf);
 void xt_bios_set_zf(xt_t *m, bool zf);

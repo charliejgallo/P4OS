@@ -417,16 +417,28 @@ static uint8_t kbd_read(xt_t *m)
 }
 
 /* a byte the CPU sent to the keyboard (port 60h) */
+/* An AT's way back from protected mode: the CPU reset (by the 8042, port
+ * 92h, a triple fault), the memory kept; the BIOS's POST looks at the
+ * CMOS's shutdown byte (0Fh) and may go straight to 40:67. The CPU stops
+ * here: the slice's budget is spent. */
+void xt_cpu_reset_request(xt_t *m)
+{
+    m->cpu_reset = true;
+    m->cyc = -1000000;
+}
+
 static void kbd_data(xt_t *m, uint8_t v)
 {
     xt_kbd_t *k = &m->kbd;
     if (k->cmd == 0x60) {                       /* the 8042's command byte */
         k->cmd = 0;
+        k->cmdbyte = v;
         return;
     }
     if (k->cmd == 0xD1) {                       /* the output port: A20, reset */
         k->cmd = 0;
-        if (!(v & 1)) m->reboot = true;
+        if (m->cfg.cpu == XT_CPU_286) xt_set_a20(m, (v & 2) != 0);
+        if (!(v & 1)) xt_cpu_reset_request(m);
         return;
     }
     if (k->cmd == 0xED || k->cmd == 0xF3) {     /* the LEDs', the rate's byte */
@@ -447,12 +459,20 @@ static void kbd_cmd(xt_t *m, uint8_t v)
 {
     xt_kbd_t *k = &m->kbd;
     switch (v) {
-    case 0x20: k->latch = 0x45; k->full = true; break;
+    case 0x20: k->latch = k->cmdbyte; k->full = true; break;
     case 0x60: case 0xD1: k->cmd = v; break;
     case 0xAA: k->latch = 0x55; k->full = true; break;
     case 0xAB: k->latch = 0x00; k->full = true; break;
-    case 0xFE: case 0xF0: case 0xFC: m->reboot = true; break;
-    default: break;
+    case 0xD0:                                  /* the output port: A20 (bit 1), not in reset (0) */
+        k->latch = (uint8_t)(0xDD | (m->a20 ? 2 : 0));
+        k->full = true;
+        break;
+    case 0xDD: if (m->cfg.cpu == XT_CPU_286) xt_set_a20(m, false); break;
+    case 0xDF: if (m->cfg.cpu == XT_CPU_286) xt_set_a20(m, true); break;
+    default:
+        /* F0-FF: a pulse on the output port's low bits; bit 0, the reset */
+        if (v >= 0xF0 && !(v & 1)) xt_cpu_reset_request(m);
+        break;
     }
 }
 
@@ -462,35 +482,110 @@ static void kbd_cmd(xt_t *m, uint8_t v)
 
 static uint8_t bcd(int v) { return (uint8_t)(((v / 10) << 4) | (v % 10)); }
 
+/* the clock's registers as the chip gives them: BCD or binary (B's bit
+ * 2), 24 or 12 hours (B's bit 1, the afternoon in bit 7 of the hour) */
+static uint8_t rtc_val(xt_t *m, int v)
+{
+    return (m->cmos[0x0B] & 4) ? (uint8_t)v : bcd(v);
+}
+
+static uint8_t rtc_hour(xt_t *m, int h)
+{
+    if (m->cmos[0x0B] & 2) return rtc_val(m, h);
+    int h12 = h % 12 ? h % 12 : 12;
+    return (uint8_t)(rtc_val(m, h12) | (h >= 12 ? 0x80 : 0));
+}
+
 static uint8_t cmos_in(xt_t *m)
 {
     int i = m->cmos_idx & 0x7F;
-    if (i <= 9) {
+    if (i <= 9 && i != 1 && i != 3 && i != 5) {     /* 1, 3, 5: the alarm, as written */
         time_t t = time(NULL);
         struct tm tm;
         localtime_r(&t, &tm);
         switch (i) {
-        case 0: return bcd(tm.tm_sec);
-        case 2: return bcd(tm.tm_min);
-        case 4: return bcd(tm.tm_hour);
-        case 6: return bcd(tm.tm_wday + 1);
-        case 7: return bcd(tm.tm_mday);
-        case 8: return bcd(tm.tm_mon + 1);
-        case 9: return bcd(tm.tm_year % 100);
-        default: return 0;
+        case 0: return rtc_val(m, tm.tm_sec);
+        case 2: return rtc_val(m, tm.tm_min);
+        case 4: return rtc_hour(m, tm.tm_hour);
+        case 6: return rtc_val(m, tm.tm_wday + 1);
+        case 7: return rtc_val(m, tm.tm_mday);
+        case 8: return rtc_val(m, tm.tm_mon + 1);
+        default: return rtc_val(m, tm.tm_year % 100);
         }
     }
     if (i == 0x0A) {
         /* update in progress: a short window each second */
-        return (uint8_t)(0x26 | ((xt_now(m) % XT_PIT_HZ) < 2400 ? 0x80 : 0));
+        return (uint8_t)((m->cmos[0x0A] & 0x7F) | ((xt_now(m) % XT_PIT_HZ) < 2400 ? 0x80 : 0));
+    }
+    if (i == 0x0C) {                                /* the flags: read, they clear and IRQ 8 drops */
+        uint8_t f = m->cmos[0x0C];
+        m->cmos[0x0C] = 0;
+        xt_irq_lower(m, 8);
+        return f;
     }
     if (i == 0x32) {
         time_t t = time(NULL);
         struct tm tm;
         localtime_r(&t, &tm);
-        return bcd((tm.tm_year + 1900) / 100);
+        return rtc_val(m, (tm.tm_year + 1900) / 100);
     }
     return m->cmos[i];
+}
+
+/* ---------------------------------------------------------------------------
+ * The RTC's interrupts (IRQ 8): periodic at register A's rate, the update
+ * ended once a second, the alarm; register B says which, register C what
+ * came (read: cleared). An AT's; DOS extenders and Windows's timers may
+ * ask for the periodic one.
+ * ------------------------------------------------------------------------ */
+
+static uint64_t rtc_period(xt_t *m)
+{
+    int rs = m->cmos[0x0A] & 15;
+    if (!rs) return 0;
+    uint32_t hz = rs == 1 ? 256 : rs == 2 ? 128 : 32768u >> (rs - 1);
+    return XT_PIT_HZ / hz;
+}
+
+/* after register A or B changed, or a reset: when the next ones come */
+static void rtc_schedule(xt_t *m)
+{
+    uint64_t p = rtc_period(m);
+    m->rtc_next = (m->cmos[0x0B] & 0x40) && p ? m->ticks + p : UINT64_MAX;
+    if (m->rtc_sec_next == UINT64_MAX || m->rtc_sec_next <= m->ticks)
+        m->rtc_sec_next = m->ticks + XT_PIT_HZ - m->ticks % XT_PIT_HZ;
+}
+
+static void rtc_flag(xt_t *m, uint8_t f, uint8_t enable)
+{
+    m->cmos[0x0C] |= f;
+    if (m->cmos[0x0B] & enable) {
+        m->cmos[0x0C] |= 0x80;
+        xt_irq(m, 8);
+    }
+}
+
+static void rtc_tick(xt_t *m)
+{
+    if (m->ticks >= m->rtc_next) {
+        rtc_flag(m, 0x40, 0x40);                    /* PF, PIE */
+        uint64_t p = rtc_period(m);
+        m->rtc_next = p && (m->cmos[0x0B] & 0x40) ? m->rtc_next + p : UINT64_MAX;
+        if (m->rtc_next <= m->ticks) m->rtc_next = m->ticks + p;
+    }
+    if (m->ticks >= m->rtc_sec_next) {
+        m->rtc_sec_next += XT_PIT_HZ;
+        if (m->cmos[0x0B] & 0x80) return;           /* SET: the clock stopped */
+        rtc_flag(m, 0x10, 0x10);                    /* UF, UIE */
+        time_t t = time(NULL);
+        struct tm tm;
+        localtime_r(&t, &tm);
+        /* the alarm: C0h-FFh, any value */
+        bool hit = (m->cmos[1] >= 0xC0 || m->cmos[1] == rtc_val(m, tm.tm_sec)) &&
+                   (m->cmos[3] >= 0xC0 || m->cmos[3] == rtc_val(m, tm.tm_min)) &&
+                   (m->cmos[5] >= 0xC0 || m->cmos[5] == rtc_hour(m, tm.tm_hour));
+        if (hit) rtc_flag(m, 0x20, 0x20);           /* AF, AIE */
+    }
 }
 
 /* ---------------------------------------------------------------------------
@@ -776,7 +871,7 @@ static uint8_t xt_in_(xt_t *m, uint16_t port)
     case 0x82: return m->dma.page[3];
     case 0x83: return m->dma.page[1];
     case 0x87: return m->dma.page[0];
-    case 0x92: return m->sysctl;
+    case 0x92: return (uint8_t)((m->sysctl & ~3) | (m->a20 ? 2 : 0));
     case 0x201: return joy_in(m);
     default: break;
     }
@@ -816,14 +911,23 @@ void xt_out(xt_t *m, uint16_t port, uint8_t v)
     }
     case 0x64: kbd_cmd(m, v); return;
     case 0x70: m->cmos_idx = v; return;
-    case 0x71: m->cmos[m->cmos_idx & 0x7F] = v; return;
+    case 0x71: {
+        int i = m->cmos_idx & 0x7F;
+        if (i == 0x0C || i == 0x0D) return;         /* read only */
+        m->cmos[i] = i == 0x0A ? (uint8_t)(v & 0x7F) : v;
+        if (i == 0x0A || i == 0x0B) rtc_schedule(m);
+        return;
+    }
     case 0x81: m->dma.page[2] = v; return;
     case 0x82: m->dma.page[3] = v; return;
     case 0x83: m->dma.page[1] = v; return;
     case 0x87: m->dma.page[0] = v; return;
-    case 0x92:
+    case 0x92:                                  /* the "fast" A20 and reset */
+        if (m->cfg.cpu == XT_CPU_286) {
+            xt_set_a20(m, (v & 2) != 0);
+            if ((v & 1) && !(m->sysctl & 1)) xt_cpu_reset_request(m);
+        }
         m->sysctl = v;
-        if (v & 1) m->reboot = true;
         return;
     case 0x201: m->joy.fired = xt_now(m); return;
     default: break;
@@ -843,6 +947,14 @@ void xt_out(xt_t *m, uint16_t port, uint8_t v)
 /* ---------------------------------------------------------------------------
  * Memory
  * ------------------------------------------------------------------------ */
+
+void xt_set_a20(xt_t *m, bool on)
+{
+    if (m->a20 == on && m->amask) return;
+    m->a20 = on;
+    m->amask = on ? 0xFFFFFF : 0xFFFFF;
+    xt_cpu_remap(m);                            /* the windows across 1 MB */
+}
 
 uint8_t xt_mem_rd(xt_t *m, uint32_t a)
 {
@@ -869,10 +981,12 @@ void xt_mem_wr(xt_t *m, uint32_t a, uint8_t v)
 void xt_map(xt_t *m)
 {
     int ram_pages = m->cfg.mem_kb / 64;
-    for (int i = 0; i < 16; i++) {
+    int top = (int)(m->mem_size >> 16);         /* 16 + the extended's pages */
+    for (int i = 0; i < 256; i++) {
         m->rd[i] = m->wr[i] = NULL;
-        if (i < ram_pages) m->rd[i] = m->wr[i] = m->mem + (uint32_t)i * 0x10000;
+        if (i < ram_pages || (i >= 16 && i < top)) m->rd[i] = m->wr[i] = m->mem + (uint32_t)i * 0x10000;
     }
+    m->rd[0xFF] = m->rom;                       /* the ROM again under 16 MB, as an AT */
     /* a last part page (640 KB is 10 whole ones) */
     m->rd[0xB] = m->mem + 0xB0000;              /* reads straight, writes mark the picture */
     m->rd[0xF] = m->rom;
@@ -895,7 +1009,11 @@ bool xt_init(xt_t *m, const xt_config_t *cfg)
     m->cfg = *cfg;
     if (m->cfg.mem_kb < 128 || m->cfg.mem_kb > 640) m->cfg.mem_kb = 640;
     m->cfg.mem_kb &= ~63;
-    m->mem = psram(XT_MEM_SIZE);
+    if (m->cfg.cpu != XT_CPU_286 || m->cfg.ext_kb < 0) m->cfg.ext_kb = 0;
+    if (m->cfg.ext_kb > XT_EXT_MAX_KB) m->cfg.ext_kb = XT_EXT_MAX_KB;
+    m->cfg.ext_kb &= ~63;
+    m->mem_size = XT_MEM_SIZE + (uint32_t)m->cfg.ext_kb * 1024;
+    m->mem = psram(m->mem_size);
     m->vram = psram(256 * 1024);
     m->fb = psram(XT_FB_W * XT_FB_H);
     if (!m->mem || !m->vram || !m->fb) {
@@ -928,7 +1046,10 @@ void xt_free(xt_t *m)
 
 void xt_reset(xt_t *m)
 {
-    memset(m->mem, 0, XT_MEM_SIZE);
+    memset(m->mem, 0, m->mem_size);
+    m->a20 = false;
+    m->amask = 0xFFFFF;
+    m->cpu_reset = false;
     memset(m->vram, 0, 256 * 1024);
     memset(m->pic, 0, sizeof m->pic);
     m->pic[0].imr = m->pic[1].imr = 0xFF;
@@ -946,12 +1067,25 @@ void xt_reset(xt_t *m)
     memset(&m->dma, 0, sizeof m->dma);
     m->dma.mask = 0x0F;
     memset(m->cmos, 0, sizeof m->cmos);
-    m->cmos[0x0B] = 0x02;                       /* 24 hours, BCD */
+    m->cmos[0x0A] = 0x26;                       /* 32 kHz, 1024 Hz periodic (when asked) */
+    m->cmos[0x0B] = 0x02;                       /* 24 hours, BCD, no interrupts */
+    m->rtc_next = UINT64_MAX;
+    m->rtc_sec_next = UINT64_MAX;
     m->cmos[0x0D] = 0x80;                       /* the battery is good */
     m->cmos[0x10] = 0x40;                       /* a 1.44 MB drive A: */
     m->cmos[0x14] = 0x01;                       /* equipment */
     m->cmos[0x15] = (uint8_t)m->cfg.mem_kb;
     m->cmos[0x16] = (uint8_t)(m->cfg.mem_kb >> 8);
+    m->cmos[0x17] = m->cmos[0x30] = (uint8_t)m->cfg.ext_kb;    /* the extended, KB */
+    m->cmos[0x18] = m->cmos[0x31] = (uint8_t)(m->cfg.ext_kb >> 8);
+    m->cmos[0x12] = 0x00;                       /* no hard disk types: the BIOS's own */
+    {
+        unsigned sum = 0;                       /* the checksum of 10h-2Dh */
+        for (int i = 0x10; i <= 0x2D; i++) sum += m->cmos[i];
+        m->cmos[0x2E] = (uint8_t)(sum >> 8);
+        m->cmos[0x2F] = (uint8_t)sum;
+    }
+    m->kbd.cmdbyte = 0x45;
     m->reboot = false;
     m->halted = false;
     m->joy.fired = 0;
@@ -980,6 +1114,10 @@ static uint64_t next_event(xt_t *m, uint64_t end)
         uint64_t k = m->uart.next > m->ticks ? m->uart.next : m->ticks + 1;
         if (k < n) n = k;
     }
+    if (m->cfg.cpu == XT_CPU_286) {
+        if (m->rtc_next < n) n = m->rtc_next;
+        if ((m->cmos[0x0B] & 0x30) && m->rtc_sec_next < n) n = m->rtc_sec_next;
+    }
     uint64_t s = xt_sound_next(m);
     if (s < n) n = s;
     if (n > m->ticks + SLICE_MAX) n = m->ticks + SLICE_MAX;
@@ -1007,10 +1145,18 @@ void xt_frame_cpu(xt_t *m)
         m->slice_cyc = m->cyc;
         m->slice_end = next;
         if (m->cyc > 0) xt_cpu_run(m);
-        if (m->halted && m->cyc > 0) m->cyc = 0;
+        if (m->cpu_reset) {                     /* the 286 back to real mode */
+            xt_bios_warm_reset(m);
+            m->cyc = 0;
+        }
+        if (m->halted) {
+            m->slept = true;
+            if (m->cyc > 0) m->cyc = 0;
+        }
         m->slice_cyc = m->cyc;
         m->ticks = next;
         if (m->ticks >= m->pit0_next) pit0_fire(m);
+        if (m->ticks >= m->rtc_next || m->ticks >= m->rtc_sec_next) rtc_tick(m);
         kbd_tick(m, m->ticks);
         uart_tick(m, m->ticks);
         xt_sound_tick(m);

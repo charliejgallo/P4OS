@@ -72,20 +72,20 @@ static AINLINE uint8_t *r8p(xt_t *m, int i) { return &m->r.b[((i & 3) << 1) | (i
 
 static AINLINE uint8_t rb(xt_t *m, uint32_t a)
 {
-    a &= 0xFFFFF;
+    a &= m->amask;
     uint8_t *p = m->rd[a >> 16];
     return p ? p[a & 0xFFFF] : xt_mem_rd(m, a);
 }
 
 static AINLINE void wb(xt_t *m, uint32_t a, uint8_t v)
 {
-    a &= 0xFFFFF;
+    a &= m->amask;
     uint8_t *p = m->wr[a >> 16];
     if (p) p[a & 0xFFFF] = v;
     else xt_mem_wr(m, a, v);
 }
 
-/* a word at seg:off, the offset wrapping inside the segment */
+/* a word at seg:off, the offset wrapping inside the segment (real mode) */
 static uint16_t HOT rws(xt_t *m, uint32_t base, uint16_t off)
 {
     return (uint16_t)(rb(m, base + off) | rb(m, base + (uint16_t)(off + 1)) << 8);
@@ -97,42 +97,74 @@ static void HOT wws(xt_t *m, uint32_t base, uint16_t off, uint16_t v)
     wb(m, base + (uint16_t)(off + 1), (uint8_t)(v >> 8));
 }
 
-/* a byte through the pages, out of the way of the windows' path */
-static __attribute__((noinline)) uint8_t HOT rb_page(xt_t *m, int s, uint16_t off)
+/* Protected mode: may this segment be read (written) at off, size bytes?
+ * No: the fault (#GP, #SS for the stack) waits in m->pmfault. */
+static bool HOT pm_access(xt_t *m, int s, uint32_t off, uint32_t size, bool write)
 {
+    uint8_t ar = m->sar[s];
+    uint32_t lim = m->slimit[s], last = off + size - 1;
+    bool ok = (ar & 0x90) == 0x90;                  /* present, code or data (not null) */
+    if (ok) {
+        if (ar & 8) ok = !write && (ar & 2);        /* code: read if readable */
+        else if (write) ok = (ar & 2) != 0;         /* data: write if writable */
+    }
+    if (ok) {
+        if (!(ar & 8) && (ar & 4)) ok = off > lim && last <= 0xFFFF;   /* expand down */
+        else ok = last <= lim;
+    }
+    if (!ok) xt_pm_raise(m, s == XS_SS ? 12 : 13, 0);
+    return ok;
+}
+
+/* The slow way: no window (video memory, a hole, the limit's edge, a
+ * protected-mode segment that can't have one). In protected mode the
+ * checks; a failed one returns 0 with the fault waiting. */
+static __attribute__((noinline)) uint8_t HOT rb_slow(xt_t *m, int s, uint32_t off)
+{
+    if (UNLIKELY(m->pm) && !pm_access(m, s, off, 1, false)) return 0;
     return rb(m, m->base[s] + off);
 }
 
-static __attribute__((noinline)) void HOT wb_page(xt_t *m, int s, uint16_t off, uint8_t v)
+static __attribute__((noinline)) uint32_t HOT rw_slow(xt_t *m, int s, uint32_t off)
 {
+    if (UNLIKELY(m->pm) && !pm_access(m, s, off, 2, false)) return 0;
+    return rws(m, m->base[s], (uint16_t)off);
+}
+
+static __attribute__((noinline)) void HOT wb_slow(xt_t *m, int s, uint32_t off, uint8_t v)
+{
+    if (UNLIKELY(m->pm) && !pm_access(m, s, off, 1, true)) return;
     wb(m, m->base[s] + off, v);
 }
 
-/* A segment whose whole 64 KB window is plain memory (RAM, or the ROM for
- * reading) gets a pointer to it: an access is one load at [off], the
- * offset wrapping inside the segment by itself. The rest (video memory,
- * the holes, a window across the 1 MB) goes through the pages. */
-static AINLINE uint8_t rb_s(xt_t *m, int s, uint32_t off)
+static __attribute__((noinline)) void HOT ww_slow(xt_t *m, int s, uint32_t off, uint16_t v)
 {
-    const uint8_t *p = m->srd[s];
-    return LIKELY(p != NULL) ? p[off] : rb_page(m, s, off);
+    if (UNLIKELY(m->pm) && !pm_access(m, s, off, 2, true)) return;
+    wws(m, m->base[s], (uint16_t)off, v);
 }
 
-/* a word: one compare, off < the window's limit (0xFFFF, or 0 without one) */
+/* The window: a segment whose [base, base + limit] is plain memory (RAM,
+ * or the ROM for reading) gets a pointer to it, an access one compare and
+ * one load. The rest goes the slow way. */
+static AINLINE uint8_t rb_s(xt_t *m, int s, uint32_t off)
+{
+    if (LIKELY(off < m->srlimb[s])) return m->srd[s][off];
+    return rb_slow(m, s, off);
+}
+
 static AINLINE uint32_t rw_s(xt_t *m, int s, uint32_t off)
 {
     if (LIKELY(off < m->srlim[s])) {
         const uint8_t *p = m->srd[s];
         return (uint32_t)p[off] | (uint32_t)p[off + 1] << 8;   /* 16 bits, no mask */
     }
-    return rws(m, m->base[s], (uint16_t)off);
+    return rw_slow(m, s, off);
 }
 
 static AINLINE void wb_s(xt_t *m, int s, uint32_t off, uint8_t v)
 {
-    uint8_t *p = m->swr[s];
-    if (LIKELY(p != NULL)) p[off] = v;
-    else wb_page(m, s, off, v);
+    if (LIKELY(off < m->swlimb[s])) m->swr[s][off] = v;
+    else wb_slow(m, s, off, v);
 }
 
 static AINLINE void ww_s(xt_t *m, int s, uint32_t off, uint16_t v)
@@ -143,24 +175,49 @@ static AINLINE void ww_s(xt_t *m, int s, uint32_t off, uint16_t v)
         p[off + 1] = (uint8_t)(v >> 8);
         return;
     }
-    wws(m, m->base[s], (uint16_t)off, v);
+    ww_slow(m, s, off, v);
 }
 
 static void HOT seg_window(xt_t *m, int s)
 {
-    uint32_t b = m->base[s], e = b + 0xFFFF;
     m->srd[s] = m->swr[s] = NULL;
-    m->srlim[s] = m->swlim[s] = 0;
-    if (e >= XT_MEM_SIZE || !m->mem) return;
-    uint32_t p0 = b >> 16, p1 = e >> 16;
-    uint8_t *w0 = m->mem + (p0 << 16), *w1 = m->mem + (p1 << 16);
-    if (m->rd[p0] == w0 && m->rd[p1] == w1) {
-        m->srd[s] = m->mem + b;
-        m->srlim[s] = 0xFFFF;               /* a word at FFFF wraps: not here */
+    m->srlim[s] = m->swlim[s] = m->srlimb[s] = m->swlimb[s] = 0;
+    if (s == XS_CS) {
+        m->cwin = NULL;
+        m->cwlim = 0;
     }
-    if (m->wr[p0] == w0 && m->wr[p1] == w1) {
+    if (!m->mem) return;
+    uint32_t b = m->base[s], lim = m->slimit[s], e = b + lim;
+    uint8_t ar = m->sar[s];
+    bool rd_ok = true, wr_ok = true;
+    if (m->pm) {
+        /* present code or data, not expand-down (the slow way checks those) */
+        if ((ar & 0x90) != 0x90 || (!(ar & 8) && (ar & 4))) return;
+        rd_ok = !(ar & 8) || (ar & 2);
+        wr_ok = !(ar & 8) && (ar & 2);
+    }
+    if (e > m->amask) return;                       /* across 1 MB without A20, or 16 MB */
+    bool rd_all = true, wr_all = true;
+    for (uint32_t p = b >> 16; p <= e >> 16; p++) {
+        uint8_t *w = m->mem + (p << 16);
+        if (p >= 256 || m->rd[p] != w || (p << 16) >= m->mem_size) rd_all = false;
+        if (p >= 256 || m->wr[p] != w || (p << 16) >= m->mem_size) wr_all = false;
+    }
+    if (rd_all) {
+        if (rd_ok) {
+            m->srd[s] = m->mem + b;
+            m->srlim[s] = lim;                      /* a word at off: off + 1 <= limit */
+            m->srlimb[s] = lim + 1;
+        }
+        if (s == XS_CS) {
+            m->cwin = m->mem + b;                   /* an instruction (16 prefixes and 6 bytes) fits */
+            m->cwlim = lim >= 0x1E ? lim - 0x1E : 0;
+        }
+    }
+    if (wr_all && wr_ok) {
         m->swr[s] = m->mem + b;
-        m->swlim[s] = 0xFFFF;
+        m->swlim[s] = lim;
+        m->swlimb[s] = lim + 1;
     }
 }
 
@@ -171,7 +228,16 @@ void HOT xt_cpu_setseg(xt_t *m, int s, uint16_t v)
     seg_window(m, s);
 }
 
-/* the pages changed (a video mode, the memory's size): the windows again */
+void xt_cpu_setcache(xt_t *m, int s, uint16_t sel, uint32_t base, uint16_t limit, uint8_t ar)
+{
+    m->s[s] = sel;
+    m->base[s] = base & 0xFFFFFF;
+    m->slimit[s] = limit;
+    m->sar[s] = ar;
+    seg_window(m, s);
+}
+
+/* the pages changed (a video mode, A20, the mode): the windows again */
 void xt_cpu_remap(xt_t *m)
 {
     for (int s = 0; s < 4; s++) seg_window(m, s);
@@ -198,6 +264,7 @@ static void flags_sync(xt_t *m);
 uint16_t HOT xt_cpu_flags(xt_t *m)
 {
     flags_sync(m);
+    if (m->pm) return (uint16_t)((FL & 0x7FD5) | 0x0002);     /* IOPL and NT too */
     if (m->is286) return (uint16_t)((FL & 0x0FD5) | 0x0002);
     return (uint16_t)((FL & 0x0FD5) | 0xF002);
 }
@@ -448,12 +515,6 @@ static __attribute__((noinline)) const uint8_t *code_copy(xt_t *m, uint8_t *buf,
     return (const uint8_t *)((uintptr_t)buf - ip);
 }
 
-static AINLINE uint16_t pop16(xt_t *m)
-{
-    uint16_t v = rw_s(m, XS_SS, SP);
-    SP += 2;
-    return v;
-}
 
 /* ---------------------------------------------------------------------------
  * Interrupts
@@ -461,11 +522,16 @@ static AINLINE uint16_t pop16(xt_t *m)
 
 void HOT xt_cpu_int(xt_t *m, uint8_t n)
 {
+    if (m->pm) {                                    /* through the IDT's gates */
+        xt_pm_interrupt(m, n);
+        m->halted = false;
+        return;
+    }
     PUSH(xt_cpu_flags(m));
     FL &= (uint16_t)~(XF_IF | XF_TF);
     PUSH(m->s[XS_CS]);
     PUSH(m->ip);
-    uint32_t v = (uint32_t)n * 4;
+    uint32_t v = m->idt_base + (uint32_t)n * 4;     /* a 286's real mode: the IDTR's base */
     m->ip = (uint16_t)(rb(m, v) | rb(m, v + 1) << 8);
     xt_cpu_setseg(m, XS_CS, (uint16_t)(rb(m, v + 2) | rb(m, v + 3) << 8));
     m->halted = false;
@@ -490,7 +556,21 @@ void xt_cpu_reset(xt_t *m)
         par_done = true;
     }
     memset(&m->r, 0, sizeof m->r);
-    for (int s = 0; s < 4; s++) xt_cpu_setseg(m, s, 0);
+    /* real mode: the descriptors' limits 64 KB, the rights a data segment's */
+    m->pm = false;
+    m->cpl = 0;
+    m->msw = 0;
+    m->idt_base = 0;
+    m->idt_limit = 0x3FF;
+    m->gdt_base = 0;
+    m->gdt_limit = 0xFFFF;
+    m->ldt_sel = m->tr_sel = 0;
+    m->ldt_base = m->tr_base = 0;
+    m->ldt_limit = m->tr_limit = 0;
+    m->ldt_ar = m->tr_ar = 0;
+    m->pmfault = false;
+    if (!m->amask) m->amask = 0xFFFFF;
+    for (int s = 0; s < 4; s++) xt_cpu_setcache(m, s, 0, 0, 0xFFFF, 0x93);
     xt_cpu_setseg(m, XS_CS, 0xFFFF);
     m->ip = 0;
     m->fl = 0;
@@ -597,6 +677,31 @@ static AINLINE uint16_t shift1(xt_t *m, int op, uint16_t v, bool word)
     return (uint16_t)(r & (word ? 0xFFFF : 0xFF));
 }
 
+/* SHL, SHR, SAR by n, 1 <= n < the width: as shift() leaves them (the
+ * last bit out in CF, OF of the last step) but lazily, no loop */
+static AINLINE uint16_t shiftn(xt_t *m, int op, uint16_t v, int n, bool word)
+{
+    unsigned sz = word ? 16 : 8;
+    uint32_t mask = word ? 0xFFFF : 0xFF, r;
+    v &= (uint16_t)mask;
+    if (op == 4) {
+        r = ((uint32_t)v << n) & (mask << 1 | 1);  /* the last out lands above */
+        m->lop = word ? LF_SHL16 : LF_SHL8;
+    } else if (op == 5) {
+        uint32_t in = (uint32_t)v >> (n - 1);       /* the last step's operand */
+        r = (in >> 1) | (in & 1) << sz;
+        m->la = in;
+        m->lop = word ? LF_SHR16 : LF_SHR8;
+    } else {
+        int32_t sv = word ? (int16_t)v : (int8_t)v;
+        uint32_t in = (uint32_t)(sv >> (n - 1));
+        r = ((in >> 1) & mask) | (in & 1) << sz;
+        m->lop = word ? LF_SAR16 : LF_SAR8;
+    }
+    m->lres = r;
+    return (uint16_t)(r & mask);
+}
+
 /* ---------------------------------------------------------------------------
  * Multiply and divide (F6/F7)
  * ------------------------------------------------------------------------ */
@@ -666,6 +771,7 @@ static int HOT strop(xt_t *m, uint8_t op, int seg, int rep)
     if (rep) cyc += 9;
     for (;;) {
         if (rep && !CX) break;
+        uint16_t si0 = SI, di0 = DI;
         switch (op) {
         case 0xA4: wb_s(m, es, DI, rb_s(m, src, SI)); SI += d; DI += d; break;
         case 0xA5: ww_s(m, es, DI, rw_s(m, src, SI)); SI += d; DI += d; break;
@@ -692,6 +798,11 @@ static int HOT strop(xt_t *m, uint8_t op, int seg, int rep)
             SI += d;
             break;
         }
+        }
+        if (UNLIKELY(m->pmfault)) {                /* a protected-mode fault: this one undone */
+            SI = si0;
+            DI = di0;
+            return cyc;
         }
         cyc += per;
         if (!rep) break;

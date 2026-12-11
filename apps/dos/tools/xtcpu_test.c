@@ -6,7 +6,7 @@
  * hundred tests, the undefined flags masked per metadata.json):
  *
  *   python3 apps/dos/tools/sst_conv.py <suite's v2> <out> 400
- *   cc -O2 -I apps/dos/main apps/dos/tools/xtcpu_test.c apps/dos/main/xt_cpu.c -o xtcpu_test
+ *   cc -O2 -I apps/dos/main apps/dos/tools/xtcpu_test.c apps/dos/main/xt_cpu.c apps/dos/main/xt_pm.c -o xtcpu_test
  *   ./xtcpu_test <out>/<files>.bin
  *   XT_PROF=1 ./xtcpu_test ...      (the same through the profile's loop)
  *
@@ -25,6 +25,8 @@ uint8_t xt_in(xt_t *m, uint16_t port) { (void)m; (void)port; return 0xFF; }
 void xt_out(xt_t *m, uint16_t port, uint8_t v) { (void)m; (void)port; (void)v; }
 int xt_pic_ack(xt_t *m) { (void)m; return -1; }
 void xt_bios_hle(xt_t *m, uint8_t id) { (void)m; (void)id; }
+void xt_cpu_reset_request(xt_t *m) { (void)m; }
+void xt_set_a20(xt_t *m, bool on) { (void)m; (void)on; }
 
 static uint16_t u16(const uint8_t **p) { uint16_t v = (uint16_t)((*p)[0] | (*p)[1] << 8); *p += 2; return v; }
 static uint32_t u32(const uint8_t **p) { uint32_t v = (uint32_t)((*p)[0] | (*p)[1] << 8 | (*p)[2] << 16 | (uint32_t)(*p)[3] << 24); *p += 4; return v; }
@@ -38,6 +40,8 @@ int main(int argc, char **argv)
     m->mem = calloc(1, XT_MEM_SIZE);
     for (int i = 0; i < 16; i++) m->rd[i] = m->wr[i] = m->mem + i * 0x10000;
     m->cscale = 256;
+    m->amask = 0xFFFFF;
+    m->mem_size = XT_MEM_SIZE;
     xt_prof_on = getenv("XT_PROF") != NULL;     /* the profile's loop instead */
     int total = 0, bad_files = 0;
     for (int f = 1; f < argc; f++) {
