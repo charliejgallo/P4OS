@@ -391,6 +391,44 @@ cost alone) the loop above gives fetch/decode 29%, execute 47%, memory
 5%, flags 3%, loop 17%. **To be measured on the board** with the same
 `.COM`.
 
+## Windows 3.x
+
+Windows 3.0, 3.1 and 3.11 run in **standard mode** on the 286 (`WIN /S`;
+enhanced mode wants a 386): DOSX, KRNL286, HIMEM.SYS, the VGA driver
+(640x480, 16 colours), Windows's own serial mouse driver on COM1 and its
+keyboard driver. Windows is not in the app: the user puts their own copy.
+
+**Installing it**, with the 286, 1 MB of extended memory or more (the PC
+tab) and VGA:
+
+1. The six disks' images in `dos/` on the card; in the menu (Disks), the
+   first in A:. At the prompt: `A:` and `SETUP`. Custom Setup (C) shows
+   what it found: VGA, "Microsoft, or IBM PS/2" for the mouse (it is the
+   serial one too), the keyboard.
+2. When Setup asks for the next disk, change A: from the menu and press
+   Enter. Setup's second half is Windows itself, already in standard mode.
+3. Setup writes `C:\CONFIG.SYS` with `DEVICE=C:\WINDOWS\HIMEM.SYS`, but the
+   app's FreeDOS reads `C:\FDCONFIG.SYS`: that line goes there (before the
+   `SHELL=` line). And the `SMARTDRV` line Setup puts first in
+   `AUTOEXEC.BAT` is better taken out: its write-behind cache can keep
+   writes from reaching the card when the app is closed.
+4. `WIN /S`.
+
+Or the same folder (`C:\WINDOWS`) installed elsewhere, copied to the
+card's `dos/c/`, with the two files as above.
+
+**Checked in `xthost`** with the user's Windows 3.11 (the retail disks):
+Setup from A: (the disks changed as it asked), its Windows half, HIMEM.SYS
+3.07 (A20 by port 92h, the HMA), and `WIN /S` to the Program Manager in
+3 s of the emulated PC at 39 MHz (20 million instructions), the board's
+"as fast as it goes" rate; the mouse and the keyboard in it, Solitaire.
+What it took: the CMOS's shutdown byte 09h (how DOSX comes back to real
+mode: a triple fault, then the BIOS's block move return), and a bug of the
+folder disk, found here: a file changed in place (Setup writes the
+owner's name into `USER.EXE`) went back to the card as zeros except for
+the bytes changed, so Windows would not start ("Error loading
+USER.EXE"). Any program that rewrote part of a file lost the rest.
+
 ## Tested
 
 - The CPU against SingleStepTests' 8088 suite (MIT): 2.9 million tests,
@@ -418,9 +456,10 @@ cost alone) the loop above gives fetch/decode 29%, execute 47%, memory
   checked with a program.
 - In the simulator: upright and lying down, the keyboard on the screen,
   the touchpad and its buttons, the menu.
-- Not yet: Windows 3.x itself (the user's copy), an XMS driver (FreeDOS's
-  HIMEMX wants a 386), and 386 programs (FreeDOS's own games repo is
-  mostly DJGPP/DPMI ones).
+- Windows 3.11 in standard mode, the user's copy (above).
+- Not yet: Windows on the board, FreeDOS's own XMS driver (HIMEMX wants a
+  386; Windows's HIMEM.SYS does it), and 386 programs (FreeDOS's own games
+  repo is mostly DJGPP/DPMI ones).
 
 ## Files
 
