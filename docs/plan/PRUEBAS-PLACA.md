@@ -25,7 +25,8 @@ se prueba.
       de un núcleo; GLAZX y Znake en `/spectrum/`. Falta que el usuario
       juegue: el teclado en pantalla y uno USB, el joystick, el sonido (el
       AY), la carga de cinta a velocidad real, el +3.
-- [ ] **Amiga** (`apps/amiga`, mergeada a `main`): con AROS cualquier
+- [x] **Amiga** (`apps/amiga`, mergeada a `main`, en la 0.40.0; resuelto
+      lo de abajo): con AROS cualquier
       disco da "Falta memoria" (el picture pide 7,3 MB y la ROM se lee dos
       veces; en manos de la sesión de Amiga). Con el Kickstart 1.3 del
       usuario (no va en git) arranca: `Stress test` (el peor caso) a 50
