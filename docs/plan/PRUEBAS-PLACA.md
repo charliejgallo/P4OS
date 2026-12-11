@@ -131,6 +131,10 @@ se prueba.
       a los ~20 s de abrir la app** (con el arranque de FreeDOS). En
       Windows, quieto: 1,7-1,8 M instrucciones por segundo, el reloj en
       6,8-7,2 MHz, la CPU al 86 % (no duerme: Windows sondea).
+      83248006 (Windows quieto duerme por INT 2Fh 1689h; las cargas de
+      segmento más rápidas): Windows quieto **2-3 % de CPU** (antes 86 %);
+      moviendo el mouse 18-19 %, 16 imágenes por segundo. El modo real,
+      4,78-4,86 M (un 2 % menos que 4,93).
 - [x] **Commodore 64 / 128** (`apps/c64`, la rama del C128 mergeada a
       `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
       `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
