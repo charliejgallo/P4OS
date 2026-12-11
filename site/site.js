@@ -126,6 +126,16 @@
     fromHash();
   }
 
+  // The pinout, on a phone, is wider than the screen and scrolls in its own
+  // box: it starts on the header itself, in the middle.
+  const pin = document.querySelector("figure.pinout");
+  if (pin) {
+    const centre = () => { if (pin.scrollWidth > pin.clientWidth) pin.scrollLeft = (pin.scrollWidth - pin.clientWidth) / 2; };
+    // its width is the CSS's, known before the picture loads
+    centre();
+    window.addEventListener("resize", centre);
+  }
+
   // A tap on a picture of the workshop or the gallery shows it bigger.
   const box = document.createElement("div");
   box.className = "lightbox";
