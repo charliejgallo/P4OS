@@ -848,11 +848,16 @@ static void int15(xt_t *m)
 /* An AT's CPU reset with the memory kept: what the shutdown byte (CMOS
  * 0Fh) asks for. 05h: the PICs' EOI and a far jump through 40:67; 0Ah:
  * the jump without the EOI; 0Bh, 0Ch: SS:SP from 40:67 and an IRET, a
- * RETF. Anything else is a power on. The way DOS extenders, HIMEM and
+ * RETF; 09h: a block move's return (below). Anything else is a power on. The way DOS extenders, HIMEM and
  * Windows's DOSX come back from protected mode on a 286. */
 void xt_bios_warm_reset(xt_t *m)
 {
     uint8_t why = m->cmos[0x0F];
+#ifdef XT_HOST
+    if (getenv("XT_PMLOG"))
+        fprintf(stderr, "cpu reset: shutdown byte %02X, from %04X:%04X pm %d, to %04X:%04X\n", why, m->s[XS_CS], m->ip,
+                m->pm, xt_rw(m, 0x469), xt_rw(m, 0x467));
+#endif
     m->cmos[0x0F] = 0;
     m->cpu_reset = false;
     xt_cpu_reset(m);
@@ -865,6 +870,26 @@ void xt_bios_warm_reset(xt_t *m)
     case 0x0A:
         xt_cpu_setseg(m, XS_CS, seg);
         m->ip = off;
+        break;
+    case 0x09:
+        /* the end of an AT BIOS's own block move (INT 15h 87h): SS:SP from
+         * 40:67, then what it saved there: DS, ES, the eight registers
+         * (POPA's order) and the INT's frame. DOS extenders (Windows's
+         * DOSX) come back to real mode by it, the frame their own. */
+        xt_cpu_setseg(m, XS_SS, seg);
+        m->r.w[XR_SP] = off;
+        xt_cpu_setseg(m, XS_DS, xt_cpu_pop(m));
+        xt_cpu_setseg(m, XS_ES, xt_cpu_pop(m));
+        {
+            static const int POPA[8] = { XR_DI, XR_SI, XR_BP, XR_SP, XR_BX, XR_DX, XR_CX, XR_AX };
+            for (int i = 0; i < 8; i++) {
+                uint16_t v = xt_cpu_pop(m);
+                if (POPA[i] != XR_SP) m->r.w[POPA[i]] = v;
+            }
+        }
+        m->ip = xt_cpu_pop(m);
+        xt_cpu_setseg(m, XS_CS, xt_cpu_pop(m));
+        m->fl = (uint16_t)(xt_cpu_pop(m) & 0x0FD5);
         break;
     case 0x0B: case 0x0C:
         xt_cpu_setseg(m, XS_SS, seg);

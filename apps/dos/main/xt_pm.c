@@ -554,10 +554,19 @@ static bool contributory(int v) { return v == EX_DE || (v >= EX_TS && v <= EX_GP
 /* The waiting fault, delivered from m->ip (the instruction's start); one
  * that comes while delivering it makes a double fault, and a third the
  * shutdown: an AT's motherboard resets the CPU. */
+#ifdef XT_HOST
+#include <stdio.h>
+#include <stdlib.h>
+#define PMLOG(...) do { if (getenv("XT_PMLOG")) fprintf(stderr, __VA_ARGS__); } while (0)
+#else
+#define PMLOG(...) do { } while (0)
+#endif
+
 void xt_pm_deliver(xt_t *m)
 {
     int vec = m->pm_vec;
     uint16_t err = m->pm_err;
+    PMLOG("pm: exception %02X err %04X at %04X:%04X cpl %d\n", vec, err, m->s[XS_CS], m->ip, m->cpl);
     m->pmfault = false;
     for (int round = 0; round < 3; round++) {
         bool has_err = vec == EX_DF || (vec >= EX_TS && vec <= EX_GP);
@@ -575,6 +584,7 @@ void xt_pm_deliver(xt_t *m)
         }
     }
     m->pmfault = false;
+    PMLOG("pm: shutdown\n");
     xt_cpu_reset_request(m);                        /* shutdown */
 }
 
