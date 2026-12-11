@@ -123,7 +123,14 @@ se prueba.
       nada (4,92-4,94 M con el mismo bucle) y `PMTEST.COM` con 1 MB de
       memoria extendida da sus **40 pruebas bien** en la placa (A20, INT 15h,
       excepciones con su código, anillos, compuertas, cambio de tarea, la
-      vuelta por el 8042, la triple falta, LOADALL). Windows todavía no.
+      vuelta por el 8042, la triple falta, LOADALL).
+      **Windows 3.11 en la placa** (2026-12-11, 836f59b3, los discos del
+      usuario, fuera de git): `C:\WINDOWS` instalado en la Mac por la sesión
+      de DOS, HIMEM.SYS en FDCONFIG.SYS, el 286 "lo más rápido" con 4 MB
+      extendidos: `WIN /S` desde AUTOEXEC y **el Administrador de programas
+      a los ~20 s de abrir la app** (con el arranque de FreeDOS). En
+      Windows, quieto: 1,7-1,8 M instrucciones por segundo, el reloj en
+      6,8-7,2 MHz, la CPU al 86 % (no duerme: Windows sondea).
 - [x] **Commodore 64 / 128** (`apps/c64`, la rama del C128 mergeada a
       `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
       `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
