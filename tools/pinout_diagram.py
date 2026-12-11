@@ -3,6 +3,10 @@
 
     python3 tools/pinout_diagram.py
 
+It also writes docs/img/pinout-dark.svg, the same drawing in the dark
+colours of the project page (site/style.css), which shows it under the
+workshop: one list of pins, two looks.
+
 The header is drawn as it faces you on the board, like tools/bench_diagrams.py:
 pin 1 at the top right, odd pins down the right column, even pins down the
 left one. Next to each pin, nearest first: its name, the port of the default
@@ -12,12 +16,12 @@ it has one. Keep PINS in step with those when a default changes.
 """
 import os
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "img", "pinout.svg")
+IMG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "img")
 
 # kind -> (fill, text, stroke). "app", "rec" and "alt" are outlined: not fixed. "app" is the pin an
 # app starts with, "rec" the pin suggested for something that has no default (docs/MODULES.md,
 # "Suggested pins"), "alt" a second use or a note.
-KIND = {
+KIND_LIGHT = {
     "pwr":  ("#b3423a", "#fff", None),
     "gnd":  ("#4b5263", "#fff", None),
     "gpio": ("#4a8a5c", "#fff", None),
@@ -31,6 +35,22 @@ KIND = {
     "rec":  ("#f0fdf4", "#166534", "#16a34a"),
     "alt":  ("#ffffff", "#4b5563", "#9ca3af"),
 }
+
+# On the page's dark card the coloured chips stay; the outlined ones, the
+# pin numbers and the board's own colours change.
+KIND_DARK = dict(KIND_LIGHT,
+                 app=("#2a1a10", "#fdba74", "#ea580c"),
+                 rec=("#10241a", "#86efac", "#16a34a"),
+                 alt=("#14141f", "#a9a7c2", "#4a4a66"))
+
+# the drawing's own colours: background, its border, title, subtitle, the header's body, a pin,
+# a pin number's fill, border and text, the legend's rule, the notes
+THEME_LIGHT = dict(bg="#ffffff", border="#e5e7eb", title="#111827", sub="#6b7280", body="#2f343b",
+                   pin="#0b0d10", num="#fff", num_stroke="#d1d5db", num_text="#374151",
+                   rule="#e5e7eb", note="#4b5563")
+THEME_DARK = dict(bg="#1a1a28", border="#2b2b3d", title="#ecebf5", sub="#a9a7c2", body="#0b0b12",
+                  pin="#c9a227", num="#14141f", num_stroke="#3a3a4d", num_text="#a9a7c2",
+                  rule="#2b2b3d", note="#a9a7c2")
 
 LEGEND = [
     ("pwr", "Power"), ("gnd", "Ground"), ("gpio", "GPIO"), ("i2c", "I2C port"), ("uart", "UART port"),
@@ -97,9 +117,9 @@ def chip_w(text):
     return round(len(text) * 8.3 + 22)
 
 
-def chip(x, y, text, kind, anchor):
+def chip(x, y, text, kind, anchor, kinds=KIND_LIGHT):
     """A rounded label whose near edge is at x; anchor 'l' grows right, 'r' grows left. Returns the far edge."""
-    fill, fg, stroke = KIND[kind]
+    fill, fg, stroke = kinds[kind]
     w = chip_w(text)
     x0 = x if anchor == "l" else x - w
     st = f' stroke="{stroke}" stroke-width="1.5"' if stroke else ""
@@ -108,42 +128,47 @@ def chip(x, y, text, kind, anchor):
     return s, (x0 + w if anchor == "l" else x0)
 
 
-def main():
+def draw(out, t, kinds):
     h = ROW0 + 20 * STEP + 170
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" {FONT}>',
-         f'<rect width="{W}" height="{h}" rx="18" fill="#ffffff" stroke="#e5e7eb"/>',
-         f'<text x="{CX}" y="44" text-anchor="middle" font-size="24" font-weight="700" fill="#111827">P4OS on the 40-pin header</text>',
-         f'<text x="{CX}" y="70" text-anchor="middle" font-size="14" fill="#6b7280">'
+         f'<rect width="{W}" height="{h}" rx="18" fill="{t["bg"]}" stroke="{t["border"]}"/>',
+         f'<text x="{CX}" y="44" text-anchor="middle" font-size="24" font-weight="700" fill="{t["title"]}">P4OS on the 40-pin header</text>',
+         f'<text x="{CX}" y="70" text-anchor="middle" font-size="14" fill="{t["sub"]}">'
          'as it faces you on the board (pin 1 top right): the default ports of modules.txt and the pins the apps start with</text>',
-         f'<rect x="{CX - 62}" y="{ROW0 - 30}" width="124" height="{20 * STEP + 16}" rx="6" fill="#2f343b"/>']
+         f'<rect x="{CX - 62}" y="{ROW0 - 30}" width="124" height="{20 * STEP + 16}" rx="6" fill="{t["body"]}"/>']
     for n in range(1, 41):
         y = ROW0 + ((n - 1) // 2) * STEP
         odd = n % 2 == 1
         side = 1 if odd else -1
-        o.append(f'<rect x="{CX + side * 21 - 8}" y="{y - 8}" width="16" height="16" fill="#0b0d10"/>')
+        o.append(f'<rect x="{CX + side * 21 - 8}" y="{y - 8}" width="16" height="16" fill="{t["pin"]}"/>')
         nx = CX + side * 96
-        o.append(f'<rect x="{nx - 26}" y="{y - CH / 2}" width="52" height="{CH}" rx="7" fill="#fff" stroke="#d1d5db"/>'
-                 f'<text x="{nx}" y="{y + 5}" text-anchor="middle" font-size="14" font-weight="600" fill="#374151">#{n}</text>')
+        o.append(f'<rect x="{nx - 26}" y="{y - CH / 2}" width="52" height="{CH}" rx="7" fill="{t["num"]}" stroke="{t["num_stroke"]}"/>'
+                 f'<text x="{nx}" y="{y + 5}" text-anchor="middle" font-size="14" font-weight="600" fill="{t["num_text"]}">#{n}</text>')
         x = nx + side * 34
         for text, kind in PINS[n]:
-            s, far = chip(x, y, text, kind, "l" if odd else "r")
+            s, far = chip(x, y, text, kind, "l" if odd else "r", kinds)
             o.append(s)
             x = far + side * 8
     # legend and notes
     ly = ROW0 + 20 * STEP + 6
-    o.append(f'<line x1="60" y1="{ly}" x2="{W - 60}" y2="{ly}" stroke="#e5e7eb"/>')
+    o.append(f'<line x1="60" y1="{ly}" x2="{W - 60}" y2="{ly}" stroke="{t["rule"]}"/>')
     total = sum(chip_w(t) + 14 for _, t in LEGEND) - 14
     x = (W - total) / 2
     for kind, text in LEGEND:
-        s, far = chip(x, ly + 34, text, kind, "l")
+        s, far = chip(x, ly + 34, text, kind, "l", kinds)
         o.append(s)
         x = far + 14
     for i, line in enumerate(NOTES):
-        o.append(f'<text x="{CX}" y="{ly + 84 + i * 22}" text-anchor="middle" font-size="13" fill="#4b5563">{line}</text>')
+        o.append(f'<text x="{CX}" y="{ly + 84 + i * 22}" text-anchor="middle" font-size="13" fill="{t["note"]}">{line}</text>')
     o.append("</svg>\n")
-    with open(OUT, "w") as f:
+    with open(out, "w") as f:
         f.write("\n".join(o))
-    print("wrote", os.path.relpath(OUT))
+    print("wrote", os.path.relpath(out))
+
+
+def main():
+    draw(os.path.join(IMG, "pinout.svg"), THEME_LIGHT, KIND_LIGHT)
+    draw(os.path.join(IMG, "pinout-dark.svg"), THEME_DARK, KIND_DARK)
 
 
 if __name__ == "__main__":

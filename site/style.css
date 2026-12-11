@@ -177,6 +177,11 @@ body.noscroll { overflow: hidden; }
 .tool-shots figure.strip-wide { align-self: center; }
 .tool-shots figure.strip-wide img { height: auto; width: 420px; }
 
+/* the header's pinout, under the workshop */
+figure.pinout { margin: 22px 0 6px; }
+figure.pinout img { display: block; width: 100%; height: auto; border-radius: var(--radius); cursor: zoom-in; }
+figure.pinout figcaption { margin-top: 8px; }
+
 /* old computers */
 .retro .intro { max-width: 860px; color: var(--muted); }
 .retro .intro strong { color: var(--text); }
@@ -281,6 +286,9 @@ footer { border-top: 1px solid var(--line); margin-top: 56px; padding-top: 18px;
   .strip.port figure { width: 150px; }
   .tool { padding: 16px; }
   .tool-shots img { height: 250px; }
+  /* too small to read at a phone's width: it keeps 900 px and scrolls in its own box */
+  figure.pinout { overflow-x: auto; }
+  figure.pinout img { width: 900px; max-width: none; }
   .machines { grid-template-columns: 1fr; }
   .machine > img { aspect-ratio: auto; max-height: 420px; object-fit: contain; }
   .tool-shots figure.strip-wide img { width: 300px; }
