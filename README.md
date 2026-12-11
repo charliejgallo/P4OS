@@ -2084,7 +2084,10 @@ any of them. 3D Pinball Space Cadet is
 Microsoft's, and the machines the Pinball 3D tables take ideas from are
 their makers'; its tables, art and sounds are all its own. Firefox is Mozilla's, and
 Excel and Word are Microsoft's; Oficina reads and writes their file formats
-and is not affiliated with Microsoft. The football
+and is not affiliated with Microsoft. Windows and MS-DOS are Microsoft's too:
+the DOS app emulates a PC that runs Windows 3.x, but no part of Windows comes
+with P4OS (no disks, files or keys); the person brings their own licensed
+copy. The football
 clubs and national teams named in Metegol are their own; the app uses their
 names and colours only, with no crests, and is not affiliated with or
 endorsed by any of them, their leagues or federations. The other products
