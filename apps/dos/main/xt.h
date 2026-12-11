@@ -309,6 +309,7 @@ struct xt {
     xt_video_t  v;
     xt_sound_t  snd;
     uint8_t     cmos[128], cmos_idx;
+    uint64_t    rtc_next, rtc_sec_next;     /* the RTC's next periodic IRQ, next second */
     uint8_t     sysctl;             /* port 92h                        */
     uint8_t     ppi_b;              /* XT: port 61h                    */
 
@@ -418,6 +419,7 @@ bool xt_pm_lldt(xt_t *m, uint16_t sel);
 bool xt_pm_ltr(xt_t *m, uint16_t sel);
 bool xt_pm_probe(xt_t *m, uint16_t sel, int what, uint16_t *out);  /* LAR LSL VERR VERW: ZF */
 void xt_pm_loadall(xt_t *m);
+bool xt_pm_bios_enter(xt_t *m, uint32_t gdt, uint8_t irq0, uint8_t irq8);  /* INT 15h 89h */
 
 /* The profile: while xt_prof_on, xt_cpu_run takes the time of each part of
  * the instructions; xt_cpu_profile() gives the sums (cycles on the board)

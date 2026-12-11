@@ -34,11 +34,15 @@ strong scanlines and the monitor's mask.*
   the double fault, the shutdown); LMSW SMSW LGDT LIDT SGDT SIDT LLDT SLDT
   LTR STR LAR LSL VERR VERW ARPL CLTS, and LOADALL (HIMEM's way to the
   extended memory from real mode on a 286); IOPL for CLI STI and the
-  ports. Real mode does not pay for it: a segment's window honours its
+  ports; CS's limit where an instruction starts (one that runs past it
+  is let through). Real mode does not pay for it: a segment's window honours its
   limit with the same one compare, and a fault can only come from the
   slow way.
 - **The AT:** the memory above 1 MB, A20 by the 8042 and by port 92h,
-  INT 15h 87h (a block across), 88h (how much) and 24h (A20); the way
+  INT 15h 87h (a block across), 88h (how much), 89h (into protected mode
+  by the BIOS) and 24h (A20); the RTC's interrupts on IRQ 8 (periodic at
+  register A's rate, the update ended, the alarm; register C read to
+  acknowledge), its binary and 12-hour formats; the way
   back to real mode, as an AT: the CPU reset by the 8042, port 92h or a
   shutdown, the memory kept, and the BIOS on through 40:67 as the CMOS's
   shutdown byte (0Fh) says; the second 8259, the CMOS with the memory's
@@ -393,15 +397,17 @@ cost alone) the loop above gives fetch/decode 29%, execute 47%, memory
   all pass but the flags an 8088 pushes on a divide error (undefined).
 - The 286's protected mode and the AT's memory with `tools/pmtest.s`
   (PMTEST.COM, built by `tools/pmtest.sh`; `tools/pmcheck.py` reads its
-  40 results): INT 15h 87h and 88h, A20 both ways, a GDT and an IDT, the
+  46 results): INT 15h 87h and 88h, A20 both ways, a GDT and an IDT, the
   extended memory through a descriptor, #DE #UD #GP #NP #SS with their
   error codes, LAR LSL VERR VERW, ring 3 by IRET, a call gate to ring 0
   with a parameter copied and RETF to ring 3, INT through a ring 3 trap
   gate (the stack from the TSS), CLI at CPL 3 (#GP) and with IOPL 3, a
   conforming segment, an expand-down one, a task switch and its IRET,
   IRQ 0 through the IDT, the way back by the 8042 (CMOS 0Ah, 40:67), a
-  triple fault and the same way back, LOADALL from real mode. All pass,
-  in `xthost` and in the simulator's app.
+  triple fault and the same way back, LOADALL from real mode, a near jump
+  past a code segment's limit (#GP), the RTC's periodic IRQ 8 with its
+  own INT 70h, INT 15h 89h and the reset back. All pass, in `xthost` and
+  in the simulator's app; the first 40, also on the board.
 - FreeDOS boots on the 8088 and the 286, on VGA and the others; `DIR`,
   `MD`, `COPY`, `TYPE`, `DEL`, `REN`, `EDIT` (keyboard and mouse), and the
   files written go back to the folder (checked on the Mac).

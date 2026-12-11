@@ -26,6 +26,7 @@ void xt_out(xt_t *m, uint16_t port, uint8_t v) { (void)m; (void)port; (void)v; }
 int xt_pic_ack(xt_t *m) { (void)m; return -1; }
 void xt_bios_hle(xt_t *m, uint8_t id) { (void)m; (void)id; }
 void xt_cpu_reset_request(xt_t *m) { (void)m; }
+void xt_set_a20(xt_t *m, bool on) { (void)m; (void)on; }
 
 static uint16_t u16(const uint8_t **p) { uint16_t v = (uint16_t)((*p)[0] | (*p)[1] << 8); *p += 2; return v; }
 static uint32_t u32(const uint8_t **p) { uint32_t v = (uint32_t)((*p)[0] | (*p)[1] << 8 | (*p)[2] << 16 | (uint32_t)(*p)[3] << 24); *p += 4; return v; }

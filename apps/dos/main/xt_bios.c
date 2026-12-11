@@ -809,6 +809,10 @@ static void int15(xt_t *m)
         xt_bios_set_cf(m, false);
         return;
     }
+    case 0x89:                                  /* into protected mode (ES:SI a GDT) */
+        if (m->cfg.cpu != XT_CPU_286) break;
+        xt_pm_bios_enter(m, XT_SEGOFF(m->s[XS_ES], m->r.w[XR_SI]), BH, BL);
+        return;                                 /* a bad GDT: its fault waits */
     case 0x88:                                  /* the extended memory, KB */
         AX = m->cfg.cpu == XT_CPU_286 ? (uint16_t)m->cfg.ext_kb : 0;
         xt_bios_set_cf(m, m->cfg.cpu != XT_CPU_286);

@@ -644,6 +644,46 @@ bool xt_pm_probe(xt_t *m, uint16_t sel, int what, uint16_t *out)
 }
 
 /* ---------------------------------------------------------------------------
+ * INT 15h AH=89h: into protected mode by the BIOS
+ * ------------------------------------------------------------------------ */
+
+/* The caller's GDT at gdt (linear): 08h itself, 10h the IDT, 18h DS, 20h
+ * ES, 28h SS, 30h CS, 38h the BIOS's own. The PICs' vectors moved to irq0
+ * and irq8, A20 on, PE set, the segments loaded, and back to the caller
+ * with CS 30h at its own IP, interrupts off: the INT's frame is taken off
+ * the real-mode stack here (the ROM's IRET after it never runs). */
+bool xt_pm_bios_enter(xt_t *m, uint32_t gdt, uint8_t irq0, uint8_t irq8)
+{
+    uint32_t sb = m->base[XS_SS];
+    uint16_t ip = prw(m, sb + SP), fl = prw(m, sb + (uint16_t)(SP + 4));
+    m->gdt_limit = prw(m, gdt + 0x08);
+    m->gdt_base = prw(m, gdt + 0x0A) | (uint32_t)xt_rb(m, (gdt + 0x0C) & 0xFFFFFF) << 16;
+    m->idt_limit = prw(m, gdt + 0x10);
+    m->idt_base = prw(m, gdt + 0x12) | (uint32_t)xt_rb(m, (gdt + 0x14) & 0xFFFFFF) << 16;
+    /* the PICs from their new vectors, the masks kept */
+    uint8_t mask0 = xt_in(m, 0x21), mask1 = xt_in(m, 0xA1);
+    xt_out(m, 0x20, 0x11); xt_out(m, 0x21, irq0); xt_out(m, 0x21, 0x04); xt_out(m, 0x21, 0x01);
+    xt_out(m, 0xA0, 0x11); xt_out(m, 0xA1, irq8); xt_out(m, 0xA1, 0x02); xt_out(m, 0xA1, 0x01);
+    xt_out(m, 0x21, mask0);
+    xt_out(m, 0xA1, mask1);
+    xt_set_a20(m, true);
+    SP = (uint16_t)(SP + 6);
+    m->msw |= XMSW_PE;
+    m->pm = true;
+    m->cpl = 0;
+    xt_cpu_flags(m);                                /* the lazy flags settled */
+    m->fl = (uint16_t)((fl & 0x7FD5 & ~(XF_IF | XF_CF)));
+    m->r.b[1] = 0;                                  /* AH: done */
+    desc_t c;
+    if (!desc_get(m, 0x30, &c) || !AR_CODE(c.ar)) FAIL(EX_GP, 0x30);
+    if (!xt_pm_load_seg(m, XS_DS, 0x18) || !xt_pm_load_seg(m, XS_ES, 0x20) || !xt_pm_load_seg(m, XS_SS, 0x28))
+        return false;
+    load_cs(m, 0x30, &c, 0);
+    m->ip = ip;
+    return true;
+}
+
+/* ---------------------------------------------------------------------------
  * LOADALL (0F 05): the whole CPU from 800h, the descriptors' hidden parts
  * included. HIMEM.SYS and RAMDRIVE.SYS reach the extended memory with it
  * on a 286, from real mode.

@@ -380,6 +380,10 @@ start:
     pfx = 0;
     if (LIKELY(ip < lim)) goto fetch;
 refill:                                     /* CS's window, or a copy */
+    if (UNLIKELY(m->pm) && ip > m->slimit[XS_CS]) {     /* past CS's limit: #GP(0) */
+        ip0 = ip;
+        PMFAULT(13, 0);
+    }
     cp = m->cwin;
     if (LIKELY(cp != NULL) && ip < m->cwlim) {
         lim = m->cwlim;
@@ -1364,6 +1368,7 @@ dispatch:
             m->hle_count[id]++;
             OUTCALL(XT_PROF_IO, xt_bios_hle(m, id));
             left -= 30;
+            PMCHK();                            /* INT 15h 89h: a bad GDT */
         }
         goto next_slow;
     case 0xF4: op_F4:

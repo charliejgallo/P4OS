@@ -13,8 +13,11 @@
  * (HLT woken by it). Back to real mode as an AT does it: the CMOS's
  * shutdown byte 0Ah, 40:67, the 8042's reset. Then a triple fault (an
  * empty IDT), back the same way, and LOADALL in real mode: DS's hidden
- * base above 1 MB, as HIMEM reaches the extended memory on a 286. Each
- * result a line "KK=VVVV" on the screen, for the script to compare.
+ * base above 1 MB, as HIMEM reaches the extended memory on a 286; a near
+ * jump past a code segment's limit (#GP); the RTC's periodic IRQ 8 (its
+ * own INT 70h, register C read); INT 15h 89h into protected mode and the
+ * reset back. Each result a line "KK=VVVV" on the screen, for the script
+ * to compare.
  *
  * Assembled with GNU as (i686), Intel syntax, 16 bits.
  */
@@ -122,7 +125,7 @@ start:
     mov ax, [lin]
     mov dl, [lin+2]
     mov bx, offset gdt
-    mov cx, 0x70 / 8
+    mov cx, 0x78 / 8
 4:  test byte ptr [bx + 7], 1   /* a mark: this one is the COM's */
     jz 5f
     add [bx + 2], ax
@@ -309,6 +312,20 @@ after_r3:
     mov word ptr [r_ed], 1      /* D1: 1 */
     mov al, es:[0x0800]         /* #GP(0) */
 t_ed2:
+    /* a code segment that ends at lim_end: a near jump past it, #GP(0) */
+    mov word ptr [cont], offset t_lim2
+    .byte 0xEA
+    .word lim_code
+    .word 0x70
+lim_code:
+    mov word ptr [r_limin], 1   /* K3: 1, inside it */
+    jmp lim_out
+lim_end:
+    nop
+    nop
+lim_out:                        /* past the limit */
+    mov word ptr [r_limout], 1  /* K4: 0, never here */
+t_lim2:
     /* IRQ 0 through the IDT, HLT woken by it */
     mov word ptr [idt + 8 * 8], offset h_irq0
     mov word ptr [ticks], 0
@@ -366,6 +383,24 @@ task1:                          /* another task: its registers from TSS1 */
     mov [r_tnt], ax             /* T2: 4000, NT */
     str ax
     mov [r_ttr], ax             /* T3: 0050 */
+    iret
+
+h_rtc:                          /* real mode, IRQ 8 */
+    push ax
+    push ds
+    mov ax, cs
+    mov ds, ax
+    mov al, 0x0C
+    out 0x70, al
+    in al, 0x71                 /* register C: read, it clears */
+    xor ah, ah
+    mov [r_rtcc], ax            /* K2: 00C0, IRQF and PF */
+    inc word ptr [rtcs]
+    mov al, 0x20
+    out 0xA0, al
+    out 0x20, al
+    pop ds
+    pop ax
     iret
 
 h_irq0:
@@ -529,6 +564,106 @@ la_back:
     mov di, 0x800
     mov cx, 0x66 / 2
     rep movsw
+    push cs
+    pop es
+    sti
+
+    /* the RTC's periodic interrupt: IRQ 8, INT 70h our own */
+    cli
+    xor ax, ax
+    mov es, ax
+    mov ax, es:[0x70 * 4]
+    mov [old70], ax
+    mov ax, es:[0x70 * 4 + 2]
+    mov [old70 + 2], ax
+    mov word ptr es:[0x70 * 4], offset h_rtc
+    mov ax, cs
+    mov es:[0x70 * 4 + 2], ax
+    in al, 0xA1
+    mov [oldmask], al
+    and al, 0xFE
+    out 0xA1, al
+    mov al, 0x8B
+    out 0x70, al
+    in al, 0x71
+    or al, 0x40                 /* PIE */
+    mov ah, al
+    mov al, 0x8B
+    out 0x70, al
+    mov al, ah
+    out 0x71, al
+    sti
+18: hlt
+    cmp word ptr [rtcs], 16
+    jb 18b
+    cli
+    mov al, 0x8B
+    out 0x70, al
+    in al, 0x71
+    and al, 0xBF
+    mov ah, al
+    mov al, 0x8B
+    out 0x70, al
+    mov al, ah
+    out 0x71, al
+    mov al, [oldmask]
+    out 0xA1, al
+    xor ax, ax
+    mov es, ax
+    mov ax, [old70]
+    mov es:[0x70 * 4], ax
+    mov ax, [old70 + 2]
+    mov es:[0x70 * 4 + 2], ax
+    push cs
+    pop es
+    mov word ptr [r_rtc], 1     /* K1: 1, sixteen came */
+    sti
+
+    /* INT 15h 89h: protected mode by the BIOS, back by the reset */
+    cli
+    mov ax, offset gdt89
+    call lin_of
+    mov [gdt89 + 0x08 + 2], ax  /* 08: the GDT itself */
+    mov [gdt89 + 0x08 + 4], dl
+    mov ax, [lin]
+    mov dl, [lin + 2]
+    mov bx, 0x18
+19: mov [gdt89 + bx + 2], ax    /* 18 DS, 20 ES, 28 SS, 30 CS: the COM's */
+    mov [gdt89 + bx + 4], dl
+    add bx, 8
+    cmp bx, 0x38
+    jb 19b
+    xor ax, ax
+    mov es, ax
+    mov word ptr es:[0x467], offset back3
+    mov ax, [rseg]
+    mov es:[0x469], ax
+    mov al, 0x8F
+    out 0x70, al
+    mov al, 0x0A
+    out 0x71, al
+    push cs
+    pop es
+    mov si, offset gdt89
+    mov bx, 0x0870              /* the PICs where they are: 08h, 70h */
+    mov ah, 0x89
+    int 0x15
+    mov ax, cs
+    mov [r_89cs], ax            /* M1: 0030 */
+    smsw ax
+    and ax, 1
+    mov [r_89pe], ax            /* M2: 0001 */
+    call kbd_wait
+    mov al, 0xFE
+    out 0x64, al
+20: hlt
+    jmp 20b
+back3:
+    mov ax, cs
+    mov ds, ax
+    mov es, ax
+    mov ss, ax
+    mov sp, [rsp]
     sti
 
     mov si, offset results
@@ -620,6 +755,7 @@ results:
     .word r_tbx, n_t1, r_tnt, n_t2, r_ttr, n_t3, r_tr, n_t4
     .word r_rpe, n_b1, r_back, n_b2
     .word r_ed, n_d1, r_irq, n_q1, r_io3, n_o1, r_conf, n_c1, r_triple, n_z1, r_la, n_y1, r_la_ax, n_y2
+    .word r_rtc, n_k1, r_rtcc, n_k2, r_limin, n_k3, r_limout, n_k4, r_89cs, n_m1, r_89pe, n_m2
     .word 0
 n_p1: .ascii "P1=$"
 n_p2: .ascii "P2=$"
@@ -654,6 +790,12 @@ n_c1: .ascii "C1=$"
 n_z1: .ascii "Z1=$"
 n_y1: .ascii "Y1=$"
 n_y2: .ascii "Y2=$"
+n_k1: .ascii "K1=$"
+n_k2: .ascii "K2=$"
+n_k3: .ascii "K3=$"
+n_k4: .ascii "K4=$"
+n_m1: .ascii "M1=$"
+n_m2: .ascii "M2=$"
 
 .balign 2
 rseg: .word 0
@@ -694,8 +836,18 @@ r_triple: .word 0
 r_la: .word 0xEEEE
 r_la_ax: .word 0xEEEE
 ticks: .word 0
+r_rtc: .word 0
+r_rtcc: .word 0xEEEE
+r_limin: .word 0
+r_limout: .word 0
+r_89cs: .word 0xEEEE
+r_89pe: .word 0xEEEE
+rtcs: .word 0
+old70: .word 0, 0
+oldmask: .byte 0
+.balign 2
 
-gdtr: .word 0x6F, 0, 0
+gdtr: .word 0x77, 0, 0
 idtr0: .word 0, 0, 0
 idtr: .word 64 * 8 - 1, 0, 0
 
@@ -717,6 +869,19 @@ gdt:
     .word 0xFFFF, 0x0400, 0x9200, 0x0000      /* 58 the BIOS's data, 400h */
     .word 0x0FFF, 0, 0x9600, 0x0100           /* 60 data, expand-down: 1000h-FFFFh */
     .word 0xFFFF, 0, 0x9E00, 0x0100           /* 68 code, conforming, DPL 0 */
+    .word lim_end, 0, 0x9A00, 0x0100          /* 70 code, up to lim_end */
+
+/* 89h's GDT: 08 itself, 10 the IDT (the PM test's), 18 DS, 20 ES, 28 SS,
+ * 30 CS (the COM's), 38 the BIOS's */
+gdt89:
+    .word 0, 0, 0, 0
+    .word 0x3F, 0, 0x9200, 0
+    .word 64 * 8 - 1, 0, 0x9200, 0
+    .word 0xFFFF, 0, 0x9200, 0
+    .word 0xFFFF, 0, 0x9200, 0
+    .word 0xFFFF, 0, 0x9200, 0
+    .word 0xFFFF, 0, 0x9A00, 0
+    .word 0xFFFF, 0, 0x9A0F, 0
 
 /* 87h's GDT: six descriptors, the source's at 10h, the target's at 18h */
 gdt87:
