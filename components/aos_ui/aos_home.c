@@ -1473,6 +1473,10 @@ bool aos_home_back(void)
     if (s_folder_ov) { folder_close(true); return true; }
     if (aos_library_sheet_open()) { aos_library_sheet_close(); return true; }
     if (s_editing) { aos_home_edit(false); return true; }
+    /* not made again yet: a big app let the home screen go, and closing it
+     * comes here before build_later has run (s_pages NULL: 0.40.0's panic
+     * in lv_obj_get_scroll_x, closing DOS opened from the second page) */
+    if (!s_pages) return false;
     if (s_page != 0) { lv_obj_scroll_to_x(s_pages, 0, LV_ANIM_ON); return true; }
     return false;
 }
