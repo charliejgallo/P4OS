@@ -118,6 +118,12 @@ se prueba.
       caché alcanza para esos 8 KB.
       1bd89544 (el estado otra vez en PSRAM, la versión de la rama): **5,0
       M por segundo**, 61 ciclos por instrucción, el reloj en 39-40 MHz.
+      **El modo protegido del 286** (rama `claude/dos-pm-5a5b38`, para
+      Windows 3.1 en modo estándar), 2026-12-11: el modo real no pierde
+      nada (4,92-4,94 M con el mismo bucle) y `PMTEST.COM` con 1 MB de
+      memoria extendida da sus **40 pruebas bien** en la placa (A20, INT 15h,
+      excepciones con su código, anillos, compuertas, cambio de tarea, la
+      vuelta por el 8042, la triple falta, LOADALL). Windows todavía no.
 - [x] **Commodore 64 / 128** (`apps/c64`, la rama del C128 mergeada a
       `main`): en la placa con las MEGA65 Open ROMs (libres, LGPL) en
       `c64/bios/`, la demo a 50 cuadros por segundo, 15,5-16,8 ms por cuadro
