@@ -206,6 +206,10 @@ figure.banner img { display: block; width: 100%; border-radius: var(--radius); b
 .machine p.needs { font-size: 13px; color: var(--warn); }
 .machine p.needs.free { color: var(--ok); }
 .machine p.needs::before { content: "● "; }
+/* a capture that is not a phone's shape (Windows on the DOS card): at its own */
+.machine > img { cursor: zoom-in; }
+.machine > img.shot-wide { aspect-ratio: auto; object-fit: contain; }
+.machine p.notice { font-size: 12px; line-height: 1.45; color: #8a88a6; border-left: 2px solid var(--line); padding-left: 8px; }
 .btn.small { min-height: 36px; padding: 6px 14px; font-size: 14px; margin-top: auto; align-self: flex-start; }
 
 /* make your own apps */

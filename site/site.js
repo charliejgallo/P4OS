@@ -147,11 +147,12 @@
   const close = () => { box.hidden = true; document.body.classList.remove("noscroll"); };
   box.addEventListener("click", close);
   document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
-  document.querySelectorAll("figure img").forEach(img => {
+  document.querySelectorAll("figure img, .machine > img").forEach(img => {
     img.addEventListener("click", () => {
       box.querySelector("img").src = img.currentSrc || img.src;
       box.querySelector("img").alt = img.alt;
-      const cap = img.closest("figure").querySelector("figcaption");
+      const fig = img.closest("figure");
+      const cap = fig && fig.querySelector("figcaption");
       box.querySelector("p").textContent = cap ? cap.textContent : img.alt;
       box.hidden = false;
       document.body.classList.add("noscroll");

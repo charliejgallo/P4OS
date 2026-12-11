@@ -34,6 +34,7 @@ HTTPS or localhost).
 import argparse
 import base64
 import datetime
+import hashlib
 import html
 import json
 import os
@@ -325,10 +326,17 @@ def main():
     left = re.findall(r"@@[A-Z_]+@@", s)
     if left:
         raise SystemExit(f"index.html: not filled: {sorted(set(left))}")
+    shutil.copyfile(AIC_JS, os.path.join(a.out, "aic.js"))
+
+    # The page's own CSS and scripts, named with a stamp of their content, so a
+    # visitor's browser does not keep last week's (Pages caches 10 minutes).
+    for name in ("style.css", "site.js", "install.js", "aic.js"):
+        with open(os.path.join(a.out, name), "rb") as f:
+            stamp = hashlib.sha256(f.read()).hexdigest()[:10]
+        s = s.replace(f'"{name}"', f'"{name}?v={stamp}"')
+
     with open(page, "w", encoding="utf-8") as f:
         f.write(s)
-
-    shutil.copyfile(AIC_JS, os.path.join(a.out, "aic.js"))
     for name in sorted(set(re.findall(r'(?:src|href)="img/([^"]+)"', s))):
         os.makedirs(os.path.join(a.out, "img"), exist_ok=True)
         picture(os.path.join(IMG, name), os.path.join(a.out, "img", name))
