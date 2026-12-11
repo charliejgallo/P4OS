@@ -208,6 +208,7 @@ static bool power_on(void)
     if (!xc.khz) xc.khz = 20000;
     xc.video = c->video;
     xc.mem_kb = c->mem_kb;
+    xc.ext_kb = c->cpu == XT_CPU_286 ? c->ext_kb : 0;
     xc.adlib = c->adlib;
     xc.sb = c->sb;
     xc.mouse = c->mouse;
@@ -229,10 +230,11 @@ static bool power_on(void)
     }
     if (!m->disk[2] && !m->disk[0]) return fail(_("No hay un disco para arrancar: falta la carpeta dos/c"));
     xt_reset(m);
-    aos_hal_log(DS_TAG, "on: %s at %u kHz, %s, %d KB, A:%s B:%s C:%s D:%s", c->cpu == XT_CPU_286 ? "286" : "8088",
-                (unsigned)xc.khz, c->video == XT_VID_CGA ? "CGA" : c->video == XT_VID_EGA ? "EGA"
-                                  : c->video == XT_VID_HGC ? "Hercules" : "VGA",
-                c->mem_kb, c->drive[0], c->drive[1], c->drive[2], c->drive[3]);
+    aos_hal_log(DS_TAG, "on: %s at %u kHz, %s, %d KB + %d KB extended, A:%s B:%s C:%s D:%s",
+                c->cpu == XT_CPU_286 ? "286" : "8088", (unsigned)xc.khz,
+                c->video == XT_VID_CGA ? "CGA" : c->video == XT_VID_EGA ? "EGA"
+                : c->video == XT_VID_HGC ? "Hercules" : "VGA",
+                c->mem_kb, xc.ext_kb, c->drive[0], c->drive[1], c->drive[2], c->drive[3]);
     return true;
 }
 

@@ -40,7 +40,7 @@
 
 /* what a choice button changes */
 enum {
-    F_CONTINUE, F_CAD, F_POWER, F_QUIT, F_VOLUME, F_SPEED, F_CPU, F_VIDEO, F_ADLIB, F_SB, F_MOUSE, F_MEM,
+    F_CONTINUE, F_CAD, F_POWER, F_QUIT, F_VOLUME, F_SPEED, F_CPU, F_VIDEO, F_ADLIB, F_SB, F_MOUSE, F_MEM, F_EXT,
     F_DRIVE, F_MEDIA, F_BOOT, F_FREEDOS, F_PALETTE, F_SCAN, F_MASK, F_BRIGHT, F_FILL, F_OSK, F_TOUCH, F_PAD,
     F_PICK, F_KEY,
 };
@@ -261,8 +261,12 @@ static void tab_pc(ds_app_t *a, ds_menu_t *m, lv_obj_t *col)
     ds_run_status(&st);
     char sub[120];
     static const char *const CARD[] = { "CGA", "EGA", "VGA", "Hercules" };
-    snprintf(sub, sizeof sub, "%s  ·  %s  ·  %d KB", c->cpu == XT_CPU_286 ? "80286" : "8088",
-             CARD[c->video & 3], c->mem_kb);
+    if (c->cpu == XT_CPU_286 && c->ext_kb)
+        snprintf(sub, sizeof sub, "%s  ·  %s  ·  %d KB + %d MB", "80286", CARD[c->video & 3], c->mem_kb,
+                 c->ext_kb / 1024);
+    else
+        snprintf(sub, sizeof sub, "%s  ·  %s  ·  %d KB", c->cpu == XT_CPU_286 ? "80286" : "8088",
+                 CARD[c->video & 3], c->mem_kb);
     lv_obj_t *t = label(col, sub, aos_font_title, DS_C_TEXT);
     lv_obj_set_width(t, LV_PCT(100));
     if (st.fps > 0) {
@@ -308,8 +312,14 @@ static void tab_pc(ds_app_t *a, ds_menu_t *m, lv_obj_t *col)
     static const char *const MEM[] = { "256 KB", "512 KB", "640 KB" };
     static const int MEMV[] = { 256, 512, 640 };
     seg_x(m, col, _("Memoria"), F_MEM, MEM, 3, MEMV, c->mem_kb, true);
-    note(col, _("El 286 corre en modo real, como un AT rápido: los programas para 8086, 80186 y 286. "
-                "Sin coprocesador ni memoria extendida."));
+    if (c->cpu == XT_CPU_286) {
+        static const char *const EXT[] = { N_("Ninguna"), "1 MB", "2 MB", "4 MB" };
+        static const int EXTV[] = { 0, 1024, 2048, 4096 };
+        seg(m, col, _("Memoria extendida"), F_EXT, EXT, 4, EXTV, c->ext_kb);
+    }
+    note(col, _("El 286 tiene modo real y modo protegido, como un AT: los programas para 8086, 80186 y 286, "
+                "HIMEM, los extensores de DOS y Windows 3.x en modo estándar, que pide 1 MB extendido. "
+                "Sin coprocesador."));
 }
 
 static void tab_disks(ds_app_t *a, ds_menu_t *m, lv_obj_t *col)
@@ -487,6 +497,7 @@ static void choice_cb(lv_event_t *e)
     case F_SB: c->sb = (uint8_t)v; m->machine_changed = true; break;
     case F_MOUSE: c->mouse = (uint8_t)v; m->machine_changed = true; break;
     case F_MEM: c->mem_kb = (uint16_t)v; m->machine_changed = true; break;
+    case F_EXT: c->ext_kb = (uint16_t)v; m->machine_changed = true; break;
     case F_DRIVE: m->drive = v; apply = save = false; m->to_top = false; break;
     case F_MEDIA: {
         const char *name = v == 0xFFFF || v >= m->nmedia ? "" : m->media[v].name;

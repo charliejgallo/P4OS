@@ -267,6 +267,7 @@ void ds_cfg_default(ds_cfg_t *c)
     c->sb = 1;
     c->mouse = 1;
     c->mem_kb = 640;
+    c->ext_kb = 1024;
     snprintf(c->drive[2], sizeof c->drive[2], "c");
     c->palette = DS_PAL_COLOR;
     c->scan = 1;
@@ -310,6 +311,7 @@ void ds_cfg_load(ds_cfg_t *c)
         else if (!strcmp(line, "mouse")) c->mouse = n != 0;
         else if (!strcmp(line, "boot_a")) c->boot_a = n != 0;
         else if (!strcmp(line, "mem") && n >= 256 && n <= 640) c->mem_kb = (uint16_t)n;
+        else if (!strcmp(line, "ext") && (n == 0 || n == 1024 || n == 2048 || n == 4096)) c->ext_kb = (uint16_t)n;
         else if (!strcmp(line, "palette") && n >= 0 && n < DS_PAL_N) c->palette = (uint8_t)n;
         else if (!strcmp(line, "scan") && n >= 0 && n <= 2) c->scan = (uint8_t)n;
         else if (!strcmp(line, "mask") && n >= 0 && n <= 2) c->mask = (uint8_t)n;
@@ -336,6 +338,7 @@ void ds_cfg_save(const ds_cfg_t *c)
     if (!f) return;
     fprintf(f, "cpu=%d\nspeed=%d\nvideo=%d\nadlib=%d\nsb=%d\nmouse=%d\nboot_a=%d\nmem=%d\n", c->cpu, c->speed,
             c->video, c->adlib, c->sb, c->mouse, c->boot_a, c->mem_kb);
+    fprintf(f, "ext=%d\n", c->ext_kb);
     fprintf(f, "palette=%d\nscan=%d\nmask=%d\nbright=%d\nfill=%d\n", c->palette, c->scan, c->mask, c->bright, c->fill);
     fprintf(f, "osk=%d\npad=%d\ntouch=%d\nvolume=%d\n", c->osk, c->pad, c->touch_speed, c->volume);
     for (int i = 0; i < DS_PADKEY_N; i++) fprintf(f, "padkey%d=%x\n", i, c->padkey[i]);

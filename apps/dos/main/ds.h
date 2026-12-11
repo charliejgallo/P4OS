@@ -63,6 +63,7 @@ typedef struct {
     uint8_t  mouse;             /* the serial mouse on COM1                 */
     uint8_t  boot_a;            /* boot A: first                            */
     uint16_t mem_kb;
+    uint16_t ext_kb;            /* the 286's above 1 MB: 0, 1024, 2048, 4096 */
     /* the drives: a file or folder in dos/, "" none */
     char     drive[XT_DRIVES][DS_NAME_MAX * 2];
     /* the picture */
