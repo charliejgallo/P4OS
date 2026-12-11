@@ -414,6 +414,10 @@ tab) and VGA:
    writes from reaching the card when the app is closed.
 4. `WIN /S`.
 
+Idle, Windows doesn't halt: its kernel loops calling INT 2Fh AX=1689h.
+The app takes that call as a HLT (the CPU asleep until the next
+interrupt), so an idle Windows leaves the board alone.
+
 Or the same folder (`C:\WINDOWS`) installed elsewhere, copied to the
 card's `dos/c/`, with the two files as above.
 

@@ -677,6 +677,31 @@ static AINLINE uint16_t shift1(xt_t *m, int op, uint16_t v, bool word)
     return (uint16_t)(r & (word ? 0xFFFF : 0xFF));
 }
 
+/* SHL, SHR, SAR by n, 1 <= n < the width: as shift() leaves them (the
+ * last bit out in CF, OF of the last step) but lazily, no loop */
+static AINLINE uint16_t shiftn(xt_t *m, int op, uint16_t v, int n, bool word)
+{
+    unsigned sz = word ? 16 : 8;
+    uint32_t mask = word ? 0xFFFF : 0xFF, r;
+    v &= (uint16_t)mask;
+    if (op == 4) {
+        r = ((uint32_t)v << n) & (mask << 1 | 1);  /* the last out lands above */
+        m->lop = word ? LF_SHL16 : LF_SHL8;
+    } else if (op == 5) {
+        uint32_t in = (uint32_t)v >> (n - 1);       /* the last step's operand */
+        r = (in >> 1) | (in & 1) << sz;
+        m->la = in;
+        m->lop = word ? LF_SHR16 : LF_SHR8;
+    } else {
+        int32_t sv = word ? (int16_t)v : (int8_t)v;
+        uint32_t in = (uint32_t)(sv >> (n - 1));
+        r = ((in >> 1) & mask) | (in & 1) << sz;
+        m->lop = word ? LF_SAR16 : LF_SAR8;
+    }
+    m->lres = r;
+    return (uint16_t)(r & mask);
+}
+
 /* ---------------------------------------------------------------------------
  * Multiply and divide (F6/F7)
  * ------------------------------------------------------------------------ */

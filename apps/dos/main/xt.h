@@ -275,6 +275,7 @@ struct xt {
     uint32_t poll_icount;           /* the last empty keyboard poll    */
     int      poll_n;                /* how many in a row, close together */
     uint32_t idle_halts;            /* the times it slept, for the log */
+    bool     idle_woke;             /* an IRQ since Windows's last idle call */
     uint32_t activity;              /* video memory and port writes     */
     uint32_t poll_activity;
 

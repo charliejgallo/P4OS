@@ -182,6 +182,24 @@ static void run(xt_t *m, int frames)
            emu > 0 ? dt * 100 / emu : 0, dt > 0 ? (m->icount - i0) / dt / 1e6 : 0);
     if (use_prof) {
         static const char *NAMES[XT_PROF_N] = { "fetch/decode", "execute", "memory", "flags", "I/O", "loop" };
+        if (xt_prof_ops) {                  /* XT_PROF_OPS=1: the opcodes, the twelve that took the most */
+            static uint64_t t[256];
+            static uint32_t n[256];
+            uint64_t instr, tot = 0;
+            xt_cpu_profile_ops(t, n, &instr);
+            for (int k = 0; k < 256; k++) tot += t[k];
+            printf("opcodes, %llu instructions:", (unsigned long long)instr);
+            for (int r = 0; r < 12 && tot; r++) {
+                int b = -1;
+                for (int k = 0; k < 256; k++)
+                    if (n[k] && (b < 0 || t[k] > t[b])) b = k;
+                if (b < 0) break;
+                printf(" %02X %.1f%% (%u)", b, t[b] * 100.0 / tot, n[b]);
+                n[b] = 0;
+            }
+            printf("\n");
+            return;
+        }
         xt_prof_t p;
         xt_cpu_profile(&p, 0, 0);           /* every frame profiled: the marks' cost as measured alone */
         uint64_t tot = 0;
@@ -344,7 +362,10 @@ int main(int argc, char **argv)
         else if (!strcmp(o, "-n")) cfg.adlib = cfg.sb = false;
         else if (!strcmp(o, "-S")) use_snap = true;
         else if (!strcmp(o, "-D")) use_defer = true;
-        else if (!strcmp(o, "-P")) use_prof = xt_prof_on = true;
+        else if (!strcmp(o, "-P")) {
+            use_prof = xt_prof_on = true;
+            xt_prof_ops = getenv("XT_PROF_OPS") != NULL;
+        }
         else if (!strcmp(o, "-k")) cfg.khz = (uint32_t)atoi(argv[++i]);
         else if (!strcmp(o, "-x")) cfg.ext_kb = atoi(argv[++i]);
         else if (!strcmp(o, "-w")) {

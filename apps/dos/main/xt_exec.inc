@@ -170,11 +170,24 @@
     } while (0)
 /* a call into xt_pm.c: its fault, if any, waits; the instruction stops */
 #define PMCALL(stmt) do { OUTCALL(XT_PROF_IO, stmt); PMCHK(); } while (0)
+/* the same, lighter, for what only moves CS:IP, the stack and the
+ * segments (far jumps, calls, returns, INT n): IP handed over, no budget
+ * written back; CS's window again; an IRQ looked at if IF may have come */
+#define PMCALL_IP(stmt) P_DO(XT_PROF_IO, {                              \
+        m->ip = (uint16_t)ip;                                           \
+        stmt;                                                           \
+        ip = m->ip;                                                     \
+        lim = 0;                                                        \
+        if (m->irq_ready) DUE(4);                                       \
+        PMCHK(); })
 /* a segment register: real mode at once; protected mode, its descriptor */
 #define LOADSEG(sr, v) do {                                             \
         int lss_ = (sr);                                                \
         uint16_t lsv_ = (uint16_t)(v);                                  \
-        if (UNLIKELY(m->pm)) PMCALL(xt_pm_load_seg(m, lss_, lsv_));     \
+        if (UNLIKELY(m->pm)) {                                          \
+            xt_pm_load_seg(m, lss_, lsv_);  /* its fault, if any, waits */ \
+            PMCHK();                                                    \
+        }                                                               \
         else xt_cpu_setseg(m, lss_, lsv_);                              \
     } while (0)
 /* protected mode: what CPL > IOPL may not do */
@@ -338,6 +351,7 @@ slow:
         if (v >= 0) {
             ip0 = ip;
             OUTCALL(XT_PROF_LOOP, xt_cpu_int(m, (uint8_t)v));
+            m->idle_woke = true;
             PMCHK();
             left -= 61;
         }
@@ -1007,7 +1021,7 @@ dispatch:
         }
         uint16_t v = GET16();
         LOADSEG(s, v);
-        lim = 0;                                    /* MOV CS, the 8086's */
+        if (s == XS_CS) lim = 0;                    /* MOV CS, the 8086's */
         left -= 2;
         if (s == XS_SS) {
             goto next_noirq;
@@ -1037,7 +1051,7 @@ dispatch:
     case 0x9A: op_9A: {
         uint16_t nip = FETCH16(), ncs = FETCH16();
         if (UNLIKELY(m->pm)) {
-            PMCALL(xt_pm_far(m, ncs, nip, true));
+            PMCALL_IP(xt_pm_far(m, ncs, nip, true));
             left -= 41;
             break;
         }
@@ -1102,15 +1116,17 @@ dispatch:
             uint8_t v = GET8();
             int n = FETCH8() & 31;
             left -= 4 * n;
-            PUT8(shift(m, e_reg, v, n, false));
+            if (e_reg >= 4 && e_reg != 6 && n && n < 8) PUT8(shiftn(m, (int)e_reg, v, n, false));
+            else PUT8(shift(m, e_reg, v, n, false));
         } else {
             uint16_t v = GET16();
             int n = FETCH8() & 31;
             left -= 4 * n;
-            PUT16(shift(m, e_reg, v, n, true));
+            if (e_reg >= 4 && e_reg != 6 && n && n < 16) PUT16(shiftn(m, (int)e_reg, v, n, true));
+            else PUT16(shift(m, e_reg, v, n, true));
         }
         left -= 5;
-        break;
+        NEXT();
     case 0xC2: op_C2: case 0xC3: op_C3:
     ret_near: {
         uint16_t n = op == 0xC2 ? FETCH16() : 0;
@@ -1176,7 +1192,7 @@ dispatch:
     ret_far: {
         uint16_t n = op == 0xCA ? FETCH16() : 0;
         if (UNLIKELY(m->pm)) {
-            PMCALL(xt_pm_retf(m, n));
+            PMCALL_IP(xt_pm_retf(m, n));
             left -= 32;
             break;
         }
@@ -1188,20 +1204,35 @@ dispatch:
         break;
     }
     case 0xCC: op_CC:
-        if (UNLIKELY(m->pm)) PMCALL(xt_pm_int_soft(m, 3));
+        if (UNLIKELY(m->pm)) PMCALL_IP(xt_pm_int_soft(m, 3));
         else OUTCALL(XT_PROF_IO, xt_cpu_int(m, 3));
         left -= 72;
         break;
     case 0xCD: op_CD: {
         uint8_t n = FETCH8();
-        if (UNLIKELY(m->pm)) PMCALL(xt_pm_int_soft(m, n));
+#ifndef XT_NO_WIN_IDLE                      /* (-DXT_NO_WIN_IDLE: xthost's measure without it) */
+        /* Windows's kernel, nothing to do (INT 2Fh AX=1689h, its idle loop,
+         * no HLT): asleep until the next interrupt, then the call goes on
+         * (once), as an IRET to the INT finds idle_woke */
+        if (UNLIKELY(n == 0x2F) && AX == 0x1689 && (FL & XF_IF)) {
+            if (!m->idle_woke) {
+                m->halted = true;
+                m->idle_halts++;
+                ip = ip0;
+                left -= 2;
+                goto next_slow;
+            }
+            m->idle_woke = false;
+        }
+#endif
+        if (UNLIKELY(m->pm)) PMCALL_IP(xt_pm_int_soft(m, n));
         else OUTCALL(XT_PROF_IO, xt_cpu_int(m, n));
         left -= 71;
         NEXT();
     }
     case 0xCE: op_CE:
         if (FLAGS_NOW() & XF_OF) {
-            if (UNLIKELY(m->pm)) PMCALL(xt_pm_int_soft(m, 4));
+            if (UNLIKELY(m->pm)) PMCALL_IP(xt_pm_int_soft(m, 4));
             else OUTCALL(XT_PROF_IO, xt_cpu_int(m, 4));
             left -= 73;
         } else {
@@ -1210,7 +1241,7 @@ dispatch:
         break;
     case 0xCF: op_CF: {
         if (UNLIKELY(m->pm)) {
-            PMCALL(xt_pm_iret(m));
+            PMCALL_IP(xt_pm_iret(m));
             left -= 44;
             goto next_slow;
         }
@@ -1246,10 +1277,12 @@ dispatch:
         left -= 4 * n;
         if (op & 1) {
             uint16_t v = GET16();
-            PUT16(shift(m, (int)e_reg, v, n, true));
+            if (e_reg >= 4 && e_reg != 6 && n && n < 16) PUT16(shiftn(m, (int)e_reg, v, n, true));
+            else PUT16(shift(m, (int)e_reg, v, n, true));
         } else {
             uint8_t v = GET8();
-            PUT8(shift(m, (int)e_reg, v, n, false));
+            if (e_reg >= 4 && e_reg != 6 && n && n < 8) PUT8(shiftn(m, (int)e_reg, v, n, false));
+            else PUT8(shift(m, (int)e_reg, v, n, false));
         }
         left -= 2;
         NEXT();
@@ -1344,7 +1377,7 @@ dispatch:
     case 0xEA: op_EA: {
         uint16_t nip = FETCH16(), ncs = FETCH16();
         if (UNLIKELY(m->pm)) {
-            PMCALL(xt_pm_far(m, ncs, nip, false));
+            PMCALL_IP(xt_pm_far(m, ncs, nip, false));
             left -= 15;
             break;
         }
@@ -1490,7 +1523,7 @@ dispatch:
             }
             uint16_t nip = RW(e_seg, e_off), ncs = RW(e_seg, (uint16_t)(e_off + 2));
             if (UNLIKELY(m->pm)) {
-                PMCALL(xt_pm_far(m, ncs, nip, true));
+                PMCALL_IP(xt_pm_far(m, ncs, nip, true));
                 left -= 53;
                 break;
             }
@@ -1512,7 +1545,7 @@ dispatch:
             }
             uint16_t nip = RW(e_seg, e_off), ncs = RW(e_seg, (uint16_t)(e_off + 2));
             if (UNLIKELY(m->pm)) {
-                PMCALL(xt_pm_far(m, ncs, nip, false));
+                PMCALL_IP(xt_pm_far(m, ncs, nip, false));
                 left -= 24;
                 break;
             }
@@ -1596,6 +1629,7 @@ out:
 #undef FAULT
 #undef PMFAULT
 #undef PMCALL
+#undef PMCALL_IP
 #undef PMCHK
 #undef LOADSEG
 #undef IOPL_CHECK

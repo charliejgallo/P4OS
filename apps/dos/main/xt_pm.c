@@ -87,6 +87,16 @@ static bool desc_get(xt_t *m, uint16_t sel, desc_t *d)
     uint32_t i = sel & ~7u;
     if (i + 7 > tl) return false;
     d->addr = tb + i;
+    uint32_t a = d->addr & m->amask;
+    const uint8_t *p = m->rd[a >> 16];
+    if (p && (a & 0xFFFF) <= 0xFFF8) {             /* in RAM: one look */
+        p += a & 0xFFFF;
+        d->w0 = (uint16_t)(p[0] | p[1] << 8);
+        d->w1 = (uint16_t)(p[2] | p[3] << 8);
+        d->b4 = p[4];
+        d->ar = p[5];
+        return true;
+    }
     d->w0 = prw(m, d->addr);
     d->w1 = prw(m, d->addr + 2);
     d->b4 = xt_rb(m, (d->addr + 4) & 0xFFFFFF);
@@ -106,7 +116,12 @@ static void touch(xt_t *m, desc_t *d)
 static void load(xt_t *m, int s, uint16_t sel, desc_t *d)
 {
     touch(m, d);
-    xt_cpu_setcache(m, s, sel, d_base(d), d->w0, d->ar);
+    uint32_t b = d_base(d);
+    if (m->base[s] == b && m->slimit[s] == d->w0 && m->sar[s] == d->ar) {
+        m->s[s] = sel;                              /* the same segment again: its windows stand */
+        return;
+    }
+    xt_cpu_setcache(m, s, sel, b, d->w0, d->ar);
 }
 
 static void load_null(xt_t *m, int s, uint16_t sel)
@@ -541,6 +556,7 @@ static bool pm_int(xt_t *m, uint8_t vec, int src, bool has_err, uint16_t err)
 
 bool xt_pm_int_soft(xt_t *m, uint8_t vec)
 {
+
     return pm_int(m, vec, 0, false, 0);
 }
 
