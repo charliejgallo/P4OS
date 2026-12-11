@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>P4OS – an iPhone-style operating system for the ESP32-P4</title>
 <meta name="description" content="P4OS is an open-source, iPhone-style operating system for the ESP32-P4 (Waveshare ESP32-P4-WIFI6-Touch-LCD-5) and a workshop assistant: USB analyser, RTL-SDR radio, logic analyser, I2C/SPI/1-Wire tools, SWD programmer, CAN, Modbus and DMX, and an app Store with 90+ apps and games. Install it from Chrome over USB.">
-<meta name="keywords" content="P4OS, ESP32-P4, ESP32-P4 operating system, Waveshare ESP32-P4-WIFI6-Touch-LCD-5, ESP32 OS, USB analyzer, RTL-SDR, logic analyzer, I2C scanner, SWD programmer, CAN bus, Modbus, DMX, Amiga emulator, C64 emulator, ZX Spectrum emulator, FreeDOS, ScummVM, TI-99/4A, Arduboy, ESP-IDF, LVGL, web installer">
+<meta name="keywords" content="P4OS, ESP32-P4, ESP32-P4 operating system, Waveshare ESP32-P4-WIFI6-Touch-LCD-5, ESP32 OS, USB analyzer, RTL-SDR, logic analyzer, I2C scanner, SWD programmer, CAN bus, Modbus, DMX, Amiga emulator, C64 emulator, ZX Spectrum emulator, FreeDOS, Windows 3.1, ScummVM, TI-99/4A, Arduboy, ESP-IDF, LVGL, web installer">
 <link rel="canonical" href="@@BASE@@">
 <meta name="theme-color" content="#0b0b12">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -372,7 +372,8 @@
       Kickstart, the Commodore's, the TI's), you copy your own to the card, and the app says what it found
       and what it misses. <strong>Plenty runs with nothing of yours:</strong> AROS on the Amiga, FreeDOS on
       the PC, the Spectrum's own ROMs (Amstrad lets emulators give them away) and four complete ScummVM games
-      in the Store. The Emulator brings no game or BIOS either: its consoles play yours.</p>
+      in the Store. The Emulator brings no game or BIOS either: its consoles play yours, and the same goes for
+      Windows on the PC.</p>
   </div>
 
   <div class="machines">
@@ -407,10 +408,13 @@
       <div class="m-head"><!-- @@ICON demo.dos @@ --><h3>DOS</h3></div>
       <img loading="lazy" src="img/app-dos.jpg" width="720" height="1280" alt="A sudoku running under DOS, with the touchpad and the mouse buttons below">
       <p>A PC XT/AT, an 8088 or a 286 with CGA, EGA, VGA or Hercules, AdLib and Sound Blaster, the card's
-        <code>dos/c</code> as its C:, booting <strong>FreeDOS</strong>, which it installs on the card itself.</p>
-      <p class="measured">5 million instructions a second: a 286 at 40 MHz, faster than any 286 ever sold; 3 % of a
-        core at the prompt.</p>
-      <p class="needs free">FreeDOS comes with it</p>
+        <code>dos/c</code> as its C:, booting <strong>FreeDOS</strong>, which it installs on the card itself. Since
+        0.40.1 the 286 has its whole protected mode and 1 to 4 MB of extended memory: <strong>Windows 3.0, 3.1 and
+        3.11 run in standard mode</strong>.</p>
+      <p class="measured">5 million instructions a second: a 286 at 40 MHz, faster than any 286 ever sold. Windows's
+        Program Manager is up about 20 s after opening the app, and an idle Windows, like the DOS prompt, leaves
+        the board at 3 % of a core.</p>
+      <p class="needs free">FreeDOS comes with it; Windows is yours to install</p>
       <button type="button" class="btn small" data-open-app="demo.dos">In the Store</button>
     </article>
     <article class="machine">
