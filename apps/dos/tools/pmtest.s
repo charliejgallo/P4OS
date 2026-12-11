@@ -8,9 +8,13 @@
  * error codes, LAR LSL VERR VERW, ring 3 by an IRET, a call gate back to
  * ring 0 with a parameter copied and RETF to ring 3, INT through a ring 3
  * trap gate (the stack from the TSS), CLI at CPL 3 (#GP), a task switch to
- * another TSS and back by IRET (NT). Back to real mode as an AT does it:
- * the CMOS's shutdown byte 0Ah, 40:67, the 8042's reset. Each result a
- * line "KK=VVVV" on the screen, for the script to compare.
+ * another TSS and back by IRET (NT), an expand-down segment, IOPL 3 (CLI
+ * at CPL 3), a conforming segment (CPL stays 3), IRQ 0 through the IDT
+ * (HLT woken by it). Back to real mode as an AT does it: the CMOS's
+ * shutdown byte 0Ah, 40:67, the 8042's reset. Then a triple fault (an
+ * empty IDT), back the same way, and LOADALL in real mode: DS's hidden
+ * base above 1 MB, as HIMEM reaches the extended memory on a 286. Each
+ * result a line "KK=VVVV" on the screen, for the script to compare.
  *
  * Assembled with GNU as (i686), Intel syntax, 16 bits.
  */
@@ -118,7 +122,7 @@ start:
     mov ax, [lin]
     mov dl, [lin+2]
     mov bx, offset gdt
-    mov cx, 0x58 / 8
+    mov cx, 0x70 / 8
 4:  test byte ptr [bx + 7], 1   /* a mark: this one is the COM's */
     jz 5f
     add [bx + 2], ax
@@ -297,6 +301,47 @@ after_r3:
     str ax
     mov [r_tr], ax              /* T4: 0030 again */
 
+    /* an expand-down segment: 1000h-FFFFh, below it #GP */
+    mov word ptr [cont], offset t_ed2
+    mov ax, 0x60
+    mov es, ax
+    mov al, es:[0x2000]
+    mov word ptr [r_ed], 1      /* D1: 1 */
+    mov al, es:[0x0800]         /* #GP(0) */
+t_ed2:
+    /* IRQ 0 through the IDT, HLT woken by it */
+    mov word ptr [idt + 8 * 8], offset h_irq0
+    mov word ptr [ticks], 0
+    sti
+15: hlt
+    cmp word ptr [ticks], 3
+    jb 15b
+    cli
+    mov word ptr [r_irq], 1     /* Q1: 1 */
+
+    /* ring 3 with IOPL 3: CLI allowed; a conforming segment */
+    mov word ptr [cont], offset after_r3b
+    push 0x43
+    push offset stack3_top
+    push 0x3002                 /* IOPL 3 */
+    push 0x3B
+    push offset ring3b
+    iret
+ring3b:
+    mov ax, 0x43
+    mov ds, ax
+    cli
+    mov word ptr [r_io3], 1     /* O1: 1 */
+    .byte 0x9A                  /* call far 6B:conf (conforming, DPL 0) */
+    .word conf
+    .word 0x6B
+    hlt                         /* CPL 3: #GP(0) */
+conf:
+    mov ax, cs
+    mov [r_conf], ax            /* C1: 006B, CPL kept */
+    retf
+after_r3b:
+
     /* back to real mode: the shutdown byte 0Ah, 40:67, the 8042 */
     mov ax, 0x58                /* the BIOS's data, 40:0 */
     mov es, ax
@@ -321,6 +366,18 @@ task1:                          /* another task: its registers from TSS1 */
     mov [r_tnt], ax             /* T2: 4000, NT */
     str ax
     mov [r_ttr], ax             /* T3: 0050 */
+    iret
+
+h_irq0:
+    push ax
+    push ds
+    mov ax, 0x10
+    mov ds, ax
+    inc word ptr [ticks]
+    mov al, 0x20
+    out 0x20, al
+    pop ds
+    pop ax
     iret
 
 /* the exceptions: note them, then on at [cont], ring 0 */
@@ -383,6 +440,96 @@ back:
     mov cx, 1
     mov ah, 0x87
     int 0x15                    /* B2: 5AA5 */
+
+    /* a triple fault: protected mode with an empty IDT, an INT */
+    cli
+    xor ax, ax
+    mov es, ax
+    mov word ptr es:[0x467], offset back2
+    mov ax, [rseg]
+    mov es:[0x469], ax
+    mov al, 0x8F
+    out 0x70, al
+    mov al, 0x0A
+    out 0x71, al
+    lgdt [gdtr]
+    lidt [idtr0]
+    smsw ax
+    or ax, 1
+    lmsw ax
+    .byte 0xEA
+    .word pm2
+    .word 0x08
+pm2:
+    int 0x31                    /* #GP, #DF, shutdown: the CPU reset */
+16: hlt
+    jmp 16b
+back2:
+    mov ax, cs
+    mov ds, ax
+    mov es, ax
+    mov ss, ax
+    mov sp, [rsp]
+    mov word ptr [r_triple], 1  /* Z1: 1 */
+
+    /* LOADALL: DS's hidden base at 110000h (87h's copy of buf_a) */
+    cli
+    xor ax, ax
+    mov ds, ax
+    mov si, 0x800
+    push cs
+    pop es
+    mov di, offset save800
+    mov cx, 0x66 / 2
+    rep movsw                   /* the DOS's bytes there, kept */
+    push cs
+    pop ds
+    xor ax, ax
+    mov es, ax
+    mov di, 0x800
+    mov cx, 0x66 / 2
+    rep stosw
+    mov ax, [rseg]
+    mov word ptr es:[0x818], 0x0002         /* FLAGS */
+    mov word ptr es:[0x81A], offset la_back /* IP */
+    mov es:[0x81E], ax                      /* DS */
+    mov es:[0x820], ax                      /* SS */
+    mov es:[0x822], ax                      /* CS */
+    mov es:[0x824], ax                      /* ES */
+    mov es:[0x82C], sp                      /* SP */
+    mov word ptr es:[0x834], 0x1111         /* AX */
+    mov ax, [lin]
+    mov dl, [lin + 2]
+    mov bx, 0x836
+17: mov es:[bx], ax                         /* ES, CS, SS caches: the COM's */
+    mov es:[bx + 2], dl
+    mov byte ptr es:[bx + 3], 0x93
+    mov word ptr es:[bx + 4], 0xFFFF
+    add bx, 6
+    cmp bx, 0x848
+    jb 17b
+    mov word ptr es:[0x848], 0x0000         /* DS: 110000h */
+    mov byte ptr es:[0x84A], 0x11
+    mov byte ptr es:[0x84B], 0x93
+    mov word ptr es:[0x84C], 0xFFFF
+    mov word ptr es:[0x85E], 0x03FF         /* the IDT: 0, 3FFh */
+    .byte 0x0F, 0x05                        /* LOADALL */
+la_back:
+    mov bx, [2]                 /* buf_a's bytes 2 and 3, above 1 MB */
+    mov cx, ax
+    push cs
+    pop ds
+    mov [r_la], bx              /* Y1: 150E */
+    mov [r_la_ax], cx           /* Y2: 1111 */
+    push cs
+    pop ds
+    xor ax, ax
+    mov es, ax
+    mov si, offset save800
+    mov di, 0x800
+    mov cx, 0x66 / 2
+    rep movsw
+    sti
 
     mov si, offset results
 10: lodsw
@@ -472,6 +619,7 @@ results:
     .word r_icss, n_i1, r_iss, n_i2, r_r3int, n_i3
     .word r_tbx, n_t1, r_tnt, n_t2, r_ttr, n_t3, r_tr, n_t4
     .word r_rpe, n_b1, r_back, n_b2
+    .word r_ed, n_d1, r_irq, n_q1, r_io3, n_o1, r_conf, n_c1, r_triple, n_z1, r_la, n_y1, r_la_ax, n_y2
     .word 0
 n_p1: .ascii "P1=$"
 n_p2: .ascii "P2=$"
@@ -499,6 +647,13 @@ n_t3: .ascii "T3=$"
 n_t4: .ascii "T4=$"
 n_b1: .ascii "B1=$"
 n_b2: .ascii "B2=$"
+n_d1: .ascii "D1=$"
+n_q1: .ascii "Q1=$"
+n_o1: .ascii "O1=$"
+n_c1: .ascii "C1=$"
+n_z1: .ascii "Z1=$"
+n_y1: .ascii "Y1=$"
+n_y2: .ascii "Y2=$"
 
 .balign 2
 rseg: .word 0
@@ -531,8 +686,17 @@ r_ttr: .word 0xEEEE
 r_tr: .word 0xEEEE
 r_rpe: .word 0xEEEE
 r_back: .word 0xEEEE
+r_ed: .word 0
+r_irq: .word 0
+r_io3: .word 0
+r_conf: .word 0xEEEE
+r_triple: .word 0
+r_la: .word 0xEEEE
+r_la_ax: .word 0xEEEE
+ticks: .word 0
 
-gdtr: .word 0x5F, 0, 0
+gdtr: .word 0x6F, 0, 0
+idtr0: .word 0, 0, 0
 idtr: .word 64 * 8 - 1, 0, 0
 
 /* the descriptors: limit, base 0-15, base 16-23, rights, (286: 0) and a
@@ -551,6 +715,8 @@ gdt:
     .word gate, 0x08, 0xE401, 0x0000          /* 48 call gate, DPL 3, 1 word */
     .word 0x002B, 0, 0x8100, 0x0000           /* 50 TSS1 (base set apart) */
     .word 0xFFFF, 0x0400, 0x9200, 0x0000      /* 58 the BIOS's data, 400h */
+    .word 0x0FFF, 0, 0x9600, 0x0100           /* 60 data, expand-down: 1000h-FFFFh */
+    .word 0xFFFF, 0, 0x9E00, 0x0100           /* 68 code, conforming, DPL 0 */
 
 /* 87h's GDT: six descriptors, the source's at 10h, the target's at 18h */
 gdt87:
@@ -569,6 +735,7 @@ tss1:                           /* the second: where it starts */
     .word 0, 0, 0, 0xBEEF, stack1_top, 0, 0, 0    /* AX CX DX BX SP BP SI DI */
     .word 0x10, 0x08, 0x10, 0x10, 0      /* ES CS SS DS LDT */
 
+save800: .fill 0x66, 1, 0
 buf_a: .fill 128, 1, 0
 buf_b: .fill 128, 1, 0
 .balign 8
