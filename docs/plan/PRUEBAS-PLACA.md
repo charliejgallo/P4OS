@@ -28,6 +28,14 @@ se prueba.
       7f0d289d/e2b9de04 (el arranque de 91 M a 35 M instrucciones, sin
       esperas; el disco nuevo, el viejo apartado como `rootfs.ext4.old`):
       **el prompt a los 6,9 s** (modo usuario a los 3,2 s).
+      25dc8f11 (un disco nuevo en el pack se ofrece en lugar del del
+      usuario): con el disco viejo puesto, la lista dice "El paquete trae un
+      disco nuevo…" con "Usar el nuevo" y "Seguir con el mío"; "Usar el
+      nuevo" lo pone y guarda el del usuario como `rootfs.ext4.old`. El
+      prompt a los 7,3 s y `ping -c 2 10.0.2.2` responde (3,5-7,3 ms, 0 %
+      de pérdida), con DHCP en segundo plano. El aviso salió en castellano
+      porque en la tarjeta había un `lang/en/demo.linux.lang` viejo: la rama
+      tiene sus traducciones.
 
 ## Después de la 0.39.1 (2026-12-09)
 
