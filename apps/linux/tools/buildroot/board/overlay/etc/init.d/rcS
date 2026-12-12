@@ -1,0 +1,26 @@
+#!/bin/sh
+# P4OS - Linux: the boot, in one shell (busybox runs mkdir, ln, hostname
+# and the like inside it, without a process each).
+mount -t proc proc /proc
+mount -o remount,rw /
+mkdir -p /dev/pts /dev/shm
+mount -a
+mkdir -p /run/lock/subsys
+ln -sf /proc/self/fd /dev/fd
+ln -sf /proc/self/fd/0 /dev/stdin
+ln -sf /proc/self/fd/1 /dev/stdout
+ln -sf /proc/self/fd/2 /dev/stderr
+hostname -F /etc/hostname
+
+# The network is the app's own (lnx_net.c), always the same: no DHCP to
+# wait for (its script alone was 9 M instructions each time). udhcpc -i
+# eth0 still gets the same lease from it.
+ifconfig lo 127.0.0.1 up
+ifconfig eth0 10.0.2.15 netmask 255.255.255.0 up 2>/dev/null &&
+    route add default gw 10.0.2.2
+echo "nameserver 10.0.2.3" > /run/resolv.conf
+
+# anything added the buildroot way still runs
+for i in /etc/init.d/S??*; do
+    [ -x "$i" ] && "$i" start
+done

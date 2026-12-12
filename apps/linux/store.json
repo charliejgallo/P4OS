@@ -1,0 +1,23 @@
+{
+ "cat": "programar",
+ "about": {
+  "es": "Una computadora RISC-V emulada en la placa que arranca un Linux de verdad, con memoria virtual, hasta una consola con colores: busybox, vi, top, htop y un par de juegos de terminal.",
+  "en": "A RISC-V computer emulated on the board that boots a real Linux, with virtual memory, to a console with colours: busybox, vi, top, htop and a couple of terminal games."
+ },
+ "desc": {
+  "es": "La máquina es un procesador RISC-V de 32 bits (RV32IMA) con su MMU, un controlador de interrupciones, un puerto serie y un disco virtio, emulados en la placa. Arranca Linux 6.12 con su núcleo y su disco, armados con buildroot para que entren en la memoria de la placa, y llega a un shell como root.\n\nLa consola es una terminal xterm con 256 colores, a pantalla completa de pie o acostada. El teclado en pantalla tiene Esc, Tab, Ctrl, Alt y las flechas, y se esconde solo con un teclado USB o Bluetooth. Un dedo arrastrado recorre lo que ya pasó.\n\nAl cerrarla, la máquina entera va a la tarjeta y la próxima vez sigue exactamente donde quedó, con los programas abiertos. El disco es un archivo de la tarjeta: lo que se guarda en Linux queda ahí.\n\nTrae busybox (vi, top, less, ps, wget...), htop, sl y un juego de invasores en la terminal. El menú permite reiniciar, apagar o guardar y salir; en la lista se elige cuánta memoria le toca.",
+  "en": "The machine is a 32-bit RISC-V processor (RV32IMA) with its MMU, an interrupt controller, a serial port and a virtio disk, emulated on the board. It boots Linux 6.12 with its kernel and disk, built with buildroot to fit the board's memory, to a root shell.\n\nThe console is an xterm terminal with 256 colours, full screen upright or lying down. The on-screen keyboard has Esc, Tab, Ctrl, Alt and the arrows, and hides itself with a USB or Bluetooth keyboard. A finger dragged goes back through what scrolled past.\n\nWhen it closes, the whole machine goes to the card and the next time it carries on exactly where it was, with its programs open. The disk is a file on the card: what is saved in Linux stays there.\n\nIt brings busybox (vi, top, less, ps, wget...), htop, sl and an invaders game in the terminal. The menu restarts, powers off or saves and quits; the list sets how much memory it gets."
+ },
+ "shots": [
+  "app-linux.png",
+  "app-linux-htop.png",
+  "land-linux.png",
+  "app-linux-list.png"
+ ],
+ "packs": [
+  {
+   "file": "linux_p4.pak",
+   "need": true
+  }
+ ]
+}

@@ -1,0 +1,164 @@
+# amoledos-lang 1   es -> de
+# demo.linux.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/linux/main/lnx_run.c:286
+No se pudo abrir el disco	Die Festplatte ließ sich nicht öffnen
+
+#: apps/linux/main/lnx_run.c:322
+No está el kernel (Image)	Der Kernel (Image) fehlt
+
+#: apps/linux/main/lnx_run.c:329
+#: apps/linux/main/lnx_run.c:526
+#: apps/linux/main/lnx_run.c:706
+Falta memoria	Zu wenig Speicher
+
+#: apps/linux/main/lnx_run.c:334
+El kernel no entra en la memoria	Der Kernel passt nicht in den Speicher
+
+#: apps/linux/main/lnx_run.c:355
+No se pudo leer el kernel	Der Kernel ließ sich nicht lesen
+
+#: apps/linux/main/lnx_run.c:377
+No se pudo armar el árbol de dispositivos	Der Gerätebaum ließ sich nicht erstellen
+
+#: apps/linux/main/lnx_run.c:725
+Otra app está usando el procesador	Eine andere App benutzt den Prozessor
+
+#: apps/linux/main/lnx_ui.c:135
+Automática	Automatisch
+
+#: apps/linux/main/lnx_ui.c:137
+Automático	Automatisch
+
+#: apps/linux/main/lnx_ui.c:137
+Siempre	Immer
+
+#: apps/linux/main/lnx_ui.c:137
+Nunca	Nie
+
+#: apps/linux/main/lnx_ui.c:138
+Normal	Normal
+
+#: apps/linux/main/lnx_ui.c:138
+Grande	Groß
+
+#: apps/linux/main/lnx_ui.c:139
+No	Nein
+
+#: apps/linux/main/lnx_ui.c:139
+Sí	Ja
+
+#: apps/linux/main/lnx_ui.c:190
+No se pudo cambiar el disco	Die Festplatte ließ sich nicht wechseln
+
+#: apps/linux/main/lnx_ui.c:212
+El paquete trae un disco nuevo para %s. Si lo usás, el tuyo queda guardado como rootfs.ext4.old en la tarjeta.	Das Paket bringt eine neue Festplatte für %s. Wenn du sie nimmst, bleibt deine als rootfs.ext4.old auf der Karte.
+
+#: apps/linux/main/lnx_ui.c:219
+Usar el nuevo	Die neue nehmen
+
+#: apps/linux/main/lnx_ui.c:220
+Seguir con el mío	Meine behalten
+
+#: apps/linux/main/lnx_ui.c:230
+Memoria	Speicher
+
+#: apps/linux/main/lnx_ui.c:231
+Teclado en pantalla	Bildschirmtastatur
+
+#: apps/linux/main/lnx_ui.c:232
+Letra	Schriftgröße
+
+#: apps/linux/main/lnx_ui.c:233
+Seguir donde quedó	Dort weitermachen, wo er war
+
+#: apps/linux/main/lnx_ui.c:247
+Una computadora RISC-V emulada que arranca un Linux de verdad, con su consola.	Ein emulierter RISC-V-Rechner, der ein echtes Linux bootet, mit seiner Konsole.
+
+#: apps/linux/main/lnx_ui.c:253
+Poniendo el disco nuevo en la tarjeta…	Die neue Festplatte kommt auf die Karte…
+
+#: apps/linux/main/lnx_ui.c:258
+Poniendo Linux en la tarjeta: el kernel y su disco, una sola vez.	Linux kommt auf die Karte: der Kernel und seine Festplatte, ein einziges Mal.
+
+#: apps/linux/main/lnx_ui.c:266
+No hay ningún sistema en la carpeta linux de la tarjeta.	Im Ordner linux der Karte gibt es kein System.
+
+#: apps/linux/main/lnx_ui.c:267
+Bajá el paquete de Linux desde la Tienda, o copiá una carpeta con el kernel (Image) y su disco (rootfs.ext4) en linux/ de la tarjeta.	Lade das Linux-Paket aus dem Store, oder kopiere einen Ordner mit dem Kernel (Image) und seiner Festplatte (rootfs.ext4) nach linux/ auf der Karte.
+
+#: apps/linux/main/lnx_ui.c:292
+Kernel de %u KB, disco de %u MB	Kernel %u KB, Festplatte %u MB
+
+#: apps/linux/main/lnx_ui.c:294
+Kernel de %u KB, sin disco	Kernel %u KB, ohne Festplatte
+
+#: apps/linux/main/lnx_ui.c:298
+Sigue donde quedó	Macht dort weiter, wo er war
+
+#: apps/linux/main/lnx_ui.c:448
+%u MB de memoria; siguió donde había quedado.	%u MB Speicher; dort weitergemacht, wo er war.
+
+#: apps/linux/main/lnx_ui.c:450
+%u MB de memoria; arrancó en %s s.	%u MB Speicher; in %s s gebootet.
+
+#: apps/linux/main/lnx_ui.c:451
+%u MB de memoria; arrancando.	%u MB Speicher; bootet.
+
+#: apps/linux/main/lnx_ui.c:456
+Guardar y salir	Sichern und beenden
+
+#: apps/linux/main/lnx_ui.c:459
+Reiniciar	Neu starten
+
+#: apps/linux/main/lnx_ui.c:461
+Apagar sin guardar	Ausschalten ohne Sichern
+
+#: apps/linux/main/lnx_ui.c:463
+Seguir	Weiter
+
+#: apps/linux/main/lnx_ui.c:535
+Volver	Zurück
+
+#: apps/linux/main/lnx_ui.c:567
+No hay memoria para la terminal	Zu wenig Speicher für das Terminal
+
+#: apps/linux/main/lnx_ui.c:664
+Volviendo donde quedó… %u %%	Zurück dorthin, wo er war… %u %%
+
+#: apps/linux/main/lnx_ui.c:665
+Cargando el kernel… %u %%	Kernel wird geladen… %u %%
+
+#: apps/linux/main/lnx_ui.c:672
+Arrancando los programas… %s s	Programme starten… %s s
+
+#: apps/linux/main/lnx_ui.c:673
+Arrancando el kernel… %s s	Kernel bootet… %s s
+
+#: apps/linux/main/lnx_ui.c:675
+Siguió donde había quedado	Dort weitergemacht, wo er war
+
+#: apps/linux/main/lnx_ui.c:681
+%s M instrucciones/s, %u MB	%s M Befehle/s, %u MB
+
+#: apps/linux/main/lnx_ui.c:686
+Guardando dónde quedó… %u %%	Zustand wird gesichert… %u %%
+
+#: apps/linux/main/lnx_ui.c:697
+No arrancó	Nicht gebootet
+
+#: apps/linux/main/lnx_ui.c:699
+Linux se apagó.	Linux hat sich ausgeschaltet.
+
+#: apps/linux/main/lnx_ui.c:700
+Apagado	Aus
+
+#: apps/linux/main/lnx_ui.c:702
+Guardando dónde quedó…	Zustand wird gesichert…
+
+#: apps/linux/main/lnx_ui.c:718
+No se pudo poner Linux en la tarjeta	Linux ließ sich nicht auf die Karte bringen
