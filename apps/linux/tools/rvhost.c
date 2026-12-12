@@ -1,0 +1,270 @@
+/*
+ * P4OS - Linux: the machine on the Mac, without the simulator, to try the
+ * core and measure it (as apps/dos/tools/xthost.c does for the PC).
+ *
+ *   cc -O2 -o rvhost tools/rvhost.c core/rv32_*.c     (tools/rvhost.sh)
+ *   rvhost -k Image [-i initrd] [-d disk.img] [-m MB] [-a "bootargs"]
+ *          [-w "text"] [-s "keys"] [-n Minstr] [-q]
+ *
+ * The console is this terminal (raw). -w ends the run when the guest
+ * writes that text (a prompt) and prints how long it took and how many
+ * instructions; -s types those keys after it (\n for Enter) and waits
+ * again, as many times as there are ^-separated pieces. -w can be a list
+ * too (^-separated): one text a step, the last one for the rest.
+ * Every 5 s (with -v) a line with the instructions a second, as the app's
+ * log has it.
+ */
+#include "../core/rv32.h"
+
+#include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <termios.h>
+#include <time.h>
+#include <unistd.h>
+
+static FILE *s_disk;
+static const char *s_waits;
+static char s_wait[128];
+static char s_tail[256];
+static int s_hits;
+static bool s_quiet, s_raw;
+static struct termios s_tio;
+
+static uint64_t now_us(void *u)
+{
+    (void)u;
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u;
+}
+
+static uint32_t unix_time(void *u)
+{
+    (void)u;
+    return (uint32_t)time(NULL);
+}
+
+static bool disk_read(void *u, uint32_t lba, void *buf, uint32_t n)
+{
+    (void)u;
+    if (fseeko(s_disk, (off_t)lba * 512, SEEK_SET)) return false;
+    return fread(buf, 512, n, s_disk) == n;
+}
+
+static bool disk_write(void *u, uint32_t lba, const void *buf, uint32_t n)
+{
+    (void)u;
+    if (!n) return fflush(s_disk) == 0;
+    if (fseeko(s_disk, (off_t)lba * 512, SEEK_SET)) return false;
+    return fwrite(buf, 512, n, s_disk) == n;
+}
+
+static void uart_out(void *u, const uint8_t *d, size_t n)
+{
+    (void)u;
+    if (!s_quiet) {
+        fwrite(d, 1, n, stdout);
+        fflush(stdout);
+    }
+    for (size_t i = 0; i < n; i++) {
+        size_t l = strlen(s_tail);
+        if (l + 1 >= sizeof s_tail) {
+            memmove(s_tail, s_tail + 128, l - 128 + 1);
+            l -= 128;
+        }
+        s_tail[l] = (char)d[i];
+        s_tail[l + 1] = 0;
+        if (s_wait[0] && strstr(s_tail, s_wait)) {
+            s_hits++;
+            s_tail[0] = 0;
+        }
+    }
+}
+
+static void raw_off(void)
+{
+    if (s_raw) tcsetattr(0, TCSANOW, &s_tio);
+}
+
+static uint8_t *load(const char *path, uint32_t *len)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f) {
+        fprintf(stderr, "rvhost: %s: %s\n", path, strerror(errno));
+        exit(1);
+    }
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    uint8_t *b = malloc((size_t)n);
+    if (!b || fread(b, 1, (size_t)n, f) != (size_t)n) exit(1);
+    fclose(f);
+    *len = (uint32_t)n;
+    return b;
+}
+
+int main(int argc, char **argv)
+{
+    const char *kernel = NULL, *initrd = NULL, *disk = NULL;
+    const char *args = "earlycon console=ttyS0 root=/dev/vda rw";
+    const char *keys = NULL;
+    uint32_t mb = 64;
+    double max_m = 0;
+    bool verbose = false;
+    int o;
+    while ((o = getopt(argc, argv, "k:i:d:m:a:w:s:n:qv")) != -1) {
+        switch (o) {
+        case 'k': kernel = optarg; break;
+        case 'i': initrd = optarg; break;
+        case 'd': disk = optarg; break;
+        case 'm': mb = (uint32_t)atoi(optarg); break;
+        case 'a': args = optarg; break;
+        case 'w': s_waits = optarg; break;
+        case 's': keys = optarg; break;
+        case 'n': max_m = atof(optarg); break;
+        case 'q': s_quiet = true; break;
+        case 'v': verbose = true; break;
+        default:
+            fprintf(stderr, "usage: rvhost -k Image [-i initrd] [-d disk] [-m MB] [-a args] [-w text] [-s keys] [-n Minstr] [-q] [-v]\n");
+            return 2;
+        }
+    }
+    if (!kernel) return 2;
+
+    uint32_t ram_size = mb << 20;
+    uint8_t *ram = calloc(1, ram_size);
+    uint32_t klen, ilen = 0, iat = 0;
+    uint8_t *k = load(kernel, &klen);
+    if (klen > ram_size / 2) {
+        fprintf(stderr, "rvhost: the kernel does not fit\n");
+        return 1;
+    }
+    memcpy(ram, k, klen);
+    free(k);
+    if (initrd) {
+        uint8_t *in = load(initrd, &ilen);
+        iat = (ram_size - 0x4000 - ilen) & ~0xFFFu;
+        memcpy(ram + iat, in, ilen);
+        free(in);
+    }
+    bool with_disk = false;
+    if (disk) {
+        s_disk = fopen(disk, "r+b");
+        if (!s_disk) {
+            fprintf(stderr, "rvhost: %s: %s\n", disk, strerror(errno));
+            return 1;
+        }
+        with_disk = true;
+    }
+    uint32_t dtb = rv32_fdt_make(ram, ram_size, args, iat, ilen, false);
+    if (!dtb) return 1;
+
+    static rv32_t m;
+    rv32_host_t host = { disk_read, disk_write, uart_out, NULL, now_us, unix_time, NULL };
+    rv32_init(&m, ram, ram_size, &host, dtb);
+    if (with_disk) {
+        struct stat st;
+        fstat(fileno(s_disk), &st);
+        rv32_blk_set(&m, (uint32_t)(st.st_size / 512), false);
+    }
+
+    const char *wp = s_waits;
+    if (wp) {
+        const char *bar = strchr(wp, '^');
+        size_t len = bar ? (size_t)(bar - wp) : strlen(wp);
+        if (len >= sizeof s_wait) len = sizeof s_wait - 1;
+        memcpy(s_wait, wp, len);
+        s_wait[len] = 0;
+        wp = bar ? bar + 1 : NULL;
+    }
+    if (isatty(0) && !s_waits) {
+        tcgetattr(0, &s_tio);
+        struct termios t = s_tio;
+        t.c_lflag &= ~(ICANON | ECHO | ISIG);
+        t.c_iflag &= ~(ICRNL);
+        tcsetattr(0, TCSANOW, &t);
+        s_raw = true;
+        atexit(raw_off);
+    }
+
+    uint64_t t0 = now_us(NULL), tlast = t0, ilast = 0, idle_us = 0, idle_last = 0;
+    int step = 0;
+    char keybuf[256];
+    const char *kp = keys;
+    for (;;) {
+        int r = rv32_run(&m, 4096);
+        rv32_service(&m);
+        if (r == RV_RUN_STOP || r == RV_RUN_HALT) break;
+        if (r == RV_RUN_WFI && !rv32_irq_pending(&m)) {
+            uint32_t w = rv32_timer_wait_us(&m);
+            if (w > 10000) w = 10000;
+            uint64_t a = now_us(NULL);
+            struct pollfd p = { 0, POLLIN, 0 };
+            if (w) poll(&p, s_raw ? 1 : 0, (int)((w + 999) / 1000));
+            idle_us += now_us(NULL) - a;
+        }
+        if (s_raw) {
+            struct pollfd p = { 0, POLLIN, 0 };
+            if (poll(&p, 1, 0) > 0) {
+                uint8_t c[64];
+                ssize_t n = read(0, c, sizeof c);
+                for (ssize_t i = 0; i < n; i++) {
+                    if (c[i] == 0x1D) exit(0);              /* Ctrl-] */
+                    if (c[i] == '\r') c[i] = '\r';
+                }
+                if (n > 0) rv32_uart_in(&m, c, (size_t)n);
+            }
+        }
+        if (s_wait[0] && s_hits > step) {
+            uint64_t t = now_us(NULL);
+            fprintf(stderr, "\n[rvhost] '%s' #%d after %.3f s, %.1f M instructions, %.1f M/s (busy), idle %.2f s\n",
+                    s_wait, s_hits, (t - t0) / 1e6, m.instret / 1e6,
+                    m.instret / ((double)(t - t0 - idle_us) + 1), idle_us / 1e6);
+            step = s_hits;
+            if (!kp || !*kp) break;
+            const char *bar = strchr(kp, '^');
+            size_t len = bar ? (size_t)(bar - kp) : strlen(kp);
+            size_t n = 0;
+            for (size_t i = 0; i < len && n < sizeof keybuf; i++) {
+                if (kp[i] == '\\' && i + 1 < len && kp[i + 1] == 'n') {
+                    keybuf[n++] = '\r';
+                    i++;
+                } else keybuf[n++] = kp[i];
+            }
+            rv32_uart_in(&m, (const uint8_t *)keybuf, n);
+            kp = bar ? bar + 1 : kp + len;
+            if (wp) {
+                const char *b2 = strchr(wp, '^');
+                size_t l2 = b2 ? (size_t)(b2 - wp) : strlen(wp);
+                if (l2 >= sizeof s_wait) l2 = sizeof s_wait - 1;
+                memcpy(s_wait, wp, l2);
+                s_wait[l2] = 0;
+                wp = b2 ? b2 + 1 : NULL;
+            }
+            t0 = t;
+            m.instret = 0;
+            idle_us = 0;
+        }
+        if (max_m > 0 && m.instret >= max_m * 1e6) break;
+        uint64_t t = now_us(NULL);
+        if (verbose && t - tlast >= 5000000) {
+            double busy = (double)(t - tlast - (idle_us - idle_last));
+            fprintf(stderr, "\n[rvhost] %.2f M instructions/s busy, %.0f%% busy, traps %u, irqs %u, tlb misses %u, mmio %u\n",
+                    (m.instret - ilast) / busy, 100.0 * busy / (t - tlast), m.n_traps, m.n_irqs,
+                    m.n_tlbmiss, m.n_mmio);
+            tlast = t;
+            ilast = m.instret;
+            idle_last = idle_us;
+        }
+    }
+    uint64_t t = now_us(NULL);
+    fprintf(stderr, "\n[rvhost] end: %.1f M instructions in %.3f s (%.1f M/s busy), pc %08x, traps %u, irqs %u, tlb misses %u\n",
+            m.instret / 1e6, (t - t0) / 1e6, m.instret / ((double)(t - t0 - idle_us) + 1), m.pc,
+            m.n_traps, m.n_irqs, m.n_tlbmiss);
+    return 0;
+}

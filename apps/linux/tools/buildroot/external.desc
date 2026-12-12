@@ -1,0 +1,2 @@
+name: P4OS_LINUX
+desc: P4OS - Linux: the guest the app boots (kernel, busybox, a few programs)
