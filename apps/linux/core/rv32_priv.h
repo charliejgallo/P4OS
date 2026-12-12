@@ -27,6 +27,15 @@
 #define likely(x)   __builtin_expect(!!(x), 1)
 #define unlikely(x) __builtin_expect(!!(x), 0)
 
+/* the lowest set bit's index (x != 0): GCC makes __builtin_ctz a call to
+ * libgcc's __ctzsi2 on the board, which the apps' symbol table has not */
+RV_INLINE int rv32_ctz(uint32_t x)
+{
+    static const uint8_t k[32] = { 0, 1, 28, 2, 29, 14, 24, 3, 30, 22, 20, 15, 25, 17, 4, 8,
+                                   31, 27, 13, 23, 21, 19, 16, 7, 26, 12, 18, 6, 11, 5, 10, 9 };
+    return k[((x & -x) * 0x077CB531u) >> 27];
+}
+
 /* sstatus */
 #define SS_SIE  (1u << 1)
 #define SS_SPIE (1u << 5)

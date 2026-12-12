@@ -3,11 +3,11 @@
 # small config (board/linux.config), busybox, an ext2 root on the disk.
 BR2_riscv=y
 BR2_riscv_custom=y
-BR2_RISCV_ISA_CUSTOM_RVM=y
-BR2_RISCV_ISA_CUSTOM_RVA=y
-# BR2_RISCV_ISA_CUSTOM_RVF is not set
-# BR2_RISCV_ISA_CUSTOM_RVD is not set
-# BR2_RISCV_ISA_CUSTOM_RVC is not set
+BR2_RISCV_ISA_RVM=y
+BR2_RISCV_ISA_RVA=y
+# BR2_RISCV_ISA_RVF is not set
+# BR2_RISCV_ISA_RVD is not set
+# BR2_RISCV_ISA_RVC is not set
 BR2_RISCV_32=y
 BR2_RISCV_ABI_ILP32=y
 BR2_TOOLCHAIN_BUILDROOT_MUSL=y

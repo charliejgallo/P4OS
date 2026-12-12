@@ -14,7 +14,6 @@
  * A finger dragged up and down goes through the scrollback; typing (the
  * app's job) comes back to the live screen. A tap is the app's.
  */
-#include "lnx.h"
 
 #include "aos_fonts.h"
 #include "aos_hal.h"
@@ -23,6 +22,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "lnx.h"
 
 #define FG_DEFAULT 0xD8DEE9
 #define BG_DEFAULT 0x0D1117

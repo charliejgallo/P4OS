@@ -45,7 +45,7 @@ void rv32_plic_update(rv32_t *m)
     uint32_t act = p->pending & p->enable;
     bool on = false;
     while (act) {
-        int s = __builtin_ctz(act);
+        int s = rv32_ctz(act);
         act &= act - 1;
         if (p->prio[s] > p->threshold) {
             on = true;
@@ -71,7 +71,7 @@ static uint32_t plic_claim(rv32_t *m)
     uint32_t act = p->pending & p->enable;
     int best = 0, bp = (int)p->threshold;
     while (act) {
-        int s = __builtin_ctz(act);
+        int s = rv32_ctz(act);
         act &= act - 1;
         if (p->prio[s] > bp) {
             best = s;

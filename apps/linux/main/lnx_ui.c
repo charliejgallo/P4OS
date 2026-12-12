@@ -17,7 +17,6 @@
  * Going back from the console saves the machine and returns to the list
  * (or only returns, with keeping where it was off), showing the progress.
  */
-#include "lnx.h"
 
 #include "aos_fonts.h"
 #include "aos_hal.h"
@@ -30,6 +29,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "lnx.h"
 
 #define BAR_H     84
 #define C_TERM_BG 0x0D1117
@@ -47,6 +48,8 @@ static struct {
     lnx_sys_t sys[LX_SYS_MAX];
     int nsys;
     bool shown;
+
+    lv_obj_t *pack_label;           /* the pack being put on the card */
 
     struct {
         bool on, leaving, saving;
@@ -204,8 +207,16 @@ static void build_list(void)
     wrap_label(page, _("Una computadora RISC-V emulada que arranca un Linux de verdad, con su consola."),
                aos_font_small, AOS_C_DIM);
 
-    U.nsys = lnx_sys_scan(U.sys, LX_SYS_MAX);
-    if (!U.nsys) {
+    U.pack_label = NULL;
+    if (lnx_pack_start()) {
+        lv_obj_t *c = card(page);
+        wrap_label(c, _("Poniendo Linux en la tarjeta: el kernel y su disco, una sola vez."), aos_font_body,
+                   AOS_C_TEXT);
+        U.pack_label = aos_label(c, "", aos_font_small, AOS_C_ACCENT);
+        aos_make_decorative(U.pack_label);
+    }
+    U.nsys = U.pack_label ? 0 : lnx_sys_scan(U.sys, LX_SYS_MAX);
+    if (!U.nsys && !U.pack_label) {
         lv_obj_t *c = card(page);
         wrap_label(c, _("No hay ningún sistema en la carpeta linux de la tarjeta."), aos_font_body, AOS_C_TEXT);
         wrap_label(c, _("Bajá el paquete de Linux desde la Tienda, o copiá una carpeta con el kernel (Image) "
@@ -526,6 +537,34 @@ static void close_term(void)
 
 /* ---- the timer ---- */
 
+/* Development: LINUX_TYPE="root\n^ls\n" types its ^-separated pieces one
+ * at each prompt ("# ", "$ " or "login: "), for screenshots and tests. */
+static void type_steps(const uint8_t *d, size_t n)
+{
+    static const char *next;
+    static char tail[8];
+    static bool started;
+    if (!started) {
+        started = true;
+        next = getenv("LINUX_TYPE");
+    }
+    if (!next || !*next) return;
+    for (size_t i = 0; i < n; i++) {
+        memmove(tail, tail + 1, sizeof tail - 1);
+        tail[sizeof tail - 1] = (char)d[i];
+        const char *t = tail + sizeof tail;
+        if (t[-1] != ' ' || !(t[-2] == '#' || t[-2] == '$' || !memcmp(t - 7, "login: ", 7))) continue;
+        while (*next && *next != '^') {
+            if (*next == '\\' && next[1] == 'n') {
+                lnx_run_send("\r", 1);
+                next += 2;
+            } else lnx_run_send(next++, 1);
+        }
+        if (*next == '^') next++;
+        if (!*next) return;
+    }
+}
+
 static void term_frame(void)
 {
     static uint8_t buf[8192];
@@ -543,6 +582,7 @@ static void term_frame(void)
     while ((n = lnx_run_take(buf, sizeof buf)) > 0 && guard++ < 8) {
         lnx_term_lock(U.tm.term);
         lnx_term_feed(U.tm.term, buf, n);
+        type_steps(buf, n);
         uint8_t rep[64];
         size_t rn = lnx_term_take_reply(U.tm.term, rep, sizeof rep);
         lnx_term_unlock(U.tm.term);
@@ -575,6 +615,8 @@ static void term_frame(void)
                 fmt_tenths(t1, sizeof t1, s.boot_ms);
                 snprintf(line, sizeof line, s.user_ms ? _("Arrancando los programas… %s s")
                                                       : _("Arrancando el kernel… %s s"), t1);
+            } else if (s.resumed && s.mips < 0.05f) {
+                snprintf(line, sizeof line, "%s", _("Siguió donde había quedado"));
             } else {
                 char mips[16];
                 snprintf(mips, sizeof mips, "%.1f", (double)s.mips);
@@ -610,6 +652,18 @@ static void term_frame(void)
 void lnx_ui_tick(void)
 {
     if (U.screen == SCR_TERM && U.tm.on) term_frame();
+    if (U.screen == SCR_LIST && U.pack_label) {
+        uint8_t pct;
+        int r = lnx_pack_poll(&pct);
+        char t[64];
+        snprintf(t, sizeof t, "%u %%", (unsigned)pct);
+        set_text(U.pack_label, t);
+        if (r == 2 || r == -1) {
+            if (r == -1) aos_ui_toast(_("No se pudo poner Linux en la tarjeta"), 3000);
+            U.pack_label = NULL;
+            build_ui();
+        }
+    }
 }
 
 /* ---- the app ---- */

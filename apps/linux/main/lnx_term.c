@@ -18,13 +18,14 @@
  * top of the main screen (and only with the scroll region at the top) goes
  * to a ring of LX_SCROLLBACK lines, LX_COLS_MAX wide, in PSRAM.
  */
-#include "lnx.h"
 
 #include "aos_hal.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "lnx.h"
 
 enum { P_GROUND, P_ESC, P_ESC_INTER, P_CSI, P_OSC, P_OSC_ESC, P_STR, P_STR_ESC, P_CHARSET };
 

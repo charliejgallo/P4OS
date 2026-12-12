@@ -22,19 +22,22 @@
  * how far the boot is. Until the prompt the kernel's own lines go to the
  * log too.
  */
-#include "lnx.h"
-#include "../core/rv32.h"
 
 #include "aos_hal.h"
 #include "aos_i18n.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
+
+#include "lnx.h"
+#include "../core/rv32.h"
+#include "lnx_net.h"
 
 #define STACK_BYTES  (12 * 1024)        /* PSRAM */
 #define INQ          2048
@@ -47,6 +50,7 @@
 #define RAM_SPARE_KB 2560               /* left to the rest when it is "as much as there is" */
 
 #define SNAP_MAGIC   "P4LXSNP1"
+#define HIST         (16 * 1024)        /* the console's last bytes, kept with a snapshot */
 
 typedef struct {
     char     magic[8];
@@ -54,7 +58,8 @@ typedef struct {
     uint32_t ram_size;
     uint32_t disk_sectors;
     uint32_t pages;                     /* written after the bitmap */
-    uint32_t reserved[4];
+    uint32_t hist;                      /* the console's bytes, after the pages */
+    uint32_t reserved[3];
 } snap_hdr_t;
 
 static struct {
@@ -67,13 +72,16 @@ static struct {
     rv32_t    *m;
     uint8_t *ram;
     uint32_t ram_size;
-    FILE    *disk;
+    int      disk;                      /* a file descriptor, -1 none */
     uint32_t disk_sectors;
+    bool     disk_ro;
 
     uint8_t  inq[INQ];
     volatile uint32_t in_h, in_t;
     uint8_t *outq;
     volatile uint32_t out_h, out_t;
+    uint8_t *hist;                      /* a ring of the console's last HIST bytes */
+    uint32_t hist_n;                    /* bytes ever written to it */
 
     volatile bool paused, reset_req, finish_req, finish_save;
 
@@ -82,7 +90,7 @@ static struct {
     volatile uint8_t progress;
     bool     resumed;
     uint64_t t_on;
-    char     tail[4];
+    char     tail[8];
     char     line[160];
     int      line_n, lines_logged;
 } R;
@@ -104,21 +112,17 @@ static uint32_t h_unix(void *u)
 static bool h_disk_read(void *u, uint32_t lba, void *buf, uint32_t n)
 {
     (void)u;
-    if (!R.disk || fseek(R.disk, (long)lba * 512, SEEK_SET)) return false;
-    return fread(buf, 512, n, R.disk) == n;
+    if (R.disk < 0 || lseek(R.disk, (off_t)lba * 512, SEEK_SET) < 0) return false;
+    return read(R.disk, buf, (size_t)n * 512) == (ssize_t)n * 512;
 }
 
 static bool h_disk_write(void *u, uint32_t lba, const void *buf, uint32_t n)
 {
     (void)u;
-    if (!R.disk) return false;
-    if (!n) {                                   /* a flush */
-        if (fflush(R.disk)) return false;
-        fsync(fileno(R.disk));
-        return true;
-    }
-    if (fseek(R.disk, (long)lba * 512, SEEK_SET)) return false;
-    return fwrite(buf, 512, n, R.disk) == n;
+    if (R.disk < 0) return false;
+    if (!n) return fsync(R.disk) == 0;          /* a flush */
+    if (lseek(R.disk, (off_t)lba * 512, SEEK_SET) < 0) return false;
+    return write(R.disk, buf, (size_t)n * 512) == (ssize_t)n * 512;
 }
 
 static void log_byte(uint8_t c)
@@ -147,11 +151,14 @@ static void h_uart_out(void *u, const uint8_t *d, size_t n)
         if (R.out_h - R.out_t >= OUTQ) return;
         R.outq[R.out_h % OUTQ] = d[i];
         __atomic_store_n(&R.out_h, R.out_h + 1, __ATOMIC_RELEASE);
+        if (R.hist) R.hist[R.hist_n++ % HIST] = d[i];
         log_byte(d[i]);
-        /* the prompt: "# " (root) or "$ " once in user mode */
-        R.tail[0] = R.tail[1];
-        R.tail[1] = (char)d[i];
-        if (!R.prompt_ms && R.user_ms && (R.tail[0] == '#' || R.tail[0] == '$') && R.tail[1] == ' ') {
+        /* the prompt, once in user mode: "# " (root), "$ " or "login: " */
+        memmove(R.tail, R.tail + 1, sizeof R.tail - 1);
+        R.tail[sizeof R.tail - 1] = (char)d[i];
+        const char *t = R.tail + sizeof R.tail;
+        if (!R.prompt_ms && R.user_ms && t[-1] == ' ' &&
+            (t[-2] == '#' || t[-2] == '$' || !memcmp(t - 7, "login: ", 7))) {
             R.prompt_ms = (uint32_t)((aos_hal_uptime_us() - R.t_on) / 1000);
             aos_hal_log(LX_TAG, "the prompt after %u.%u s", (unsigned)(R.prompt_ms / 1000),
                         (unsigned)(R.prompt_ms % 1000 / 100));
@@ -194,35 +201,35 @@ static bool open_disk(void)
     lnx_sys_disk(&R.sys, p, sizeof p);
     R.disk_sectors = 0;
     if (!p[0]) return true;                     /* a kernel alone: fine */
-    R.disk = fopen(p, "r+b");
+    R.disk = open(p, O_RDWR);
     bool ro = false;
-    if (!R.disk) {
-        R.disk = fopen(p, "rb");
+    if (R.disk < 0) {
+        R.disk = open(p, O_RDONLY);
         ro = true;
     }
-    if (!R.disk) {
+    if (R.disk < 0) {
         set_err(_("No se pudo abrir el disco"));
         return false;
     }
-    fseek(R.disk, 0, SEEK_END);
-    long sz = ftell(R.disk);
-    R.disk_sectors = sz > 0 ? (uint32_t)(sz / 512) : 0;
+    struct stat st;
+    R.disk_sectors = fstat(R.disk, &st) == 0 && st.st_size > 0 ? (uint32_t)(st.st_size / 512) : 0;
+    R.disk_ro = ro;
     aos_hal_log(LX_TAG, "disk %s: %u MB%s", p, (unsigned)(R.disk_sectors / 2048), ro ? ", read only" : "");
     return true;
 }
 
 static void close_disk(void)
 {
-    if (R.disk) {
-        fflush(R.disk);
-        fsync(fileno(R.disk));
-        fclose(R.disk);
+    if (R.disk >= 0) {
+        fsync(R.disk);
+        close(R.disk);
     }
-    R.disk = NULL;
+    R.disk = -1;
 }
 
 static void free_machine(void)
 {
+    lnx_net_stop();
     close_disk();
     free(R.ram);
     free(R.m);
@@ -273,13 +280,14 @@ static bool cold_boot(void)
         }
         fclose(f);
     }
-    uint32_t dtb = rv32_fdt_make(R.ram, R.ram_size, args, 0, 0, false);
+    uint32_t dtb = rv32_fdt_make(R.ram, R.ram_size, args, 0, 0, true);
     if (!dtb) {
         set_err(_("No se pudo armar el árbol de dispositivos"));
         return false;
     }
     rv32_init(R.m, R.ram, R.ram_size, &s_host, dtb);
-    rv32_blk_set(R.m, R.disk_sectors, false);
+    rv32_blk_set(R.m, R.disk_sectors, R.disk_ro);
+    R.m->net.up = s_host.net_tx != NULL;
     aos_hal_log(LX_TAG, "on: %s, kernel %u KB, %u MB of RAM, \"%s\"", R.sys.dir, (unsigned)(klen / 1024),
                 (unsigned)(R.ram_size >> 20), args);
     return true;
@@ -308,10 +316,7 @@ static bool snap_save(void)
     snap_path(fin, sizeof fin, false);
     uint64_t t0 = aos_hal_uptime_us();
     rv32_clock_hold(m, true);
-    if (R.disk) {
-        fflush(R.disk);
-        fsync(fileno(R.disk));
-    }
+    if (R.disk >= 0) fsync(R.disk);
     uint32_t npages = R.ram_size >> 12;
     uint8_t *bits = lnx_psram((npages + 7) / 8);
     if (!bits) return false;
@@ -323,6 +328,7 @@ static bool snap_save(void)
         }
     FILE *f = fopen(tmp, "wb");
     bool ok = f != NULL;
+    uint32_t hn = R.hist ? (R.hist_n < HIST ? R.hist_n : HIST) : 0;
     if (ok) {
         snap_hdr_t h;
         memset(&h, 0, sizeof h);
@@ -331,6 +337,7 @@ static bool snap_save(void)
         h.ram_size = R.ram_size;
         h.disk_sectors = R.disk_sectors;
         h.pages = used;
+        h.hist = hn;
         ok = fwrite(&h, sizeof h, 1, f) == 1 && fwrite(m, RV_SNAP_BYTES, 1, f) == 1 &&
              fwrite(bits, (npages + 7) / 8, 1, f) == 1;
         uint32_t done = 0;
@@ -339,8 +346,8 @@ static bool snap_save(void)
             ok = fwrite(R.ram + ((size_t)i << 12), 4096, 1, f) == 1;
             R.progress = (uint8_t)(++done * 100 / (used ? used : 1));
         }
-        if (fflush(f)) ok = false;
-        fsync(fileno(f));
+        /* the console's last bytes, oldest first */
+        for (uint32_t k = 0; ok && k < hn; k++) ok = fputc(R.hist[(R.hist_n - hn + k) % HIST], f) != EOF;
         if (fclose(f)) ok = false;
     }
     free(bits);
@@ -393,6 +400,19 @@ static bool snap_load(void)
         R.progress = (uint8_t)(++done * 100 / (h.pages ? h.pages : 1));
     }
     free(bits);
+    /* the console as it was: through the terminal again */
+    if (ok && h.hist && h.hist <= HIST && R.hist) {
+        uint8_t *tmp = lnx_psram_raw(h.hist);
+        if (tmp && fread(tmp, 1, h.hist, f) == h.hist) {
+            R.hist_n = 0;
+            for (uint32_t k = 0; k < h.hist; k++) {
+                R.outq[R.out_h % OUTQ] = tmp[k];
+                R.out_h++;
+                R.hist[R.hist_n++ % HIST] = tmp[k];
+            }
+        }
+        free(tmp);
+    }
     fclose(f);
     if (!ok) {
         aos_hal_log(LX_TAG, "state.bin is short: a cold boot");
@@ -416,13 +436,10 @@ static bool power_on(void)
         return false;
     }
     if (!open_disk()) return false;
+    s_host.net_tx = NULL;
+    if (!lnx_net_start(&s_host)) aos_hal_log(LX_TAG, "net: no memory for it: Linux without a network");
     R.resumed = R.resume && snap_load();
     if (!R.resumed && !cold_boot()) return false;
-    if (R.resumed) {
-        /* a ^L: the shell (or what runs) draws its screen again */
-        static const uint8_t redraw = 0x0C;
-        rv32_uart_in(R.m, &redraw, 1);
-    }
     rv32_clock_hold(R.m, false);
     return true;
 }
@@ -503,6 +520,7 @@ static void worker(void *arg)
             ins0 = m->instret;
         }
         feed_input(m);
+        lnx_net_poll(m);
         uint64_t t = aos_hal_uptime_us();
         int r = rv32_run(m, SLICE);
         rv32_service(m);
@@ -560,13 +578,16 @@ bool lnx_run_start(const lnx_sys_t *s, const lnx_cfg_t *c, bool resume)
     if (R.state == LX_RUN_LOADING || R.state == LX_RUN_RUNNING || R.state == LX_RUN_SAVING) return false;
     aos_hal_worker_stop();
     if (!R.outq) R.outq = lnx_psram(OUTQ);
-    if (!R.outq) {
+    if (!R.hist) R.hist = lnx_psram(HIST);
+    R.hist_n = 0;
+    if (!R.outq || !R.hist) {
         set_err(_("Falta memoria"));
         R.state = LX_RUN_ERROR;
         return false;
     }
     R.sys = *s;
     R.cfg = *c;
+    R.disk = -1;
     R.resume = resume;
     R.err[0] = 0;
     R.paused = R.reset_req = R.finish_req = R.finish_save = false;
@@ -605,7 +626,9 @@ void lnx_run_stop(bool save)
     if (R.m) free_machine();
     if (R.state != LX_RUN_ERROR) R.state = LX_RUN_IDLE;
     free(R.outq);
+    free(R.hist);
     R.outq = NULL;
+    R.hist = NULL;
 }
 
 lnx_run_state_t lnx_run_state(void) { return R.state; }

@@ -25,6 +25,13 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
+
+/* hidden: the app reaches the machine without the PLT, the machine its
+ * state without the GOT (apps/amiga/core/am_core_port.h measured it) */
+#if defined(__GNUC__) && !defined(__APPLE__)
+#pragma GCC visibility push(hidden)
+#endif
 
 #define RV_TLB_N     256         /* loads and stores: entries a set */
 #define RV_TLBX_N    64          /* fetch */
@@ -106,7 +113,7 @@ typedef struct {
     uint8_t  up;
 } rv32_net_t;
 
-typedef struct rv rv32_t;
+typedef struct rv32 rv32_t;
 
 /* What the app gives the machine. */
 typedef struct {
@@ -133,7 +140,7 @@ enum {
     RV_RUN_HALT,                /* the hart cannot go on (a fault it can't take) */
 };
 
-struct rv {
+struct rv32 {
     /* the hart: hot first */
     uint32_t x[32];
     uint32_t pc;

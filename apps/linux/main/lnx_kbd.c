@@ -11,7 +11,6 @@
  * (vim, less), ESC O A; with modifiers as ESC [ 1 ; m A; Ctrl+letter as
  * its control code; Alt as an ESC before the key; Backspace as DEL.
  */
-#include "lnx.h"
 
 #include "aos_hal.h"
 #include "aos_theme.h"
@@ -20,6 +19,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "lnx.h"
 
 /* ---- the bytes ---- */
 

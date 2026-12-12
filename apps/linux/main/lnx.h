@@ -22,12 +22,26 @@
 
 #include "lvgl.h"
 #include "aos_app.h"
+#include "aos_fonts.h"
+#include "aos_hal.h"
+#include "aos_i18n.h"
+#include "aos_mono.h"
+#include "aos_sys_glyphs.h"
+#include "aos_text_safe.h"
+#include "aos_theme.h"
+#include "aos_ui.h"
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
+/* The app's own functions hidden (no GOT, no PLT between its files); every
+ * header of the firmware's or the C library's goes above, or what it
+ * declares would be taken for the app's own. */
 #if defined(__GNUC__) && !defined(__APPLE__)
 #pragma GCC visibility push(hidden)
 #endif
@@ -78,6 +92,12 @@ void lnx_sys_path(const lnx_sys_t *s, const char *file, char *out, size_t n);
 /* the disk's file in a system's folder, "" if none */
 void lnx_sys_disk(const lnx_sys_t *s, char *out, size_t n);
 void lnx_folders_make(void);
+
+/* ---- the Store's pack (lnx_pack.c) ---- */
+
+bool lnx_pack_pending(void);            /* a pack not yet on the card */
+bool lnx_pack_start(void);              /* puts it there, in the worker */
+int  lnx_pack_poll(uint8_t *pct);       /* 0 none, 1 working, 2 done, -1 failed */
 
 /* ---- the machine in the worker (lnx_run.c) ---- */
 

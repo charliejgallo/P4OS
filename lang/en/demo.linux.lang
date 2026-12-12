@@ -1,0 +1,149 @@
+# amoledos-lang 1   es -> en
+# demo.linux.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/linux/main/lnx_run.c:211
+No se pudo abrir el disco	Could not open the disk
+
+#: apps/linux/main/lnx_run.c:247
+No está el kernel (Image)	The kernel (Image) is missing
+
+#: apps/linux/main/lnx_run.c:255
+El kernel no entra en la memoria	The kernel does not fit in memory
+
+#: apps/linux/main/lnx_run.c:268
+No se pudo leer el kernel	Could not read the kernel
+
+#: apps/linux/main/lnx_run.c:285
+No se pudo armar el árbol de dispositivos	Could not build the device tree
+
+#: apps/linux/main/lnx_run.c:388
+#: apps/linux/main/lnx_run.c:435
+#: apps/linux/main/lnx_run.c:584
+Falta memoria	Not enough memory
+
+#: apps/linux/main/lnx_run.c:603
+Otra app está usando el procesador	Another app is using the processor
+
+#: apps/linux/main/lnx_ui.c:134
+Automática	Automatic
+
+#: apps/linux/main/lnx_ui.c:136
+Sin teclado físico	Without a real keyboard
+
+#: apps/linux/main/lnx_ui.c:136
+Siempre	Always
+
+#: apps/linux/main/lnx_ui.c:136
+Nunca	Never
+
+#: apps/linux/main/lnx_ui.c:137
+Normal	Normal
+
+#: apps/linux/main/lnx_ui.c:137
+Grande	Large
+
+#: apps/linux/main/lnx_ui.c:138
+No	No
+
+#: apps/linux/main/lnx_ui.c:138
+Sí	On
+
+#: apps/linux/main/lnx_ui.c:190
+Memoria	Memory
+
+#: apps/linux/main/lnx_ui.c:191
+Teclado en pantalla	On-screen keyboard
+
+#: apps/linux/main/lnx_ui.c:192
+Letra	Text size
+
+#: apps/linux/main/lnx_ui.c:193
+Seguir donde quedó	Resume where it was
+
+#: apps/linux/main/lnx_ui.c:207
+Una computadora RISC-V emulada que arranca un Linux de verdad, con su consola.	An emulated RISC-V computer that boots a real Linux, with its console.
+
+#: apps/linux/main/lnx_ui.c:213
+Poniendo Linux en la tarjeta: el kernel y su disco, una sola vez.	Putting Linux on the card: the kernel and its disk, once.
+
+#: apps/linux/main/lnx_ui.c:221
+No hay ningún sistema en la carpeta linux de la tarjeta.	There is no system in the card's linux folder.
+
+#: apps/linux/main/lnx_ui.c:222
+Bajá el paquete de Linux desde la Tienda, o copiá una carpeta con el kernel (Image) y su disco (rootfs.ext2) en linux/ de la tarjeta.	Get the Linux pack from the Store, or copy a folder with the kernel (Image) and its disk (rootfs.ext2) into linux/ on the card.
+
+#: apps/linux/main/lnx_ui.c:238
+Kernel de %u KB, disco de %u MB	%u KB kernel, %u MB disk
+
+#: apps/linux/main/lnx_ui.c:240
+Kernel de %u KB, sin disco	%u KB kernel, no disk
+
+#: apps/linux/main/lnx_ui.c:244
+Sigue donde quedó	Resumes where it was
+
+#: apps/linux/main/lnx_ui.c:392
+%u MB de memoria; siguió donde había quedado.	%u MB of memory; resumed where it was.
+
+#: apps/linux/main/lnx_ui.c:394
+%u MB de memoria; arrancó en %s s.	%u MB of memory; booted in %s s.
+
+#: apps/linux/main/lnx_ui.c:395
+%u MB de memoria; arrancando.	%u MB of memory; booting.
+
+#: apps/linux/main/lnx_ui.c:400
+Guardar y salir	Save and quit
+
+#: apps/linux/main/lnx_ui.c:403
+Reiniciar	Restart
+
+#: apps/linux/main/lnx_ui.c:405
+Apagar sin guardar	Power off without saving
+
+#: apps/linux/main/lnx_ui.c:407
+Seguir	Continue
+
+#: apps/linux/main/lnx_ui.c:479
+Volver	Back
+
+#: apps/linux/main/lnx_ui.c:511
+No hay memoria para la terminal	Not enough memory for the terminal
+
+#: apps/linux/main/lnx_ui.c:608
+Volviendo donde quedó… %u %%	Going back where it was… %u %%
+
+#: apps/linux/main/lnx_ui.c:609
+Cargando el kernel… %u %%	Loading the kernel… %u %%
+
+#: apps/linux/main/lnx_ui.c:616
+Arrancando los programas… %s s	Starting the programs… %s s
+
+#: apps/linux/main/lnx_ui.c:617
+Arrancando el kernel… %s s	Booting the kernel… %s s
+
+#: apps/linux/main/lnx_ui.c:619
+Siguió donde había quedado	Resumed where it was
+
+#: apps/linux/main/lnx_ui.c:625
+%s M instrucciones/s, %u MB	%s M instructions/s, %u MB
+
+#: apps/linux/main/lnx_ui.c:630
+Guardando dónde quedó… %u %%	Saving where it was… %u %%
+
+#: apps/linux/main/lnx_ui.c:641
+No arrancó	Did not boot
+
+#: apps/linux/main/lnx_ui.c:643
+Linux se apagó.	Linux powered off.
+
+#: apps/linux/main/lnx_ui.c:644
+Apagado	Off
+
+#: apps/linux/main/lnx_ui.c:646
+Guardando dónde quedó…	Saving where it was…
+
+#: apps/linux/main/lnx_ui.c:662
+No se pudo poner Linux en la tarjeta	Could not put Linux on the card

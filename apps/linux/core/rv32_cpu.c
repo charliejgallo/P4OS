@@ -75,7 +75,7 @@ void rv32_tlb_flush_va(rv32_t *m, uint32_t va)
         for (int w = 0; w < (RV_TLB_N + RV_TLBX_N) / 32; w++) {
             uint32_t bits = s_super[s][w];
             while (bits) {
-                int b = __builtin_ctz(bits);
+                int b = rv32_ctz(bits);
                 bits &= bits - 1;
                 int i = w * 32 + b;
                 if (i < RV_TLB_N) {

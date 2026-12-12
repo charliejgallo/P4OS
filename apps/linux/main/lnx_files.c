@@ -11,7 +11,6 @@
  *
  * The settings are preferences (lnx_*).
  */
-#include "lnx.h"
 
 #include "aos_hal.h"
 
@@ -25,6 +24,8 @@
 #if !defined(AOS_SIM) && !defined(AOS_SIM_BUILTIN)
 #include "esp_heap_caps.h"
 #endif
+
+#include "lnx.h"
 
 void *lnx_psram_raw(size_t n)
 {
