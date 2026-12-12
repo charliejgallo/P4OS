@@ -133,7 +133,7 @@ typedef struct {
 
 static const char *const RAM_OPTS[] = { N_("Automática"), "8 MB", "12 MB", "16 MB", "24 MB", "32 MB" };
 static const uint8_t RAM_MB[] = { 0, 8, 12, 16, 24, 32 };
-static const char *const OSK_OPTS[] = { N_("Sin teclado físico"), N_("Siempre"), N_("Nunca") };
+static const char *const OSK_OPTS[] = { N_("Automático"), N_("Siempre"), N_("Nunca") };
 static const char *const BIG_OPTS[] = { N_("Normal"), N_("Grande") };
 static const char *const YESNO_OPTS[] = { N_("No"), N_("Sí") };
 static uint8_t s_ram_idx;
@@ -220,30 +220,40 @@ static void build_list(void)
         lv_obj_t *c = card(page);
         wrap_label(c, _("No hay ningún sistema en la carpeta linux de la tarjeta."), aos_font_body, AOS_C_TEXT);
         wrap_label(c, _("Bajá el paquete de Linux desde la Tienda, o copiá una carpeta con el kernel (Image) "
-                        "y su disco (rootfs.ext2) en linux/ de la tarjeta."),
+                        "y su disco (rootfs.ext4) en linux/ de la tarjeta."),
                    aos_font_small, AOS_C_DIM);
     }
     for (int i = 0; i < U.nsys; i++) {
         lnx_sys_t *s = &U.sys[i];
         lv_obj_t *c = card(page);
+        lv_obj_set_flex_flow(c, LV_FLEX_FLOW_ROW);
+        lv_obj_set_flex_align(c, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+        lv_obj_set_style_pad_column(c, 24, 0);
         lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_set_style_bg_color(c, AOS_C_CARD2, LV_STATE_PRESSED);
         lv_obj_add_event_cb(c, sys_cb, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+        lv_obj_t *ic = aos_icon_create(c, &U.self->desc, 88);
+        if (ic) aos_make_decorative(ic);
+        lv_obj_t *col = box(c, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+        lv_obj_set_flex_grow(col, 1);
+        lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
+        lv_obj_set_style_pad_row(col, 6, 0);
         char safe[LX_NAME_MAX * 2];
         aos_text_safe(safe, sizeof safe, s->title);
-        lv_obj_t *n = aos_label(c, safe, aos_font_body, AOS_C_TEXT);
+        lv_obj_t *n = aos_label(col, safe, aos_font_body, AOS_C_TEXT);
         aos_make_decorative(n);
         char line[160];
         if (s->has_disk)
             snprintf(line, sizeof line, _("Kernel de %u KB, disco de %u MB"), (unsigned)s->kernel_kb,
                      (unsigned)s->disk_mb);
         else snprintf(line, sizeof line, _("Kernel de %u KB, sin disco"), (unsigned)s->kernel_kb);
-        lv_obj_t *d = aos_label(c, line, aos_font_small, AOS_C_DIM);
+        lv_obj_t *d = aos_label(col, line, aos_font_small, AOS_C_DIM);
         aos_make_decorative(d);
         if (s->has_state && U.cfg.save) {
-            lv_obj_t *k = aos_label(c, _("Sigue donde quedó"), aos_font_small, AOS_C_GREEN);
+            lv_obj_t *k = aos_label(col, _("Sigue donde quedó"), aos_font_small, AOS_C_GREEN);
             aos_make_decorative(k);
         }
+        aos_make_decorative(col);
     }
 
     lv_obj_t *c = card(page);

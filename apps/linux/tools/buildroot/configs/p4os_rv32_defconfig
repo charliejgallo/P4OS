@@ -1,6 +1,6 @@
 # P4OS - Linux: the guest. RV32IMA (no compressed instructions, no FPU:
 # the app's hart has neither), musl, Linux 6.12 LTS with the app's own
-# small config (board/linux.config), busybox, an ext2 root on the disk.
+# small config (board/linux.config), busybox, an ext4 root on the disk.
 BR2_riscv=y
 BR2_riscv_custom=y
 BR2_RISCV_ISA_RVM=y
@@ -28,10 +28,11 @@ BR2_LINUX_KERNEL_USE_CUSTOM_CONFIG=y
 BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE="$(BR2_EXTERNAL_P4OS_LINUX_PATH)/board/linux.config"
 BR2_LINUX_KERNEL_IMAGE_TARGET_CUSTOM=y
 BR2_LINUX_KERNEL_IMAGE_TARGET_NAME="Image"
-BR2_PACKAGE_NCURSES_ADDITIONAL_TERMINFO="xterm-256color"
+BR2_PACKAGE_NCURSES_ADDITIONAL_TERMINFO="x/xterm-256color"
 BR2_PACKAGE_HTOP=y
 BR2_PACKAGE_ASCII_INVADERS=y
 BR2_PACKAGE_SL=y
 BR2_TARGET_ROOTFS_EXT2=y
+BR2_TARGET_ROOTFS_EXT2_4=y
 BR2_TARGET_ROOTFS_EXT2_SIZE="32M"
 # BR2_TARGET_ROOTFS_TAR is not set

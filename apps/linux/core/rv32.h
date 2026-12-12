@@ -33,8 +33,12 @@
 #pragma GCC visibility push(hidden)
 #endif
 
+#ifndef RV_TLB_N
 #define RV_TLB_N     256         /* loads and stores: entries a set */
+#endif
+#ifndef RV_TLBX_N
 #define RV_TLBX_N    64          /* fetch */
+#endif
 #define RV_MMIO_BASE 0xF0000000u
 
 /* A TLB entry: a tag is the page's virtual address (low 12 bits zero), or

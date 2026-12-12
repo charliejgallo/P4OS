@@ -3,7 +3,7 @@
 
     mkpak.py <system folder> <out.pak> [--part-mb 7]
 
-The pack holds a system (the folder mkimage.sh leaves: Image, rootfs.ext2,
+The pack holds a system (the folder mkimage.sh leaves: Image, rootfs.ext4,
 name, cmdline.txt) for the app to put in linux/<folder>/ on the card the
 first time (main/lnx_pack.c). Its format, little-endian:
 
@@ -65,11 +65,11 @@ def main():
     src, out = args
     folder = os.path.basename(os.path.normpath(src))
     files = []
-    for name in ("Image", "rootfs.ext2", "name", "cmdline.txt"):
+    for name in ("Image", "rootfs.ext4", "rootfs.ext2", "disk.img", "name", "cmdline.txt"):
         p = os.path.join(src, name)
         if os.path.isfile(p):
             with open(p, "rb") as f:
-                files.append((f"{folder}/{name}", f.read(), name.endswith(".ext2")))
+                files.append((f"{folder}/{name}", f.read(), name.startswith(("rootfs.", "disk."))))
     if not any(n.endswith("/Image") for n, _, _ in files):
         print("mkpak: no Image in", src)
         return 1

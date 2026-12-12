@@ -23,11 +23,15 @@ CONFIG_RISCV_ISA_SVNAPOT=n
 CONFIG_RISCV_ISA_SVPBMT=n
 CONFIG_SMP=n
 CONFIG_HZ_100=y
+CONFIG_NO_HZ_IDLE=y
+CONFIG_HIGH_RES_TIMERS=y
 CONFIG_CMODEL_MEDLOW=y
 CONFIG_RISCV_SBI_V01=y
 CONFIG_SIFIVE_PLIC=y
 CONFIG_RISCV_TIMER=y
-CONFIG_RISCV_MISALIGNED=y
+# the machine does misaligned accesses itself (no trap to emulate them):
+# no probe of their speed at boot either, a quarter of a million of them
+CONFIG_RISCV_SLOW_UNALIGNED_ACCESS=y
 
 # small
 CONFIG_EXPERT=y
@@ -109,8 +113,11 @@ CONFIG_SOUND=n
 CONFIG_DRM=n
 CONFIG_FB=n
 
-# files
-CONFIG_EXT2_FS=y
+# files: ext4 with its journal, so a disk left as it was when the app
+# closed without saving the machine (or the board lost power) comes back
+# whole at the next mount
+CONFIG_EXT4_FS=y
+CONFIG_EXT4_USE_FOR_EXT2=y
 CONFIG_PROC_FS=y
 CONFIG_PROC_SYSCTL=y
 CONFIG_SYSFS=y

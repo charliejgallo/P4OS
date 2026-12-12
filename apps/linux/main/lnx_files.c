@@ -4,7 +4,7 @@
  * linux/ on the card holds the systems, a folder each:
  *
  *   linux/p4os/Image          the kernel (RV32, Linux's "Image" format)
- *   linux/p4os/rootfs.ext2    its disk (or disk.img), the root file system
+ *   linux/p4os/rootfs.ext4    its disk (or rootfs.ext2, disk.img), the root
  *   linux/p4os/cmdline.txt    the kernel's command line (optional)
  *   linux/p4os/name           what the list calls it (optional)
  *   linux/p4os/state.bin      where it was left (the app writes it)
@@ -100,7 +100,7 @@ static bool file_size(const char *path, uint32_t *kb)
 
 void lnx_sys_disk(const lnx_sys_t *s, char *out, size_t n)
 {
-    static const char *const names[] = { "rootfs.ext2", "rootfs.ext4", "disk.img" };
+    static const char *const names[] = { "rootfs.ext4", "rootfs.ext2", "disk.img" };
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
         lnx_sys_path(s, names[i], out, n);
         if (file_size(out, NULL)) return;

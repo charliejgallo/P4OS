@@ -177,7 +177,9 @@ static void install(void *arg)
             snprintf(dest, sizeof dest, "%s/%s", dir, base + 1);
             struct stat st;
             /* the disk is the user's once it is there */
-            if (update && !strcmp(base + 1, "rootfs.ext2") && stat(dest, &st) == 0) dest[0] = 0;
+            if (update && (!strncmp(base + 1, "rootfs.", 7) || !strcmp(base + 1, "disk.img")) &&
+                stat(dest, &st) == 0)
+                dest[0] = 0;
         }
         ok = write_file(&r, dest, size, sparse);
         if (dest[0]) aos_hal_log(LX_TAG, "  %s: %u KB%s", base + 1, (unsigned)(size / 1024), ok ? "" : " FAILED");

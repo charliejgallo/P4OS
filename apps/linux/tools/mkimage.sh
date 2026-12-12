@@ -6,16 +6,18 @@
 #
 #   steps: setup     the VM's packages and buildroot (once)
 #          config    the kernel's config from board/linux.fragment
-#                    (allnoconfig + the fragment), into board/linux.config
+#                    (allnoconfig with the fragment, and the fragment again
+#                    for the choices allnoconfig leaves at their default),
+#                    into board/linux.config
 #          build     buildroot, all of it
-#          out       the system's folder: $OUT/p4os (Image, rootfs.ext2,
-#                    name, cmdline.txt) and the sources' list (legal-info)
+#          out       the system's folder: $OUT/p4os (Image, rootfs.ext4,
+#                    name) and the sources' list (legal-info)
 #          all       config, build, out (the default)
 #
-# The VM is "p4linux" (limactl), with ~/p4os-linux mounted (writable): the
-# external tree is copied there, buildroot's output stays in the VM's own
-# disk (~/br/out, case-sensitive and fast). Nothing here goes to git but
-# board/linux.config.
+# The VM is "p4linux" (limactl), with ~/p4os-linux mounted: the external
+# tree is copied there (the VM only reads it), buildroot's output stays in
+# the VM's own disk (~/br/out, case-sensitive and fast) and comes back with
+# limactl cp. Nothing here goes to git but board/linux.config.
 #
 # What it downloads, the first time: buildroot $BR_VER (~7 MB) and the
 # sources it builds from (~300 MB: gcc, binutils, musl, Linux 6.12,
@@ -54,26 +56,35 @@ step_defconfig() {
 step_config() {
     step_defconfig
     vm "cd $BR && make O=$O toolchain linux-extract >/dev/null"
-    vm "set -e; cd $O/build/linux-*/ && \
-        make ARCH=riscv CROSS_COMPILE=$O/host/bin/riscv32-buildroot-linux-musl- \
-             KCONFIG_ALLCONFIG=$EXT/board/linux.fragment allnoconfig >/dev/null && \
-        cp .config $EXT/board/linux.config && \
+    vm "set -e; cd $O/build/linux-[0-9]*/ && \
+        export ARCH=riscv CROSS_COMPILE=$O/host/bin/riscv32-buildroot-linux-musl-; \
+        make KCONFIG_ALLCONFIG=$EXT/board/linux.fragment allnoconfig >/dev/null && \
+        scripts/kconfig/merge_config.sh -m .config $EXT/board/linux.fragment >/dev/null && \
+        make olddefconfig >/dev/null && \
+        cp .config ~/br/linux.config && \
         grep -E '^CONFIG_[A-Z0-9_]+=' $EXT/board/linux.fragment | while IFS== read k v; do \
             if [ \"\$v\" = n ]; then grep -q \"^\$k=\" .config && echo \"  still on: \$k\"; \
-            else grep -q \"^\$k=\$v\\\$\" .config || echo \"  not taken: \$k=\$v\"; fi; done; true"
-    cp "$EXT/board/linux.config" "$HERE/buildroot/board/linux.config"
+            else grep -q \"^\$k=\$v\\\$\" .config || echo \"  not taken: \$k=\$v\"; fi; done || true"
+    limactl cp "$VM:br/linux.config" "$HERE/buildroot/board/linux.config"
+    sync_ext
     echo "board/linux.config: $(grep -c '^CONFIG_' "$HERE/buildroot/board/linux.config") options on"
 }
 
 step_build() {
     step_defconfig
-    vm "cd $BR && make O=$O 2>&1 | tail -5"
+    # linux-reconfigure: board/linux.config may have changed (buildroot does
+    # not look); the rest only builds what changed
+    vm "cd $BR && make O=$O linux-reconfigure all 2>&1 | tail -5"
 }
 
 step_out() {
     mkdir -p "$OUT/p4os"
-    vm "cp $O/images/Image $O/images/rootfs.ext2 $OUT/p4os/ && cd $BR && make O=$O legal-info >/dev/null 2>&1; \
-        cp $O/legal-info/manifest.csv $OUT/p4os-manifest.csv; cp $O/legal-info/host-manifest.csv $OUT/p4os-host-manifest.csv"
+    vm "cd $BR && make O=$O legal-info >/dev/null 2>&1; true"
+    rm -f "$OUT/p4os/rootfs.ext2"
+    limactl cp "$VM:br/out/images/Image" "$OUT/p4os/Image"
+    # rootfs.ext4 is a link to rootfs.ext2 in the VM: the file itself
+    limactl cp "$VM:br/out/images/rootfs.ext2" "$OUT/p4os/rootfs.ext4"
+    limactl cp "$VM:br/out/legal-info/manifest.csv" "$OUT/p4os-manifest.csv" || true
     echo "P4OS Linux" > "$OUT/p4os/name"
     ls -la "$OUT/p4os"
 }

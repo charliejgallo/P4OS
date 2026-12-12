@@ -446,6 +446,18 @@ static bool power_on(void)
 
 /* ---- the worker ---- */
 
+/* the core's cycle counter (the board's, M mode); 0 elsewhere */
+static inline uint32_t cycles(void)
+{
+#if defined(__riscv)
+    uint32_t c;
+    __asm__ volatile("csrr %0, mcycle" : "=r"(c));
+    return c;
+#else
+    return 0;
+#endif
+}
+
 static void feed_input(rv32_t *m)
 {
     while (R.in_t != R.in_h) {
@@ -456,7 +468,7 @@ static void feed_input(rv32_t *m)
     }
 }
 
-static void stats(uint32_t dt_ms, uint64_t instr, uint64_t busy_us)
+static void stats(uint32_t dt_ms, uint64_t instr, uint64_t busy_us, uint64_t loop_cycles)
 {
     rv32_t *m = R.m;
     R.mips = (float)(uint32_t)instr / (dt_ms * 1000.0f);
@@ -472,10 +484,16 @@ static void stats(uint32_t dt_ms, uint64_t instr, uint64_t busy_us)
         snprintf(boot, sizeof boot, "booting %u.%u s, user mode at %u.%u s", (unsigned)(now / 1000),
                  (unsigned)(now % 1000 / 100), (unsigned)(R.user_ms / 1000), (unsigned)(R.user_ms % 1000 / 100));
     else snprintf(boot, sizeof boot, "booting %u.%u s, the kernel", (unsigned)(now / 1000), (unsigned)(now % 1000 / 100));
-    aos_hal_log(LX_TAG, "%.2f M instructions/s, cpu %.0f%% (%.2f M/s busy), %s; traps %u, irqs %u, tlb misses %u, mmio %u, wfi %u",
-                (double)R.mips, (double)R.load, (double)busy_mips, R.resumed ? "resumed" : boot,
-                (unsigned)m->n_traps, (unsigned)m->n_irqs, (unsigned)m->n_tlbmiss, (unsigned)m->n_mmio,
-                (unsigned)m->n_wfi);
+    /* in 32 bits: 5 s of the core's cycles fit, and 64-bit divisions are
+     * libgcc's, which the apps' table may not have */
+    uint32_t cpi10 = instr ? (uint32_t)((float)(uint32_t)loop_cycles * 10.0f / (float)(uint32_t)instr) : 0;
+    uint32_t nin = 0, nout = 0;
+    lnx_net_stats(&nin, &nout);
+    aos_hal_log(LX_TAG, "%.2f M instructions/s, cpu %.0f%% (%.2f M/s busy, %u.%u cycles an instruction in the loop), %s; "
+                "traps %u, irqs %u, tlb misses %u, mmio %u, wfi %u, frames %u in %u out",
+                (double)R.mips, (double)R.load, (double)busy_mips, (unsigned)(cpi10 / 10), (unsigned)(cpi10 % 10),
+                R.resumed ? "resumed" : boot, (unsigned)m->n_traps, (unsigned)m->n_irqs, (unsigned)m->n_tlbmiss,
+                (unsigned)m->n_mmio, (unsigned)m->n_wfi, (unsigned)nin, (unsigned)nout);
     m->n_traps = m->n_irqs = m->n_tlbmiss = m->n_mmio = m->n_wfi = 0;
 }
 
@@ -493,7 +511,7 @@ static void worker(void *arg)
     rv32_t *m = R.m;
     R.state = LX_RUN_RUNNING;
     uint32_t stats_ms = (uint32_t)aos_hal_uptime_ms(), last_yield = stats_ms;
-    uint64_t ins0 = m->instret, busy_us = 0;
+    uint64_t ins0 = m->instret, busy_us = 0, loop_cyc = 0;
     bool held = false;
 
     while (!aos_hal_worker_should_stop() && !R.finish_req) {
@@ -522,7 +540,9 @@ static void worker(void *arg)
         feed_input(m);
         lnx_net_poll(m);
         uint64_t t = aos_hal_uptime_us();
+        uint32_t c0 = cycles();
         int r = rv32_run(m, SLICE);
+        loop_cyc += cycles() - c0;
         rv32_service(m);
         busy_us += aos_hal_uptime_us() - t;
         if (!R.user_ms && m->priv == 0 && !R.resumed) {
@@ -543,9 +563,12 @@ static void worker(void *arg)
             return;
         }
         if (r == RV_RUN_WFI && !rv32_irq_pending(m) && R.in_t == R.in_h) {
+            /* the timer's next tick, in whole milliseconds (the board's
+             * sleep): one under a millisecond comes a little late rather
+             * than the hart going round its WFI until then */
             uint32_t w = rv32_timer_wait_us(m);
-            if (w >= 1000) {
-                uint32_t ms = w / 1000;
+            if (w >= 200) {
+                uint32_t ms = (w + 999) / 1000;
                 aos_hal_worker_sleep(ms > 10 ? 10 : ms);
                 last_yield = now_ms;
             }
@@ -555,11 +578,12 @@ static void worker(void *arg)
             aos_hal_worker_sleep(1);            /* core 0's idle task is watched */
         }
         if (now_ms - stats_ms >= STATS_MS) {
-            stats(now_ms - stats_ms, m->instret - ins0, busy_us);
+            stats(now_ms - stats_ms, m->instret - ins0, busy_us, loop_cyc);
             R.boot_ms = R.prompt_ms ? R.prompt_ms : (uint32_t)((aos_hal_uptime_us() - R.t_on) / 1000);
             stats_ms = now_ms;
             ins0 = m->instret;
             busy_us = 0;
+            loop_cyc = 0;
         }
     }
     if (R.finish_save && R.m) {

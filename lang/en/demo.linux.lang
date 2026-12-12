@@ -22,17 +22,17 @@ No se pudo armar el árbol de dispositivos	Could not build the device tree
 
 #: apps/linux/main/lnx_run.c:388
 #: apps/linux/main/lnx_run.c:435
-#: apps/linux/main/lnx_run.c:584
+#: apps/linux/main/lnx_run.c:608
 Falta memoria	Not enough memory
 
-#: apps/linux/main/lnx_run.c:603
+#: apps/linux/main/lnx_run.c:627
 Otra app está usando el procesador	Another app is using the processor
 
 #: apps/linux/main/lnx_ui.c:134
 Automática	Automatic
 
 #: apps/linux/main/lnx_ui.c:136
-Sin teclado físico	Without a real keyboard
+Automático	Automatic
 
 #: apps/linux/main/lnx_ui.c:136
 Siempre	Always
@@ -74,76 +74,76 @@ Poniendo Linux en la tarjeta: el kernel y su disco, una sola vez.	Putting Linux 
 No hay ningún sistema en la carpeta linux de la tarjeta.	There is no system in the card's linux folder.
 
 #: apps/linux/main/lnx_ui.c:222
-Bajá el paquete de Linux desde la Tienda, o copiá una carpeta con el kernel (Image) y su disco (rootfs.ext2) en linux/ de la tarjeta.	Get the Linux pack from the Store, or copy a folder with the kernel (Image) and its disk (rootfs.ext2) into linux/ on the card.
+Bajá el paquete de Linux desde la Tienda, o copiá una carpeta con el kernel (Image) y su disco (rootfs.ext4) en linux/ de la tarjeta.	Get the Linux pack from the Store, or copy a folder with the kernel (Image) and its disk (rootfs.ext4) into linux/ on the card.
 
-#: apps/linux/main/lnx_ui.c:238
+#: apps/linux/main/lnx_ui.c:247
 Kernel de %u KB, disco de %u MB	%u KB kernel, %u MB disk
 
-#: apps/linux/main/lnx_ui.c:240
+#: apps/linux/main/lnx_ui.c:249
 Kernel de %u KB, sin disco	%u KB kernel, no disk
 
-#: apps/linux/main/lnx_ui.c:244
+#: apps/linux/main/lnx_ui.c:253
 Sigue donde quedó	Resumes where it was
 
-#: apps/linux/main/lnx_ui.c:392
+#: apps/linux/main/lnx_ui.c:402
 %u MB de memoria; siguió donde había quedado.	%u MB of memory; resumed where it was.
 
-#: apps/linux/main/lnx_ui.c:394
+#: apps/linux/main/lnx_ui.c:404
 %u MB de memoria; arrancó en %s s.	%u MB of memory; booted in %s s.
 
-#: apps/linux/main/lnx_ui.c:395
+#: apps/linux/main/lnx_ui.c:405
 %u MB de memoria; arrancando.	%u MB of memory; booting.
 
-#: apps/linux/main/lnx_ui.c:400
+#: apps/linux/main/lnx_ui.c:410
 Guardar y salir	Save and quit
 
-#: apps/linux/main/lnx_ui.c:403
+#: apps/linux/main/lnx_ui.c:413
 Reiniciar	Restart
 
-#: apps/linux/main/lnx_ui.c:405
+#: apps/linux/main/lnx_ui.c:415
 Apagar sin guardar	Power off without saving
 
-#: apps/linux/main/lnx_ui.c:407
+#: apps/linux/main/lnx_ui.c:417
 Seguir	Continue
 
-#: apps/linux/main/lnx_ui.c:479
+#: apps/linux/main/lnx_ui.c:489
 Volver	Back
 
-#: apps/linux/main/lnx_ui.c:511
+#: apps/linux/main/lnx_ui.c:521
 No hay memoria para la terminal	Not enough memory for the terminal
 
-#: apps/linux/main/lnx_ui.c:608
+#: apps/linux/main/lnx_ui.c:618
 Volviendo donde quedó… %u %%	Going back where it was… %u %%
 
-#: apps/linux/main/lnx_ui.c:609
+#: apps/linux/main/lnx_ui.c:619
 Cargando el kernel… %u %%	Loading the kernel… %u %%
 
-#: apps/linux/main/lnx_ui.c:616
+#: apps/linux/main/lnx_ui.c:626
 Arrancando los programas… %s s	Starting the programs… %s s
 
-#: apps/linux/main/lnx_ui.c:617
+#: apps/linux/main/lnx_ui.c:627
 Arrancando el kernel… %s s	Booting the kernel… %s s
 
-#: apps/linux/main/lnx_ui.c:619
+#: apps/linux/main/lnx_ui.c:629
 Siguió donde había quedado	Resumed where it was
 
-#: apps/linux/main/lnx_ui.c:625
+#: apps/linux/main/lnx_ui.c:635
 %s M instrucciones/s, %u MB	%s M instructions/s, %u MB
 
-#: apps/linux/main/lnx_ui.c:630
+#: apps/linux/main/lnx_ui.c:640
 Guardando dónde quedó… %u %%	Saving where it was… %u %%
 
-#: apps/linux/main/lnx_ui.c:641
+#: apps/linux/main/lnx_ui.c:651
 No arrancó	Did not boot
 
-#: apps/linux/main/lnx_ui.c:643
+#: apps/linux/main/lnx_ui.c:653
 Linux se apagó.	Linux powered off.
 
-#: apps/linux/main/lnx_ui.c:644
+#: apps/linux/main/lnx_ui.c:654
 Apagado	Off
 
-#: apps/linux/main/lnx_ui.c:646
+#: apps/linux/main/lnx_ui.c:656
 Guardando dónde quedó…	Saving where it was…
 
-#: apps/linux/main/lnx_ui.c:662
+#: apps/linux/main/lnx_ui.c:672
 No se pudo poner Linux en la tarjeta	Could not put Linux on the card

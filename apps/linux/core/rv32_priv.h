@@ -67,6 +67,7 @@ enum { IRQ_UART = 1, IRQ_NET = 2, IRQ_BLK = 3 };
 RV_HIDDEN void rv32_trap(rv32_t *m, uint32_t cause, uint32_t tval, uint32_t pc);
 RV_HIDDEN void rv32_tlb_flush(rv32_t *m);
 RV_HIDDEN void rv32_tlb_flush_va(rv32_t *m, uint32_t va);
+RV_HIDDEN void rv32_tlb_flush_nonglobal(rv32_t *m);
 RV_HIDDEN void rv32_set_tlbset(rv32_t *m);
 RV_HIDDEN bool rv32_irq_take(rv32_t *m);
 RV_HIDDEN void rv32_uart_flush(rv32_t *m);

@@ -13,6 +13,10 @@
  * too (^-separated): one text a step, the last one for the rest.
  * Every 5 s (with -v) a line with the instructions a second, as the app's
  * log has it.
+ *
+ * The network card is there, as in the app, with only ARP and DHCP
+ * answered (the guest gets 10.0.2.15 and boots without waiting for it):
+ * nothing goes out.
  */
 #include "../core/rv32.h"
 
@@ -28,6 +32,7 @@
 #include <unistd.h>
 
 static FILE *s_disk;
+static struct rv32 *s_m;
 static const char *s_waits;
 static char s_wait[128];
 static char s_tail[256];
@@ -79,11 +84,79 @@ static void uart_out(void *u, const uint8_t *d, size_t n)
         }
         s_tail[l] = (char)d[i];
         s_tail[l + 1] = 0;
+        /* the terminal's answer to where the cursor is (resize asks it),
+         * as the app's terminal gives it: a screen of 40 x 80 */
+        size_t tl = strlen(s_tail);
+        if (tl >= 4 && !memcmp(s_tail + tl - 4, "\x1b[6n", 4) && s_m) {
+            static const char ans[] = "\x1b[40;80R";
+            rv32_uart_in(s_m, (const uint8_t *)ans, sizeof ans - 1);
+        }
         if (s_wait[0] && strstr(s_tail, s_wait)) {
             s_hits++;
             s_tail[0] = 0;
         }
     }
+}
+
+/* ---- the network: ARP and DHCP only ---- */
+
+static uint8_t s_reply[600];
+static size_t s_reply_n;
+
+static void put16(uint8_t *p, uint16_t v) { p[0] = (uint8_t)(v >> 8); p[1] = (uint8_t)v; }
+static uint16_t ck(const uint8_t *p, size_t n, uint32_t s)
+{
+    for (size_t i = 0; i + 1 < n; i += 2) s += (uint32_t)(p[i] << 8 | p[i + 1]);
+    if (n & 1) s += (uint32_t)p[n - 1] << 8;
+    while (s >> 16) s = (s & 0xFFFF) + (s >> 16);
+    return (uint16_t)~s;
+}
+
+static void net_tx(void *u, const uint8_t *f, size_t n)
+{
+    (void)u;
+    static const uint8_t gw[6] = { 0x52, 0x55, 0x0A, 0x00, 0x02, 0x02 };
+    uint8_t *o = s_reply;
+    if (n >= 42 && f[12] == 0x08 && f[13] == 0x06 && f[21] == 1 && f[38] == 10 && f[41] != 15) {
+        memcpy(o, f + 6, 6);
+        memcpy(o + 6, gw, 6);
+        memcpy(o + 12, f + 12, 8);
+        o[21] = 2;
+        memcpy(o + 22, gw, 6);
+        memcpy(o + 28, f + 38, 4);
+        memcpy(o + 32, f + 22, 10);
+        s_reply_n = 42;
+        return;
+    }
+    if (n < 282 || f[12] != 0x08 || f[13] != 0 || f[23] != 17 || f[36] != 0 || f[37] != 67) return;
+    const uint8_t *b = f + 42;
+    int type = 0;
+    for (size_t i = 240; i + 2 < n - 42 && b[i] != 255; i += b[i] ? 2 + b[i + 1] : 1)
+        if (b[i] == 53) type = b[i + 2];
+    if (type != 1 && type != 3) return;
+    memset(o, 0, sizeof s_reply);
+    memcpy(o, f + 6, 6);
+    memcpy(o + 6, gw, 6);
+    o[12] = 0x08;
+    uint8_t *ip = o + 14, *udp = ip + 20, *r = udp + 8;
+    r[0] = 2; r[1] = 1; r[2] = 6;
+    memcpy(r + 4, b + 4, 4);
+    r[16] = 10; r[18] = 2; r[19] = 15;
+    memcpy(r + 28, b + 28, 16);
+    r[236] = 0x63; r[237] = 0x82; r[238] = 0x53; r[239] = 0x63;
+    uint8_t *p = r + 240;
+    *p++ = 53; *p++ = 1; *p++ = type == 1 ? 2 : 5;
+    *p++ = 54; *p++ = 4; *p++ = 10; *p++ = 0; *p++ = 2; *p++ = 2;
+    *p++ = 51; *p++ = 4; *p++ = 0; *p++ = 1; *p++ = 0x51; *p++ = 0x80;
+    *p++ = 1; *p++ = 4; *p++ = 255; *p++ = 255; *p++ = 255; *p++ = 0;
+    *p++ = 3; *p++ = 4; *p++ = 10; *p++ = 0; *p++ = 2; *p++ = 2;
+    *p++ = 255;
+    uint16_t rn = (uint16_t)(p - r);
+    ip[0] = 0x45; put16(ip + 2, (uint16_t)(28 + rn)); ip[8] = 64; ip[9] = 17;
+    ip[12] = 10; ip[15] = 2; ip[16] = 10; ip[19] = 15; ip[14] = 2;
+    put16(ip + 10, ck(ip, 20, 0));
+    put16(udp, 67); put16(udp + 2, 68); put16(udp + 4, (uint16_t)(8 + rn));
+    s_reply_n = (size_t)(42 + rn);
 }
 
 static void raw_off(void)
@@ -161,12 +234,14 @@ int main(int argc, char **argv)
         }
         with_disk = true;
     }
-    uint32_t dtb = rv32_fdt_make(ram, ram_size, args, iat, ilen, false);
+    uint32_t dtb = rv32_fdt_make(ram, ram_size, args, iat, ilen, true);
     if (!dtb) return 1;
 
     static rv32_t m;
-    rv32_host_t host = { disk_read, disk_write, uart_out, NULL, now_us, unix_time, NULL };
+    rv32_host_t host = { disk_read, disk_write, uart_out, net_tx, now_us, unix_time, NULL };
     rv32_init(&m, ram, ram_size, &host, dtb);
+    m.net.up = 1;
+    s_m = &m;
     if (with_disk) {
         struct stat st;
         fstat(fileno(s_disk), &st);
@@ -199,6 +274,7 @@ int main(int argc, char **argv)
     for (;;) {
         int r = rv32_run(&m, 4096);
         rv32_service(&m);
+        if (s_reply_n && rv32_net_rx(&m, s_reply, s_reply_n)) s_reply_n = 0;
         if (r == RV_RUN_STOP || r == RV_RUN_HALT) break;
         if (r == RV_RUN_WFI && !rv32_irq_pending(&m)) {
             uint32_t w = rv32_timer_wait_us(&m);

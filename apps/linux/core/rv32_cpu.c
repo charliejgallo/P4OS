@@ -54,13 +54,38 @@ RV_HOT void rv32_set_tlbset(rv32_t *m)
 
 /* Which entries came from a 4 MB superpage: an SFENCE.VMA of one address
  * drops all of them in that address's 4 MB, since the leaf entry it
- * names covers them all. */
-static uint32_t s_super[3][(RV_TLB_N + RV_TLBX_N) / 32];
+ * names covers them all. And which are global (the PTE's G bit: the
+ * kernel's own pages), which a change of address space keeps. */
+#define TLB_WORDS ((RV_TLB_N + RV_TLBX_N) / 32)
+static uint32_t s_super[3][TLB_WORDS];
+static uint32_t s_global[3][TLB_WORDS];
 
 void rv32_tlb_flush(rv32_t *m)
 {
     memset(m->tlb, 0xFF, sizeof m->tlb);
     memset(s_super, 0, sizeof s_super);
+    memset(s_global, 0, sizeof s_global);
+}
+
+/* Everything but the global entries: what a new address space (satp) or
+ * an SFENCE.VMA naming an address space (rs2) drops. Linux without ASIDs
+ * switches processes so, and the kernel's pages stay. */
+void rv32_tlb_flush_nonglobal(rv32_t *m)
+{
+    for (int s = 0; s < 3; s++) {
+        rv32_tlbset_t *t = &m->tlb[s];
+        for (int w = 0; w < TLB_WORDS; w++) {
+            uint32_t keep = s_global[s][w];
+            if (keep == 0xFFFFFFFFu) continue;
+            for (int b = 0; b < 32; b++) {
+                if (keep & (1u << b)) continue;
+                int i = w * 32 + b;
+                if (i < RV_TLB_N) t->d[i].rtag = t->d[i].wtag = RV_TLB_NONE;
+                else t->x[i - RV_TLB_N].tag = RV_TLB_NONE;
+            }
+            s_super[s][w] &= keep;
+        }
+    }
 }
 
 void rv32_tlb_flush_va(rv32_t *m, uint32_t va)
@@ -97,11 +122,14 @@ void rv32_tlb_flush_va(rv32_t *m, uint32_t va)
     }
 }
 
-static inline void super_mark(rv32_t *m, int i, bool super)
+static inline void super_mark(rv32_t *m, int i, bool super, bool global)
 {
     int s = (int)(m->ts - m->tlb);
-    if (super) s_super[s][i >> 5] |= 1u << (i & 31);
-    else s_super[s][i >> 5] &= ~(1u << (i & 31));
+    uint32_t b = 1u << (i & 31);
+    if (super) s_super[s][i >> 5] |= b;
+    else s_super[s][i >> 5] &= ~b;
+    if (global) s_global[s][i >> 5] |= b;
+    else s_global[s][i >> 5] &= ~b;
 }
 
 /* ---- the page walk ---- */
@@ -117,7 +145,7 @@ RV_HOT static int walk(rv32_t *m, uint32_t va, int acc, uint32_t *pa, uint32_t *
     *super = false;
     if (!(m->satp >> 31) || m->priv > 1) {          /* bare */
         *pa = va;
-        *pte_out = 0xDF;                            /* V R W X A D, not U */
+        *pte_out = 0xCF;                            /* V R W X A D, not U nor G */
         return 0;
     }
     uint32_t ppn = m->satp & 0x3FFFFF;
@@ -196,7 +224,7 @@ RV_HOT static int xlate_d(rv32_t *m, uint32_t va, int acc, uint32_t *pa)
         if ((pte & 0x84) == 0x84 && (m->priv == 0 || !(pte & 0x10) || (m->sstatus & SS_SUM)))
             e->wtag = vpage;
     }
-    super_mark(m, i, super);
+    super_mark(m, i, super, (pte & 0x20) != 0);
     return 0;
 }
 
@@ -214,7 +242,7 @@ RV_HOT static int fetch_fill(rv32_t *m, uint32_t pc)
     rv32_tlbx_t *x = &m->ts->x[i];
     x->tag = pc & ~0xFFFu;
     x->add = (uintptr_t)m->ram + ppage - x->tag;
-    super_mark(m, RV_TLB_N + i, super);
+    super_mark(m, RV_TLB_N + i, super, (pte & 0x20) != 0);
     return 0;
 }
 
@@ -223,7 +251,29 @@ RV_HOT static int fetch_fill(rv32_t *m, uint32_t pc)
 /* size 1, 2 or 4; *v zero-extended. 0 or a cause (*bad: the address). */
 static int load_slow(rv32_t *m, uint32_t va, int size, uint32_t *v, uint32_t *bad)
 {
-    if (va & (size - 1)) {                          /* misaligned: byte by byte */
+    if ((va & (size - 1)) && (va & 0xFFF) + (uint32_t)size <= 4096) {
+        /* misaligned within a page: one translation, the bytes one by one
+         * (the board's core may not take a misaligned word itself) */
+        const rv32_tlbe_t *e = &m->ts->d[(va >> 12) & (RV_TLB_N - 1)];
+        uint32_t pa;
+        if (e->rtag != (va & ~0xFFFu)) {
+            int c = xlate_d(m, va, ACC_R, &pa);
+            if (c) {
+                if (c > 0) {
+                    *bad = va;
+                    return c;
+                }
+                goto bytes;                         /* a device's registers */
+            }
+        }
+        const uint8_t *p = (const uint8_t *)(e->add + va);
+        uint32_t r = 0;
+        for (int i = 0; i < size; i++) r |= (uint32_t)p[i] << (8 * i);
+        *v = r;
+        return 0;
+    }
+bytes:
+    if (va & (size - 1)) {                          /* across two pages: byte by byte */
         uint32_t r = 0;
         for (int i = 0; i < size; i++) {
             uint32_t b;
@@ -255,6 +305,24 @@ static int load_slow(rv32_t *m, uint32_t va, int size, uint32_t *v, uint32_t *ba
 
 static int store_slow(rv32_t *m, uint32_t va, int size, uint32_t v, uint32_t *bad)
 {
+    if ((va & (size - 1)) && (va & 0xFFF) + (uint32_t)size <= 4096) {
+        const rv32_tlbe_t *e = &m->ts->d[(va >> 12) & (RV_TLB_N - 1)];
+        uint32_t pa;
+        if (e->wtag != (va & ~0xFFFu)) {
+            int c = xlate_d(m, va, ACC_W, &pa);
+            if (c) {
+                if (c > 0) {
+                    *bad = va;
+                    return c;
+                }
+                goto bytes;
+            }
+        }
+        uint8_t *p = (uint8_t *)(e->add + va);
+        for (int i = 0; i < size; i++) p[i] = (uint8_t)(v >> (8 * i));
+        return 0;
+    }
+bytes:
     if (va & (size - 1)) {
         /* both pages first, so a fault leaves memory as it was */
         uint32_t pa;
@@ -379,7 +447,7 @@ static int csr_op(rv32_t *m, uint32_t insn)
     case 0x180:
         /* Sv32 or bare; no ASIDs (the kernel finds none and flushes) */
         m->satp = nv & 0x803FFFFFu;
-        rv32_tlb_flush(m);
+        rv32_tlb_flush_nonglobal(m);
         return 1;
     }
     return 0;
@@ -760,8 +828,9 @@ sys: {
         uint32_t f12 = insn >> 20;
         if ((insn >> 25) == 0x09) {                 /* SFENCE.VMA */
             if (m->priv == 0 || (insn & 0xF80)) goto ill;
-            uint32_t rs1 = (insn >> 15) & 31;
+            uint32_t rs1 = (insn >> 15) & 31, rs2 = (insn >> 20) & 31;
             if (rs1) rv32_tlb_flush_va(m, x[rs1]);
+            else if (rs2) rv32_tlb_flush_nonglobal(m);      /* an address space: the global ones stay */
             else rv32_tlb_flush(m);
             pc = INSN_PC() + 4;
             goto again;

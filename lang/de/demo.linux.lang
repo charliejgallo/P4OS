@@ -22,17 +22,17 @@ No se pudo armar el árbol de dispositivos	Der Gerätebaum ließ sich nicht erst
 
 #: apps/linux/main/lnx_run.c:388
 #: apps/linux/main/lnx_run.c:435
-#: apps/linux/main/lnx_run.c:584
+#: apps/linux/main/lnx_run.c:608
 Falta memoria	Zu wenig Speicher
 
-#: apps/linux/main/lnx_run.c:603
+#: apps/linux/main/lnx_run.c:627
 Otra app está usando el procesador	Eine andere App benutzt den Prozessor
 
 #: apps/linux/main/lnx_ui.c:134
 Automática	Automatisch
 
 #: apps/linux/main/lnx_ui.c:136
-Sin teclado físico	Ohne echte Tastatur
+Automático	Automatisch
 
 #: apps/linux/main/lnx_ui.c:136
 Siempre	Immer
@@ -74,76 +74,76 @@ Poniendo Linux en la tarjeta: el kernel y su disco, una sola vez.	Linux kommt au
 No hay ningún sistema en la carpeta linux de la tarjeta.	Im Ordner linux der Karte gibt es kein System.
 
 #: apps/linux/main/lnx_ui.c:222
-Bajá el paquete de Linux desde la Tienda, o copiá una carpeta con el kernel (Image) y su disco (rootfs.ext2) en linux/ de la tarjeta.	Lade das Linux-Paket aus dem Store, oder kopiere einen Ordner mit dem Kernel (Image) und seiner Festplatte (rootfs.ext2) nach linux/ auf der Karte.
+Bajá el paquete de Linux desde la Tienda, o copiá una carpeta con el kernel (Image) y su disco (rootfs.ext4) en linux/ de la tarjeta.	Lade das Linux-Paket aus dem Store, oder kopiere einen Ordner mit dem Kernel (Image) und seiner Festplatte (rootfs.ext4) nach linux/ auf der Karte.
 
-#: apps/linux/main/lnx_ui.c:238
+#: apps/linux/main/lnx_ui.c:247
 Kernel de %u KB, disco de %u MB	Kernel %u KB, Festplatte %u MB
 
-#: apps/linux/main/lnx_ui.c:240
+#: apps/linux/main/lnx_ui.c:249
 Kernel de %u KB, sin disco	Kernel %u KB, ohne Festplatte
 
-#: apps/linux/main/lnx_ui.c:244
+#: apps/linux/main/lnx_ui.c:253
 Sigue donde quedó	Macht dort weiter, wo er war
 
-#: apps/linux/main/lnx_ui.c:392
+#: apps/linux/main/lnx_ui.c:402
 %u MB de memoria; siguió donde había quedado.	%u MB Speicher; dort weitergemacht, wo er war.
 
-#: apps/linux/main/lnx_ui.c:394
+#: apps/linux/main/lnx_ui.c:404
 %u MB de memoria; arrancó en %s s.	%u MB Speicher; in %s s gebootet.
 
-#: apps/linux/main/lnx_ui.c:395
+#: apps/linux/main/lnx_ui.c:405
 %u MB de memoria; arrancando.	%u MB Speicher; bootet.
 
-#: apps/linux/main/lnx_ui.c:400
+#: apps/linux/main/lnx_ui.c:410
 Guardar y salir	Sichern und beenden
 
-#: apps/linux/main/lnx_ui.c:403
+#: apps/linux/main/lnx_ui.c:413
 Reiniciar	Neu starten
 
-#: apps/linux/main/lnx_ui.c:405
+#: apps/linux/main/lnx_ui.c:415
 Apagar sin guardar	Ausschalten ohne Sichern
 
-#: apps/linux/main/lnx_ui.c:407
+#: apps/linux/main/lnx_ui.c:417
 Seguir	Weiter
 
-#: apps/linux/main/lnx_ui.c:479
+#: apps/linux/main/lnx_ui.c:489
 Volver	Zurück
 
-#: apps/linux/main/lnx_ui.c:511
+#: apps/linux/main/lnx_ui.c:521
 No hay memoria para la terminal	Zu wenig Speicher für das Terminal
 
-#: apps/linux/main/lnx_ui.c:608
+#: apps/linux/main/lnx_ui.c:618
 Volviendo donde quedó… %u %%	Zurück dorthin, wo er war… %u %%
 
-#: apps/linux/main/lnx_ui.c:609
+#: apps/linux/main/lnx_ui.c:619
 Cargando el kernel… %u %%	Kernel wird geladen… %u %%
 
-#: apps/linux/main/lnx_ui.c:616
+#: apps/linux/main/lnx_ui.c:626
 Arrancando los programas… %s s	Programme starten… %s s
 
-#: apps/linux/main/lnx_ui.c:617
+#: apps/linux/main/lnx_ui.c:627
 Arrancando el kernel… %s s	Kernel bootet… %s s
 
-#: apps/linux/main/lnx_ui.c:619
+#: apps/linux/main/lnx_ui.c:629
 Siguió donde había quedado	Dort weitergemacht, wo er war
 
-#: apps/linux/main/lnx_ui.c:625
+#: apps/linux/main/lnx_ui.c:635
 %s M instrucciones/s, %u MB	%s M Befehle/s, %u MB
 
-#: apps/linux/main/lnx_ui.c:630
+#: apps/linux/main/lnx_ui.c:640
 Guardando dónde quedó… %u %%	Zustand wird gesichert… %u %%
 
-#: apps/linux/main/lnx_ui.c:641
+#: apps/linux/main/lnx_ui.c:651
 No arrancó	Nicht gebootet
 
-#: apps/linux/main/lnx_ui.c:643
+#: apps/linux/main/lnx_ui.c:653
 Linux se apagó.	Linux hat sich ausgeschaltet.
 
-#: apps/linux/main/lnx_ui.c:644
+#: apps/linux/main/lnx_ui.c:654
 Apagado	Aus
 
-#: apps/linux/main/lnx_ui.c:646
+#: apps/linux/main/lnx_ui.c:656
 Guardando dónde quedó…	Zustand wird gesichert…
 
-#: apps/linux/main/lnx_ui.c:662
+#: apps/linux/main/lnx_ui.c:672
 No se pudo poner Linux en la tarjeta	Linux ließ sich nicht auf die Karte bringen
