@@ -1,0 +1,164 @@
+# amoledos-lang 1   es -> it
+# demo.linux.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/linux/main/lnx_run.c:286
+No se pudo abrir el disco	Impossibile aprire il disco
+
+#: apps/linux/main/lnx_run.c:322
+No está el kernel (Image)	Manca il kernel (Image)
+
+#: apps/linux/main/lnx_run.c:329
+#: apps/linux/main/lnx_run.c:526
+#: apps/linux/main/lnx_run.c:706
+Falta memoria	Memoria insufficiente
+
+#: apps/linux/main/lnx_run.c:334
+El kernel no entra en la memoria	Il kernel non entra in memoria
+
+#: apps/linux/main/lnx_run.c:355
+No se pudo leer el kernel	Impossibile leggere il kernel
+
+#: apps/linux/main/lnx_run.c:377
+No se pudo armar el árbol de dispositivos	Impossibile costruire l'albero dei dispositivi
+
+#: apps/linux/main/lnx_run.c:725
+Otra app está usando el procesador	Un'altra app sta usando il processore
+
+#: apps/linux/main/lnx_ui.c:135
+Automática	Automatica
+
+#: apps/linux/main/lnx_ui.c:137
+Automático	Automatico
+
+#: apps/linux/main/lnx_ui.c:137
+Siempre	Sempre
+
+#: apps/linux/main/lnx_ui.c:137
+Nunca	Mai
+
+#: apps/linux/main/lnx_ui.c:138
+Normal	Normale
+
+#: apps/linux/main/lnx_ui.c:138
+Grande	Grande
+
+#: apps/linux/main/lnx_ui.c:139
+No	No
+
+#: apps/linux/main/lnx_ui.c:139
+Sí	Sì
+
+#: apps/linux/main/lnx_ui.c:190
+No se pudo cambiar el disco	Impossibile cambiare il disco
+
+#: apps/linux/main/lnx_ui.c:212
+El paquete trae un disco nuevo para %s. Si lo usás, el tuyo queda guardado como rootfs.ext4.old en la tarjeta.	Il pacchetto porta un disco nuovo per %s. Se lo usi, il tuo resta salvato come rootfs.ext4.old sulla microSD.
+
+#: apps/linux/main/lnx_ui.c:219
+Usar el nuevo	Usa il nuovo
+
+#: apps/linux/main/lnx_ui.c:220
+Seguir con el mío	Tieni il mio
+
+#: apps/linux/main/lnx_ui.c:230
+Memoria	Memoria
+
+#: apps/linux/main/lnx_ui.c:231
+Teclado en pantalla	Tastiera su schermo
+
+#: apps/linux/main/lnx_ui.c:232
+Letra	Dimensione testo
+
+#: apps/linux/main/lnx_ui.c:233
+Seguir donde quedó	Riprendi da dove era
+
+#: apps/linux/main/lnx_ui.c:247
+Una computadora RISC-V emulada que arranca un Linux de verdad, con su consola.	Un computer RISC-V emulato che avvia un vero Linux, con la sua console.
+
+#: apps/linux/main/lnx_ui.c:253
+Poniendo el disco nuevo en la tarjeta…	Copia del nuovo disco sulla microSD…
+
+#: apps/linux/main/lnx_ui.c:258
+Poniendo Linux en la tarjeta: el kernel y su disco, una sola vez.	Installazione di Linux sulla microSD: il kernel e il suo disco, una volta sola.
+
+#: apps/linux/main/lnx_ui.c:266
+No hay ningún sistema en la carpeta linux de la tarjeta.	Nessun sistema nella cartella linux della microSD.
+
+#: apps/linux/main/lnx_ui.c:267
+Bajá el paquete de Linux desde la Tienda, o copiá una carpeta con el kernel (Image) y su disco (rootfs.ext4) en linux/ de la tarjeta.	Scarica il pacchetto di Linux dallo Store, o copia una cartella con il kernel (Image) e il suo disco (rootfs.ext4) in linux/ sulla microSD.
+
+#: apps/linux/main/lnx_ui.c:292
+Kernel de %u KB, disco de %u MB	Kernel da %u KB, disco da %u MB
+
+#: apps/linux/main/lnx_ui.c:294
+Kernel de %u KB, sin disco	Kernel da %u KB, senza disco
+
+#: apps/linux/main/lnx_ui.c:298
+Sigue donde quedó	Riprende da dove era
+
+#: apps/linux/main/lnx_ui.c:448
+%u MB de memoria; siguió donde había quedado.	%u MB di memoria; ha ripreso da dove era.
+
+#: apps/linux/main/lnx_ui.c:450
+%u MB de memoria; arrancó en %s s.	%u MB di memoria; avviato in %s s.
+
+#: apps/linux/main/lnx_ui.c:451
+%u MB de memoria; arrancando.	%u MB di memoria; avvio in corso.
+
+#: apps/linux/main/lnx_ui.c:456
+Guardar y salir	Salva ed esci
+
+#: apps/linux/main/lnx_ui.c:459
+Reiniciar	Riavvia
+
+#: apps/linux/main/lnx_ui.c:461
+Apagar sin guardar	Spegni senza salvare
+
+#: apps/linux/main/lnx_ui.c:463
+Seguir	Continua
+
+#: apps/linux/main/lnx_ui.c:535
+Volver	Indietro
+
+#: apps/linux/main/lnx_ui.c:567
+No hay memoria para la terminal	Memoria insufficiente per il terminale
+
+#: apps/linux/main/lnx_ui.c:664
+Volviendo donde quedó… %u %%	Ritorno a dove era… %u %%
+
+#: apps/linux/main/lnx_ui.c:665
+Cargando el kernel… %u %%	Caricamento del kernel… %u %%
+
+#: apps/linux/main/lnx_ui.c:672
+Arrancando los programas… %s s	Avvio dei programmi… %s s
+
+#: apps/linux/main/lnx_ui.c:673
+Arrancando el kernel… %s s	Avvio del kernel… %s s
+
+#: apps/linux/main/lnx_ui.c:675
+Siguió donde había quedado	Ripreso da dove era
+
+#: apps/linux/main/lnx_ui.c:681
+%s M instrucciones/s, %u MB	%s M istruzioni/s, %u MB
+
+#: apps/linux/main/lnx_ui.c:686
+Guardando dónde quedó… %u %%	Salvataggio dello stato… %u %%
+
+#: apps/linux/main/lnx_ui.c:697
+No arrancó	Non si è avviato
+
+#: apps/linux/main/lnx_ui.c:699
+Linux se apagó.	Linux si è spento.
+
+#: apps/linux/main/lnx_ui.c:700
+Apagado	Spento
+
+#: apps/linux/main/lnx_ui.c:702
+Guardando dónde quedó…	Salvataggio dello stato…
+
+#: apps/linux/main/lnx_ui.c:718
+No se pudo poner Linux en la tarjeta	Impossibile installare Linux sulla microSD
