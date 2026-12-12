@@ -439,6 +439,7 @@ void rv32_resume(rv32_t *m, uint8_t *const *chunks, const rv32_host_t *host)
     for (uint32_t i = 0; i < m->ram_size >> RV_CHUNK_SHIFT && i < RV_CHUNKS_MAX; i++) m->chunk[i] = chunks[i];
     m->host = *host;
     m->uout_n = 0;
+    m->resv = 0;                                    /* a reservation does not outlive the app */
     m->time_host_us = UINT64_MAX;                   /* held until rv32_clock_hold(false) */
     rv32_tlb_flush(m);
     rv32_set_tlbset(m);

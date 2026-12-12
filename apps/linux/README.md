@@ -110,7 +110,8 @@ The interpreter is written for the board's core, an in-order RV32 at
   small TLB for fetching.
 - **Instructions counted on taken jumps** and at a page's end, as the
   distance from where the straight run began, not one by one.
-- **A software TLB for loads and stores,** 256 entries of 16 bytes, reading
+- **A software TLB for loads and stores,** 512 entries of 16 bytes (and
+  256 for fetching), reading
   and writing sharing one (the same page, so the same host address; a tag
   each), in three sets: user mode, supervisor, and supervisor with SUM
   (the kernel reaching user pages). Switching mode or SUM changes the set,
@@ -247,6 +248,18 @@ seek backwards on FAT walks the file's chain of clusters from its start),
 the kernel is read straight into the RAM's pieces 256 KB at a time, and
 the 5 s line says the disk's time, requests, seeks and KB, and the
 instructions a second without the disk's time.
+
+**Then (the TLB):** the board's next run (0246a01b: the prompt at 18.9 s,
+47-48 cycles an instruction, the disk light) left 205-223 thousand TLB
+misses each 5 s as the largest thing. Counted on the Mac, two thirds of
+the data misses to the prompt were **the atomics** (LR, SC, AMO: the
+kernel's spinlocks and counters), which walked the page tables every
+time, never looking at the TLB; now they go through it (the reservation
+by the virtual address), and data misses to the prompt went from 481 k
+to 91 k. The fetch TLB of 64 entries missed some 200 k times to the prompt
+(and 265 k in 60 M instructions of a shell loop: its code is many pages);
+with 256, about 30 k. The data TLB went to 512 entries (57 k). The three
+sets are 30 KB of PSRAM. The log's TLB misses count the fetch's too now.
 
 **In the simulator:** the whole app (the pack onto the card, booting,
 the console, DHCP, ping and wget through the network, saving and coming

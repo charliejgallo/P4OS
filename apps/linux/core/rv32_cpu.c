@@ -19,7 +19,7 @@
  *   Leaving the page looks up a small TLB for fetching.
  * - Instructions are counted on taken jumps and at a page's end, not one
  *   by one: the distance from where the straight run began.
- * - Loads and stores through a software TLB of 256 entries (one per page,
+ * - Loads and stores through a software TLB of 512 entries (one per page,
  *   reading and writing sharing it), three sets: user, supervisor, and
  *   supervisor with SUM. A hit is a shift, a mask, a compare of the
  *   address (with its low bits, so a misaligned access misses) and the
@@ -232,6 +232,7 @@ RV_HOT static int xlate_d(rv32_t *m, uint32_t va, int acc, uint32_t *pa)
 RV_HOT static int fetch_fill(rv32_t *m, uint32_t pc)
 {
     if (pc & 3) return EXC_IALIGN;
+    m->n_tlbmiss++;
     uint32_t pa, pte;
     bool super;
     int c = walk(m, pc, ACC_X, &pa, &pte, &super);
@@ -447,6 +448,7 @@ static int csr_op(rv32_t *m, uint32_t insn)
     case 0x180:
         /* Sv32 or bare; no ASIDs (the kernel finds none and flushes) */
         m->satp = nv & 0x803FFFFFu;
+        m->resv = 0;
         rv32_tlb_flush_nonglobal(m);
         return 1;
     }
@@ -459,24 +461,40 @@ static int amo_op(rv32_t *m, uint32_t insn, uint32_t *bad)
 {
     uint32_t f5 = insn >> 27, rd = (insn >> 7) & 31;
     uint32_t va = m->x[(insn >> 15) & 31], b = m->x[(insn >> 20) & 31];
-    uint32_t pa;
+    uint32_t pa, page = va & ~0xFFFu;
     int c;
+    /* through the TLB first: the kernel's spinlocks and counters are
+     * atomics, a third of a million of them to the prompt, and each one
+     * walked the page tables before (measured: they were most of the
+     * board's TLB misses) */
+    const rv32_tlbe_t *e = &m->ts->d[(va >> 12) & (RV_TLB_N - 1)];
     *bad = va;
     if (f5 == 2) {                                  /* LR.W */
         if (va & 3) return EXC_LALIGN;
-        c = xlate_d(m, va, ACC_R, &pa);
-        if (c) return c > 0 ? c : EXC_LFAULT;
-        uint32_t v = *(uint32_t *)rv32_page(m, pa);
-        m->resv = pa | 1;
+        const uint32_t *lp;
+        if (e->rtag == page) lp = (const uint32_t *)(e->add + va);
+        else {
+            c = xlate_d(m, va, ACC_R, &pa);
+            if (c) return c > 0 ? c : EXC_LFAULT;
+            lp = (const uint32_t *)rv32_page(m, pa);
+        }
+        uint32_t v = *lp;
+        /* the reservation by the virtual address: one hart, and a trap,
+         * SRET or a new satp clears it */
+        m->resv = va | 1;
         if (rd) m->x[rd] = v;
         return 0;
     }
     if (va & 3) return EXC_SALIGN;
-    c = xlate_d(m, va, ACC_W, &pa);
-    if (c) return c > 0 ? c : EXC_SFAULT;
-    uint32_t *p = (uint32_t *)rv32_page(m, pa);
+    uint32_t *p;
+    if (e->wtag == page) p = (uint32_t *)(e->add + va);
+    else {
+        c = xlate_d(m, va, ACC_W, &pa);
+        if (c) return c > 0 ? c : EXC_SFAULT;
+        p = (uint32_t *)rv32_page(m, pa);
+    }
     if (f5 == 3) {                                  /* SC.W */
-        bool ok = m->resv == (pa | 1);
+        bool ok = m->resv == (va | 1);
         m->resv = 0;
         if (ok) *p = b;
         if (rd) m->x[rd] = ok ? 0 : 1;

@@ -34,10 +34,10 @@
 #endif
 
 #ifndef RV_TLB_N
-#define RV_TLB_N     256         /* loads and stores: entries a set */
+#define RV_TLB_N     512         /* loads and stores: entries a set */
 #endif
 #ifndef RV_TLBX_N
-#define RV_TLBX_N    64          /* fetch */
+#define RV_TLBX_N    256         /* fetch: 64 missed ten times as often (a shell loop's code) */
 #endif
 #define RV_MMIO_BASE 0xF0000000u
 
@@ -163,7 +163,7 @@ struct rv32 {
     uint32_t sstatus;           /* SIE 1, SPIE 5, SPP 8, SUM 18, MXR 19 */
     uint32_t sie, sip;
     uint32_t stvec, sscratch, sepc, scause, stval, satp, scounteren;
-    uint32_t resv;              /* LR's reservation: physical address | 1 */
+    uint32_t resv;              /* LR's reservation: virtual address | 1 */
     uint64_t instret;
     uint64_t timecmp;           /* SBI set_timer */
     uint64_t time_base;         /* the guest's time at time_host_us */
