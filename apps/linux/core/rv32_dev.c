@@ -379,10 +379,40 @@ void rv32_service(rv32_t *m)
     rv32_irq_take(m);
 }
 
-void rv32_init(rv32_t *m, uint8_t *ram, uint32_t ram_size, const rv32_host_t *host, uint32_t dtb_at)
+bool rv32_ram_write(rv32_t *m, uint32_t pa, const void *src, uint32_t n)
+{
+    const uint8_t *s = src;
+    if (pa > m->ram_size || n > m->ram_size - pa) return false;
+    while (n) {
+        uint32_t k = RV_CHUNK - (pa & (RV_CHUNK - 1));
+        if (k > n) k = n;
+        memcpy(rv32_page(m, pa), s, k);
+        pa += k;
+        s += k;
+        n -= k;
+    }
+    return true;
+}
+
+bool rv32_ram_read(rv32_t *m, uint32_t pa, void *dst, uint32_t n)
+{
+    uint8_t *d = dst;
+    if (pa > m->ram_size || n > m->ram_size - pa) return false;
+    while (n) {
+        uint32_t k = RV_CHUNK - (pa & (RV_CHUNK - 1));
+        if (k > n) k = n;
+        memcpy(d, rv32_page(m, pa), k);
+        pa += k;
+        d += k;
+        n -= k;
+    }
+    return true;
+}
+
+void rv32_init(rv32_t *m, uint8_t *const *chunks, uint32_t ram_size, const rv32_host_t *host, uint32_t dtb_at)
 {
     memset(m, 0, sizeof *m);
-    m->ram = ram;
+    for (uint32_t i = 0; i < ram_size >> RV_CHUNK_SHIFT && i < RV_CHUNKS_MAX; i++) m->chunk[i] = chunks[i];
     m->ram_size = ram_size;
     m->host = *host;
     m->priv = 1;
@@ -404,9 +434,9 @@ void rv32_init(rv32_t *m, uint8_t *ram, uint32_t ram_size, const rv32_host_t *ho
     rv32_set_tlbset(m);
 }
 
-void rv32_resume(rv32_t *m, uint8_t *ram, const rv32_host_t *host)
+void rv32_resume(rv32_t *m, uint8_t *const *chunks, const rv32_host_t *host)
 {
-    m->ram = ram;
+    for (uint32_t i = 0; i < m->ram_size >> RV_CHUNK_SHIFT && i < RV_CHUNKS_MAX; i++) m->chunk[i] = chunks[i];
     m->host = *host;
     m->uout_n = 0;
     m->time_host_us = UINT64_MAX;                   /* held until rv32_clock_hold(false) */

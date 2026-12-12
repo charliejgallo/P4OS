@@ -47,7 +47,8 @@
 #define LOG_LINES    400                /* the kernel's lines to the log */
 #define RAM_MIN_MB   8
 #define RAM_MAX_MB   48
-#define RAM_SPARE_KB 2560               /* left to the rest when it is "as much as there is" */
+#define RAM_AUTO_MAX 16                 /* "automatic" takes no more than this */
+#define RAM_SPARE_KB 3072               /* left to the rest when it is "automatic" */
 
 #define SNAP_MAGIC   "P4LXSNP1"
 #define HIST         (16 * 1024)        /* the console's last bytes, kept with a snapshot */
@@ -70,7 +71,7 @@ static struct {
     char     err[160];
 
     rv32_t    *m;
-    uint8_t *ram;
+    uint8_t *chunk[RV_CHUNKS_MAX];      /* the guest's RAM, 1 MB pieces in PSRAM */
     uint32_t ram_size;
     int      disk;                      /* a file descriptor, -1 none */
     uint32_t disk_sectors;
@@ -176,18 +177,63 @@ static rv32_host_t s_host = {
 
 /* ---- power ---- */
 
-static uint32_t ram_bytes(void)
+/* How much RAM to ask for: the setting, or (automatic) what PSRAM has
+ * free less RAM_SPARE_KB, in whole MB, RAM_AUTO_MAX at most. Free in all,
+ * not in one block: the RAM is taken a MB at a time. */
+static uint32_t ram_wanted_mb(void)
 {
-    if (R.cfg.ram_mb) return (uint32_t)R.cfg.ram_mb << 20;
-    aos_sys_info_t si;
-    uint32_t largest = 0;
-    if (aos_hal_sys_info(&si)) largest = si.mem[AOS_MEM_SPIRAM].largest;
-    uint32_t mb = largest > RAM_SPARE_KB * 1024u ? (largest - RAM_SPARE_KB * 1024u) >> 20 : 0;
-    if (!largest) mb = 16;                      /* the simulator says nothing */
-    if (mb > RAM_MAX_MB) mb = RAM_MAX_MB;
+    if (R.cfg.ram_mb) return R.cfg.ram_mb;
+    uint32_t hi = 0, hp = 0;
+    aos_hal_heap_info(&hi, &hp);
+    uint32_t mb = hp > RAM_SPARE_KB * 1024u ? (hp - RAM_SPARE_KB * 1024u) >> 20 : 0;
+    if (mb > RAM_AUTO_MAX) mb = RAM_AUTO_MAX;
     if (mb < RAM_MIN_MB) mb = RAM_MIN_MB;
-    aos_hal_log(LX_TAG, "memory: %u MB (the largest free block is %u KB)", (unsigned)mb, (unsigned)(largest / 1024));
-    return mb << 20;
+    return mb;
+}
+
+static void ram_free(void)
+{
+    for (int i = 0; i < RV_CHUNKS_MAX; i++) {
+        free(R.chunk[i]);
+        R.chunk[i] = NULL;
+    }
+    R.ram_size = 0;
+}
+
+/* mb MB in 1 MB pieces, each zeroed; fewer if PSRAM runs out first, but
+ * not under RAM_MIN_MB (false then) */
+static bool ram_alloc(uint32_t mb)
+{
+    ram_free();
+    if (mb > RV_CHUNKS_MAX) mb = RV_CHUNKS_MAX;
+    uint32_t got = 0;
+    while (got < mb) {
+        uint8_t *c = lnx_psram_raw(RV_CHUNK);
+        if (!c) break;
+        memset(c, 0, RV_CHUNK);
+        R.chunk[got++] = c;
+    }
+    uint32_t hi = 0, hp = 0;
+    aos_hal_heap_info(&hi, &hp);
+    aos_hal_log(LX_TAG, "memory: %u MB of %u asked for, in 1 MB pieces (PSRAM left %u KB)", (unsigned)got,
+                (unsigned)mb, (unsigned)(hp / 1024));
+    if (got < RAM_MIN_MB) {
+        ram_free();
+        return false;
+    }
+    R.ram_size = got << RV_CHUNK_SHIFT;
+    return true;
+}
+
+static void ram_zero(void)
+{
+    for (uint32_t i = 0; i < R.ram_size >> RV_CHUNK_SHIFT; i++) memset(R.chunk[i], 0, RV_CHUNK);
+}
+
+/* a page of the guest's RAM */
+static uint8_t *ram_page(uint32_t pa)
+{
+    return R.chunk[pa >> RV_CHUNK_SHIFT] + (pa & (RV_CHUNK - 1));
 }
 
 static void set_err(const char *e)
@@ -231,9 +277,8 @@ static void free_machine(void)
 {
     lnx_net_stop();
     close_disk();
-    free(R.ram);
+    ram_free();
     free(R.m);
-    R.ram = NULL;
     R.m = NULL;
 }
 
@@ -250,19 +295,27 @@ static bool cold_boot(void)
     fseek(f, 0, SEEK_END);
     long klen = ftell(f);
     fseek(f, 0, SEEK_SET);
+    if (!R.ram_size) {
+        fclose(f);
+        set_err(_("Falta memoria"));
+        return false;
+    }
     if (klen <= 64 || (uint32_t)klen + (3u << 20) > R.ram_size) {
         fclose(f);
         set_err(_("El kernel no entra en la memoria"));
         return false;
     }
-    memset(R.ram, 0, R.ram_size);
+    ram_zero();
+    rv32_init(R.m, R.chunk, R.ram_size, &s_host, RV32_FDT_AT(R.ram_size));
     size_t got = 0;
-    while (got < (size_t)klen) {
-        size_t k = fread(R.ram + got, 1, (size_t)klen - got > 65536 ? 65536 : (size_t)klen - got, f);
-        if (!k) break;
+    uint8_t *buf = lnx_psram_raw(32 * 1024);
+    while (buf && got < (size_t)klen) {
+        size_t k = fread(buf, 1, (size_t)klen - got > 32768 ? 32768 : (size_t)klen - got, f);
+        if (!k || !rv32_ram_write(R.m, (uint32_t)got, buf, (uint32_t)k)) break;
         got += k;
         R.progress = (uint8_t)(got * 100 / (size_t)klen);
     }
+    free(buf);
     fclose(f);
     if (got != (size_t)klen) {
         set_err(_("No se pudo leer el kernel"));
@@ -280,12 +333,14 @@ static bool cold_boot(void)
         }
         fclose(f);
     }
-    uint32_t dtb = rv32_fdt_make(R.ram, R.ram_size, args, 0, 0, true);
-    if (!dtb) {
+    uint8_t *fdt = lnx_psram(RV32_FDT_CAP);
+    uint32_t fdt_n = fdt ? rv32_fdt_make(fdt, R.ram_size, args, 0, 0, true) : 0;
+    if (fdt_n) rv32_ram_write(R.m, RV32_FDT_AT(R.ram_size), fdt, fdt_n);
+    free(fdt);
+    if (!fdt_n) {
         set_err(_("No se pudo armar el árbol de dispositivos"));
         return false;
     }
-    rv32_init(R.m, R.ram, R.ram_size, &s_host, dtb);
     rv32_blk_set(R.m, R.disk_sectors, R.disk_ro);
     R.m->net.up = s_host.net_tx != NULL;
     aos_hal_log(LX_TAG, "on: %s, kernel %u KB, %u MB of RAM, \"%s\"", R.sys.dir, (unsigned)(klen / 1024),
@@ -322,7 +377,7 @@ static bool snap_save(void)
     if (!bits) return false;
     uint32_t used = 0;
     for (uint32_t i = 0; i < npages; i++)
-        if (!page_zero(R.ram + ((size_t)i << 12))) {
+        if (!page_zero(ram_page(i << 12))) {
             bits[i >> 3] |= (uint8_t)(1u << (i & 7));
             used++;
         }
@@ -343,7 +398,7 @@ static bool snap_save(void)
         uint32_t done = 0;
         for (uint32_t i = 0; ok && i < npages; i++) {
             if (!(bits[i >> 3] & (1u << (i & 7)))) continue;
-            ok = fwrite(R.ram + ((size_t)i << 12), 4096, 1, f) == 1;
+            ok = fwrite(ram_page(i << 12), 4096, 1, f) == 1;
             R.progress = (uint8_t)(++done * 100 / (used ? used : 1));
         }
         /* the console's last bytes, oldest first */
@@ -380,23 +435,24 @@ static bool snap_load(void)
         return false;
     }
     if (h.ram_size != R.ram_size) {
-        free(R.ram);
-        R.ram_size = h.ram_size;
-        R.ram = lnx_psram_raw(R.ram_size);
-        if (!R.ram) {
+        /* the snapshot's own size; if PSRAM has not as much, a cold boot
+         * with what the settings say (the snapshot stays for later) */
+        ram_alloc(h.ram_size >> RV_CHUNK_SHIFT);
+        if (R.ram_size != h.ram_size) {
             fclose(f);
-            set_err(_("Falta memoria"));
+            aos_hal_log(LX_TAG, "not enough memory for state.bin's %u MB: a cold boot", (unsigned)(h.ram_size >> 20));
+            ram_alloc(ram_wanted_mb());
             return false;
         }
     }
-    memset(R.ram, 0, R.ram_size);
+    ram_zero();
     uint32_t npages = R.ram_size >> 12;
     uint8_t *bits = lnx_psram((npages + 7) / 8);
     ok = bits && fread(R.m, RV_SNAP_BYTES, 1, f) == 1 && fread(bits, (npages + 7) / 8, 1, f) == 1;
     uint32_t done = 0;
     for (uint32_t i = 0; ok && i < npages; i++) {
         if (!(bits[i >> 3] & (1u << (i & 7)))) continue;
-        ok = fread(R.ram + ((size_t)i << 12), 4096, 1, f) == 1;
+        ok = fread(ram_page(i << 12), 4096, 1, f) == 1;
         R.progress = (uint8_t)(++done * 100 / (h.pages ? h.pages : 1));
     }
     free(bits);
@@ -419,7 +475,7 @@ static bool snap_load(void)
         remove(fin);
         return false;
     }
-    rv32_resume(R.m, R.ram, &s_host);
+    rv32_resume(R.m, R.chunk, &s_host);
     remove(fin);
     aos_hal_log(LX_TAG, "back where it was: %u MB of RAM, %u pages", (unsigned)(R.ram_size >> 20),
                 (unsigned)h.pages);
@@ -428,10 +484,9 @@ static bool snap_load(void)
 
 static bool power_on(void)
 {
-    R.ram_size = ram_bytes();
+    /* the RAM first, while the most is free */
     R.m = lnx_psram(sizeof(rv32_t));
-    R.ram = lnx_psram_raw(R.ram_size);
-    if (!R.m || !R.ram) {
+    if (!R.m || !ram_alloc(ram_wanted_mb())) {
         set_err(_("Falta memoria"));
         return false;
     }

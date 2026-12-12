@@ -72,11 +72,13 @@ RV_HIDDEN void rv32_set_tlbset(rv32_t *m);
 RV_HIDDEN bool rv32_irq_take(rv32_t *m);
 RV_HIDDEN void rv32_uart_flush(rv32_t *m);
 /* a guest physical address's bytes, for the devices' DMA: NULL if
- * [pa, pa + n) is not all RAM */
+ * [pa, pa + n) is not all RAM, or not all in one of its pieces (larger
+ * buffers go through rv32_ram_read/write) */
 RV_INLINE uint8_t *rv32_phys(rv32_t *m, uint32_t pa, uint32_t n)
 {
-    if (pa >= m->ram_size || n > m->ram_size - pa) return NULL;
-    return m->ram + pa;
+    if (!n || pa >= m->ram_size || n > m->ram_size - pa) return NULL;
+    if ((pa ^ (pa + n - 1)) >> RV_CHUNK_SHIFT) return NULL;
+    return rv32_page(m, pa);
 }
 
 /* rv32_dev.c: the devices' registers. Accesses of 1, 2 or 4 bytes; false is

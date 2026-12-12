@@ -211,7 +211,7 @@ RV_HOT static int xlate_d(rv32_t *m, uint32_t va, int acc, uint32_t *pa)
     if (ppage >= m->ram_size) return -1;
     int i = (va >> 12) & (RV_TLB_N - 1);
     rv32_tlbe_t *e = &m->ts->d[i];
-    uintptr_t add = (uintptr_t)m->ram + ppage - vpage;
+    uintptr_t add = (uintptr_t)rv32_page(m, ppage) - vpage;
     if (e->add != add || (e->rtag != vpage && e->wtag != vpage)) {
         e->rtag = e->wtag = RV_TLB_NONE;
         e->add = add;
@@ -241,7 +241,7 @@ RV_HOT static int fetch_fill(rv32_t *m, uint32_t pc)
     int i = (pc >> 12) & (RV_TLBX_N - 1);
     rv32_tlbx_t *x = &m->ts->x[i];
     x->tag = pc & ~0xFFFu;
-    x->add = (uintptr_t)m->ram + ppage - x->tag;
+    x->add = (uintptr_t)rv32_page(m, ppage) - x->tag;
     super_mark(m, RV_TLB_N + i, super, (pte & 0x20) != 0);
     return 0;
 }
@@ -291,7 +291,7 @@ bytes:
         return c;
     }
     if (c == 0) {
-        const uint8_t *p = m->ram + pa;
+        const uint8_t *p = rv32_page(m, pa);
         *v = size == 4 ? *(const uint32_t *)p : size == 2 ? *(const uint16_t *)p : *p;
         return 0;
     }
@@ -346,7 +346,7 @@ bytes:
         return c;
     }
     if (c == 0) {
-        uint8_t *p = m->ram + pa;
+        uint8_t *p = rv32_page(m, pa);
         if (size == 4) *(uint32_t *)p = v;
         else if (size == 2) *(uint16_t *)p = (uint16_t)v;
         else *p = (uint8_t)v;
@@ -466,7 +466,7 @@ static int amo_op(rv32_t *m, uint32_t insn, uint32_t *bad)
         if (va & 3) return EXC_LALIGN;
         c = xlate_d(m, va, ACC_R, &pa);
         if (c) return c > 0 ? c : EXC_LFAULT;
-        uint32_t v = *(uint32_t *)(m->ram + pa);
+        uint32_t v = *(uint32_t *)rv32_page(m, pa);
         m->resv = pa | 1;
         if (rd) m->x[rd] = v;
         return 0;
@@ -474,7 +474,7 @@ static int amo_op(rv32_t *m, uint32_t insn, uint32_t *bad)
     if (va & 3) return EXC_SALIGN;
     c = xlate_d(m, va, ACC_W, &pa);
     if (c) return c > 0 ? c : EXC_SFAULT;
-    uint32_t *p = (uint32_t *)(m->ram + pa);
+    uint32_t *p = (uint32_t *)rv32_page(m, pa);
     if (f5 == 3) {                                  /* SC.W */
         bool ok = m->resv == (pa | 1);
         m->resv = 0;

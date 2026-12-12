@@ -62,7 +62,8 @@ no FPU; the devices above, from the device tree).
 
 - **The list:** a tap on a system boots it, or brings it back where it
   was ("Sigue donde quedó"). Under them, the settings: the machine's
-  memory (automatic: what the board has free, less 2.5 MB; or 8 to 32 MB),
+  memory (automatic: what PSRAM has free, less 3 MB, 16 MB at most; or 8
+  to 32 MB),
   the keyboard on the screen (without a real keyboard, always, never), the
   letters' size, and keeping where it was.
 - **The console:** Linux logs in as root on the serial console by itself.
@@ -127,6 +128,13 @@ The interpreter is written for the board's core, an in-order RV32 at
   the tick stopped when idle.
 - **State in PSRAM,** as everything else: the hart and its TLBs are 14 KB,
   the few lines a loop uses stay in the cache.
+- **The RAM in 1 MB pieces** (`RV_CHUNK`), each wherever PSRAM had room,
+  with a table: on the board, once the app was open, the largest free
+  block was 6.6 MB with 15 MB free in all, and 8 MB in one piece failed.
+  A page is always within a piece, so the TLBs (a page's host address)
+  pay nothing; the devices' buffers that cross two pieces are copied
+  (`rv32_ram_read`/`_write`). It is taken first, before the network, and
+  the app has `AOS_APP_FLAG_BIG` and lets the wallpaper's photo go.
 
 The log says, every 5 s, the instructions a second (and those of the time
 it was busy), the core's load and how far the boot is:

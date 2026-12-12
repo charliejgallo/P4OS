@@ -44,6 +44,9 @@ static void *lnx_create(aos_app_t *self, lv_obj_t *root)
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
     lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_update_layout(root);
+    /* the guest's RAM wants every MB: the wallpaper's photo goes while the
+     * app is in front (going home brings it back) */
+    aos_ui_wall_photo_spare(true);
     lnx_ui_create(self, root);
     s_timer = lv_timer_create(tick_cb, TICK_MS, NULL);
     return self;
@@ -125,7 +128,8 @@ static bool lnx_init_app(aos_app_t *app)
     app->desc.color_a  = 0x4A5A78;
     app->desc.color_b  = 0x161B26;
     app->desc.order    = 169;
-    app->desc.flags    = AOS_APP_FLAG_KEEP_AWAKE | AOS_APP_FLAG_FULLSCREEN;
+    /* BIG: the home screen and its icons are let go when it opens */
+    app->desc.flags    = AOS_APP_FLAG_KEEP_AWAKE | AOS_APP_FLAG_FULLSCREEN | AOS_APP_FLAG_BIG;
 
     app->create  = lnx_create;
     app->destroy = lnx_destroy;

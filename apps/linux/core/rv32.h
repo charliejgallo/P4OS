@@ -41,6 +41,14 @@
 #endif
 #define RV_MMIO_BASE 0xF0000000u
 
+/* The RAM in pieces of 1 MB, each wherever the host found room for it:
+ * the board's PSRAM is seldom free in one 8 MB block once an app is open
+ * (it was 6.6 MB, measured), but 1 MB pieces there are. A page is always
+ * within one piece, so the TLBs (a page's host address) do not notice. */
+#define RV_CHUNK_SHIFT 20
+#define RV_CHUNK       (1u << RV_CHUNK_SHIFT)
+#define RV_CHUNKS_MAX  64
+
 /* A TLB entry: a tag is the page's virtual address (low 12 bits zero), or
  * RV_TLB_NONE; add + va is the byte in the host's memory. A load or a
  * store compares the address with its low bits kept for its size, so a
@@ -169,8 +177,8 @@ struct rv32 {
     rv32_net_t  net;
     uint32_t rtc_hi;            /* the RTC's high word, latched */
 
-    /* below: not saved (rv32_snap.c) */
-    uint8_t  *ram;
+    /* below: not saved (the app's snapshot) */
+    uint8_t  *chunk[RV_CHUNKS_MAX];     /* the RAM's pieces */
     uint16_t uout_n;            /* the console's output, given out by rv32_service */
     uint8_t  uout[254];
     rv32_host_t host;
@@ -180,15 +188,30 @@ struct rv32 {
     uint32_t n_traps, n_irqs, n_tlbmiss, n_mmio, n_wfi;
 };
 
-#define RV_SNAP_BYTES offsetof(rv32_t, ram)
+#define RV_SNAP_BYTES offsetof(rv32_t, chunk)
+
+/* a guest physical address in RAM (pa < ram_size), as the host's: what
+ * follows it is contiguous up to the end of its piece (1 MB) */
+static inline uint8_t *rv32_page(const rv32_t *m, uint32_t pa)
+{
+    return m->chunk[pa >> RV_CHUNK_SHIFT] + (pa & (RV_CHUNK - 1));
+}
+
+/* the device tree's place: the top 16 KB of RAM */
+#define RV32_FDT_CAP 0x4000u
+#define RV32_FDT_AT(ram_size) ((ram_size) - RV32_FDT_CAP)
 
 /* The time base: ticks a second (the device tree's timebase-frequency). */
 #define RV_TIMEBASE 10000000u
 
-/* Makes the machine with 'ram' (ram_size bytes, zeroed by the caller or
- * not), the kernel image already at its start. dtb_at: where the device
- * tree was put (rv32_fdt_make). */
-void     rv32_init(rv32_t *m, uint8_t *ram, uint32_t ram_size, const rv32_host_t *host, uint32_t dtb_at);
+/* Makes the machine with its RAM in ram_size / RV_CHUNK pieces (ram_size
+ * a whole number of MB), the kernel to be put at its start (rv32_ram_write)
+ * and the device tree at dtb_at. */
+void     rv32_init(rv32_t *m, uint8_t *const *chunks, uint32_t ram_size, const rv32_host_t *host,
+                   uint32_t dtb_at);
+/* bytes into or out of the guest's RAM, across its pieces; false past it */
+bool     rv32_ram_write(rv32_t *m, uint32_t pa, const void *src, uint32_t n);
+bool     rv32_ram_read(rv32_t *m, uint32_t pa, void *dst, uint32_t n);
 /* Runs about 'budget' instructions; RV_RUN_*. */
 int      rv32_run(rv32_t *m, int budget);
 /* What the outer loop does between runs: the time, the timer's interrupt,
@@ -210,11 +233,11 @@ bool     rv32_net_rx(rv32_t *m, const uint8_t *frame, size_t n);
 bool     rv32_net_ready(const rv32_t *m);
 /* After a snapshot is read back into m (its first RV_SNAP_BYTES): the
  * pointers and the TLBs. */
-void     rv32_resume(rv32_t *m, uint8_t *ram, const rv32_host_t *host);
+void     rv32_resume(rv32_t *m, uint8_t *const *chunks, const rv32_host_t *host);
 /* The disk: its size in sectors; read-only or not. Before the guest boots. */
 void     rv32_blk_set(rv32_t *m, uint32_t sectors, bool ro);
 
-/* The device tree for this machine at the top of RAM: its address (also
- * what the hart gets in a1), or 0 if 'cap' was too small. */
-uint32_t rv32_fdt_make(uint8_t *ram, uint32_t ram_size, const char *bootargs,
-                     uint32_t initrd_at, uint32_t initrd_len, bool with_net);
+/* The device tree for this machine into out (RV32_FDT_CAP bytes): its
+ * size, or 0 if it did not fit. It goes at RV32_FDT_AT(ram_size). */
+uint32_t rv32_fdt_make(uint8_t *out, uint32_t ram_size, const char *bootargs,
+                       uint32_t initrd_at, uint32_t initrd_len, bool with_net);

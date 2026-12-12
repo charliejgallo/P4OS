@@ -11,7 +11,7 @@
 #define FDT_PROP       3
 #define FDT_END        9
 
-#define FDT_CAP     0x4000      /* the tree's room at the top of RAM */
+#define FDT_CAP     RV32_FDT_CAP
 #define FDT_STR_CAP 1024
 
 typedef struct {
@@ -131,8 +131,8 @@ static void dev(fdt_t *f, const char *name, const char *compat, uint32_t addr, u
     }
 }
 
-uint32_t rv32_fdt_make(uint8_t *ram, uint32_t ram_size, const char *bootargs,
-                     uint32_t initrd_at, uint32_t initrd_len, bool with_net)
+uint32_t rv32_fdt_make(uint8_t *out, uint32_t ram_size, const char *bootargs,
+                       uint32_t initrd_at, uint32_t initrd_len, bool with_net)
 {
     static uint8_t sblock[FDT_CAP];
     static fdt_t f;
@@ -227,8 +227,7 @@ uint32_t rv32_fdt_make(uint8_t *ram, uint32_t ram_size, const char *bootargs,
     uint32_t off_rsv = 40, off_struct = off_rsv + 16, off_str = off_struct + f.n;
     uint32_t total = (off_str + f.sn + 7) & ~7u;
     if (total > FDT_CAP || ram_size < FDT_CAP * 2) return 0;
-    uint32_t at = ram_size - FDT_CAP;
-    uint8_t *p = ram + at;
+    uint8_t *p = out;
     memset(p, 0, total);
     be32(p + 0, FDT_MAGIC);
     be32(p + 4, total);
@@ -242,5 +241,5 @@ uint32_t rv32_fdt_make(uint8_t *ram, uint32_t ram_size, const char *bootargs,
     be32(p + 36, f.n);
     memcpy(p + off_struct, f.s, f.n);
     memcpy(p + off_str, f.str, f.sn);
-    return at;
+    return total;
 }

@@ -211,18 +211,27 @@ int main(int argc, char **argv)
 
     uint32_t ram_size = mb << 20;
     uint8_t *ram = calloc(1, ram_size);
+    /* the RAM as the app has it, in 1 MB pieces: here one after another
+     * but taken in the opposite order, so a piece's end is never the next
+     * one's start (the board's are wherever PSRAM had room) */
+    static uint8_t *chunks[RV_CHUNKS_MAX];
+    if (!ram || mb > RV_CHUNKS_MAX) return 1;
+    for (uint32_t i = 0; i < mb; i++) chunks[i] = ram + (size_t)(mb - 1 - i) * RV_CHUNK;
     uint32_t klen, ilen = 0, iat = 0;
     uint8_t *k = load(kernel, &klen);
     if (klen > ram_size / 2) {
         fprintf(stderr, "rvhost: the kernel does not fit\n");
         return 1;
     }
-    memcpy(ram, k, klen);
+    static rv32_t m;
+    rv32_host_t host = { disk_read, disk_write, uart_out, net_tx, now_us, unix_time, NULL };
+    rv32_init(&m, chunks, ram_size, &host, RV32_FDT_AT(ram_size));
+    rv32_ram_write(&m, 0, k, klen);
     free(k);
     if (initrd) {
         uint8_t *in = load(initrd, &ilen);
-        iat = (ram_size - 0x4000 - ilen) & ~0xFFFu;
-        memcpy(ram + iat, in, ilen);
+        iat = (ram_size - RV32_FDT_CAP - ilen) & ~0xFFFu;
+        rv32_ram_write(&m, iat, in, ilen);
         free(in);
     }
     bool with_disk = false;
@@ -234,12 +243,11 @@ int main(int argc, char **argv)
         }
         with_disk = true;
     }
-    uint32_t dtb = rv32_fdt_make(ram, ram_size, args, iat, ilen, true);
-    if (!dtb) return 1;
+    static uint8_t fdt[RV32_FDT_CAP];
+    uint32_t fdt_n = rv32_fdt_make(fdt, ram_size, args, iat, ilen, true);
+    if (!fdt_n) return 1;
+    rv32_ram_write(&m, RV32_FDT_AT(ram_size), fdt, fdt_n);
 
-    static rv32_t m;
-    rv32_host_t host = { disk_read, disk_write, uart_out, net_tx, now_us, unix_time, NULL };
-    rv32_init(&m, ram, ram_size, &host, dtb);
     m.net.up = 1;
     s_m = &m;
     if (with_disk) {

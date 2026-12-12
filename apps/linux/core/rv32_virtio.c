@@ -74,34 +74,45 @@ static vdesc_t *desc_at(rv32_t *m, rv32_vq_t *q, uint32_t i)
     return (vdesc_t *)rv32_phys(m, q->desc + 16 * i, 16);
 }
 
+/* The rings a field at a time: each is aligned and in one of the RAM's
+ * pieces, the ring as a whole may not be. */
+static uint16_t *ring16(rv32_t *m, uint32_t pa) { return (uint16_t *)rv32_phys(m, pa, 2); }
+
 /* the next request's head, or -1 */
 static int vq_pop(rv32_t *m, rv32_vq_t *q)
 {
-    uint16_t *avail = (uint16_t *)rv32_phys(m, q->avail, 4 + 2 * q->num);
-    if (!avail || !q->ready || !q->num) return -1;
-    if (q->last_avail == avail[1]) return -1;
-    int head = avail[2 + q->last_avail % q->num];
+    if (!q->ready || !q->num) return -1;
+    uint16_t *idx = ring16(m, q->avail + 2);
+    if (!idx || q->last_avail == *idx) return -1;
+    uint16_t *e = ring16(m, q->avail + 4 + 2 * (q->last_avail % q->num));
+    if (!e) return -1;
     q->last_avail++;
-    return head;
+    return *e;
 }
 
 static bool vq_has(rv32_t *m, rv32_vq_t *q)
 {
-    uint16_t *avail = (uint16_t *)rv32_phys(m, q->avail, 4 + 2 * q->num);
-    return avail && q->ready && q->num && q->last_avail != avail[1];
+    if (!q->ready || !q->num) return false;
+    uint16_t *idx = ring16(m, q->avail + 2);
+    return idx && q->last_avail != *idx;
 }
 
 static void vq_push(rv32_t *m, rv32_vq_t *q, uint32_t head, uint32_t len)
 {
-    uint16_t *used = (uint16_t *)rv32_phys(m, q->used, 4 + 8 * q->num);
-    if (!used) return;
-    uint16_t idx = used[1];
-    uint32_t *e = (uint32_t *)(used + 2) + 2 * (idx % q->num);
+    uint16_t *idx = ring16(m, q->used + 2);
+    if (!idx) return;
+    uint16_t i = *idx;
+    uint32_t *e = (uint32_t *)rv32_phys(m, q->used + 4 + 8 * (i % q->num), 8);
+    if (!e) return;
     e[0] = head;
     e[1] = len;
     __atomic_thread_fence(__ATOMIC_RELEASE);
-    used[1] = (uint16_t)(idx + 1);
+    *idx = (uint16_t)(i + 1);
 }
+
+/* a disk request's data across the RAM's pieces: straight when it is in
+ * one, through this buffer when it is not */
+static uint8_t s_bounce[16 * 1024];
 
 /* ---- the disk ---- */
 
@@ -129,10 +140,11 @@ static void blk_do(rv32_t *m)
             any = true;
             continue;
         }
-        const uint32_t *hdr = (const uint32_t *)rv32_phys(m, d->addr_lo, 16);
-        uint32_t type = hdr ? hdr[0] : 0xFF;
-        uint32_t lba = hdr ? hdr[2] : 0;
-        if (hdr && hdr[3]) st = 1;                  /* past 2 TB */
+        uint32_t hdr[4];
+        bool hok = rv32_ram_read(m, d->addr_lo, hdr, 16);
+        uint32_t type = hok ? hdr[0] : 0xFF;
+        uint32_t lba = hok ? hdr[2] : 0;
+        if (hok && hdr[3]) st = 1;                  /* past 2 TB */
         /* the data, then the status byte */
         for (int guard = 0; (d->flags & DESC_NEXT) && guard < BLK_QMAX; guard++) {
             d = desc_at(m, q, d->next);
@@ -146,21 +158,38 @@ static void blk_do(rv32_t *m)
             }
             uint8_t *buf = rv32_phys(m, d->addr_lo, d->len);
             uint32_t ns = d->len / 512;
-            if (!buf || (d->len & 511)) {
+            if (d->addr_lo >= m->ram_size || d->len > m->ram_size - d->addr_lo || (d->len & 511)) {
                 st = 1;
                 continue;
             }
             if (st) continue;
             if (type == 0) {                        /* read */
-                if (lba + ns > b->sectors || !m->host.disk_read ||
-                    !m->host.disk_read(m->host.user, lba, buf, ns)) st = 1;
-                else written += d->len;
+                if (lba + ns > b->sectors || !m->host.disk_read) st = 1;
+                else if (buf) {
+                    if (!m->host.disk_read(m->host.user, lba, buf, ns)) st = 1;
+                } else {
+                    for (uint32_t k = 0; k < ns && !st; k += sizeof s_bounce / 512) {
+                        uint32_t n = ns - k < sizeof s_bounce / 512 ? ns - k : sizeof s_bounce / 512;
+                        if (!m->host.disk_read(m->host.user, lba + k, s_bounce, n) ||
+                            !rv32_ram_write(m, d->addr_lo + k * 512, s_bounce, n * 512)) st = 1;
+                    }
+                }
+                if (!st) written += d->len;
             } else if (type == 1) {                 /* write */
-                if (b->ro || lba + ns > b->sectors || !m->host.disk_write ||
-                    !m->host.disk_write(m->host.user, lba, buf, ns)) st = 1;
+                if (b->ro || lba + ns > b->sectors || !m->host.disk_write) st = 1;
+                else if (buf) {
+                    if (!m->host.disk_write(m->host.user, lba, buf, ns)) st = 1;
+                } else {
+                    for (uint32_t k = 0; k < ns && !st; k += sizeof s_bounce / 512) {
+                        uint32_t n = ns - k < sizeof s_bounce / 512 ? ns - k : sizeof s_bounce / 512;
+                        if (!rv32_ram_read(m, d->addr_lo + k * 512, s_bounce, n * 512) ||
+                            !m->host.disk_write(m->host.user, lba + k, s_bounce, n)) st = 1;
+                    }
+                }
             } else if (type == 8) {                 /* get id */
-                memset(buf, 0, d->len);
-                memcpy(buf, "p4os-linux", d->len < 10 ? d->len : 10);
+                char id[20] = "p4os-linux";
+                uint32_t n = d->len < sizeof id ? d->len : sizeof id;
+                rv32_ram_write(m, d->addr_lo, id, n);
                 written += d->len;
             } else if (type != 4) st = 2;           /* not supported (4: flush) */
             lba += ns;
@@ -225,26 +254,20 @@ static void net_tx(rv32_t *m)
 {
     rv32_net_t *nt = &m->net;
     rv32_vq_t *q = &nt->vio.q[1];
-    static uint8_t frame[1600];
+    static uint8_t buf[NET_HDR + 1600];
     int head;
     bool any = false;
     while ((head = vq_pop(m, q)) >= 0) {
         vdesc_t *d = desc_at(m, q, (uint32_t)head);
-        uint32_t n = 0, skip = NET_HDR;
+        uint32_t n = 0;                             /* the header and the frame, as they come */
         for (int guard = 0; d && guard < NET_QMAX; guard++) {
-            uint8_t *p = rv32_phys(m, d->addr_lo, d->len);
             uint32_t len = d->len;
-            if (p) {
-                uint32_t s = skip < len ? skip : len;
-                skip -= s;
-                if (len - s > sizeof frame - n) s = len - (uint32_t)(sizeof frame - n);
-                memcpy(frame + n, p + s, len - s);
-                n += len - s;
-            }
+            if (len > sizeof buf - n) len = (uint32_t)(sizeof buf - n);
+            if (len && rv32_ram_read(m, d->addr_lo, buf + n, len)) n += len;
             if (!(d->flags & DESC_NEXT)) break;
             d = desc_at(m, q, d->next);
         }
-        if (n && m->host.net_tx) m->host.net_tx(m->host.user, frame, n);
+        if (n > NET_HDR && m->host.net_tx) m->host.net_tx(m->host.user, buf + NET_HDR, n - NET_HDR);
         vq_push(m, q, (uint32_t)head, 0);
         any = true;
     }
@@ -271,21 +294,20 @@ bool rv32_net_rx(rv32_t *m, const uint8_t *frame, size_t n)
     hdr[10] = 1;                                    /* num_buffers */
     size_t done = 0, total = NET_HDR + n;
     for (int guard = 0; d && guard < NET_QMAX && done < total; guard++) {
-        uint8_t *p = rv32_phys(m, d->addr_lo, d->len);
-        if (!p || !(d->flags & DESC_WRITE)) break;
-        size_t room = d->len, k = 0;
+        if (!(d->flags & DESC_WRITE) || d->addr_lo >= m->ram_size || d->len > m->ram_size - d->addr_lo) break;
+        uint32_t room = d->len, k = 0;
         while (k < room && done < total) {
             size_t take;
             if (done < NET_HDR) {
                 take = NET_HDR - done;
                 if (take > room - k) take = room - k;
-                memcpy(p + k, hdr + done, take);
+                rv32_ram_write(m, d->addr_lo + k, hdr + done, (uint32_t)take);
             } else {
                 take = total - done;
                 if (take > room - k) take = room - k;
-                memcpy(p + k, frame + (done - NET_HDR), take);
+                rv32_ram_write(m, d->addr_lo + k, frame + (done - NET_HDR), (uint32_t)take);
             }
-            k += take;
+            k += (uint32_t)take;
             done += take;
         }
         if (!(d->flags & DESC_NEXT)) break;
