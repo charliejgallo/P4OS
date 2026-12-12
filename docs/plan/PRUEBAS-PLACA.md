@@ -25,6 +25,9 @@ se prueba.
       TLB arrancando bajan de 205-223 mil a 32-42 mil cada 5 s, pero el
       prompt casi igual: **18,5 s**. 91 M instrucciones a ~7,5 M/s son 12 s;
       el resto parecen esperas del arranque del guest (DHCP, init).
+      7f0d289d/e2b9de04 (el arranque de 91 M a 35 M instrucciones, sin
+      esperas; el disco nuevo, el viejo apartado como `rootfs.ext4.old`):
+      **el prompt a los 6,9 s** (modo usuario a los 3,2 s).
 
 ## Después de la 0.39.1 (2026-12-09)
 
