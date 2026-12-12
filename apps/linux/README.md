@@ -52,8 +52,13 @@ linux/p4os/state.bin      where it was left, while the app is closed
 ```
 
 The first time the app opens it puts the pack's system in `linux/p4os/`
-(a few seconds: the disk is 32 MB to write). A newer pack replaces the
-kernel and keeps the disk. Any folder of `linux/` with an `Image` is a
+(14 s on the board: the disk is 32 MB to write). A newer pack replaces the
+kernel and keeps the disk, which is the user's. When the newer pack brings
+another disk (the pack says which, `disk.ver`, a CRC of it; the folder
+keeps which one it has, `.diskver`), the list offers it: "Usar el nuevo"
+puts it in place and keeps the user's as `rootfs.ext4.old` (one, the
+last), "Seguir con el mío" keeps the user's and does not ask again for
+that disk. A snapshot of the old disk is dropped with it. Any folder of `linux/` with an `Image` is a
 system in the list: another kernel and disk can be put next to it, as
 long as they are for this machine (RV32IMA, no compressed instructions,
 no FPU; the devices above, from the device tree).

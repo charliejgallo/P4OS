@@ -13,6 +13,7 @@ first time (main/lnx_pack.c). Its format, little-endian:
         char name[48]          "p4os/Image", zero-padded
         u32 size               the file's bytes
         u32 sparse             1: in 4 KB blocks, the all-zero ones left out
+                               (disk.ver: the disk's CRC, for the app to know it)
         [sparse: a bitmap of ceil(size / 4096) bits, a byte at a time,
          then each block whose bit is set, 4096 bytes (the last one short)]
         [not sparse: the bytes]
@@ -70,6 +71,12 @@ def main():
         if os.path.isfile(p):
             with open(p, "rb") as f:
                 files.append((f"{folder}/{name}", f.read(), name.startswith(("rootfs.", "disk."))))
+    # which disk this is: the app offers it in place of the one on the card
+    # when it changes (main/lnx_pack.c)
+    for n, d, sp in list(files):
+        if sp:
+            files.append((f"{folder}/disk.ver", b"%08x\n" % (zlib.crc32(d) & 0xFFFFFFFF), False))
+            break
     if not any(n.endswith("/Image") for n, _, _ in files):
         print("mkpak: no Image in", src)
         return 1

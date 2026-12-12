@@ -9,6 +9,12 @@
  *
  * It runs in the worker (Linux is not running then): a disk is 32 MB to
  * write, a few seconds. The list shows the progress.
+ *
+ * A newer pack may bring a newer disk too (its boot made shorter, say).
+ * The pack says which one it brings (disk.ver, a CRC of it, kept as
+ * .diskver.pack) and the folder which one is there (.diskver): when they
+ * differ the list offers to change it, the user's own kept beside it as
+ * rootfs.ext4.old, or to keep the user's and not ask again.
  */
 #include <errno.h>
 #include <stdio.h>
@@ -66,6 +72,8 @@ static void pr_close(preader_t *r)
 
 static struct {
     volatile int state;         /* 0 nothing, 1 to do, 2 doing, 3 done, -1 failed */
+    bool disk_only;             /* only the disk, in place of the user's */
+    char packver[24];           /* the pack's disk.ver */
     volatile uint8_t progress;
     char folder[LX_NAME_MAX];
     uint32_t stamp;
@@ -143,6 +151,35 @@ static bool write_file(preader_t *r, const char *dest, uint32_t size, bool spars
     return ok;
 }
 
+static bool read_line(const char *folder, const char *file, char *out, size_t n)
+{
+    char p[LX_PATH_MAX];
+    snprintf(p, sizeof p, "%s/%s/%s", lnx_root(), folder, file);
+    FILE *f = fopen(p, "r");
+    out[0] = 0;
+    if (!f) return false;
+    bool ok = fgets(out, (int)n, f) != NULL;
+    fclose(f);
+    out[strcspn(out, "\r\n")] = 0;
+    return ok && out[0];
+}
+
+static void write_line(const char *dir, const char *file, const char *v)
+{
+    char p[LX_PATH_MAX];
+    snprintf(p, sizeof p, "%s/%s", dir, file);
+    FILE *f = fopen(p, "w");
+    if (f) {
+        fprintf(f, "%s\n", v);
+        fclose(f);
+    }
+}
+
+static bool is_disk(const char *base)
+{
+    return !strncmp(base, "rootfs.", 7) || !strcmp(base, "disk.img");
+}
+
 static void install(void *arg)
 {
     (void)arg;
@@ -156,9 +193,13 @@ static void install(void *arg)
     mkdir(dir, 0775);
     uint32_t had;
     bool update = read_stamp(P.folder, &had);
-    P.total = 40 * 1024;                            /* a guess, for the bar */
+    bool disk_written = false;
+    char disk_final[LX_PATH_MAX] = "";
+    P.packver[0] = 0;
+    P.total = P.disk_only ? 32 * 1024 : 40 * 1024;      /* a guess, for the bar */
     P.done = 0;
-    aos_hal_log(LX_TAG, "putting the pack's %s on the card (%s)", P.folder, update ? "an update" : "new");
+    aos_hal_log(LX_TAG, "putting the pack's %s on the card (%s)", P.folder,
+                P.disk_only ? "its disk, in place of the one there" : update ? "an update" : "new");
     for (uint32_t i = 0; ok && i < count; i++) {
         uint8_t e[56];
         if (!pr_read(&r, e, 56)) {
@@ -173,31 +214,96 @@ static void install(void *arg)
         const char *base = strchr(name, '/');
         char dest[LX_PATH_MAX];
         dest[0] = 0;
+        if (base && !strcmp(base + 1, "disk.ver") && size < sizeof P.packver) {
+            /* which disk the pack brings: kept in memory, written below */
+            ok = pr_read(&r, P.packver, size);
+            P.packver[size] = 0;
+            P.packver[strcspn(P.packver, "\r\n")] = 0;
+            continue;
+        }
         if (base && !strchr(base + 1, '/') && base[1] != '.') {
             snprintf(dest, sizeof dest, "%s/%s", dir, base + 1);
             struct stat st;
-            /* the disk is the user's once it is there */
-            if (update && (!strncmp(base + 1, "rootfs.", 7) || !strcmp(base + 1, "disk.img")) &&
-                stat(dest, &st) == 0)
-                dest[0] = 0;
+            if (P.disk_only) {
+                /* only the disk, beside the user's until it is whole */
+                if (is_disk(base + 1)) {
+                    lnx_copy(disk_final, sizeof disk_final, dest);
+                    snprintf(dest, sizeof dest, "%s/%s.new", dir, base + 1);
+                    disk_written = true;
+                } else dest[0] = 0;
+            } else if (is_disk(base + 1)) {
+                /* the disk is the user's once it is there */
+                if (update && stat(dest, &st) == 0) dest[0] = 0;
+                else disk_written = true;
+            }
         }
         ok = write_file(&r, dest, size, sparse);
         if (dest[0]) aos_hal_log(LX_TAG, "  %s: %u KB%s", base + 1, (unsigned)(size / 1024), ok ? "" : " FAILED");
     }
     pr_close(&r);
+    if (ok && P.disk_only && disk_written) {
+        /* the user's disk kept as .old (one), the new one in its place */
+        char old[LX_PATH_MAX + 8], fresh[LX_PATH_MAX + 8];
+        snprintf(old, sizeof old, "%s.old", disk_final);
+        snprintf(fresh, sizeof fresh, "%s.new", disk_final);
+        remove(old);
+        rename(disk_final, old);
+        ok = rename(fresh, disk_final) == 0;
+        aos_hal_log(LX_TAG, "  the new disk in place, the old one as %s", old);
+    }
     if (ok) {
         char p[LX_PATH_MAX];
         snprintf(p, sizeof p, "%s/state.bin", dir);
-        if (update) remove(p);                      /* a snapshot of the old kernel */
-        snprintf(p, sizeof p, "%s/.stamp", dir);
-        FILE *f = fopen(p, "w");
-        if (f) {
-            fprintf(f, "%08x\n", (unsigned)P.stamp);
-            fclose(f);
+        if (update || P.disk_only) remove(p);       /* a snapshot of the old kernel or disk */
+        if (P.packver[0]) {
+            write_line(dir, ".diskver.pack", P.packver);
+            if (disk_written) write_line(dir, ".diskver", P.packver);
+        }
+        if (!P.disk_only) {
+            char st[16];
+            snprintf(st, sizeof st, "%08x", (unsigned)P.stamp);
+            write_line(dir, ".stamp", st);
         }
     }
+    P.disk_only = false;
     P.progress = 100;
     P.state = ok ? 3 : -1;
+}
+
+/* The pack brings another disk than the folder's: the list offers it. */
+bool lnx_pack_disk_offer(const char *folder)
+{
+    char pv[24], dv[24];
+    if (!read_line(folder, ".diskver.pack", pv, sizeof pv)) return false;
+    read_line(folder, ".diskver", dv, sizeof dv);
+    return strcmp(pv, dv) != 0;
+}
+
+/* The user keeps theirs: not asked again for this disk. */
+void lnx_pack_disk_keep(const char *folder)
+{
+    char pv[24], dir[LX_PATH_MAX];
+    if (!read_line(folder, ".diskver.pack", pv, sizeof pv)) return;
+    snprintf(dir, sizeof dir, "%s/%s", lnx_root(), folder);
+    write_line(dir, ".diskver", pv);
+}
+
+/* The pack's disk in place of the folder's (kept as .old), in the worker;
+ * lnx_pack_poll() says how it goes. */
+bool lnx_pack_disk_start(const char *folder)
+{
+    if (P.state == 2) return true;
+    aos_hal_worker_stop();
+    lnx_copy(P.folder, sizeof P.folder, folder);
+    P.disk_only = true;
+    P.progress = 0;
+    P.state = 2;
+    if (!aos_hal_worker_start_on("linux-pack", install, NULL, 8 * 1024, 0, 3)) {
+        P.disk_only = false;
+        P.state = -1;
+        return false;
+    }
+    return true;
 }
 
 bool lnx_pack_start(void)

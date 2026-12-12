@@ -98,6 +98,9 @@ void lnx_folders_make(void);
 bool lnx_pack_pending(void);            /* a pack not yet on the card */
 bool lnx_pack_start(void);              /* puts it there, in the worker */
 int  lnx_pack_poll(uint8_t *pct);       /* 0 none, 1 working, 2 done, -1 failed */
+bool lnx_pack_disk_offer(const char *folder);   /* the pack has another disk than the folder's */
+void lnx_pack_disk_keep(const char *folder);    /* the user's stays; not asked again */
+bool lnx_pack_disk_start(const char *folder);   /* the pack's in its place (the user's as .old) */
 
 /* ---- the machine in the worker (lnx_run.c) ---- */
 

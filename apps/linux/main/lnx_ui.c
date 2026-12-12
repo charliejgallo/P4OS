@@ -50,6 +50,7 @@ static struct {
     bool shown;
 
     lv_obj_t *pack_label;           /* the pack being put on the card */
+    bool disk_busy;                 /* the pack's disk in place of the user's */
 
     struct {
         bool on, leaving, saving;
@@ -180,6 +181,45 @@ static lv_obj_t *card(lv_obj_t *parent)
     return c;
 }
 
+/* the pack brings another disk: use it (the user's kept as .old) or not */
+static void disk_new_cb(lv_event_t *e)
+{
+    int i = (int)(intptr_t)lv_event_get_user_data(e);
+    if (i < 0 || i >= U.nsys) return;
+    if (!lnx_pack_disk_start(U.sys[i].dir)) {
+        aos_ui_toast(_("No se pudo cambiar el disco"), 2500);
+        return;
+    }
+    U.disk_busy = true;
+    build_ui();
+}
+
+static void disk_keep_cb(lv_event_t *e)
+{
+    int i = (int)(intptr_t)lv_event_get_user_data(e);
+    if (i < 0 || i >= U.nsys) return;
+    lnx_pack_disk_keep(U.sys[i].dir);
+    build_ui();
+}
+
+static void disk_offer(lv_obj_t *page, int i)
+{
+    lv_obj_t *c = card(page);
+    lv_obj_set_style_border_color(c, AOS_C_ACCENT, 0);
+    lv_obj_set_style_border_width(c, 2, 0);
+    char safe[LX_NAME_MAX * 2], line[320];
+    aos_text_safe(safe, sizeof safe, U.sys[i].title);
+    snprintf(line, sizeof line, _("El paquete trae un disco nuevo para %s. Si lo usás, el tuyo queda guardado "
+                                  "como rootfs.ext4.old en la tarjeta."), safe);
+    wrap_label(c, line, aos_font_small, AOS_C_TEXT);
+    lv_obj_t *row = box(c, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW_WRAP);
+    lv_obj_set_style_pad_gap(row, 16, 0);
+    lv_obj_set_style_pad_top(row, 8, 0);
+    aos_button(row, _("Usar el nuevo"), AOS_C_ACCENT, disk_new_cb, (void *)(intptr_t)i);
+    aos_button(row, _("Seguir con el mío"), AOS_C_CARD2, disk_keep_cb, (void *)(intptr_t)i);
+}
+
 static void build_list(void)
 {
     /* the rows change U.cfg's bytes in place; the memory's by its index */
@@ -208,7 +248,12 @@ static void build_list(void)
                aos_font_small, AOS_C_DIM);
 
     U.pack_label = NULL;
-    if (lnx_pack_start()) {
+    if (U.disk_busy) {
+        lv_obj_t *c = card(page);
+        wrap_label(c, _("Poniendo el disco nuevo en la tarjeta…"), aos_font_body, AOS_C_TEXT);
+        U.pack_label = aos_label(c, "", aos_font_small, AOS_C_ACCENT);
+        aos_make_decorative(U.pack_label);
+    } else if (lnx_pack_start()) {
         lv_obj_t *c = card(page);
         wrap_label(c, _("Poniendo Linux en la tarjeta: el kernel y su disco, una sola vez."), aos_font_body,
                    AOS_C_TEXT);
@@ -254,6 +299,7 @@ static void build_list(void)
             aos_make_decorative(k);
         }
         aos_make_decorative(col);
+        if (s->has_disk && lnx_pack_disk_offer(s->dir)) disk_offer(page, i);
     }
 
     lv_obj_t *c = card(page);
@@ -671,6 +717,7 @@ void lnx_ui_tick(void)
         if (r == 2 || r == -1) {
             if (r == -1) aos_ui_toast(_("No se pudo poner Linux en la tarjeta"), 3000);
             U.pack_label = NULL;
+            U.disk_busy = false;
             build_ui();
         }
     }
