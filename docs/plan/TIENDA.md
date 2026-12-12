@@ -1524,6 +1524,10 @@ proyecto).
   nuevos; borrador con 84 archivos, las 651 referencias sin un error. Las
   notas, con la captura de Windows en la placa y el aviso de que no viene
   ninguna parte de Windows. Publicada, `releases/latest` sirve su catálogo.
+- **Para la próxima release:** el firmware con `fe5aacaa` (el inicio ya no
+  se cae al cerrar una app grande abierta desde otra página; la 0.40.0
+  publicada lo tiene). El usuario prefirió esperar más cambios antes de
+  sacarla (2026-12-12).
 
 ## Preguntas abiertas
 
