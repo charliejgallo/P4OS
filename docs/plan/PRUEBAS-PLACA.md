@@ -15,6 +15,12 @@ se prueba.
       Quieto, 1 % de CPU; con `sl` corriendo, 5 M instrucciones por
       segundo al 63-69 % (**7,5-7,9 M ocupado**, 45-48 ciclos por
       instrucción).
+      0246a01b (un arranque de 91 M instrucciones en vez de 118 M; el pack
+      nuevo pone el kernel nuevo y deja el disco): **el prompt a los 18,9
+      s** (modo usuario a los 4,6 s; ext4 se recuperó solo de la vez que
+      la placa se reinició con Linux abierto), 7,4-7,7 M por segundo
+      arrancando. Salir con la flecha guarda la máquina y **volver la
+      retoma en 1,6 s**, con la pantalla como estaba.
 
 ## Después de la 0.39.1 (2026-12-09)
 
