@@ -58,7 +58,22 @@ another disk (the pack says which, `disk.ver`, a CRC of it; the folder
 keeps which one it has, `.diskver`), the list offers it: "Usar el nuevo"
 puts it in place and keeps the user's as `rootfs.ext4.old` (one, the
 last), "Seguir con el mío" keeps the user's and does not ask again for
-that disk. A snapshot of the old disk is dropped with it. Any folder of `linux/` with an `Image` is a
+that disk. A snapshot of the old disk is dropped with it.
+
+Tried in the simulator as it happens: an old install (its disk with
+buildroot's slow boot and a `/root/notas.txt` of the user's, no
+`.diskver`), the new pack in `apps/`, the app opened: the kernel updated,
+the offer, "Usar el nuevo", the new disk booting with the short `rcS` and
+`ping` and `wget` to 10.0.2.2 at its first prompt; `rootfs.ext4.old` still
+has the notes.
+
+What the user saved on the old disk stays in `rootfs.ext4.old`, an
+ordinary ext4 image: a computer reads it (`debugfs`, or mounted with a
+loop device on Linux; `rootfs.ext4.old` renamed to `rootfs.ext4` boots it
+again, too). Better, and left for later: the machine with a second disk
+(`/dev/vdb`, a second virtio-blk), the old one attached to it the first
+time the new one boots, and its `rcS` copying the old `/root` across
+before the prompt. Any folder of `linux/` with an `Image` is a
 system in the list: another kernel and disk can be put next to it, as
 long as they are for this machine (RV32IMA, no compressed instructions,
 no FPU; the devices above, from the device tree).
