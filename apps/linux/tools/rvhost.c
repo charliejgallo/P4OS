@@ -244,7 +244,9 @@ int main(int argc, char **argv)
         with_disk = true;
     }
     static uint8_t fdt[RV32_FDT_CAP];
-    uint32_t fdt_n = rv32_fdt_make(fdt, ram_size, args, iat, ilen, true);
+    uint8_t seed[64];
+    arc4random_buf(seed, sizeof seed);
+    uint32_t fdt_n = rv32_fdt_make(fdt, ram_size, args, iat, ilen, true, seed, sizeof seed);
     if (!fdt_n) return 1;
     rv32_ram_write(&m, RV32_FDT_AT(ram_size), fdt, fdt_n);
 

@@ -238,6 +238,11 @@ void     rv32_resume(rv32_t *m, uint8_t *const *chunks, const rv32_host_t *host)
 void     rv32_blk_set(rv32_t *m, uint32_t sectors, bool ro);
 
 /* The device tree for this machine into out (RV32_FDT_CAP bytes): its
- * size, or 0 if it did not fit. It goes at RV32_FDT_AT(ram_size). */
+ * size, or 0 if it did not fit. It goes at RV32_FDT_AT(ram_size). seed:
+ * random bytes from the host for the kernel's entropy (/chosen/rng-seed,
+ * which Linux credits): without them the first getrandom() waits while
+ * the kernel makes entropy from the timer's jitter, 31 M instructions of
+ * the boot (udhcpc's, measured). */
 uint32_t rv32_fdt_make(uint8_t *out, uint32_t ram_size, const char *bootargs,
-                       uint32_t initrd_at, uint32_t initrd_len, bool with_net);
+                       uint32_t initrd_at, uint32_t initrd_len, bool with_net,
+                       const uint8_t *seed, uint32_t seed_len);

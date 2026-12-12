@@ -2,6 +2,6 @@
 # P4OS - Linux: root's shell on the console at once (getty -l), as login
 # would leave it: the board's own screen, nobody else at it.
 cd /root
-export HOME=/root USER=root LOGNAME=root SHELL=/bin/sh
+export HOME=/root USER=root LOGNAME=root SHELL=/bin/sh P4_CONSOLE=1
 cat /etc/motd
 exec /bin/sh -l

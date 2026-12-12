@@ -11,6 +11,6 @@ rm -f "$T/root/.profile"
 # million instructions): no syslogd and klogd (dmesg reads the kernel's
 # own), no sysctl, no modules, no crond, no saved random seed. The
 # network stays.
-for s in S01seedrng S01syslogd S02klogd S02sysctl S11modules S50crond; do
+for s in S01seedrng S01syslogd S02klogd S02sysctl S11modules S40network S50crond; do
     rm -f "$T/etc/init.d/$s"
 done

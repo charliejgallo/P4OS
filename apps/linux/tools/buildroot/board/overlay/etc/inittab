@@ -1,0 +1,7 @@
+# P4OS - Linux: one script to boot (rcS), root's shell on the console.
+# Buildroot's own runs a process for each sysinit line; on a machine of
+# some 8 M instructions a second each is a fraction of a second.
+::sysinit:/etc/init.d/rcS
+ttyS0::respawn:/sbin/getty -n -l /sbin/autologin -L ttyS0 0 xterm-256color
+::shutdown:/etc/init.d/rcK
+::shutdown:/bin/umount -a -r

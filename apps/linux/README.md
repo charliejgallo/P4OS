@@ -192,7 +192,8 @@ Built by buildroot 2026.02.3 from `tools/buildroot/configs/p4os_rv32_defconfig`
 (RV32IMA, ilp32, musl), with the kernel's config made from
 `board/linux.fragment` by `allnoconfig` (`mkimage.sh config`) and kept as
 `board/linux.config`. The console logs root in (`/sbin/autologin`), the
-profile sets the size and a prompt in colour, `eth0` asks for DHCP.
+profile sets the size and a prompt in colour; `eth0` is 10.0.2.15,
+set in `rcS` (the app's network gives that by DHCP too).
 
 | | version | licence | source |
 |---|---|---|---|
@@ -260,6 +261,24 @@ to 91 k. The fetch TLB of 64 entries missed some 200 k times to the prompt
 (and 265 k in 60 M instructions of a shell loop: its code is many pages);
 with 256, about 30 k. The data TLB went to 512 entries (57 k). The three
 sets are 30 KB of PSRAM. The log's TLB misses count the fetch's too now.
+
+**Then (the boot itself):** the board's run of e955d6e7 (32-42 k TLB
+misses each 5 s, the prompt at 18.5 s at 7.5 M a second) still had its
+old disk, with buildroot's boot. On the Mac, an instruction count at
+each of the console's lines showed where the 91 M went:
+
+| | before | after |
+|---|---|---|
+| the kernel: BLAKE2s's self test at boot | 8 M | 0 (`CONFIG_CRYPTO_MANAGER_DISABLE_TESTS`) |
+| the kernel, all of it | 19.5 M | 11.1 M |
+| udhcpc's first `getrandom()`, the kernel making entropy from the timer's jitter | ~9 M | 0: random bytes from the host in `/chosen/rng-seed` (`aos_hal_random`), which Linux credits |
+| udhcpc's script, deconfig and bound | ~18 M | 0: the address is the app's own network's, always 10.0.2.15, set in `rcS` |
+| buildroot's inittab, a process each sysinit line | | one `rcS` |
+| **to the prompt** | **91 M** | **34.6 M** |
+
+At the board's 7.5 M a second, some 5 s after the kernel is read (0.5 s).
+The CPU's load in the log is the time in the loop: WFI's sleep is not in
+it.
 
 **In the simulator:** the whole app (the pack onto the card, booting,
 the console, DHCP, ping and wget through the network, saving and coming

@@ -35,6 +35,10 @@ CONFIG_RISCV_SLOW_UNALIGNED_ACCESS=y
 
 # small
 CONFIG_EXPERT=y
+# the crypto library's self tests at boot (BLAKE2s's alone was 8 M
+# instructions) are off only with the crypto API's switch
+CONFIG_CRYPTO=y
+CONFIG_CRYPTO_MANAGER_DISABLE_TESTS=y
 CONFIG_CC_OPTIMIZE_FOR_SIZE=y
 CONFIG_SLUB=y
 CONFIG_SLUB_TINY=y

@@ -132,7 +132,8 @@ static void dev(fdt_t *f, const char *name, const char *compat, uint32_t addr, u
 }
 
 uint32_t rv32_fdt_make(uint8_t *out, uint32_t ram_size, const char *bootargs,
-                       uint32_t initrd_at, uint32_t initrd_len, bool with_net)
+                       uint32_t initrd_at, uint32_t initrd_len, bool with_net,
+                       const uint8_t *seed, uint32_t seed_len)
 {
     static uint8_t sblock[FDT_CAP];
     static fdt_t f;
@@ -149,6 +150,7 @@ uint32_t rv32_fdt_make(uint8_t *out, uint32_t ram_size, const char *bootargs,
     node(&f, "chosen");
     prop_str(&f, "bootargs", bootargs);
     prop_str(&f, "stdout-path", "/soc/serial@f4000000");
+    if (seed && seed_len) prop(&f, "rng-seed", seed, seed_len);
     if (initrd_len) {
         prop_u32(&f, "linux,initrd-start", initrd_at);
         prop_u32(&f, "linux,initrd-end", initrd_at + initrd_len);

@@ -368,7 +368,9 @@ static bool cold_boot(void)
         fclose(f);
     }
     uint8_t *fdt = lnx_psram(RV32_FDT_CAP);
-    uint32_t fdt_n = fdt ? rv32_fdt_make(fdt, R.ram_size, args, 0, 0, true) : 0;
+    uint8_t seed[64];
+    aos_hal_random(seed, sizeof seed);
+    uint32_t fdt_n = fdt ? rv32_fdt_make(fdt, R.ram_size, args, 0, 0, true, seed, sizeof seed) : 0;
     if (fdt_n) rv32_ram_write(R.m, RV32_FDT_AT(R.ram_size), fdt, fdt_n);
     free(fdt);
     if (!fdt_n) {
