@@ -5,10 +5,8 @@
 # screen where its cursor can go (the question goes out on stderr, the
 # answer it prints is not needed), before every prompt on the console.
 P4_ASK=
-if [ "$(tty)" = /dev/ttyS0 ]; then
-    resize >/dev/null
-    P4_ASK='$(resize >/dev/null)'
-fi
+[ "$(tty)" = /dev/ttyS0 ] && P4_ASK='$(resize >/dev/null)'
+
 export PS1="$P4_ASK"'\[\e[1;32m\]\u@\h\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '
 unset P4_ASK
 alias ls='ls --color=auto'

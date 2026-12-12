@@ -214,7 +214,7 @@ RAM, the host's instructions counted by the processor with
 | | instructions | Mac's instructions an emulated one | time |
 |---|---|---|---|
 | the kernel, to user mode | 19 M | | |
-| to the prompt (init scripts, DHCP, login, the profile) | 118 M | 26.7 | 0.33 s (355 M/s) |
+| to the prompt (init scripts, DHCP, login, the profile) | 118 M, now 91 M | 26.7 | 0.33 s (355 M/s), now 0.25 s |
 | a shell loop of 20,000 turns (`while [ $i -lt 20000 ]`) | 385 M | | 1.46 s (264 M/s) |
 
 The first runs gave 3.2 M TLB misses to the prompt; nearly all were the
@@ -225,10 +225,28 @@ page is one translation: 0.65 M misses. A bigger TLB (1024 or 4096
 entries) changed nothing; the misses that are left come from new address
 spaces, which keep the kernel's global pages.
 
-**On the board:** to be measured (the log's lines above). At the Mac's
-ratio and DOS's (some 1.5 of the board's cycles for each of the Mac's
-instructions), some 8-10 M instructions a second: the prompt in 12-15 s
-the first time, at once when it comes back from a snapshot.
+**On the board** (551bffdd, 2026-12-12, the RAM in pieces, 12 MB):
+
+- the prompt 20.2 s after power on, user mode at 4.3 s (the kernel's
+  4 MB read from the card and its 19 M instructions);
+- idle at the prompt: 0.04-0.06 M instructions a second, 1% of the core,
+  some 100 WFI a second;
+- `sl` running: 7.5-7.9 M instructions a second while busy, **46-48 of
+  the core's cycles an instruction** (the loop, its I/O included), 63-69%
+  of the core (the rest asleep between the train's frames); 7-10 k TLB
+  misses and 3-4.5 k device accesses a second, at a few hundred cycles
+  each under 1% of the core either;
+- during the boot, windows of 1.8 M a second at 199 cycles an
+  instruction with few TLB misses: the disk (the card's reads happen
+  inside the loop, when the guest notifies the disk).
+
+**Then:** the boot does less (no syslogd, klogd, sysctl, crond, modules
+nor random seed; root's shell without login): 118 -> 91 M instructions to
+the prompt. The disk does not seek when a request follows the last one (a
+seek backwards on FAT walks the file's chain of clusters from its start),
+the kernel is read straight into the RAM's pieces 256 KB at a time, and
+the 5 s line says the disk's time, requests, seeks and KB, and the
+instructions a second without the disk's time.
 
 **In the simulator:** the whole app (the pack onto the card, booting,
 the console, DHCP, ping and wget through the network, saving and coming

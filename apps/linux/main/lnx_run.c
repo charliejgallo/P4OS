@@ -76,6 +76,8 @@ static struct {
     int      disk;                      /* a file descriptor, -1 none */
     uint32_t disk_sectors;
     bool     disk_ro;
+    uint32_t disk_pos;                  /* the file's position, in sectors (UINT32_MAX unknown) */
+    uint32_t st_disk_us, st_rd_kb, st_wr_kb, st_reqs, st_seeks;     /* for the 5 s line */
 
     uint8_t  inq[INQ];
     volatile uint32_t in_h, in_t;
@@ -110,20 +112,47 @@ static uint32_t h_unix(void *u)
     return aos_hal_time_is_valid() ? (uint32_t)time(NULL) : 0;
 }
 
+/* The disk's file is on FAT: a seek backwards walks its chain of clusters
+ * from the start, so a request that follows the last one does not seek.
+ * Each request's time goes to the log (the 5 s line's "disk"). */
+static bool disk_seek(uint32_t lba)
+{
+    if (R.disk_pos == lba) return true;
+    R.disk_pos = UINT32_MAX;
+    if (lseek(R.disk, (off_t)lba * 512, SEEK_SET) < 0) return false;
+    R.disk_pos = lba;
+    R.st_seeks++;
+    return true;
+}
+
 static bool h_disk_read(void *u, uint32_t lba, void *buf, uint32_t n)
 {
     (void)u;
-    if (R.disk < 0 || lseek(R.disk, (off_t)lba * 512, SEEK_SET) < 0) return false;
-    return read(R.disk, buf, (size_t)n * 512) == (ssize_t)n * 512;
+    if (R.disk < 0) return false;
+    uint64_t t = aos_hal_uptime_us();
+    bool ok = disk_seek(lba) && read(R.disk, buf, (size_t)n * 512) == (ssize_t)n * 512;
+    R.disk_pos = ok ? lba + n : UINT32_MAX;
+    R.st_disk_us += (uint32_t)(aos_hal_uptime_us() - t);
+    R.st_rd_kb += n / 2;
+    R.st_reqs++;
+    return ok;
 }
 
 static bool h_disk_write(void *u, uint32_t lba, const void *buf, uint32_t n)
 {
     (void)u;
     if (R.disk < 0) return false;
-    if (!n) return fsync(R.disk) == 0;          /* a flush */
-    if (lseek(R.disk, (off_t)lba * 512, SEEK_SET) < 0) return false;
-    return write(R.disk, buf, (size_t)n * 512) == (ssize_t)n * 512;
+    uint64_t t = aos_hal_uptime_us();
+    bool ok;
+    if (!n) ok = fsync(R.disk) == 0;            /* a flush */
+    else {
+        ok = disk_seek(lba) && write(R.disk, buf, (size_t)n * 512) == (ssize_t)n * 512;
+        R.disk_pos = ok ? lba + n : UINT32_MAX;
+        R.st_wr_kb += n / 2;
+    }
+    R.st_disk_us += (uint32_t)(aos_hal_uptime_us() - t);
+    R.st_reqs++;
+    return ok;
 }
 
 static void log_byte(uint8_t c)
@@ -260,6 +289,7 @@ static bool open_disk(void)
     struct stat st;
     R.disk_sectors = fstat(R.disk, &st) == 0 && st.st_size > 0 ? (uint32_t)(st.st_size / 512) : 0;
     R.disk_ro = ro;
+    R.disk_pos = 0;
     aos_hal_log(LX_TAG, "disk %s: %u MB%s", p, (unsigned)(R.disk_sectors / 2048), ro ? ", read only" : "");
     return true;
 }
@@ -287,36 +317,40 @@ static bool cold_boot(void)
 {
     char p[LX_PATH_MAX];
     lnx_sys_path(&R.sys, "Image", p, sizeof p);
-    FILE *f = fopen(p, "rb");
-    if (!f) {
+    int fd = open(p, O_RDONLY);
+    if (fd < 0) {
         set_err(_("No está el kernel (Image)"));
         return false;
     }
-    fseek(f, 0, SEEK_END);
-    long klen = ftell(f);
-    fseek(f, 0, SEEK_SET);
+    struct stat kst;
+    long klen = fstat(fd, &kst) == 0 ? (long)kst.st_size : 0;
     if (!R.ram_size) {
-        fclose(f);
+        close(fd);
         set_err(_("Falta memoria"));
         return false;
     }
     if (klen <= 64 || (uint32_t)klen + (3u << 20) > R.ram_size) {
-        fclose(f);
+        close(fd);
         set_err(_("El kernel no entra en la memoria"));
         return false;
     }
     ram_zero();
     rv32_init(R.m, R.chunk, R.ram_size, &s_host, RV32_FDT_AT(R.ram_size));
+    /* straight into the RAM's pieces, 256 KB a read: no copy, few calls */
+    uint64_t t0 = aos_hal_uptime_us();
     size_t got = 0;
-    uint8_t *buf = lnx_psram_raw(32 * 1024);
-    while (buf && got < (size_t)klen) {
-        size_t k = fread(buf, 1, (size_t)klen - got > 32768 ? 32768 : (size_t)klen - got, f);
-        if (!k || !rv32_ram_write(R.m, (uint32_t)got, buf, (uint32_t)k)) break;
-        got += k;
+    while (got < (size_t)klen) {
+        size_t want = (size_t)klen - got;
+        size_t room = RV_CHUNK - (got & (RV_CHUNK - 1));
+        if (want > room) want = room;
+        if (want > 256 * 1024) want = 256 * 1024;
+        ssize_t k = read(fd, rv32_page(R.m, (uint32_t)got), want);
+        if (k <= 0) break;
+        got += (size_t)k;
         R.progress = (uint8_t)(got * 100 / (size_t)klen);
     }
-    free(buf);
-    fclose(f);
+    close(fd);
+    aos_hal_log(LX_TAG, "the kernel read in %u ms", (unsigned)((aos_hal_uptime_us() - t0) / 1000));
     if (got != (size_t)klen) {
         set_err(_("No se pudo leer el kernel"));
         return false;
@@ -324,7 +358,7 @@ static bool cold_boot(void)
 
     char args[256] = "earlycon console=ttyS0 root=/dev/vda rw rootwait";
     lnx_sys_path(&R.sys, "cmdline.txt", p, sizeof p);
-    f = fopen(p, "r");
+    FILE *f = fopen(p, "r");
     if (f) {
         char t[256];
         if (fgets(t, sizeof t, f)) {
@@ -529,6 +563,9 @@ static void stats(uint32_t dt_ms, uint64_t instr, uint64_t busy_us, uint64_t loo
     R.mips = (float)(uint32_t)instr / (dt_ms * 1000.0f);
     R.load = (float)(uint32_t)busy_us / (dt_ms * 10.0f);
     float busy_mips = busy_us ? (float)(uint32_t)instr / (float)(uint32_t)busy_us : 0;
+    /* and without the time the disk took (inside the loop: a virtio request is read then) */
+    uint32_t cpu_us = busy_us > R.st_disk_us ? (uint32_t)busy_us - R.st_disk_us : 0;
+    float cpu_mips = cpu_us ? (float)(uint32_t)instr / (float)cpu_us : 0;
     char boot[96];
     uint32_t now = (uint32_t)((aos_hal_uptime_us() - R.t_on) / 1000);
     if (R.prompt_ms)
@@ -544,11 +581,15 @@ static void stats(uint32_t dt_ms, uint64_t instr, uint64_t busy_us, uint64_t loo
     uint32_t cpi10 = instr ? (uint32_t)((float)(uint32_t)loop_cycles * 10.0f / (float)(uint32_t)instr) : 0;
     uint32_t nin = 0, nout = 0;
     lnx_net_stats(&nin, &nout);
-    aos_hal_log(LX_TAG, "%.2f M instructions/s, cpu %.0f%% (%.2f M/s busy, %u.%u cycles an instruction in the loop), %s; "
-                "traps %u, irqs %u, tlb misses %u, mmio %u, wfi %u, frames %u in %u out",
-                (double)R.mips, (double)R.load, (double)busy_mips, (unsigned)(cpi10 / 10), (unsigned)(cpi10 % 10),
+    aos_hal_log(LX_TAG, "%.2f M instructions/s, cpu %.0f%% (%.2f M/s busy, %.2f M/s without the disk, %u.%u cycles an instruction in the loop), %s; "
+                "traps %u, irqs %u, tlb misses %u, mmio %u, wfi %u, frames %u in %u out; "
+                "disk %u ms (%u requests, %u seeks, %u KB read, %u KB written)",
+                (double)R.mips, (double)R.load, (double)busy_mips, (double)cpu_mips, (unsigned)(cpi10 / 10), (unsigned)(cpi10 % 10),
                 R.resumed ? "resumed" : boot, (unsigned)m->n_traps, (unsigned)m->n_irqs, (unsigned)m->n_tlbmiss,
-                (unsigned)m->n_mmio, (unsigned)m->n_wfi, (unsigned)nin, (unsigned)nout);
+                (unsigned)m->n_mmio, (unsigned)m->n_wfi, (unsigned)nin, (unsigned)nout,
+                (unsigned)(R.st_disk_us / 1000), (unsigned)R.st_reqs, (unsigned)R.st_seeks,
+                (unsigned)R.st_rd_kb, (unsigned)R.st_wr_kb);
+    R.st_disk_us = R.st_rd_kb = R.st_wr_kb = R.st_reqs = R.st_seeks = 0;
     m->n_traps = m->n_irqs = m->n_tlbmiss = m->n_mmio = m->n_wfi = 0;
 }
 
