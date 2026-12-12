@@ -274,3 +274,44 @@ MODELS = {
     "demo.ti99": {"a": ti99_a, "b": ti99_b},
     "demo.amiga": {"a": amiga_a, "b": amiga_b},
 }
+
+
+# -- Linux (a RISC-V machine that boots Linux) -----------------------------
+# Our own chubby penguin, in the spirit of the app's icon: not Larry Ewing's
+# Tux drawing.
+
+LX_TOP, LX_BOT = "#6A7AA0", "#161B26"
+
+
+def linux_a(mini):
+    """A chubby penguin: black body, white belly, yellow beak and feet."""
+    tile(LX_TOP, LX_BOT)
+    black, white, yel = glossy("#1C1D22"), glossy("#F4F2EA"), glossy("#F5B728")
+    parts = [ball((0, -0.08, 0.16), 0.27, black, scale=(1.0, 1.15, 0.75)),
+             ball((0, 0.2, 0.2), 0.17, black, scale=(1, 0.95, 0.85)),
+             ball((0, -0.12, 0.3), 0.19, white, scale=(1, 1.2, 0.35))]
+    for e in (-1, 1):
+        parts += [ball((e * 0.065, 0.24, 0.32), 0.05, white, scale=(1, 1.3, 0.45)),
+                  ball((e * 0.06, 0.235, 0.345), 0.022, plastic("#16161A"))]
+        parts.append(ball((e * 0.12, -0.42, 0.06), 0.09, yel, scale=(1.4, 0.7, 0.45)))
+        if not mini:
+            parts.append(ball((e * 0.27, -0.06, 0.16), 0.08, black, scale=(0.6, 1.5, 0.7)))
+    parts.append(ball((0, 0.15, 0.34), 0.06, yel, scale=(1.5, 0.75, 0.5)))
+    group(parts, loc=(0, 0.04, 0.0), rot=(-12, 8, 0), scale=1.0)
+
+
+def linux_b(mini):
+    """A terminal waiting at its prompt: $_."""
+    tile(LX_TOP, LX_BOT)
+    parts = [rbox((0, 0.02, 0.06), (0.8, 0.62, 0.12), 0.06, plastic("#2C2F36", 0.35)),
+             rbox((0, 0.24, 0.125), (0.8, 0.1, 0.01), 0.04, plastic("#4A5060", 0.4)),
+             rbox((0, -0.04, 0.125), (0.7, 0.42, 0.01), 0.03, glossy("#0E1014")),
+             text("$", glow("#5CFF9A", 1.6), size=0.24 if not mini else 0.3, depth=0.02, bevel=0.004, c=(-0.18, -0.04, 0.13)),
+             rbox((0.0, -0.13, 0.14), (0.14, 0.035, 0.01), 0.008, glow("#5CFF9A", 2.0))]
+    if not mini:
+        for i, c in enumerate(("#FF5F57", "#FFBD2E", "#28C840")):
+            parts.append(cyl((-0.32 + i * 0.07, 0.24, 0.135), 0.022, 0.01, glossy(c)))
+    group(parts, loc=(0, 0, 0.02), rot=(-16, 10, 0), scale=1.0)
+
+
+MODELS["demo.linux"] = {"a": linux_a, "b": linux_b}

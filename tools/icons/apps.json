@@ -1800,6 +1800,19 @@
     "a": "la computadora blanca con su disquetera",
     "b": "un disquete de 3½"
    }
+  },
+  {
+   "id": "demo.linux",
+   "name": "Linux",
+   "group": "emuladores",
+   "colors": [
+    "#4A5A78",
+    "#161B26"
+   ],
+   "juguete": {
+    "a": "un pingüino gordito",
+    "b": "una terminal con $_"
+   }
   }
  ]
 }
