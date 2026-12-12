@@ -124,3 +124,24 @@ ART = {}
 
 # The user's choice (2026-12-10): a for all seven.
 ART.update({app: v["a"] for app, v in VARIANTS.items()})
+
+
+def linux_a(m):
+    """A chubby penguin."""
+    body = P("M60,14 C42,14 36,32 38,48 C30,62 26,80 32,94 C38,104 82,104 88,94 C94,80 90,62 82,48 C84,32 78,14 60,14 Z")
+    belly = P("M60,46 C48,48 44,66 46,82 C48,94 72,94 74,82 C76,66 72,48 60,46 Z")
+    fills = C(52, 32, 3.5) + C(68, 32, 3.5) + poly([(54, 38), (66, 38), (60, 44)])
+    if not m.mini:
+        fills += P("M34,100 Q44,94 52,102 Z") + P("M86,100 Q76,94 68,102 Z")
+    return body + belly, fills
+
+
+def linux_b(m):
+    """A terminal at its prompt."""
+    T = ('<text x="34" y="76" font-family="Courier" font-weight="bold" font-size="34">$</text>')
+    lines = R(12, 22, 96, 76, 10) + L(12, 38, 108, 38)
+    return lines, T + R(58, 68, 20, 6, 2)
+
+
+VARIANTS["demo.linux"] = {"a": linux_a, "b": linux_b}
+PAIRS["demo.linux"] = ("#FFE08A", "#7A8CC8")
