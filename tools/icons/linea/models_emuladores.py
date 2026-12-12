@@ -145,3 +145,5 @@ def linux_b(m):
 
 VARIANTS["demo.linux"] = {"a": linux_a, "b": linux_b}
 PAIRS["demo.linux"] = ("#FFE08A", "#7A8CC8")
+
+ART["demo.linux"] = linux_a          # the user's choice (2026-12-12)
