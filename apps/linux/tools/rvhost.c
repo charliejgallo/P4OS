@@ -12,7 +12,8 @@
  * again, as many times as there are ^-separated pieces. -w can be a list
  * too (^-separated): one text a step, the last one for the rest.
  * Every 5 s (with -v) a line with the instructions a second, as the app's
- * log has it.
+ * log has it. -l M runs it no faster than M million instructions a second
+ * (the board's 7.5, say), so what waits on the clock shows as on the board.
  *
  * The network card is there, as in the app, with only ARP and DHCP
  * answered (the guest gets 10.0.2.15 and boots without waiting for it):
@@ -187,10 +188,10 @@ int main(int argc, char **argv)
     const char *args = "earlycon console=ttyS0 root=/dev/vda rw";
     const char *keys = NULL;
     uint32_t mb = 64;
-    double max_m = 0;
+    double max_m = 0, limit_m = 0;
     bool verbose = false;
     int o;
-    while ((o = getopt(argc, argv, "k:i:d:m:a:w:s:n:qv")) != -1) {
+    while ((o = getopt(argc, argv, "k:i:d:m:a:w:s:n:l:qv")) != -1) {
         switch (o) {
         case 'k': kernel = optarg; break;
         case 'i': initrd = optarg; break;
@@ -200,6 +201,7 @@ int main(int argc, char **argv)
         case 'w': s_waits = optarg; break;
         case 's': keys = optarg; break;
         case 'n': max_m = atof(optarg); break;
+        case 'l': limit_m = atof(optarg); break;
         case 'q': s_quiet = true; break;
         case 'v': verbose = true; break;
         default:
@@ -282,6 +284,19 @@ int main(int argc, char **argv)
     char keybuf[256];
     const char *kp = keys;
     for (;;) {
+        if (limit_m > 0) {
+            /* not ahead of the board: the instructions so far at limit_m a
+             * second, against the clock (the idle time counted too) */
+            static uint64_t lim0, ins0;
+            if (!lim0) lim0 = now_us(NULL);
+            uint64_t due = lim0 + (uint64_t)((double)(m.instret - ins0) / limit_m);
+            uint64_t t = now_us(NULL);
+            if (due > t + 1000) usleep((useconds_t)(due - t));
+            if (t > due + 100000) {                 /* it waited (WFI): start again from here */
+                lim0 = t;
+                ins0 = m.instret;
+            }
+        }
         int r = rv32_run(&m, 4096);
         rv32_service(&m);
         if (s_reply_n && rv32_net_rx(&m, s_reply, s_reply_n)) s_reply_n = 0;

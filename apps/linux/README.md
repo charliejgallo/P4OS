@@ -277,6 +277,10 @@ each of the console's lines showed where the 91 M went:
 | **to the prompt** | **91 M** | **34.6 M** |
 
 At the board's 7.5 M a second, some 5 s after the kernel is read (0.5 s).
+Run that slow on the Mac (`rvhost -l 7.5`, the clock against the
+instructions): the prompt at 5.0 s, nothing of it waiting (no timer,
+retry nor sleep on the way). `quiet` on the kernel's line would save 0.4 M
+instructions (0.05 s): its lines stay on the screen.
 The CPU's load in the log is the time in the loop: WFI's sleep is not in
 it.
 
