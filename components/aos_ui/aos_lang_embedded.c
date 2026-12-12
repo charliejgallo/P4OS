@@ -4708,6 +4708,6 @@ static const aos_lang_file_t files_en[] = {
 };
 
 const aos_lang_pack_t aos_lang_packs[] = {
-    { "en", "English", 4287, 0, files_en, 1 },
+    { "en", "English", 4288, 0, files_en, 1 },
 };
 const int aos_lang_pack_count = 1;
