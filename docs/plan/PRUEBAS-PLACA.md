@@ -21,6 +21,10 @@ se prueba.
       la placa se reinició con Linux abierto), 7,4-7,7 M por segundo
       arrancando. Salir con la flecha guarda la máquina y **volver la
       retoma en 1,6 s**, con la pantalla como estaba.
+      e955d6e7 (las atómicas por la TLB, una TLB más grande): los fallos de
+      TLB arrancando bajan de 205-223 mil a 32-42 mil cada 5 s, pero el
+      prompt casi igual: **18,5 s**. 91 M instrucciones a ~7,5 M/s son 12 s;
+      el resto parecen esperas del arranque del guest (DHCP, init).
 
 ## Después de la 0.39.1 (2026-12-09)
 
