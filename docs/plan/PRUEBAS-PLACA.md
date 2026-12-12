@@ -5,6 +5,17 @@ simulador, contra servidores falsos en la Mac. Este archivo junta, en un solo
 lugar, lo que **sólo la placa puede confirmar**, para ir tachando a medida que
 se prueba.
 
+## Después de la 0.40.1 (2026-12-12)
+
+- [x] **Linux** (`apps/linux`, rama `claude/app-linux-16a7eb`, 551bffdd):
+      el pack (7,2 MB) se descomprime en la tarjeta en 14 s la primera
+      vez. Con la RAM en un bloque de 8 MB no arrancaba (el más grande
+      libre, 6656 KB); con la RAM en pedazos de 1 MB arranca: Linux 6.12
+      en modo usuario a los 4,3 s y **el prompt a los 20,2 s**, con DHCP.
+      Quieto, 1 % de CPU; con `sl` corriendo, 5 M instrucciones por
+      segundo al 63-69 % (**7,5-7,9 M ocupado**, 45-48 ciclos por
+      instrucción).
+
 ## Después de la 0.39.1 (2026-12-09)
 
 - [x] **Arduboy** (`apps/arduboy`, mergeada a `main`): en la placa, CastleBoy
