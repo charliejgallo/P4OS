@@ -1528,6 +1528,13 @@ proyecto).
   se cae al cerrar una app grande abierta desde otra página; la 0.40.0
   publicada lo tiene). El usuario prefirió esperar más cambios antes de
   sacarla (2026-12-12).
+- **La 0.41.0 salió el 2026-12-13** (tag `v0.41.0` en `540f45e9`): la app
+  Linux (un RISC-V emulado que arranca Linux 6.12, el prompt en 7 s en la
+  placa), el arreglo del inicio al cerrar una app grande (`fe5aacaa`) y los
+  íconos con 134 apps. `linux_p4.pak` (7 MB) subido a `v0.40.1` y en
+  `CARRIED_PACKS`; los íconos también a `v0.40.1`. Borrador con 95
+  archivos, las 659 referencias sin un error; "Nuevas": Linux. Publicada,
+  `releases/latest` sirve su catálogo.
 
 ## Preguntas abiertas
 
