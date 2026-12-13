@@ -110,14 +110,19 @@
   "sha256": "1da5fb3b4f682c4bab066033afe6770ad6573d4f88f9a35603004bc5e22a669c"
  },
  "juguete.pak": {
-  "tag": "v0.39.1",
-  "size": 5521674,
-  "sha256": "a4bee0b5d4e3dff6860d6bf61aec35a91f53bccf517290b14116e20078feeaa2"
+  "tag": "v0.40.1",
+  "size": 5556136,
+  "sha256": "81d27ce043f874991b3f3d4653b0daca12d646c4f75de2b3caa0253e7f68adc1"
  },
  "linea.pak": {
-  "tag": "v0.39.1",
-  "size": 4142153,
-  "sha256": "4feb7b8671a29a11289f07a86f8726a87ec1cbc12e8a784c362431e7a71ad8a1"
+  "tag": "v0.40.1",
+  "size": 4174417,
+  "sha256": "cd045f5a60c836db9eecd07ca5426b7dabf2756bde6ecaf69a063293bf80d253"
+ },
+ "linux_p4.pak": {
+  "tag": "v0.40.1",
+  "size": 7166704,
+  "sha256": "388b9ca122a54d75fa42bd6878522193449120373fa96a3efab1ea817b57e811"
  },
  "lumbre_p4.pak": {
   "tag": "v0.35.1",

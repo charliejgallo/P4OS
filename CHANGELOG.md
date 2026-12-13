@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.41.0 — 2026-12-13
+
+- **Linux** (`apps/linux`), a new app of the Store: a RISC-V computer
+  emulated on the board (RV32IMA with Sv32 paging, after semu) that boots
+  a real Linux 6.12 with an MMU to a root shell, with busybox, htop, `sl`
+  and ascii-invaders. Its interpreter runs some 7.5 million instructions a
+  second on the board; the prompt is up 7 s after power on, and closing
+  the app keeps the whole machine on the card, back in 1.6 s. Linux has
+  the board's network (DHCP, `ping`, `wget`; 10.0.2.2 is the board). The
+  kernel and its 32 MB ext4 disk come as a pack of 7 MB; a newer pack's
+  disk is offered in place of yours, which is kept as `rootfs.ext4.old`.
+  In French, Italian and Portuguese too, and in both icon styles (the
+  packs have 134 apps).
+- **Fixed: closing a big app opened from a page other than the first
+  could restart the board** (DOS or the Amiga, say): the home screen,
+  let go for the app, was asked to scroll before it was made again.
+
 ## 0.40.1 — 2026-12-11
 
 The DOS app, updated in the Store; the firmware is 0.40.0's.
