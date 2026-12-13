@@ -206,6 +206,12 @@ figure.banner img { display: block; width: 100%; border-radius: var(--radius); b
 .machine p.needs { font-size: 13px; color: var(--warn); }
 .machine p.needs.free { color: var(--ok); }
 .machine p.needs::before { content: "● "; }
+/* Linux, the wide block before the machines */
+.tool.linux { margin-top: 18px; }
+.tool.linux .m-head { margin-bottom: 8px; }
+.tool.linux .m-head h3 { font-size: 22px; margin: 0; }
+.tool.linux .m-head .ico { width: 44px; height: 44px; }
+
 /* a capture that is not a phone's shape (Windows on the DOS card): at its own */
 .machine > img { cursor: zoom-in; }
 .machine > img.shot-wide { aspect-ratio: auto; object-fit: contain; }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>P4OS – an iPhone-style operating system for the ESP32-P4</title>
 <meta name="description" content="P4OS is an open-source, iPhone-style operating system for the ESP32-P4 (Waveshare ESP32-P4-WIFI6-Touch-LCD-5) and a workshop assistant: USB analyser, RTL-SDR radio, logic analyser, I2C/SPI/1-Wire tools, SWD programmer, CAN, Modbus and DMX, and an app Store with 90+ apps and games. Install it from Chrome over USB.">
-<meta name="keywords" content="P4OS, ESP32-P4, ESP32-P4 operating system, Waveshare ESP32-P4-WIFI6-Touch-LCD-5, ESP32 OS, USB analyzer, RTL-SDR, logic analyzer, I2C scanner, SWD programmer, CAN bus, Modbus, DMX, Amiga emulator, C64 emulator, ZX Spectrum emulator, FreeDOS, Windows 3.1, ScummVM, TI-99/4A, Arduboy, ESP-IDF, LVGL, web installer">
+<meta name="keywords" content="P4OS, ESP32-P4, ESP32-P4 operating system, Waveshare ESP32-P4-WIFI6-Touch-LCD-5, ESP32 OS, USB analyzer, RTL-SDR, logic analyzer, I2C scanner, SWD programmer, CAN bus, Modbus, DMX, Amiga emulator, C64 emulator, ZX Spectrum emulator, FreeDOS, Windows 3.1, Linux on ESP32, RISC-V emulator, ScummVM, TI-99/4A, Arduboy, ESP-IDF, LVGL, web installer">
 <link rel="canonical" href="@@BASE@@">
 <meta name="theme-color" content="#0b0b12">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -73,7 +73,7 @@
       @@APP_COUNT@@ more from the microSD card, @@GAME_COUNT@@ of them games.</p>
     <p>Since 0.40, <a href="#retro">seven old computers</a>: an Amiga 500, a Commodore 64 and 128, a ZX
       Spectrum, a PC booting FreeDOS, ScummVM, a TI-99/4A and the Arduboy, beside an emulator of fourteen
-      consoles.</p>
+      consoles; and since 0.41, <a href="#linux">Linux 6.12</a> booting on an emulated RISC-V in 7 seconds.</p>
     <p>And a <a href="#workshop">workshop assistant</a>: a USB analyser, a software radio, a logic analyser,
       I2C, SPI and 1-Wire with 112 sensors, a programmer for other chips, CAN, Modbus and DMX, each tried on
       the bench. Open source, MIT licence.</p>
@@ -361,8 +361,9 @@
 <section id="retro" class="retro">
   <h2>Old computers and emulators</h2>
   <p class="intro">Since 0.40, seven machines of the eighties and nineties, each its own app in the Store,
-    written or adapted for the board, beside the <strong>Emulator</strong> and its fourteen consoles; all
-    <strong>played on the real board at the real machine's speed</strong>.
+    written or adapted for the board, beside the <strong>Emulator</strong> and its fourteen consoles, and since
+    0.41 <a href="#linux">a real Linux</a> on an emulated RISC-V; all <strong>played on the real board at the
+    real machine's speed</strong>.
     They work by touch (on-screen keyboards and joysticks that can be hidden), with a USB or Bluetooth
     keyboard, mouse or gamepad, upright or lying down.</p>
   <figure class="banner"><img loading="lazy" src="img/release-0.40-retro.jpg" width="2034" height="562" alt="The seven apps side by side: the Amiga's disk list, the Commodore 128 in 80 columns, a ZX Spectrum game, a sudoku under DOS, a ScummVM adventure, the TI-99/4A and an Arduboy game"></figure>
@@ -375,6 +376,36 @@
       in the Store. The Emulator brings no game or BIOS either: its consoles play yours, and the same goes for
       Windows on the PC.</p>
   </div>
+
+  <article id="linux" class="tool linux">
+    <div class="tool-text">
+      <div class="m-head"><!-- @@ICON demo.linux @@ --><h3>Linux, since 0.41</h3></div>
+      <p>After the old computers and Windows 3.11, <strong>a modern operating system</strong>: a 32-bit RISC-V computer
+        emulated on the board (RV32IMA with Sv32 paging, an interrupt controller, a serial port, virtio disk and
+        network, after the <a href="https://github.com/sysprog21/semu">semu</a> machine, with an interpreter written
+        for the P4) boots a stock <strong>Linux 6.12</strong> with an MMU, virtual memory and real processes, to a
+        root shell.</p>
+      <ul>
+        <li><strong>The prompt in 7 s</strong> after power on, about <strong>7.5 million instructions a
+          second</strong>, and 1 % of a core while the shell waits.</li>
+        <li>Closing the app keeps the whole machine on the card: it carries on in <strong>1.6 s</strong>.</li>
+        <li><code>htop</code>, <code>top</code>, <code>vi</code>, <code>sl</code> and <code>ascii_invaders</code>, in
+          colour, with a keyboard that has Ctrl, Esc, Tab and the arrows.</li>
+        <li>The board's <strong>network by DHCP</strong>: <code>ping</code> and <code>wget</code> work.</li>
+        <li>Its own 32 MB ext4 disk, with a journal: a power cut leaves it whole.</li>
+      </ul>
+      <p class="small">The machine is MIT (after semu). The Linux system (kernel, busybox, htop and the rest) comes as
+        a 7 MB pack of the Store under the GPL and their own licences; the app's
+        <a href="https://github.com/charliejgallo/P4OS/blob/main/apps/linux/README.md">README</a> names their sources and
+        how the image is built.</p>
+      <p><button type="button" class="btn small" data-open-app="demo.linux">In the Store</button></p>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/release-0.41-linux.jpg" width="1144" height="712" alt="Linux on the board, captured from its screen: the prompt 7 s after power on, sl, and a ping to the board"><figcaption>On the board: the prompt in 7 s, sl, a ping</figcaption></figure>
+      <figure><img loading="lazy" src="img/app-linux-htop.png" width="720" height="1280" alt="htop running in the Linux app, in colour, with the keyboard below"><figcaption>htop</figcaption></figure>
+      <figure><img loading="lazy" src="img/land-linux.png" width="1280" height="720" alt="The Linux app lying down, its console and keyboard side by side"><figcaption>Lying down</figcaption></figure>
+    </div>
+  </article>
 
   <div class="machines">
     <article class="machine">
@@ -594,7 +625,7 @@
   <h2>The apps in the Store</h2>
   <p>The catalogue of release @@VERSION@@. Each one is installed on the board from the Store.
     <strong>Tap an app</strong> for its pictures and the whole of its description, as the Store shows them.
-    The <a href="#retro">old computers and the Emulator</a> and <a href="#develop">Hello</a> have sections of their own.</p>
+    The <a href="#retro">old computers, the Emulator and Linux</a> and <a href="#develop">Hello</a> have sections of their own.</p>
 <!-- @@APPS@@ -->
   <dialog id="appcard" aria-labelledby="ac-name">
     <div class="ac-head">
