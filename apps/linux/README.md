@@ -318,6 +318,6 @@ back with the screen as it was, lying down).
 
 ## Licences
 
-The app is Apache-2.0. The machine (`core/`) follows semu, MIT
+The app is MIT, as the repository. The machine (`core/`) follows semu, MIT
 (`core/LICENSE.semu`). The guest (the pack) is Linux and BusyBox (GPL-2.0)
 and the rest of buildroot's packages, each under its own licence.
