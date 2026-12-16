@@ -11,8 +11,22 @@ Three things build from this repository, independently:
 
 ## Requirements
 
-- ESP-IDF **v5.5.x** in `~/esp/esp-idf` (IDF 6 is not supported yet: the
-  ESP32-C6 link runs esp_hosted 3.x on 5.5; docs/C6.md).
+- ESP-IDF at the commit in `tools/idf-patches/IDF_COMMIT` (release/v5.5,
+  v5.5.6-436, 2026-11-15) in `~/esp/esp-idf`, with the patches of
+  `tools/idf-patches/` applied: `tools/idf-patches/pin.sh` does both (then
+  `./install.sh esp32p4,esp32c6` in `~/esp/esp-idf` if the toolchain
+  changed). IDF 6 is not supported yet: the ESP32-C6 link runs esp_hosted
+  3.x on 5.5 (docs/C6.md). **The CI builds with the same IDF**: its image
+  is `espressif/idf:v5.5.7` (for v5.5.7's toolchain) and the same script
+  moves it to the commit and patches it. Until 2026-12-16 the CI took the
+  rolling `release-v5.5` image and the Mac an older checkout, so the
+  releases and the board's own builds came from different IDFs (the
+  firmware's app descriptor says which). **Not v5.5.7 itself**: its mbedtls
+  3.6.8 breaks esp-zigbee-lib 2.1.x, a binary built on v5.5.6 (a fault in
+  `crypto_secure_msg` as soon as the board's Zigbee network runs; the
+  firmware rolled back on the board). To move on, both together: the
+  commit in `IDF_COMMIT`, the image's tag in `.github/workflows/build.yml`
+  if the toolchain changes, and a check that Zigbee still runs.
 - Simulator: `brew install sdl2 cmake mbedtls ffmpeg`, and LVGL **9.5.0** in
   `sim/lvgl` - either a link to AmoledOS's checkout or
   `git clone --depth 1 -b v9.5.0 https://github.com/lvgl/lvgl sim/lvgl`.

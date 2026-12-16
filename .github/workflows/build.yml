@@ -42,8 +42,12 @@ env:
 jobs:
   firmware:
     runs-on: ubuntu-latest
-    # IDF 5.5: the ESP32-C6 link (esp_hosted 1.4) is only validated there
-    container: espressif/idf:release-v5.5
+    # IDF 5.5: the ESP32-C6 link (esp_hosted 1.4) is only validated there.
+    # The image brings v5.5.7's tools; tools/idf-patches/pin.sh then puts its
+    # IDF at the commit P4OS is built with, the same as the Mac's, and patches
+    # it (docs/BUILDING.md, "ESP-IDF"). A rolling image had built the releases
+    # with another IDF than the board's builds.
+    container: espressif/idf:v5.5.7
     strategy:
       fail-fast: false
       matrix:
@@ -57,12 +61,13 @@ jobs:
           fetch-depth: 0
       - name: tools
         # m4 to curl: CAS's engine (GMP's configure wants m4 and a native cc)
-        run: apt-get update && apt-get install -y --no-install-recommends zsh zip binutils m4 bzip2 xz-utils curl make gcc g++ libc6-dev perl
+        run: apt-get update && apt-get install -y --no-install-recommends zsh zip binutils m4 bzip2 xz-utils curl make gcc g++ libc6-dev perl patch
       - name: firmware
         shell: bash
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git describe --tags --always --dirty
+          tools/idf-patches/pin.sh
           . $IDF_PATH/export.sh
           tools/build_fw.sh ${{ matrix.profile }}
       - name: bundle
@@ -88,7 +93,7 @@ jobs:
   # an app is made from, for the next run on this branch or on any other.
   apps:
     runs-on: ubuntu-latest
-    container: espressif/idf:release-v5.5
+    container: espressif/idf:v5.5.7
     strategy:
       fail-fast: false
       matrix:
@@ -100,7 +105,7 @@ jobs:
           fetch-depth: 0
       - name: tools
         # m4 to curl: CAS's engine (GMP's configure wants m4 and a native cc)
-        run: apt-get update && apt-get install -y --no-install-recommends zsh zip binutils m4 bzip2 xz-utils curl make gcc g++ libc6-dev perl
+        run: apt-get update && apt-get install -y --no-install-recommends zsh zip binutils m4 bzip2 xz-utils curl make gcc g++ libc6-dev perl patch
       - name: this share
         id: share
         shell: bash
@@ -123,6 +128,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
+          tools/idf-patches/pin.sh
           . $IDF_PATH/export.sh
           CAS_WORK=/tmp/cas-work apps/cas/engine/build_engine.sh
       # without its engine CAS cannot be built, and build_apps.sh would stop
@@ -145,6 +151,7 @@ jobs:
         id: apps
         shell: bash
         run: |
+          tools/idf-patches/pin.sh
           . $IDF_PATH/export.sh
           PROFILE=rev1_3 tools/ci_apps.sh ${{ matrix.shard }} 6 .appcache
       # a tag's own cache is of use to nobody: the branches keep theirs, and
@@ -171,7 +178,7 @@ jobs:
     if: "!startsWith(github.ref, 'refs/tags/')"
     needs: apps
     runs-on: ubuntu-latest
-    container: espressif/idf:release-v5.5
+    container: espressif/idf:v5.5.7
     strategy:
       fail-fast: false
       matrix:
@@ -189,6 +196,7 @@ jobs:
         shell: bash
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          tools/idf-patches/pin.sh
           . $IDF_PATH/export.sh
           PROFILE=rev1_3 tools/ci_apps.sh --check ${{ matrix.shard }} 6 .appcache > /tmp/check.log 2>&1 || true
           cat /tmp/check.log
@@ -273,12 +281,13 @@ jobs:
   # (Settings, Update, or tools/install_c6.sh)
   c6:
     runs-on: ubuntu-latest
-    container: espressif/idf:release-v5.5
+    container: espressif/idf:v5.5.7
     steps:
       - uses: actions/checkout@v5
       - name: firmware of the ESP32-C6
         shell: bash
         run: |
+          tools/idf-patches/pin.sh
           . $IDF_PATH/export.sh
           tools/build_c6.sh
           mkdir -p out

@@ -5,6 +5,20 @@ simulador, contra servidores falsos en la Mac. Este archivo junta, en un solo
 lugar, lo que **sólo la placa puede confirmar**, para ir tachando a medida que
 se prueba.
 
+## ESP-IDF fijado (2026-12-16)
+
+- [x] **IDF v5.5.7**: el firmware cae en la placa y vuelve solo al
+      anterior (la vuelta atrás de la OTA funcionó). Volcado: la tarea
+      `zigbee` en `crypto_secure_msg` → `zmsg_write_bytes` (lectura en 0xe),
+      dentro de esp-zigbee-lib 2.1.x, un binario hecho sobre v5.5.6; la 5.5.7
+      trae mbedtls 3.6.8.
+- [x] **IDF en `a45de8cc`** (release/v5.5, v5.5.6-436, el de las releases
+      0.40-0.41) con el parche del bus SPI, por OTA: arranca y se confirma,
+      Zigbee forma su red con sus 5 equipos y miles de tramas con el C6,
+      la tarjeta y el Wi-Fi bien, Linux retoma donde estaba y DOS llega a
+      Windows 3.11. El USB host con los arreglos de v5.5.7 pasados a
+      `components/usb` (no hubo un equipo USB enchufado para probarlo).
+
 ## Después de la 0.40.1 (2026-12-12)
 
 - [x] **Linux** (`apps/linux`, rama `claude/app-linux-16a7eb`, 551bffdd):
