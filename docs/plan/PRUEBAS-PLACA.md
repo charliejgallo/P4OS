@@ -18,6 +18,11 @@ se prueba.
       la tarjeta y el Wi-Fi bien, Linux retoma donde estaba y DOS llega a
       Windows 3.11. El USB host con los arreglos de v5.5.7 pasados a
       `components/usb` (no hubo un equipo USB enchufado para probarlo).
+- [x] **IDF v5.5.7 con `components/mbedtls` de a45de8cc** (mbedtls 3.6.7,
+      el resto 5.5.7): arranca y se confirma, Zigbee forma su red con sus 5
+      equipos (6283 tramas al C6, 8851 del C6 en minuto y medio), sin
+      volcados. La caída de la 5.5.7 sola era mbedtls 3.6.8 con
+      esp-zigbee-lib 2.1.x. Queda así fijado (`tools/idf-patches`).
 
 ## Después de la 0.40.1 (2026-12-12)
 
