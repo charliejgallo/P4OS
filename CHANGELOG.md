@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+- **ESP-IDF v5.5.7**, pinned, the same for the CI and for builds at home
+  (`tools/idf-patches/pin.sh`, docs/BUILDING.md): the releases had been
+  built with the CI's rolling v5.5 image, and the board's own builds with
+  an older IDF. From v5.5.7 and the commits before it, for this board: the
+  ESP32-P4's boot no longer trips on stale flash data in the L1 cache
+  after the bootloader (`esp_mmu_map_init`), the DSI's clock on the rev
+  1.3 chip, reads of the flash that could come back wrong while it is
+  written with the code running from PSRAM, the PPA's and 2D-DMA's races,
+  the P4's vector registers kept across task switches, `malloc()` no
+  longer drains the internal RAM kept for DMA before going to PSRAM, every
+  DMA stopped before a restart, the SD card's controller recovered after a
+  failed transfer, and mbedtls' and the HTTP server's fixes. Measured at
+  boot: 3.5 KB more internal RAM free than the IDF of the board's own
+  builds, PSRAM the same within 64 KB.
+- **mbedtls stays at 3.6.7**: v5.5.7's 3.6.8 makes Espressif's Zigbee
+  library (a binary built on v5.5.6) fault in `crypto_secure_msg` as soon
+  as the network runs; reported in espressif/esp-zigbee-sdk#957.
+- **The SPI bus lock fix** (espressif/esp-idf#18527) is now in the
+  releases too: only the builds at home had it.
+- **USB host**: P4OS's copy of the host library takes v5.5.7's fixes (the
+  data toggle after an endpoint halt, the byte count of an interrupt
+  transfer ending on a short packet, the FIFO sizing for periodic OUT, the
+  PHY's clock in low power).
+
 ## 0.41.0 — 2026-12-13
 
 - **Linux** (`apps/linux`), a new app of the Store: a RISC-V computer
