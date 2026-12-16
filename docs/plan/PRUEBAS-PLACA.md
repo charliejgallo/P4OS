@@ -23,6 +23,15 @@ se prueba.
       equipos (6283 tramas al C6, 8851 del C6 en minuto y medio), sin
       volcados. La caída de la 5.5.7 sola era mbedtls 3.6.8 con
       esp-zigbee-lib 2.1.x. Queda así fijado (`tools/idf-patches`).
+- [x] **USB host en la 5.5.7** (2026-12-16, un ESP32 con CP2102 en el
+      puerto 2.0 y un pendrive Kingston en el 1.1): con los arreglos de
+      v5.5.7 pasados a `components/usb`, el CP2102 leía 1,26 MB de un patrón
+      repetido en 3 s (basura, con el DMA en RAM interna); con la copia de
+      antes, limpio. La copia queda como estaba. **El DMA del USB en
+      PSRAM**, con la copia de antes: el CP2102 no lee nada hasta el
+      reinicio del ESP32 y después su registro (2964 bytes, sin caracteres
+      raros), el pendrive lee 960-970 KB/s (el tope de Full Speed), y la RAM
+      interna libre pasa de ~135 KB a ~147 KB. Queda prendido.
 
 ## Después de la 0.40.1 (2026-12-12)
 

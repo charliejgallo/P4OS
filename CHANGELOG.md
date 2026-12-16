@@ -21,10 +21,11 @@
   as the network runs; reported in espressif/esp-zigbee-sdk#957.
 - **The SPI bus lock fix** (espressif/esp-idf#18527) is now in the
   releases too: only the builds at home had it.
-- **USB host**: P4OS's copy of the host library takes v5.5.7's fixes (the
-  data toggle after an endpoint halt, the byte count of an interrupt
-  transfer ending on a short packet, the FIFO sizing for periodic OUT, the
-  PHY's clock in low power).
+- **The USB host's DMA buffers in PSRAM** (PSRAM first), which the older
+  IDF did not allow (a CP2102 serial port read garbage): on v5.5.7 the same
+  port reads clean and a pendrive reads at full speed, and about 12 KB more
+  internal RAM stay free. P4OS's copy of the host library stays as it was:
+  v5.5.7's changes to it brought that garbage back.
 
 ## 0.41.0 — 2026-12-13
 

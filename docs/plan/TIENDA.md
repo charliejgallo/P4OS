@@ -1537,8 +1537,8 @@ proyecto).
   `releases/latest` sirve su catálogo.
 - **Para la próxima release (2026-12-16):** el firmware con ESP-IDF v5.5.7
   fijado y mbedtls 3.6.7 (`tools/idf-patches`, la CI y la Mac iguales), el
-  parche del bus SPI también en las releases, y el USB host con los
-  arreglos de v5.5.7 (CHANGELOG, "Unreleased"). Probado en la placa:
+  parche del bus SPI también en las releases, y los búferes de DMA del USB
+  host en PSRAM (unos 12 KB más de RAM interna; CHANGELOG, "Unreleased"). Probado en la placa:
   Zigbee con sus 5 equipos, Windows 3.11 y Linux. Sin apps ni packs
   nuevos. Cuando esp-zigbee-lib salga para v5.5.7
   (espressif/esp-zigbee-sdk#957), volver a mbedtls 3.6.8.

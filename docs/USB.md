@@ -483,7 +483,12 @@ but a CP2102 serial port then read 400 KB/s of repeated garbage, which no
 cable at 115200 baud carries, and closing the port in the middle of it
 aborted in Espressif's CDC-ACM driver (a restart). Back in internal RAM,
 the same port read nothing until the ESP32 behind it was reset, and then
-its boot log, clean. A camera that declares
+its boot log, clean. **Since ESP-IDF v5.5.7 (2026-12-16) the buffers are in
+PSRAM again**: the same kind of ESP32 on a CP2102 reads nothing until it is
+reset and then its boot log, 2964 bytes, clean, with no garbage while idle
+and no fault on closing; a Kingston pendrive on the Full Speed port reads a
+1.5 MB file at 960-970 KB/s, that port's top; and the internal RAM free goes
+from about 135 KB to about 147 KB with the same use. A camera that declares
 no name shows as "Webcam vid:pid". `/api/usb` `cameras` lists each with
 its MJPEG sizes, and `camera_stream` the one streaming.
 

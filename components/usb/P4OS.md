@@ -5,14 +5,16 @@ project so it takes precedence over ESP-IDF's own (the first commit that
 adds it is the copy unchanged; `git log -- components/usb` shows what P4OS
 changed since). The license is ESP-IDF's, Apache-2.0, as each file says.
 
-**Brought up to ESP-IDF v5.5.7 (2026-12-16)**: upstream's changes to
-`components/usb` between c94f345e and v5.5.7 merged into this copy with
-`git apply -3`, all clean: the host channel's data toggle reset after an
-endpoint halt (`usb_host_endpoint_reset_data_toggle`), the byte count of a
-scatter-gather interrupt IN that ends on a short packet, the FIFO sizing for
-periodic OUT, and the PHY's clock in low-power modes. Next time the same way:
-`git -C ~/esp/esp-idf diff --full-index <old> <new> -- components/usb` and
-`git apply -3`.
+**Not brought up to ESP-IDF v5.5.7 (2026-12-16).** Upstream's changes to
+`components/usb` between c94f345e and v5.5.7 (the data toggle reset after an
+endpoint halt, the byte count of a scatter-gather interrupt IN ending on a
+short packet, the FIFO sizing for periodic OUT, the PHY's clock in low
+power) merged clean with `git apply -3`, but with them a CP2102 on the
+board read some 400 KB/s of a repeated pattern before its ESP32 was reset
+(1.26 MB in 3 s at 115200 baud), with the DMA buffers in internal RAM; with
+this copy as it was, on the same IDF, the port reads nothing until the reset
+and then the ESP32's boot log, clean. So the copy stays at c94f345e until
+someone finds which of the four does it with the two root ports.
 
 ## Why
 
