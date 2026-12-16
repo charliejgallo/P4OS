@@ -11,7 +11,7 @@
 # firmware rolled back on the board). With components/mbedtls as it was at
 # MBEDTLS_FROM (release/v5.5 a45de8cc, mbedtls 3.6.7) and the rest v5.5.7,
 # Zigbee forms its network and runs. Drop MBEDTLS_FROM when esp-zigbee-lib
-# ships a build for the newer IDF.
+# ships a build for the newer IDF (asked in espressif/esp-zigbee-sdk#957).
 #
 #   tools/idf-patches/pin.sh           check out, submodules, patches
 #   tools/idf-patches/pin.sh --check   only says whether IDF is at the commit
