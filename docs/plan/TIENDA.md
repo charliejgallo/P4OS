@@ -1541,7 +1541,8 @@ proyecto).
   host en PSRAM (unos 12 KB más de RAM interna; CHANGELOG, "Unreleased"). Probado en la placa:
   Zigbee con sus 5 equipos, Windows 3.11 y Linux. Sin apps ni packs
   nuevos. Cuando esp-zigbee-lib salga para v5.5.7
-  (espressif/esp-zigbee-sdk#957), volver a mbedtls 3.6.8.
+  (espressif/esp-zigbee-sdk#957), volver a mbedtls 3.6.8. Su rodeo (AES por
+  software) anda pero hace el HTTPS más lento: no lo usamos.
 
 ## Preguntas abiertas
 

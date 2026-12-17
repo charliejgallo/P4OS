@@ -23,6 +23,13 @@ se prueba.
       equipos (6283 tramas al C6, 8851 del C6 en minuto y medio), sin
       volcados. La caída de la 5.5.7 sola era mbedtls 3.6.8 con
       esp-zigbee-lib 2.1.x. Queda así fijado (`tools/idf-patches`).
+- [x] **El rodeo que dio Espressif en #957** (2026-12-17: un cambio de ABI
+      en el GCM de mbedtls; apagar `MBEDTLS_GCM_C`, que usamos, o
+      `MBEDTLS_HARDWARE_AES`): la 5.5.7 con su mbedtls 3.6.8 y el AES por
+      software arranca y Zigbee forma su red con sus 5 equipos. Pero la
+      misma descarga HTTPS de 7 MB desde GitHub fue a 0,25-0,27 MB/s (4
+      veces) contra 0,33-0,40 con AES por hardware (2 veces). Queda el
+      mbedtls 3.6.7; se lo contamos en el issue.
 - [x] **USB host en la 5.5.7** (2026-12-16, un ESP32 con CP2102 en el
       puerto 2.0 y un pendrive Kingston en el 1.1): con los arreglos de
       v5.5.7 pasados a `components/usb`, el CP2102 leía 1,26 MB de un patrón

@@ -10,7 +10,10 @@
 # faults in crypto_secure_msg as soon as the board's Zigbee network runs (the
 # firmware rolled back on the board). With components/mbedtls as it was at
 # MBEDTLS_FROM (release/v5.5 a45de8cc, mbedtls 3.6.7) and the rest v5.5.7,
-# Zigbee forms its network and runs. Drop MBEDTLS_FROM when esp-zigbee-lib
+# Zigbee forms its network and runs. Espressif's workaround (2026-12-17, an
+# ABI change in GCM) is CONFIG_MBEDTLS_HARDWARE_AES off: Zigbee runs with
+# 3.6.8 that way, but HTTPS goes 25-35 % slower, so the pin stays (BUILDING.md).
+# Drop MBEDTLS_FROM when esp-zigbee-lib
 # ships a build for the newer IDF (asked in espressif/esp-zigbee-sdk#957).
 #
 #   tools/idf-patches/pin.sh           check out, submodules, patches

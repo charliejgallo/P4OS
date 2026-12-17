@@ -26,7 +26,11 @@ Three things build from this repository, independently:
   older mbedtls**: v5.5.7's mbedtls 3.6.8 breaks esp-zigbee-lib 2.1.x, a
   binary built on v5.5.6 (a fault in `crypto_secure_msg` as soon as the
   board's Zigbee network runs; the firmware rolled back on the board); with
-  3.6.7 and the rest v5.5.7, Zigbee runs. Drop `MBEDTLS_FROM` when
+  3.6.7 and the rest v5.5.7, Zigbee runs. Espressif confirmed it (an ABI
+  change in mbedtls's GCM) and gave a workaround, `MBEDTLS_HARDWARE_AES`
+  off: tried on the board, Zigbee runs with 3.6.8 that way, but HTTPS
+  downloads went from 0.33-0.40 MB/s to 0.25-0.27 (software AES), so the
+  pin stays. Drop `MBEDTLS_FROM` when
   esp-zigbee-lib ships a build for the newer IDF, and check that Zigbee
   forms its network.
 - Simulator: `brew install sdl2 cmake mbedtls ffmpeg`, and LVGL **9.5.0** in
