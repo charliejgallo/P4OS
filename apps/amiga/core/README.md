@@ -56,6 +56,10 @@ Each change is marked `(P4OS)` in the source.
   itself (the app closes and may be unloaded); the opcode tables' pointer
   is taken from each `amiga_init()`'s config; the debugger's 68000
   description is not referred to when the debugger is off.
+- `floppy.c`: UAE's older extended ADF ("UAE--ADF") read, laid out again
+  as a UAE-1ADF (`ext0_convert()`); a UAE-1ADF track's type is its
+  entry's 4th byte (the 3rd is the revolutions - 1: a raw track kept over
+  several turns came out blank), and a raw track no longer than its bytes.
 - `floppy.c`: its buffers at file scope for `floppy_release()`;
   `amiga_floppy_turbo()` (the menu's "floppy drive: fast or like the real
   one").
