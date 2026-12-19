@@ -255,9 +255,15 @@ static void live_sample(bool pmu)
     s_now.int_largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
     s_now.psram_free  = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
     s_now.psram_total = heap_caps_get_total_size(MALLOC_CAP_SPIRAM);
+    /* ESP-IDF 6 leaves MALLOC_CAP_EXEC undefined with memory protection on
+     * (docs/IDF6.md); the P4 has no executable heap anyway, so 0. */
+#ifdef MALLOC_CAP_EXEC
     s_now.exec_free   = heap_caps_get_free_size(MALLOC_CAP_EXEC);
     s_now.exec_total  = heap_caps_get_total_size(MALLOC_CAP_EXEC);
     s_now.exec_largest = heap_caps_get_largest_free_block(MALLOC_CAP_EXEC);
+#else
+    s_now.exec_free = s_now.exec_total = s_now.exec_largest = 0;
+#endif
 }
 
 static void minute_push(void)

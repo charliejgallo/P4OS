@@ -23,6 +23,13 @@ se prueba.
       equipos (6283 tramas al C6, 8851 del C6 en minuto y medio), sin
       volcados. La caída de la 5.5.7 sola era mbedtls 3.6.8 con
       esp-zigbee-lib 2.1.x. Queda así fijado (`tools/idf-patches`).
+- [x] **Tres cambios chicos para IDF 6, hechos en la 5.5** (2026-12-19,
+      docs/IDF6.md): la libc escrita (newlib), `-std=gnu17` en las apps y
+      los usos de `MALLOC_CAP_EXEC` protegidos. El `sdkconfig` y el tamaño
+      del firmware quedan iguales; c64, linux y amiga salen idénticas byte
+      por byte. En la placa: arranca y se confirma, 149 KB de RAM interna
+      libre, "exec" en 0 como siempre, y el cargador registra los 110
+      módulos (123 apps) al arrancar.
 - [x] **El rodeo que dio Espressif en #957** (2026-12-17: un cambio de ABI
       en el GCM de mbedtls; apagar `MBEDTLS_GCM_C`, que usamos, o
       `MBEDTLS_HARDWARE_AES`): la 5.5.7 con su mbedtls 3.6.8 y el AES por

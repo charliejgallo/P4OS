@@ -122,7 +122,13 @@ macro(project_so project_name)
         # desde PSRAM a traves de la MMU y el tamano ya no limita, pero un
         # .text chico pasa mejor por la cache de instrucciones de 16 KB y
         # carga mas rapido, asi que la bandera se queda.
+        # P4OS: -std=gnu17, the firmware's, written down. It is GCC 14's
+        # default (ESP-IDF 5.5), so nothing changes today; GCC 15 (ESP-IDF 6)
+        # turns to C23, where bool, true and false are keywords and K&R
+        # definitions are gone, and some apps define their own bool
+        # (docs/IDF6.md).
         set(so_compile_flags -c
+                             -std=gnu17
                              -fPIC
                              -Os
                              -ffunction-sections

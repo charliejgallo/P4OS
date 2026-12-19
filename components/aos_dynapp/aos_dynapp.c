@@ -509,6 +509,10 @@ static void *elf_malloc_(uint32_t n, bool exec)
         return p;
     }
 #endif
+#if !AOS_CODE_IN_PSRAM
+    /* Only where the code runs from internal executable RAM: ESP-IDF 6 leaves
+     * MALLOC_CAP_EXEC undefined with memory protection on, as P4OS has it
+     * (docs/IDF6.md). */
     if (exec) {
         void *p = pool_alloc(n);
         if (p) {
@@ -526,6 +530,7 @@ static void *elf_malloc_(uint32_t n, bool exec)
                  (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_EXEC));
         return heap_caps_malloc(n, MALLOC_CAP_EXEC);
     }
+#endif
     void *p = heap_caps_malloc(n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     return p ? p : heap_caps_malloc(n, MALLOC_CAP_8BIT);
 }

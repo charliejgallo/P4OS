@@ -436,7 +436,11 @@ bool aos_hal_sys_info(aos_sys_info_t *out)
     mem_region(&out->mem[AOS_MEM_INTERNAL], MALLOC_CAP_INTERNAL);
     mem_region(&out->mem[AOS_MEM_DMA], MALLOC_CAP_DMA);
     mem_region(&out->mem[AOS_MEM_SPIRAM], MALLOC_CAP_SPIRAM);
+#ifdef MALLOC_CAP_EXEC     /* undefined on ESP-IDF 6 with memory protection on */
     mem_region(&out->mem[AOS_MEM_EXEC], MALLOC_CAP_EXEC);
+#else
+    memset(&out->mem[AOS_MEM_EXEC], 0, sizeof out->mem[AOS_MEM_EXEC]);
+#endif
 
     int64_t since = s_net_since_us;
     out->net_up_s = since ? (uint32_t)((esp_timer_get_time() - since) / 1000000) : 0;

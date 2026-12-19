@@ -249,6 +249,12 @@ CONFIG_ELF_DYNAMIC_LOAD_SHARED_OBJECT=y
 CONFIG_ELF_FILE_SYSTEM_BASE_PATH="/sdcard"
 CONFIG_ELF_LOADER_LOAD_PSRAM=y
 CONFIG_ELF_LOADER_LIBC_SYMBOLS=y
+# The apps take their libc from the firmware (aos_symbols.c), newlib's
+# internals included (__errno, _ctype_, __getreent, struct stat, jmp_buf),
+# so the libc is part of their ABI: newlib, written down. ESP-IDF 6 turns
+# the default to picolibc, which would break every installed app without
+# an AOS_ABI_VERSION bump and the whole Store rebuilt (docs/IDF6.md).
+CONFIG_LIBC_NEWLIB=y
 CONFIG_ELF_LOADER_ESPIDF_SYMBOLS=y
 CONFIG_ELF_LOADER_CUSTOMER_SYMBOLS=y
 CONFIG_ELF_LOADER_NUMBER_SYMBOLS=4

@@ -296,8 +296,9 @@ we needed. **Not worth it yet.**
 **Now, on 5.5 (useful on their own, and they shrink the move):**
 
 1. Write `CONFIG_LIBC_NEWLIB=y` in `sdkconfig.defaults`, so the libc is a
-   decision and not a default that changes under us.
-2. Add `-std=gnu17` to the apps' flags (`elf_loader.cmake`).
+   decision and not a default that changes under us. **Done (2026-12-19).**
+2. Add `-std=gnu17` to the apps' flags (`elf_loader.cmake`). **Done
+   (2026-12-19): c64, linux and amiga came out byte for byte the same.**
 3. Move our crypto to the PSA API, which mbedtls 3.6 already has, one
    service at a time behind `aos_crypto`/`aos_tls`, with the interop tests
    (OpenSSH, browsers, old backups, AirPlay). Measure first that PSA on 5.5
@@ -305,7 +306,7 @@ we needed. **Not worth it yet.**
 4. Try `espressif/cjson` and `espressif/usb` 1.7.0 on 5.5 if their
    constraints allow it; for USB, carry our changes onto it and re-run the
    USB tests, so the copy can go.
-5. Guard the `MALLOC_CAP_EXEC` uses.
+5. Guard the `MALLOC_CAP_EXEC` uses. **Done (2026-12-19).**
 
 **The move itself, when:**
 
