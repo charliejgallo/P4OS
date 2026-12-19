@@ -11,6 +11,8 @@
  *   0xF4100000  virtio-net over MMIO (source 2)
  *   0xF4200000  virtio-blk over MMIO (source 3)
  *   0xF4300000  a Goldfish RTC (the date)
+ *   0xF4400000  virtio-console over MMIO (source 5): the shell's console,
+ *               with its size (Linux's hvc0)
  *
  * The interpreter (rv32_cpu.c) and the devices (rv32_dev.c, rv32_virtio.c) are
  * this app's own; the device tree is made here too (rv32_fdt.c). Everything
@@ -125,6 +127,16 @@ typedef struct {
     uint8_t  up;
 } rv32_net_t;
 
+/* The console: one port (no multiport), its size in the config space.
+ * A change of size is a config interrupt: the guest's hvc driver sets the
+ * terminal's window size and sends SIGWINCH, as a terminal emulator does. */
+typedef struct {
+    rv32_vio_t vio;
+    uint16_t cols, rows;
+    uint32_t gen;               /* the config's generation: one more a change */
+    uint8_t  up;
+} rv32_con_t;
+
 typedef struct rv32 rv32_t;
 
 /* What the app gives the machine. */
@@ -175,6 +187,7 @@ struct rv32 {
     rv32_uart_t uart;
     rv32_blk_t  blk;
     rv32_net_t  net;
+    rv32_con_t  con;
     uint32_t rtc_hi;            /* the RTC's high word, latched */
 
     /* below: not saved (the app's snapshot) */
@@ -231,6 +244,11 @@ size_t   rv32_uart_in_space(const rv32_t *m);
 /* a frame from the network; false if the guest has no buffer for it */
 bool     rv32_net_rx(rv32_t *m, const uint8_t *frame, size_t n);
 bool     rv32_net_ready(const rv32_t *m);
+/* the console (virtio): its size (a change tells the guest), whether the
+ * guest has it open for input, and the bytes typed into it */
+void     rv32_con_size(rv32_t *m, int cols, int rows);
+bool     rv32_con_ready(const rv32_t *m);
+size_t   rv32_con_in(rv32_t *m, const uint8_t *d, size_t n);
 /* After a snapshot is read back into m (its first RV_SNAP_BYTES): the
  * pointers and the TLBs. */
 void     rv32_resume(rv32_t *m, uint8_t *const *chunks, const rv32_host_t *host);

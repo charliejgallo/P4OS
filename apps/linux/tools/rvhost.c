@@ -34,6 +34,13 @@
 
 static FILE *s_disk;
 static struct rv32 *s_m;
+
+/* keys to the virtio console when Linux has it open, else to the UART */
+static size_t keys_in(rv32_t *m, const uint8_t *d, size_t n)
+{
+    if (rv32_con_ready(m)) return rv32_con_in(m, d, n);
+    return rv32_uart_in(m, d, n);
+}
 static const char *s_waits;
 static char s_wait[128];
 static char s_tail[256];
@@ -90,7 +97,7 @@ static void uart_out(void *u, const uint8_t *d, size_t n)
         size_t tl = strlen(s_tail);
         if (tl >= 4 && !memcmp(s_tail + tl - 4, "\x1b[6n", 4) && s_m) {
             static const char ans[] = "\x1b[40;80R";
-            rv32_uart_in(s_m, (const uint8_t *)ans, sizeof ans - 1);
+            keys_in(s_m, (const uint8_t *)ans, sizeof ans - 1);
         }
         if (s_wait[0] && strstr(s_tail, s_wait)) {
             s_hits++;
@@ -102,6 +109,7 @@ static void uart_out(void *u, const uint8_t *d, size_t n)
 /* ---- the network: ARP and DHCP only ---- */
 
 static uint8_t s_reply[600];
+
 static size_t s_reply_n;
 
 static void put16(uint8_t *p, uint16_t v) { p[0] = (uint8_t)(v >> 8); p[1] = (uint8_t)v; }
@@ -253,6 +261,8 @@ int main(int argc, char **argv)
     rv32_ram_write(&m, RV32_FDT_AT(ram_size), fdt, fdt_n);
 
     m.net.up = 1;
+    m.con.up = 1;
+    rv32_con_size(&m, 80, 40);              /* what resize's answer says too */
     s_m = &m;
     if (with_disk) {
         struct stat st;
@@ -318,7 +328,7 @@ int main(int argc, char **argv)
                     if (c[i] == 0x1D) exit(0);              /* Ctrl-] */
                     if (c[i] == '\r') c[i] = '\r';
                 }
-                if (n > 0) rv32_uart_in(&m, c, (size_t)n);
+                if (n > 0) keys_in(&m, c, (size_t)n);
             }
         }
         if (s_wait[0] && s_hits > step) {
@@ -337,7 +347,7 @@ int main(int argc, char **argv)
                     i++;
                 } else keybuf[n++] = kp[i];
             }
-            rv32_uart_in(&m, (const uint8_t *)keybuf, n);
+            keys_in(&m, (const uint8_t *)keybuf, n);
             kp = bar ? bar + 1 : kp + len;
             if (wp) {
                 const char *b2 = strchr(wp, '^');

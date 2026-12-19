@@ -8,8 +8,8 @@ system.
 
 - **The machine** (`core/`): one 32-bit RISC-V hart, RV32IMA, in supervisor
   and user mode with Sv32 paging; the SBI below the kernel answered in C;
-  a PLIC; a 16550A serial port; virtio-blk and virtio-net over MMIO; a
-  Goldfish RTC. After semu (sysprog21/semu, MIT): its machine, this app's
+  a PLIC; a 16550A serial port; virtio-blk, virtio-net and virtio-console
+  over MMIO; a Goldfish RTC. After semu (sysprog21/semu, MIT): its machine, this app's
   interpreter.
 - **The guest** (`tools/buildroot/`): Linux 6.12 LTS with a config of its
   own (`board/linux.fragment`, as little as boots this machine), musl and
@@ -90,10 +90,15 @@ no FPU; the devices above, from the device tree).
   The bar on top says how the boot goes, then the instructions a second.
   A tap on the terminal shows or hides the keyboard; a finger dragged goes
   back through what scrolled past. A USB or Bluetooth keyboard types
-  straight in. The terminal's size goes to Linux at each prompt (`resize`
-  in the prompt, which asks the terminal where its cursor can go): after
-  turning the board, the next prompt has the new size, and a program
-  started after it (top, htop, vi) fills the screen.
+  straight in. The shell's console is the machine's virtio console
+  (`hvc0`; the kernel's own lines still come by the UART, `ttyS0`, to the
+  same terminal): the app gives it the terminal's size, and when the board
+  turns (or the keyboard comes up) the new size goes to the guest as a
+  config change, which Linux's hvc driver turns into the tty's window size
+  and a SIGWINCH. `top`, `htop` and `vi` redraw themselves at once, even in
+  the middle of a command (`stty size; sleep 4; stty size` gives `41 65`
+  then `21 116`); coming back from a snapshot the size is given again.
+  What scrolled past keeps the width it was written at.
 - **The menu** (the bar's dots, or the board's BOOT button): save and quit,
   restart, power off without saving.
 - **Going back** saves the machine and returns to the list: the RAM's
@@ -310,9 +315,6 @@ back with the screen as it was, lying down).
 
 ## Not yet
 
-- The console's size by virtio-console (the `hvc` driver gets a resize
-  and sends SIGWINCH): programs already running would follow the board
-  turning, and the prompt would not need `resize`.
 - Swap on a second disk, for bigger programs than 8-14 MB hold.
 - A disk bigger than 32 MB (`resize2fs` in the guest, or a pack with more).
 

@@ -103,6 +103,9 @@ CONFIG_BLK_DEV=y
 CONFIG_VIRTIO_MENU=y
 CONFIG_VIRTIO_MMIO=y
 CONFIG_VIRTIO_BLK=y
+# the shell's console (hvc0): it takes the terminal's size from the app,
+# and its changes (the board turned) as SIGWINCH
+CONFIG_VIRTIO_CONSOLE=y
 CONFIG_NETDEVICES=y
 CONFIG_NET_CORE=y
 CONFIG_VIRTIO_NET=y

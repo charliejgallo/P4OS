@@ -61,7 +61,7 @@ enum {
 enum { ACC_R = 0, ACC_W = 1, ACC_X = 2 };
 
 /* the PLIC's sources */
-enum { IRQ_UART = 1, IRQ_NET = 2, IRQ_BLK = 3 };
+enum { IRQ_UART = 1, IRQ_NET = 2, IRQ_BLK = 3, IRQ_RTC = 4, IRQ_CON = 5 };
 
 /* rv32_cpu.c */
 RV_HIDDEN void rv32_trap(rv32_t *m, uint32_t cause, uint32_t tval, uint32_t pc);
@@ -96,3 +96,5 @@ RV_HIDDEN bool rv32_blk_read(rv32_t *m, uint32_t off, uint32_t *v);
 RV_HIDDEN bool rv32_blk_write(rv32_t *m, uint32_t off, uint32_t v);
 RV_HIDDEN bool rv32_net_read(rv32_t *m, uint32_t off, uint32_t *v);
 RV_HIDDEN bool rv32_net_write(rv32_t *m, uint32_t off, uint32_t v);
+RV_HIDDEN bool rv32_con_read(rv32_t *m, uint32_t off, uint32_t *v);
+RV_HIDDEN bool rv32_con_write(rv32_t *m, uint32_t off, uint32_t v);
