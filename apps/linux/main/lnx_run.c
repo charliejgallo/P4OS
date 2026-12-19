@@ -79,6 +79,8 @@ static struct {
     uint32_t disk_pos;                  /* the file's position, in sectors (UINT32_MAX unknown) */
     uint32_t st_disk_us, st_rd_kb, st_wr_kb, st_reqs, st_seeks;     /* for the 5 s line */
 
+    volatile uint32_t want_size;        /* the terminal's cols << 16 | rows, from the screen */
+    uint32_t have_size;                 /* what the machine was told */
     uint8_t  inq[INQ];
     volatile uint32_t in_h, in_t;
     uint8_t *outq;
@@ -379,6 +381,8 @@ static bool cold_boot(void)
     }
     rv32_blk_set(R.m, R.disk_sectors, R.disk_ro);
     R.m->net.up = s_host.net_tx != NULL;
+    R.m->con.up = 1;
+    R.have_size = 0;                            /* the size again, to the new machine */
     aos_hal_log(LX_TAG, "on: %s, kernel %u KB, %u MB of RAM, \"%s\"", R.sys.dir, (unsigned)(klen / 1024),
                 (unsigned)(R.ram_size >> 20), args);
     return true;
@@ -512,6 +516,7 @@ static bool snap_load(void)
         return false;
     }
     rv32_resume(R.m, R.chunk, &s_host);
+    R.have_size = 0;                            /* the screen may be another size now */
     remove(fin);
     aos_hal_log(LX_TAG, "back where it was: %u MB of RAM, %u pages", (unsigned)(R.ram_size >> 20),
                 (unsigned)h.pages);
@@ -549,8 +554,27 @@ static inline uint32_t cycles(void)
 #endif
 }
 
+/* The keys: to the virtio console once Linux has it open (the shell is
+ * there, hvc0), to the UART before (the kernel's own console). And the
+ * terminal's size, when the screen changed it. */
 static void feed_input(rv32_t *m)
 {
+    uint32_t sz = R.want_size;
+    if (sz != R.have_size) {
+        R.have_size = sz;
+        rv32_con_size(m, (int)(sz >> 16), (int)(sz & 0xFFFF));
+    }
+    if (rv32_con_ready(m)) {
+        uint8_t buf[64];
+        size_t n = 0;
+        while (R.in_t + n != R.in_h && n < sizeof buf) {
+            buf[n] = R.inq[(R.in_t + n) % INQ];
+            n++;
+        }
+        size_t k = n ? rv32_con_in(m, buf, n) : 0;
+        __atomic_store_n(&R.in_t, R.in_t + (uint32_t)k, __ATOMIC_RELEASE);
+        return;
+    }
     while (R.in_t != R.in_h) {
         if (!rv32_uart_in_space(m)) break;
         uint8_t c = R.inq[R.in_t % INQ];
@@ -757,6 +781,7 @@ lnx_run_state_t lnx_run_state(void) { return R.state; }
 const char *lnx_run_error(void) { return R.err; }
 const char *lnx_run_system(void) { return R.sys.dir; }
 void lnx_run_pause(bool paused) { R.paused = paused; }
+void lnx_run_size(int cols, int rows) { R.want_size = (uint32_t)cols << 16 | (uint32_t)(rows & 0xFFFF); }
 void lnx_run_reset(void) { R.reset_req = true; }
 
 void lnx_run_status(lnx_status_t *st)

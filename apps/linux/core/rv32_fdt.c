@@ -217,6 +217,8 @@ uint32_t rv32_fdt_make(uint8_t *out, uint32_t ram_size, const char *bootargs,
     }
     dev(&f, "virtio", "virtio,mmio", 0xF4200000u, 0x1000, IRQ_BLK);
     end(&f);
+    dev(&f, "virtio", "virtio,mmio", 0xF4400000u, 0x1000, IRQ_CON);
+    end(&f);
     dev(&f, "rtc", "google,goldfish-rtc", 0xF4300000u, 0x1000, 4);
     end(&f);
 

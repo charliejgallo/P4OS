@@ -133,6 +133,8 @@ void lnx_run_finish(bool save);
 lnx_run_state_t lnx_run_state(void);
 const char *lnx_run_error(void);
 void lnx_run_pause(bool paused);
+/* the terminal's size: Linux's console takes it (SIGWINCH to what runs) */
+void lnx_run_size(int cols, int rows);
 void lnx_run_reset(void);
 void lnx_run_status(lnx_status_t *st);
 /* the console: bytes typed in, and what came out since the last call */

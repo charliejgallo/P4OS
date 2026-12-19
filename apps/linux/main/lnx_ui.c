@@ -377,6 +377,7 @@ static void term_layout(void)
         U.tm.rows = rows;
         lnx_term_lock(U.tm.term);
         lnx_term_resize(U.tm.term, cols, rows);
+        lnx_run_size(cols, rows);
         lnx_term_unlock(U.tm.term);
     }
     if (U.tm.msg) lv_obj_align(U.tm.msg, LV_ALIGN_TOP_MID, 0, BAR_H + 80);

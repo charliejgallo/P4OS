@@ -236,11 +236,14 @@ bool rv32_mmio_read(rv32_t *m, uint32_t pa, int size, uint32_t *v)
         *v = uart_read(m, off & 0xFFFFF);
         return true;
     case 0x41:
-    case 0x42: {
+    case 0x42:
+    case 0x44: {
         /* registers are words; the config space is read in any size */
         uint32_t r = off & 0xFFFFF, w;
         if (size != 4 && r < 0x100) return false;
-        bool ok = (off >> 20) == 0x41 ? rv32_net_read(m, r & ~3u, &w) : rv32_blk_read(m, r & ~3u, &w);
+        uint32_t dev = off >> 20;
+        bool ok = dev == 0x41 ? rv32_net_read(m, r & ~3u, &w)
+                  : dev == 0x42 ? rv32_blk_read(m, r & ~3u, &w) : rv32_con_read(m, r & ~3u, &w);
         if (!ok) return false;
         w >>= 8 * (r & 3);
         *v = size == 4 ? w : size == 2 ? (w & 0xFFFF) : (w & 0xFF);
@@ -273,10 +276,11 @@ bool rv32_mmio_write(rv32_t *m, uint32_t pa, int size, uint32_t v)
         uart_write(m, off & 0xFFFFF, (uint8_t)v);
         return true;
     case 0x41:
-    case 0x42: {
-        uint32_t r = off & 0xFFFFF;
+    case 0x42:
+    case 0x44: {
+        uint32_t r = off & 0xFFFFF, dev = off >> 20;
         if (size != 4) return r >= 0x100;
-        return (off >> 20) == 0x41 ? rv32_net_write(m, r, v) : rv32_blk_write(m, r, v);
+        return dev == 0x41 ? rv32_net_write(m, r, v) : dev == 0x42 ? rv32_blk_write(m, r, v) : rv32_con_write(m, r, v);
     }
     case 0x43:
         return true;                                /* no alarms */
