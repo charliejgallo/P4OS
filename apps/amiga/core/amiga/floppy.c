@@ -23,7 +23,9 @@
  * of its own length, as copy-protected disks need) are written too: an
  * AmigaDOS track whose 11 sectors all come back (checksums right) into its
  * sectors, anything else as the turn's raw MFM (an AmigaDOS track then
- * becomes a raw one: the image laid out again, written whole). An RP9
+ * becomes a raw one: the image laid out again, written whole). (P4OS) The
+ * older "UAE--ADF" is read too, laid out again as a UAE-1ADF when it comes
+ * in (ext0_convert()). An RP9
  * package's disks are unpacked once each into a hidden ADF beside it
  * (".<name>.rp9.<n>.adf", written to like any ADF); putting the package in
  * the same drive again takes its next disk.
@@ -249,13 +251,18 @@ static void load_track(drive_t *d, int track)
         }
     } else if (track < d->ext_tracks) {
         const uint8_t *e = d->data + 12 + track * 12;
-        int type = (e[2] << 8) | e[3];
+        /* (P4OS) the type is the entry's 4th byte: the 3rd is a raw
+         * track's revolutions - 1 (WinUAE's disk.cpp), a type of 0x0101
+         * left such a track blank; and no more words than its bytes kept */
+        int type = e[3];
         uint32_t bits = ((uint32_t)e[8] << 24) | (e[9] << 16) | (e[10] << 8) | e[11];
+        uint32_t kept = be32(e + 4);
         const uint8_t *src = d->data + d->ext_off[track];
-        if (type == 0 && bits >= SECTORS_DD * 512 * 8) {
+        if (type == 0 && bits >= SECTORS_DD * 512 * 8 && kept >= SECTORS_DD * 512) {
             make_track(d, track, src);
         } else if (type == 1 && bits >= 16 * 1024) {
             int words = (int)(bits / 16);
+            words = words > (int)(kept / 2) ? (int)(kept / 2) : words;
             words = words > MFM_MAX ? MFM_MAX : words;
             for (int i = 0; i < words; i++) {
                 d->mfm[i] = (uint16_t)((src[2 * i] << 8) | src[2 * i + 1]);
@@ -377,7 +384,7 @@ static void write_ext_track(drive_t *d, int track)
 {
     static uint8_t sectors[SECTORS_DD * 512];
     uint8_t *e = ext_entry(d, track);
-    int type = (e[2] << 8) | e[3];
+    int type = e[3];                    /* (P4OS) as in load_track() */
     uint32_t bytes = (uint32_t)d->track_words * 2;
     if (type == 0 && be32(e + 4) >= sizeof(sectors) && dos_sectors(d->mfm, d->track_words, track, sectors)) {
         memcpy(d->data + d->ext_off[track], sectors, sizeof(sectors));
@@ -869,6 +876,62 @@ static bool dos_filesystem(const uint8_t *adf, int sectors)
            root[3] == 2 && root[508] == 0 && root[509] == 0 && root[510] == 0 && root[511] == 1;
 }
 
+/* (P4OS) The older extended ADF, "UAE--ADF" (WinUAE's disk.cpp): after
+ * the name 160 entries of 4 bytes, a track's sync word (0: AmigaDOS's 11
+ * sectors) and how many bytes it has, then the tracks' data one after the
+ * other; a raw track is its sync word followed by those bytes. Laid out
+ * again in place as a UAE-1ADF, which the rest of this file knows: a raw
+ * track's entry type 1, its sync word put first. Each track moves up (the
+ * table grows from 648 bytes to 1932, a raw track by its sync word), the
+ * last one first, so none is written over before it moves. The file itself
+ * becomes a UAE-1ADF only if the Amiga writes to the disk (flush_drive(),
+ * whole: ext_moved). false: not one, or too big for the drive's buffer.
+ */
+#define EXT0_TRACKS     160
+
+static bool ext0_convert(drive_t *d)
+{
+    if (d->size < 8 + EXT0_TRACKS * 4 || memcmp(d->data, "UAE--ADF", 8) != 0) {
+        return false;
+    }
+    uint16_t sync[EXT0_TRACKS], len[EXT0_TRACKS];
+    uint32_t old = 8 + EXT0_TRACKS * 4, size = 12 + EXT0_TRACKS * 12;
+    for (int t = 0; t < EXT0_TRACKS; t++) {
+        const uint8_t *e = d->data + 8 + t * 4;
+        sync[t] = (uint16_t)((e[0] << 8) | e[1]);
+        len[t] = (uint16_t)((e[2] << 8) | e[3]);
+        old += len[t];
+        size += len[t] + (sync[t] ? 2u : 0u);
+    }
+    if (old > d->size || size > EXT_MAX) {
+        return false;
+    }
+    uint32_t from = old, to = size;
+    for (int t = EXT0_TRACKS - 1; t >= 0; t--) {
+        from -= len[t];
+        to -= len[t];
+        memmove(d->data + to, d->data + from, len[t]);
+        if (sync[t]) {
+            to -= 2;
+            d->data[to] = (uint8_t)(sync[t] >> 8);
+            d->data[to + 1] = (uint8_t)sync[t];
+        }
+    }
+    memcpy(d->data, "UAE-1ADF", 8);
+    d->data[8] = d->data[9] = d->data[10] = 0;
+    d->data[11] = EXT0_TRACKS;
+    for (int t = 0; t < EXT0_TRACKS; t++) {
+        uint8_t *e = d->data + 12 + t * 12;
+        uint32_t bytes = len[t] + (sync[t] ? 2u : 0u);
+        e[0] = e[1] = e[2] = 0;
+        e[3] = sync[t] ? 1 : 0;
+        put_be32(e + 4, bytes);
+        put_be32(e + 8, bytes * 8);
+    }
+    d->size = size;
+    return true;
+}
+
 /* An extended ADF's track table; false if it isn't one */
 static bool ext_tracks(drive_t *d)
 {
@@ -896,6 +959,7 @@ static bool take(int drive, const char *file, bool ro)
     drive_t *d = &s_drive[drive];
     d->ext = d->size != ADF_SIZE && d->size != HD_SIZE;
     d->sectors = d->size == HD_SIZE ? SECTORS_HD : SECTORS_DD;
+    bool old_ext = d->ext && ext0_convert(d);      /* (P4OS) a UAE--ADF, now laid out as a UAE-1ADF */
     if (d->ext && !ext_tracks(d)) {
         AMI_LOGW("DF%d: %s: %lu bytes is not an ADF", drive, file, (unsigned long)d->size);
         d->data = NULL;
@@ -903,7 +967,7 @@ static bool take(int drive, const char *file, bool ro)
     }
     d->mfm_track = -1;
     d->protect = ro;
-    d->ext_moved = false;
+    d->ext_moved = old_ext;             /* (P4OS) written back whole, as a UAE-1ADF */
     d->changed = true;
     memset(d->dirty, 0, sizeof(d->dirty));
     d->any_dirty = false;

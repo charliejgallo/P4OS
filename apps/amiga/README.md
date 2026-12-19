@@ -141,7 +141,8 @@ boot/amiga/AROSBootstrap").
 ```
 /sdcard/amiga/
     *.adf *.adz *.zip           the disks (an .adz is a gzipped .adf; a zip
-                                may hold several disks of a game)
+                                may hold several disks of a game); an .adf
+                                may be UAE's extended one (below)
     <game>/                     or a folder per game: its disks, and a
                                 picture (<game>.png or cover.png)
     <disk>.png, .jpg            a picture beside a disk, for the list
@@ -177,6 +178,23 @@ Beast, Speedball 2, Magic Pockets, F29 Retaliator, Wings of Fury, RoboCop
 looks for a sync word a plain .adf cannot hold, the screen says so once.
 UAE's extended ADF (raw tracks) holds them: a faithful copy of the
 original disk works.
+
+**Extended ADFs.** Both of UAE's are read, named .adf like any other (loose,
+in a zip or gzipped): "UAE-1ADF", per track AmigaDOS sectors or raw MFM of
+its own length and bits, and the older "UAE--ADF", per track a sync word
+(0: AmigaDOS's sectors) and raw MFM after it (WinUAE's `disk.cpp`). The
+older one is laid out again as a UAE-1ADF when it goes in, its raw
+tracks with their sync word first; the copy in `.save/` becomes one only
+if the Amiga writes to the disk. An extended disk always turns at a real
+drive's speed (the fast floppy is for plain AmigaDOS disks): a protected
+loader times its reads. Tried with `tools/mkext.py` (our own disks, no
+game's): Paint and Amiga Test Kit turned into both formats, with
+AmigaDOS and with raw tracks, boot as the plain .adf does; `proteccion.adf`,
+whose bootblock reads track 2 through the disk DMA with sync $8914 as
+Copylock does, turns the screen green from either extended format and
+stays grey and then blue from a plain .adf. Before, the core took only
+UAE-1ADF, and a raw track kept over more than one turn (its entry's
+revolutions byte) came out blank.
 
 ## Using it
 
@@ -352,6 +370,8 @@ Kickstart that boots a floppy will do):
 ```
 apps/amiga/tools/amihost.sh /tmp/amihost
 /tmp/amihost kick13.rom 1500 disk.adf out.ppm         # LORES=1, WAV=, INPUT=, KEYS=: see amihost.c
+apps/amiga/tools/mkext.py ext1 disk.adf disk-ext.adf raw   # an extended ADF of a plain one (ext0: UAE--ADF)
+apps/amiga/tools/mkext.py protect /tmp/ext                 # proteccion.adf: the raw-track test
 ```
 
 ## Tried
