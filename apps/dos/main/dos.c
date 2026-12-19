@@ -46,6 +46,7 @@ static void *ds_create(aos_app_t *self, lv_obj_t *root)
     uint32_t hi = 0, hp = 0;
     aos_hal_heap_info(&hi, &hp);
     aos_hal_log(DS_TAG, "opening | internal %u B, psram %u B", (unsigned)hi, (unsigned)hp);
+    a->psram_open = hp;
 
     lv_obj_set_style_bg_color(root, lv_color_hex(DS_C_BG), 0);
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
@@ -67,11 +68,16 @@ static void ds_destroy(aos_app_t *self, void *inst)
     if (!a) return;
     if (a->timer) lv_timer_delete(a->timer);
     a->timer = NULL;
-    ds_menu_close(a);
+    ds_menu_free(a);
     ds_play_destroy(a);
-    if (a->M) lv_free(a->M);
-    a->M = NULL;
     lv_obj_clean(a->root);
+    /* all the app's own memory is back by here (the worker stopped, the PC,
+     * its disks and pictures freed): what is still missing against the
+     * opening is the firmware's (the .so's code goes on the next tick) */
+    uint32_t hi = 0, hp = 0;
+    aos_hal_heap_info(&hi, &hp);
+    aos_hal_log(DS_TAG, "closed | internal %u B, psram %u B (%d against the opening)", (unsigned)hi, (unsigned)hp,
+                (int)(hp - a->psram_open));
     lv_free(a);
 }
 

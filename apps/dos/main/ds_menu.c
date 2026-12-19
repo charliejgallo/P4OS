@@ -631,6 +631,18 @@ void ds_menu_close(ds_app_t *a)
     m->col = NULL;
 }
 
+void ds_menu_free(ds_app_t *a)
+{
+    ds_menu_t *m = a->M;
+    if (!m) return;
+    ds_menu_close(a);
+    free(m->media);                     /* 300 names: kept between openings of the menu */
+    m->media = NULL;
+    m->nmedia = 0;
+    lv_free(m);
+    a->M = NULL;
+}
+
 bool ds_menu_is_open(ds_app_t *a)
 {
     ds_menu_t *m = a->M;
