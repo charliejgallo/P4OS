@@ -80,10 +80,23 @@ struct xt_vfat {
     bool      pending;
     uint32_t  last_write;
     bool      full;
-    /* an open file to read from */
+    /* an open file to read from, and what was read of it ahead: a run of
+     * its sectors from the card at once, not one card read a sector */
     FILE     *rf;
     uint32_t  rf_node;
+    uint8_t  *rc;                       /* RC_BYTES, allocated at the first read */
+    uint32_t  rc_off, rc_len;           /* the file's bytes in rc               */
 };
+
+#define RC_BYTES (32 * 1024)
+
+static void rf_close(struct xt_vfat *f)
+{
+    if (f->rf) fclose(f->rf);
+    f->rf = NULL;
+    f->rf_node = UINT32_MAX;
+    f->rc_len = 0;
+}
 
 /* ---------------------------------------------------------------------------
  * Small helpers
@@ -415,7 +428,8 @@ struct xt_vfat *xt_vfat_open(const char *dir, uint32_t mb)
 void xt_vfat_close(struct xt_vfat *f)
 {
     if (!f) return;
-    if (f->rf) fclose(f->rf);
+    rf_close(f);
+    free(f->rc);
     for (uint32_t i = 0; i < f->nnodes; i++) free(f->nodes[i].ents);
     free(f->nodes);
     free(f->pool);
@@ -571,17 +585,32 @@ static void read_file_sector(struct xt_vfat *f, uint32_t ni, uint32_t off, uint8
     node_t *n = &f->nodes[ni];
     if (off >= n->size) return;
     if (f->rf_node != ni) {
-        if (f->rf) fclose(f->rf);
-        f->rf = NULL;
-        f->rf_node = UINT32_MAX;
+        rf_close(f);
         char p[NAME_MAX_ + 64];
         node_path(f, ni, p, sizeof p);
         f->rf = fopen(p, "rb");
         if (!f->rf) return;
         f->rf_node = ni;
     }
-    if (fseek(f->rf, (long)off, SEEK_SET) != 0) return;
     uint32_t want = n->size - off < 512 ? n->size - off : 512;
+    if (!f->rc) f->rc = xt_alloc(RC_BYTES);
+    if (f->rc && (off < f->rc_off || off + want > f->rc_off + f->rc_len)) {
+        /* the 32 KB around it, from the card in one read */
+        f->rc_off = off & ~(uint32_t)(RC_BYTES - 1);
+        f->rc_len = 0;
+        if (fseek(f->rf, (long)f->rc_off, SEEK_SET) == 0) {
+            uint32_t n_ = n->size - f->rc_off < RC_BYTES ? n->size - f->rc_off : RC_BYTES;
+            f->rc_len = (uint32_t)fread(f->rc, 1, n_, f->rf);   /* short: the file changed under us */
+        }
+    }
+    if (f->rc) {
+        if (off >= f->rc_off && off < f->rc_off + f->rc_len) {
+            uint32_t have = f->rc_off + f->rc_len - off;
+            memcpy(b, f->rc + (off - f->rc_off), have < want ? have : want);
+        }
+        return;
+    }
+    if (fseek(f->rf, (long)off, SEEK_SET) != 0) return;     /* no memory for the read ahead */
     if (fread(b, 1, want, f->rf) != want) {
         /* the file changed under us: what is there */
     }
@@ -747,11 +776,7 @@ static bool chain_clean(sync_t *y, uint32_t first, uint32_t size)
 static bool write_out(sync_t *y, const char *path, uint32_t first, uint32_t size, uint32_t ni)
 {
     struct xt_vfat *f = y->f;
-    if (f->rf) {
-        fclose(f->rf);
-        f->rf = NULL;
-        f->rf_node = UINT32_MAX;
-    }
+    rf_close(f);
     char tmp[1100];
     snprintf(tmp, sizeof tmp, "%s.~p4", path);
     FILE *fp = fopen(tmp, "wb");
@@ -768,11 +793,7 @@ static bool write_out(sync_t *y, const char *path, uint32_t first, uint32_t size
         c = y->fat[c];
     }
     fclose(fp);
-    if (f->rf) {                                    /* the reads above may have opened it */
-        fclose(f->rf);
-        f->rf = NULL;
-        f->rf_node = UINT32_MAX;
-    }
+    rf_close(f);                                    /* the reads above may have opened it */
     if (!ok) {
         remove(tmp);
         return false;
@@ -853,6 +874,7 @@ static void sync_dir(sync_t *y, uint32_t dnode, uint32_t first, const char *path
             if (same_place) snprintf(hp, sizeof hp, "%s", old);
             else {
                 snprintf(hp, sizeof hp, "%s/%s", path, name);
+                if (f->rf_node == was) rf_close(f);         /* the card's FAT renames no open file */
                 if (rename(old, hp) == 0) {
                     n->parent = dnode;
                     memcpy(n->n83, n83, 11);
@@ -934,11 +956,7 @@ int xt_vfat_sync(struct xt_vfat *f)
             if (n->gone || y.seen[k] || (bool)n->dir != (pass == 1)) continue;
             char p[NAME_MAX_ + 64];
             node_path(f, k, p, sizeof p);
-            if (f->rf_node == k && f->rf) {
-                fclose(f->rf);
-                f->rf = NULL;
-                f->rf_node = UINT32_MAX;
-            }
+            if (f->rf_node == k) rf_close(f);
             remove(p);
             n->gone = 1;
             y.changed++;

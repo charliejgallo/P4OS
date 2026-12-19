@@ -318,6 +318,25 @@ static bool command(xt_t *m, const char *s)
                (unsigned long long)m->pit0_next, m->pit[0].mode, m->pit[0].reload, m->pit[0].armed,
                (unsigned long long)m->pit[0].start);
         break;
+    case 'M': {                             /* M<hex>: 128 bytes of physical memory */
+        uint32_t a = (uint32_t)strtoul(s + 1, NULL, 16);
+        printf("mem %06X:", (unsigned)a);
+        for (int k = 0; k < 128; k++) printf(" %02X", xt_rb(m, (a + k) & 0xFFFFFF));
+        printf("\n");
+        break;
+    }
+    case 'd': {                             /* the code at CS:IP: 32 bytes before, 64 from it, in hex */
+        uint32_t b = m->base[XS_CS];
+        printf("code pm %d cpl %d CS %04X base %06X limit %04X IP %04X:", m->pm, m->cpl, m->s[XS_CS], (unsigned)b,
+               m->slimit[XS_CS], m->ip);
+        for (int k = -32; k < 64; k++) printf(" %02X", xt_rb(m, (b + (uint16_t)(m->ip + k)) & 0xFFFFFF));
+        printf("\n");
+        static const char *const SN[4] = { "ES", "CS", "SS", "DS" };
+        for (int g = 0; g < 4; g++)
+            printf("  %s %04X base %06X limit %04X ar %02X window rd %s wr %s\n", SN[g], m->s[g],
+                   (unsigned)m->base[g], m->slimit[g], m->sar[g], m->srd[g] ? "yes" : "no", m->swr[g] ? "yes" : "no");
+        break;
+    }
     case 'v': {                             /* the text screen (80x25 at B800), as text */
         uint16_t start = (uint16_t)(m->v.crtc[12] << 8 | m->v.crtc[13]);
         for (int y = 0; y < 25; y++) {

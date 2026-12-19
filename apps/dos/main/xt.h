@@ -331,6 +331,7 @@ struct xt {
     /* the BIOS's own */
     bool        reboot;             /* Ctrl+Alt+Del                    */
     bool        cpu_reset;          /* the 286's reset, memory kept (40:67) */
+    int32_t     reset_cyc;          /* the slice's budget left at the reset */
     bool        boot_failed;
     char        msg[96];            /* something for the app to say    */
     uint32_t    hle_count[256];
