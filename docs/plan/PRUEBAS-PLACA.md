@@ -23,6 +23,17 @@ se prueba.
       equipos (6283 tramas al C6, 8851 del C6 en minuto y medio), sin
       volcados. La caída de la 5.5.7 sola era mbedtls 3.6.8 con
       esp-zigbee-lib 2.1.x. Queda así fijado (`tools/idf-patches`).
+- [x] **DOS, la PSRAM al cerrar** (2026-12-19, con el arreglo de la lista
+      de discos): abrir y cerrar DOS dos veces deja la PSRAM igual entre
+      una y otra; el registro de la app dice `-3248 against the opening` y
+      la interfaz "its PSRAM is back". La primera vez quedan ~104 KB
+      guardados a propósito (el anillo del parlante, 88 KB, y el ayudante
+      del segundo núcleo, 16 KB). Falta repetirlo después de correr
+      Windows, y medir el arranque de Windows con la lectura de 32 KB.
+- [ ] **Atari ST** (2026-12-19, instalada con EmuTOS y `atarist/demo.st`):
+      que arranque hasta GEM en la placa y los cuadros por segundo "Sin
+      disco" (la línea `[atarist] ... frames/s` cada 5 s). Se abrió con la
+      placa bloqueada y no se midió.
 - [x] **cJSON del registro** (`espressif/cjson` 1.7.19, 2026-12-19): el
       mismo código que el `json` de IDF; el firmware mide lo mismo
       (0x6d5fa0). En la placa: el portal responde y acepta JSON, el
