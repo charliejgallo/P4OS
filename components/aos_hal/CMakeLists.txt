@@ -27,7 +27,7 @@ idf_component_register(
                   esp_driver_jpeg espressif__esp_new_jpeg espressif__libpng espressif__esp_h264
                   esp_driver_i2s espressif__esp_codec_dev espressif__esp_audio_codec
                   esp_driver_tsens bootloader_support spi_flash esp_partition espcoredump
-                  espressif__esp_tinyusb json usb
+                  espressif__esp_tinyusb espressif__cjson usb
                   espressif__usb_host_cdc_acm espressif__usb_host_ch34x_vcp espressif__usb_host_cp210x_vcp
                   espressif__usb_host_ftdi_vcp espressif__usb_host_uvc espressif__usb_host_uac
 )

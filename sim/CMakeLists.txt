@@ -157,9 +157,13 @@ else()
     set(AOS_RTLSDR_SRC "")
 endif()
 
-# cJSON for the Home Assistant service: the board takes it from ESP-IDF's
-# json component, so the simulator compiles the same file from the same place.
-if(DEFINED ENV{IDF_PATH})
+# cJSON for the Home Assistant service and the portal: the board takes it from
+# the registry's espressif/cjson (ESP-IDF 6 drops its json component), so the
+# simulator compiles the same file from the same place, once a firmware build
+# has fetched it; until then, ESP-IDF 5.5's own copy, the same 1.7.19.
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../managed_components/espressif__cjson/cJSON/cJSON.c)
+    set(AOS_CJSON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../managed_components/espressif__cjson/cJSON)
+elseif(DEFINED ENV{IDF_PATH})
     set(AOS_CJSON_DIR $ENV{IDF_PATH}/components/json/cJSON)
 else()
     set(AOS_CJSON_DIR $ENV{HOME}/esp/esp-idf/components/json/cJSON)

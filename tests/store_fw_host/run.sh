@@ -11,13 +11,14 @@
 #
 #   tests/store_fw_host/run.sh         needs the apps built (tools/build_apps.sh)
 #   BUILT=<a tree with apps/*/build> tests/store_fw_host/run.sh
-#                                      (brew: mbedtls; cJSON from ESP-IDF)
+#                                      (brew: mbedtls; cJSON as the firmware takes it)
 set -e
 cd "$(dirname "$0")"
 P4=$(cd ../.. && pwd)
 BUILT=${BUILT:-$P4}
 MB=${MBEDTLS:-/opt/homebrew/opt/mbedtls}
-CJ=${IDF_PATH:-$HOME/esp/esp-idf}/components/json/cJSON
+CJ=$P4/managed_components/espressif__cjson/cJSON       # the firmware's (a firmware build fetches it)
+[ -f "$CJ/cJSON.c" ] || CJ=${IDF_PATH:-$HOME/esp/esp-idf}/components/json/cJSON
 APPS="hello_app dados emulador golf pinball mila"
 for a in $APPS; do
     ls "$BUILT"/apps/$a/build/*.so >/dev/null 2>&1 || { echo "apps/$a is not built in $BUILT: tools/build_apps.sh $a (or BUILT=...)"; exit 1; }

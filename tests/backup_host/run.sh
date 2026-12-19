@@ -8,12 +8,13 @@
 # key), the offer to a new board, a pendrive, and a server by SFTP (a
 # make-believe one here: the real client is tried in tests/sshc_host).
 #
-#   tests/backup_host/run.sh        (brew: mbedtls; cJSON from ESP-IDF)
+#   tests/backup_host/run.sh        (brew: mbedtls; cJSON as the firmware takes it)
 set -e
 cd "$(dirname "$0")"
 P4=$(cd ../.. && pwd)
 MB=${MBEDTLS:-/opt/homebrew/opt/mbedtls}
-CJ=${IDF_PATH:-$HOME/esp/esp-idf}/components/json/cJSON
+CJ=$P4/managed_components/espressif__cjson/cJSON       # the firmware's (a firmware build fetches it)
+[ -f "$CJ/cJSON.c" ] || CJ=${IDF_PATH:-$HOME/esp/esp-idf}/components/json/cJSON
 out=$(mktemp -d)
 trap 'rc=$?; rm -rf "$out"; exit $rc' EXIT
 

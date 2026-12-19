@@ -31,3 +31,7 @@ dependencies:
   # 16-bit routines run on the core's SIMD (PIE) at under one a tap. The RF
   # app's filters are its first user (apps/rf/main/rf_demod.c).
   espressif/esp-dsp: "^1.6"
+  # cJSON from the registry and not IDF's json component, which ESP-IDF 6
+  # removes (docs/IDF6.md); the same 1.7.19 IDF 5.5 carries. Only P4OS's own
+  # components use it, and no app imports it.
+  espressif/cjson: "^1.7.19"

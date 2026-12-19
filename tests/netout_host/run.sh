@@ -9,11 +9,13 @@ P4=$(cd ../.. && pwd)
 MB=${MBEDTLS:-/opt/homebrew/opt/mbedtls}
 out=$(mktemp -d)
 H=$P4/components/aos_hal
+CJ=$P4/managed_components/espressif__cjson/cJSON       # the firmware's (a firmware build fetches it)
+[ -f "$CJ/cJSON.c" ] || CJ=${IDF_PATH:-$HOME/esp/esp-idf}/components/json/cJSON
 cc -O1 -g -Wall -Wextra -DAOS_SIM -Wno-unused-parameter -Wno-missing-field-initializers \
-   -I"$H/include" -I"$H" -I"$P4/components/aos_ui/include" -I"$MB/include" -I"$HOME/esp/esp-idf/components/json/cJSON" \
+   -I"$H/include" -I"$H" -I"$P4/components/aos_ui/include" -I"$MB/include" -I"$CJ" \
    -o "$out/t" main.c ../fetch_host/fakes.c \
    "$H/aos_netout.c" "$H/aos_netout_disc.c" "$H/aos_netout_dlna.c" "$H/aos_netout_cast.c" "$H/aos_netout_raop.c" \
-   "$H/aos_tcp.c" "$H/aos_http.c" "$H/aos_tls.c" "$H/aos_crypto.c" "$HOME/esp/esp-idf/components/json/cJSON/cJSON.c" \
+   "$H/aos_tcp.c" "$H/aos_http.c" "$H/aos_tls.c" "$H/aos_crypto.c" "$CJ/cJSON.c" \
    -L"$MB/lib" -lmbedtls -lmbedx509 -lmbedcrypto -lpthread -Wl,-undefined,dynamic_lookup
 kinds=${*:-dlna cast airplay}
 rc=0

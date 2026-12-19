@@ -304,7 +304,9 @@ we needed. **Not worth it yet.**
    (OpenSSH, browsers, old backups, AirPlay). Measure first that PSA on 5.5
    keeps the hardware acceleration (HTTPS throughput, the SSH handshake).
 4. Try `espressif/cjson` and `espressif/usb` 1.7.0 on 5.5 if their
-   constraints allow it; for USB, carry our changes onto it and re-run the
+   constraints allow it (cJSON **done, 2026-12-19**: the same 1.7.19 source,
+   the firmware the same size, for the firmware, the simulator and the host
+   tests); for USB, carry our changes onto it and re-run the
    USB tests, so the copy can go.
 5. Guard the `MALLOC_CAP_EXEC` uses. **Done (2026-12-19).**
 

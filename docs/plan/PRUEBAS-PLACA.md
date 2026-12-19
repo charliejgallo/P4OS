@@ -23,6 +23,14 @@ se prueba.
       equipos (6283 tramas al C6, 8851 del C6 en minuto y medio), sin
       volcados. La caída de la 5.5.7 sola era mbedtls 3.6.8 con
       esp-zigbee-lib 2.1.x. Queda así fijado (`tools/idf-patches`).
+- [x] **cJSON del registro** (`espressif/cjson` 1.7.19, 2026-12-19): el
+      mismo código que el `json` de IDF; el firmware mide lo mismo
+      (0x6d5fa0). En la placa: el portal responde y acepta JSON, el
+      cargador registra los 110 módulos. Los tests backup_host,
+      store_fw_host y netout_host (dlna) pasan, y el simulador compila con
+      él. Al agregarlo, el gestor de componentes subió solo usb_host_cdc_acm,
+      esp_lcd_hx8394 y esp_lcd_touch_gt911: se dejaron como estaban en
+      `dependencies.lock`.
 - [x] **Tres cambios chicos para IDF 6, hechos en la 5.5** (2026-12-19,
       docs/IDF6.md): la libc escrita (newlib), `-std=gnu17` en las apps y
       los usos de `MALLOC_CAP_EXEC` protegidos. El `sdkconfig` y el tamaño
