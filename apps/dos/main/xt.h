@@ -551,6 +551,8 @@ struct xt_disk {
     uint8_t *img;
     size_t   img_len;
     void    *file;
+    uint8_t *rc;                    /* a hard disk's file: 32 KB of it read ahead */
+    uint32_t rc_off, rc_len;        /* (the file's offsets)            */
     struct xt_vfat *vfat;
     char     path[320];
 };

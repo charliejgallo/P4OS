@@ -433,6 +433,28 @@ owner's name into `USER.EXE`) went back to the card as zeros except for
 the bytes changed, so Windows would not start ("Error loading
 USER.EXE"). Any program that rewrote part of a file lost the rest.
 
+Its start, measured in `xthost` (`tools/xt_ipprof.c` samples where the
+guest runs): 60% of its instructions are in real mode, a third of them in
+FreeDOS's kernel reading files; DOSX comes back to real mode 900 times
+(a #GP, then a triple fault), and each of those threw the rest of the
+CPU's slice away until it was kept (3.3 s to the Program Manager at
+39 MHz, 2.8 now; 11.5 s at 8 MHz, the board's rate in Windows, 11.1).
+The folder disk reads its files 32 KB at a time (86 reads of the card for
+the 1693 sectors Windows reads to start, not 1693).
+
+## ELKS
+
+ELKS (Linux for the 8086 and the 286, GPL) boots from its own images, as
+any other disk: not in the app; the user puts them in `dos/` from ELKS's
+releases (github.com/ghaerr/elks). A floppy (`fd1440-minix.img`, any
+`.img` up to 2880 KB) goes in A: with "boot from A:" in the menu; a hard
+disk (`hd32mbr-minix.img`, an `.img` above that) in C:. Both read 32 KB
+at a time from the card, and what ELKS writes goes back to the image.
+Checked with 0.9.2 in `xthost` and in the simulator's app, on the 8088
+(14 s to the login at 4.77 MHz) and the 286 (2 s; with extended memory its
+kernel goes to the HMA): the login (`root`), the shell, `ls`, `ps`, `df`,
+a file copied and compared, written and read again in the next boot.
+
 ## Tested
 
 - The CPU against SingleStepTests' 8088 suite (MIT): 2.9 million tests,
@@ -461,6 +483,7 @@ USER.EXE"). Any program that rewrote part of a file lost the rest.
 - In the simulator: upright and lying down, the keyboard on the screen,
   the touchpad and its buttons, the menu.
 - Windows 3.11 in standard mode, the user's copy (above).
+- ELKS 0.9.2 from a floppy and a hard disk image (above).
 - Not yet: Windows on the board, FreeDOS's own XMS driver (HIMEMX wants a
   386; Windows's HIMEM.SYS does it), and 386 programs (FreeDOS's own games
   repo is mostly DJGPP/DPMI ones).
