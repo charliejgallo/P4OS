@@ -1,0 +1,28 @@
+{
+ "cat": "juegos",
+ "about": {
+  "es": "Un Atari 520 o 1040 ST en la placa: sus disquetes desde la tarjeta, el escritorio GEM con EmuTOS libre o tu propio TOS, el teclado del ST en pantalla, el mouse con el dedo o uno de verdad, y joystick.",
+  "en": "An Atari 520 or 1040 ST on the board: its floppies from the card, the GEM desktop with the free EmuTOS or your own TOS, the ST's keyboard on the screen, the mouse by a finger or a real one, and a joystick."
+ },
+ "desc": {
+  "es": "Emula un Atari ST: el 68000 a 8 MHz, el Shifter con sus tres resoluciones (baja de 16 colores, media y alta monocromo), el MFP 68901 con sus timers, el YM2149, el teclado IKBD con mouse y joysticks, y la disquetera WD1772 con dos unidades. Pone disquetes .st, .msa y .stx (Pasti), sueltos o en .zip, desde la carpeta atarist/ de la tarjeta, y cambia de disco en caliente en A: y B:. El ST escribe en una copia del disco: el original no se toca. La carpeta atarist/c es la unidad C:.\n\nArranca con EmuTOS, un TOS libre que viene en el pack de la app, en el idioma del sistema. Si tenés el TOS de tu Atari, ponelo en atarist/tos y la app lo prefiere.\n\nLa imagen es un touchpad: deslizar mueve el mouse, un toque es un clic, tocar y volver a apoyar arrastra, el dedo quieto es el botón derecho. Un mouse USB anda tal cual. Debajo, a elección, el teclado del ST (siempre, nunca o sólo sin teclado USB), un touchpad con sus dos botones o un joystick en el puerto 1; también se juega con un mando.\n\nEl menú elige TOS, modelo, memoria (de 512 KB a 4 MB), monitor color o monocromo, 50 o 60 Hz, la disquetera, los bordes, líneas de barrido, máscara CRT y cuántos cuadros se dibujan.",
+  "en": "It emulates an Atari ST: the 68000 at 8 MHz, the Shifter with its three resolutions (16-colour low, medium and monochrome high), the MFP 68901 with its timers, the YM2149, the IKBD keyboard with its mouse and joysticks, and the WD1772 floppy controller with two drives. It puts .st, .msa and .stx (Pasti) floppies, loose or zipped, in from the card's atarist/ folder, and changes disks in A: and B: as it runs. The ST writes to a copy of the disk: the original stays untouched. The atarist/c folder is drive C:.\n\nIt starts with EmuTOS, a free TOS that comes in the app's pack, in the system's language. If you have your Atari's TOS, put it in atarist/tos and the app prefers it.\n\nThe picture is a touchpad: slide to move the mouse, tap to click, tap and touch again to drag, hold a finger still for the right button. A USB mouse works too. Below it, as you choose, the ST's keyboard (always, never or without a USB keyboard), a touchpad with its two buttons or a joystick in port 1; a gamepad works too.\n\nThe menu picks the TOS, the model, the memory (512 KB to 4 MB), a colour or monochrome monitor, 50 or 60 Hz, the floppy drive, the borders, scanlines, a CRT mask and how many frames are drawn."
+ },
+ "shots": [
+  "app-atarist.png",
+  "land-atarist.png",
+  "app-atarist-menu.png",
+  "app-atarist-lib.png"
+ ],
+ "packs": [
+  {
+   "file": "atarist_p4.pak",
+   "need": true
+  }
+ ],
+ "user_files": {
+  "es": "Los disquetes (.st, .msa, .stx o .zip) van en la carpeta atarist/ de la tarjeta, y los programas sueltos en atarist/c. El TOS de tu Atari, si querés usarlo en vez de EmuTOS, en atarist/tos.",
+  "en": "The floppies (.st, .msa, .stx or .zip) go in the card's atarist/ folder, and loose programs in atarist/c. Your Atari's TOS, if you want it instead of EmuTOS, in atarist/tos."
+ },
+ "license": "MIT"
+}

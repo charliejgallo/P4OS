@@ -1,0 +1,344 @@
+# amoledos-lang 1   es -> en
+# demo.atarist.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/atarist/main/ats_files.c:297
+Sin disco	No disk
+
+#: apps/atarist/main/ats_files.c:470
+No es un disquete de Atari ST (.st, .msa o .stx)	Not an Atari ST floppy (.st, .msa or .stx)
+
+#: apps/atarist/main/ats_files.c:473
+No se pudo leer el disco	The disk could not be read
+
+#: apps/atarist/main/ats_files.c:654
+512 KB (520 ST)	512 KB (520 ST)
+
+#: apps/atarist/main/ats_files.c:654
+1 MB (1040 ST)	1 MB (1040 ST)
+
+#: apps/atarist/main/ats_files.c:654
+2 MB	2 MB
+
+#: apps/atarist/main/ats_files.c:654
+4 MB	4 MB
+
+#: apps/atarist/main/ats_game.c:502
+Deslizá para mover el mouse. Un toque es un clic; tocá y volvé a apoyar para arrastrar; el dedo quieto (o dos dedos) es el botón derecho	Slide to move the mouse. A tap is a click; tap and touch again to drag; a finger held still (or two fingers) is the right button
+
+#: apps/atarist/main/ats_game.c:510
+Botón izquierdo	Left button
+
+#: apps/atarist/main/ats_game.c:511
+Botón derecho	Right button
+
+#: apps/atarist/main/ats_game.c:1365
+#: apps/atarist/main/ats_game.c:1521
+#: apps/atarist/main/ats_game.c:1572
+Tocá para volver	Tap to go back
+
+#: apps/atarist/main/ats_game.c:1516
+#: apps/atarist/main/ats_game.c:1568
+#: apps/atarist/main/ats_game.c:1585
+Cargando...	Loading...
+
+#: apps/atarist/main/ats_kbd.c:428
+Clic	Click
+
+#: apps/atarist/main/ats_kbd.c:428
+Clic der.	Right click
+
+#: apps/atarist/main/ats_kbd.c:428
+#: apps/atarist/main/ats_menu.c:436
+Nada	Nothing
+
+#: apps/atarist/main/ats_lib.c:153
+Disquetes	Floppies
+
+#: apps/atarist/main/ats_lib.c:153
+Disquete	Floppy
+
+#: apps/atarist/main/ats_lib.c:154
+Disquetes (Pasti)	Floppies (Pasti)
+
+#: apps/atarist/main/ats_lib.c:154
+Disquete (Pasti)	Floppy (Pasti)
+
+#: apps/atarist/main/ats_lib.c:155
+La disquetera vacía: arranca el escritorio GEM	The drive empty: the GEM desktop starts
+
+#: apps/atarist/main/ats_lib.c:206
+#: apps/atarist/main/ats_lib.c:446
+Buscando en la tarjeta...	Looking on the card...
+
+#: apps/atarist/main/ats_lib.c:260
+%d disco	%d disk
+
+#: apps/atarist/main/ats_lib.c:260
+%d discos	%d disks
+
+#: apps/atarist/main/ats_lib.c:268
+Falta el TOS	No TOS
+
+#: apps/atarist/main/ats_lib.c:269
+El ST arranca con EmuTOS, un TOS libre (GPL) que se baja desde la Tienda junto con la app. Si tenés el TOS de tu Atari (1.02, 1.04, 1.62 o 2.06), copialo a la carpeta atarist/tos de la tarjeta, con cualquier nombre: la app lo prefiere.	The ST starts with EmuTOS, a free TOS (GPL) that comes from the Store along with the app. If you have your Atari's TOS (1.02, 1.04, 1.62 or 2.06), copy it to the card's atarist/tos folder, under any name: the app prefers it.
+
+#: apps/atarist/main/ats_lib.c:355
+Poné disquetes de Atari ST (.st, .msa o .stx), sueltos o en .zip, en la carpeta %s de la tarjeta, o una carpeta por juego con sus discos. Los programas sueltos (.prg) van en %s: el ST la ve como la unidad C:.	Put Atari ST floppies (.st, .msa or .stx), loose or zipped, in the card's %s folder, or a folder per game with its disks. Loose programs (.prg) go in %s: the ST sees it as drive C:.
+
+#: apps/atarist/main/ats_lib.c:359
+No hay discos en la tarjeta	No disks on the card
+
+#: apps/atarist/main/ats_menu.c:325
+Seguir	Continue
+
+#: apps/atarist/main/ats_menu.c:326
+Reiniciar	Reset
+
+#: apps/atarist/main/ats_menu.c:327
+Salir	Quit
+
+#: apps/atarist/main/ats_menu.c:329
+Mudo	Mute
+
+#: apps/atarist/main/ats_menu.c:330
+Volumen	Volume
+
+#: apps/atarist/main/ats_menu.c:337
+#: apps/atarist/main/ats_menu.c:466
+Automático	Automatic
+
+#: apps/atarist/main/ats_menu.c:337
+ninguno	none
+
+#: apps/atarist/main/ats_menu.c:341
+ (de un STE)	 (an STE's)
+
+#: apps/atarist/main/ats_menu.c:344
+TOS (cambiarlo reinicia la máquina)	TOS (changing it restarts the machine)
+
+#: apps/atarist/main/ats_menu.c:347
+No hay ningún TOS: bajá EmuTOS (libre) desde la Tienda, o copiá el TOS de tu Atari a la carpeta atarist/tos de la tarjeta.	There is no TOS: get EmuTOS (free) from the Store, or copy your Atari's TOS to the card's atarist/tos folder.
+
+#: apps/atarist/main/ats_menu.c:350
+Modelo (cambiarlo reinicia la máquina)	Model (changing it restarts the machine)
+
+#: apps/atarist/main/ats_menu.c:353
+Memoria (cambiarla reinicia la máquina)	Memory (changing it restarts the machine)
+
+#: apps/atarist/main/ats_menu.c:354
+Color (SC1224)	Colour (SC1224)
+
+#: apps/atarist/main/ats_menu.c:354
+Monocromo (SM124)	Monochrome (SM124)
+
+#: apps/atarist/main/ats_menu.c:355
+Monitor (cambiarlo reinicia la máquina)	Monitor (changing it restarts the machine)
+
+#: apps/atarist/main/ats_menu.c:356
+Con cualquiera de los dos, Preferencias del escritorio ofrece las tres resoluciones: el monitor sigue a la que elija el ST.	With either, the desktop's Set Preferences offers all three resolutions: the monitor follows the one the ST picks.
+
+#: apps/atarist/main/ats_menu.c:359
+Video (cambiarlo reinicia la máquina)	Video (changing it restarts the machine)
+
+#: apps/atarist/main/ats_menu.c:360
+Rápida	Fast
+
+#: apps/atarist/main/ats_menu.c:360
+Automática	Automatic
+
+#: apps/atarist/main/ats_menu.c:360
+Como la real	Like the real one
+
+#: apps/atarist/main/ats_menu.c:361
+Disquetera	Floppy drive
+
+#: apps/atarist/main/ats_menu.c:362
+La rápida lee cada sector al toque; la real gira como un disco de verdad. En automático, lo que carga el TOS va rápido y los juegos con cargador propio leen como en la real.	Fast reads each sector at once; real turns like a real disk. On automatic, what TOS loads goes fast and games with their own loader read as on the real one.
+
+#: apps/atarist/main/ats_menu.c:364
+#: apps/atarist/main/ats_menu.c:460
+#: apps/atarist/main/ats_menu.c:462
+No	No
+
+#: apps/atarist/main/ats_menu.c:364
+#: apps/atarist/main/ats_menu.c:462
+Sí	Yes
+
+#: apps/atarist/main/ats_menu.c:365
+La carpeta atarist/c como unidad C: (reinicia)	The atarist/c folder as drive C: (restarts)
+
+#: apps/atarist/main/ats_menu.c:366
+Todos los discos	Every disk
+
+#: apps/atarist/main/ats_menu.c:366
+Sólo este	Only this one
+
+#: apps/atarist/main/ats_menu.c:367
+Estos ajustes valen para	These settings are for
+
+#: apps/atarist/main/ats_menu.c:368
+Joystick: A elige, B vuelve, L y R cambian de pestaña. Control, Alternate y Delete juntas reinician el ST, como el de verdad.	Gamepad: A picks, B goes back, L and R change the tab. Control, Alternate and Delete together reset the ST, as on the real one.
+
+#: apps/atarist/main/ats_menu.c:387
+Un disco	A disk
+
+#: apps/atarist/main/ats_menu.c:393
+Sacarlo	Eject
+
+#: apps/atarist/main/ats_menu.c:395
+Vacía.	Empty.
+
+#: apps/atarist/main/ats_menu.c:403
+Los discos de este juego	This game's disks
+
+#: apps/atarist/main/ats_menu.c:406
+Poner otro de la tarjeta	Put in another from the card
+
+#: apps/atarist/main/ats_menu.c:415
+No hay otros discos en la carpeta atarist de la tarjeta.	There are no other disks in the card's atarist folder.
+
+#: apps/atarist/main/ats_menu.c:420
+Ver más	See more
+
+#: apps/atarist/main/ats_menu.c:423
+El disco como vino	The disk as it came
+
+#: apps/atarist/main/ats_menu.c:424
+El ST escribe en una copia del disco (los puntajes, lo que se guarda): el de la tarjeta queda como estaba. Esto tira la copia y lo guardado y arranca de cero.	The ST writes to a copy of the disk (high scores, saved games): the card's stays as it was. This drops the copy and what was saved, and starts over.
+
+#: apps/atarist/main/ats_menu.c:429
+Empezar de cero con el disco original	Start from scratch with the original disk
+
+#: apps/atarist/main/ats_menu.c:436
+Touchpad	Touchpad
+
+#: apps/atarist/main/ats_menu.c:436
+Joystick	Joystick
+
+#: apps/atarist/main/ats_menu.c:438
+Debajo de la imagen, sin teclado	Under the picture, without the keyboard
+
+#: apps/atarist/main/ats_menu.c:439
+La imagen misma es un touchpad siempre: deslizá para mover el mouse y tocá para hacer clic (dos toques, doble clic). Para arrastrar, tocá y volvé a apoyar el dedo. El dedo quieto medio segundo, o dos dedos, aprietan el botón derecho. Los menús del escritorio GEM se abren solos al pasar por encima. Un mouse USB también anda. El joystick va en el puerto 1.	The picture itself is always a touchpad: slide to move the mouse and tap to click (two taps, a double click). To drag, tap and touch again. A finger held still half a second, or two fingers, press the right button. The GEM desktop's menus drop down by themselves when pointed at. A USB mouse works too. The joystick is in port 1.
+
+#: apps/atarist/main/ats_menu.c:443
+Sin teclado USB	Without a USB keyboard
+
+#: apps/atarist/main/ats_menu.c:443
+#: apps/atarist/main/ats_menu.c:458
+Siempre	Always
+
+#: apps/atarist/main/ats_menu.c:443
+Nunca	Never
+
+#: apps/atarist/main/ats_menu.c:444
+El teclado en la pantalla	The keyboard on the screen
+
+#: apps/atarist/main/ats_menu.c:445
+Lento	Slow
+
+#: apps/atarist/main/ats_menu.c:445
+Normal	Normal
+
+#: apps/atarist/main/ats_menu.c:445
+Rápido	Fast
+
+#: apps/atarist/main/ats_menu.c:445
+Muy rápido	Very fast
+
+#: apps/atarist/main/ats_menu.c:447
+Velocidad del touchpad	Touchpad speed
+
+#: apps/atarist/main/ats_menu.c:448
+Botón B (y la primera tecla junto a FIRE)	Button B (and the first key beside FIRE)
+
+#: apps/atarist/main/ats_menu.c:449
+Botón L (la segunda)	Button L (the second)
+
+#: apps/atarist/main/ats_menu.c:450
+Botón R (la tercera)	Button R (the third)
+
+#: apps/atarist/main/ats_menu.c:451
+Chico	Small
+
+#: apps/atarist/main/ats_menu.c:451
+Mediano	Medium
+
+#: apps/atarist/main/ats_menu.c:451
+Grande	Large
+
+#: apps/atarist/main/ats_menu.c:452
+Tamaño del joystick en la pantalla	The on-screen joystick's size
+
+#: apps/atarist/main/ats_menu.c:458
+Si el programa los abre	When a program opens them
+
+#: apps/atarist/main/ats_menu.c:459
+Los bordes de la pantalla	The screen's borders
+
+#: apps/atarist/main/ats_menu.c:460
+Suaves	Soft
+
+#: apps/atarist/main/ats_menu.c:460
+Marcadas	Strong
+
+#: apps/atarist/main/ats_menu.c:461
+Líneas de barrido	Scanlines
+
+#: apps/atarist/main/ats_menu.c:463
+Máscara de monitor CRT	CRT monitor mask
+
+#: apps/atarist/main/ats_menu.c:464
+Llenar	Fill
+
+#: apps/atarist/main/ats_menu.c:464
+Entera (nítida)	Whole (sharp)
+
+#: apps/atarist/main/ats_menu.c:465
+Escala	Scale
+
+#: apps/atarist/main/ats_menu.c:466
+Todos	All
+
+#: apps/atarist/main/ats_menu.c:466
+La mitad	Half
+
+#: apps/atarist/main/ats_menu.c:467
+Cuadros que se dibujan	Frames drawn
+
+#: apps/atarist/main/ats_menu.c:468
+Dibujar la imagen le quita tiempo al ST. En automático, cuando un juego no llega a su velocidad se dibuja uno de cada dos cuadros y el juego corre a su velocidad.	Drawing the picture takes time from the ST. On automatic, when a game cannot keep its speed every other frame is drawn and the game runs at its speed.
+
+#: apps/atarist/main/ats_menu.c:636
+Máquina	Machine
+
+#: apps/atarist/main/ats_menu.c:636
+Discos	Disks
+
+#: apps/atarist/main/ats_menu.c:636
+Controles	Controls
+
+#: apps/atarist/main/ats_menu.c:636
+Imagen	Picture
+
+#: apps/atarist/main/ats_run.c:175
+La disquetera no pudo leer el disco	The drive could not read the disk
+
+#: apps/atarist/main/ats_run.c:207
+Falta el TOS. Bajá EmuTOS (libre) desde la Tienda, o copiá el TOS de tu Atari a la carpeta atarist/tos de la tarjeta.	No TOS. Get EmuTOS (free) from the Store, or copy your Atari's TOS to the card's atarist/tos folder.
+
+#: apps/atarist/main/ats_run.c:225
+Falta memoria	Out of memory
+
+#: apps/atarist/main/ats_run.c:225
+No se pudo leer el TOS	The TOS could not be read
+
+#: apps/atarist/main/ats_run.c:248
+%s no arranca en este Atari.	%s does not start on this Atari.
+
+#: apps/atarist/main/ats_run.c:504
+Otra app está usando el procesador	Another app is using the processor
