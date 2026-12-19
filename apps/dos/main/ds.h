@@ -188,6 +188,7 @@ typedef struct {
     ds_menu_t  *M;
     ds_cfg_t    cfg;
     volatile bool button_req;       /* BOOT was pressed */
+    uint32_t    psram_open;         /* PSRAM free at opening, for the log at closing */
 } ds_app_t;
 
 void ds_play_open(ds_app_t *a);
@@ -204,6 +205,7 @@ bool ds_play_button(ds_app_t *a);                   /* the BOOT button */
 
 void ds_menu_open(ds_app_t *a, int tab);
 void ds_menu_close(ds_app_t *a);
+void ds_menu_free(ds_app_t *a);         /* closed, and what it keeps (the card's list) freed */
 bool ds_menu_is_open(ds_app_t *a);
 void ds_menu_step(ds_app_t *a);
 void ds_menu_resize(ds_app_t *a);

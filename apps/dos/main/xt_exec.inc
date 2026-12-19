@@ -195,7 +195,12 @@
 #define CPL0_CHECK() do { if (UNLIKELY(m->pm) && m->cpl) PMFAULT(13, 0); } while (0)
 #define INVALID() do { if (m->is286) FAULT(6); } while (0)
 
+#ifdef XT_IPPROF                            /* xthost: every 1024th instruction's CS:IP */
+extern void xt_ipprof(xt_t *m, uint32_t ip);
+#define ACCOUNT() do { if (!(++icount & 1023)) xt_ipprof(m, ip0); } while (0)
+#else
 #define ACCOUNT() do { icount++; } while (0)
+#endif
 
 /* Something to look at after this instruction (rare's bits): the budget
  * is moved aside (bias) and left made 0, so that the one check between

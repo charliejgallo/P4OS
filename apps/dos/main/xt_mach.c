@@ -420,10 +420,11 @@ static uint8_t kbd_read(xt_t *m)
 /* An AT's way back from protected mode: the CPU reset (by the 8042, port
  * 92h, a triple fault), the memory kept; the BIOS's POST looks at the
  * CMOS's shutdown byte (0Fh) and may go straight to 40:67. The CPU stops
- * here: the slice's budget is spent. */
+ * here; the budget it had left goes on after the reset (xt_frame_cpu). */
 void xt_cpu_reset_request(xt_t *m)
 {
     m->cpu_reset = true;
+    m->reset_cyc = m->cyc;
     m->cyc = -1000000;
 }
 
@@ -1132,6 +1133,8 @@ bool xt_frame(xt_t *m)
 }
 
 /* the frame's time without the picture (the app takes a snapshot instead) */
+#define RESET_CYC 400
+
 void xt_frame_cpu(xt_t *m)
 {
     xt_video_frame_timing(m);
@@ -1145,9 +1148,16 @@ void xt_frame_cpu(xt_t *m)
         m->slice_cyc = m->cyc;
         m->slice_end = next;
         if (m->cyc > 0) xt_cpu_run(m);
-        if (m->cpu_reset) {                     /* the 286 back to real mode */
+        /* the 286 back to real mode, and on in the same slice: Windows's
+         * DOSX comes back for every call to DOS or the BIOS, and the rest
+         * of the slice (to the next event, up to a frame) was lost each
+         * time. The reset and the POST to the shutdown byte: ~50 us of an
+         * 8 MHz AT, RESET_CYC */
+        while (m->cpu_reset) {
+            int32_t rest = m->reset_cyc - RESET_CYC;
             xt_bios_warm_reset(m);
-            m->cyc = 0;
+            m->cyc = rest;
+            if (m->cyc > 0 && !m->halted) xt_cpu_run(m);
         }
         if (m->halted) {
             m->slept = true;

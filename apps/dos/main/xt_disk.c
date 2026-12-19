@@ -184,8 +184,29 @@ void xt_disk_close(xt_disk_t *d)
     xt_disk_flush(d);
     if (d->vfat) xt_vfat_close(d->vfat);
     if (d->file) fclose((FILE *)d->file);
+    free(d->rc);
     free(d->img);
     free(d);
+}
+
+/* A hard disk's file, a sector at offset off: from the 32 KB read ahead
+ * (one read of the card for 64 sectors, not one each) */
+#define RC_BYTES (32 * 1024)
+
+static bool hd_read(xt_disk_t *d, uint32_t off, uint8_t *buf)
+{
+    FILE *fp = d->file;
+    if (!d->rc) d->rc = xt_alloc(RC_BYTES);
+    if (!d->rc) return !fseek(fp, (long)off, SEEK_SET) && fread(buf, 1, 512, fp) == 512;
+    if (off < d->rc_off || off + 512 > d->rc_off + d->rc_len) {
+        d->rc_off = off & ~(uint32_t)(RC_BYTES - 1);
+        d->rc_len = 0;
+        if (fseek(fp, (long)d->rc_off, SEEK_SET)) return false;
+        d->rc_len = (uint32_t)fread(d->rc, 1, RC_BYTES, fp);
+        if (off + 512 > d->rc_off + d->rc_len) return false;
+    }
+    memcpy(buf, d->rc + (off - d->rc_off), 512);
+    return true;
 }
 
 static void synth_mbr(const xt_disk_t *d, uint8_t *b)
@@ -228,8 +249,7 @@ bool xt_disk_read(xt_disk_t *d, uint32_t lba, uint8_t *buf, int n)
             else memset(buf, 0, 512);
             continue;
         }
-        FILE *fp = d->file;
-        if (fseek(fp, (long)(lba - d->lba_off) * 512, SEEK_SET) || fread(buf, 1, 512, fp) != 512) return false;
+        if (!hd_read(d, (lba - d->lba_off) * 512, buf)) return false;
         if (lba == d->lba_off && d->lba_mbr) {
             /* the volume's boot sector, told where it now starts */
             buf[28] = (uint8_t)d->lba_off;
@@ -257,7 +277,10 @@ bool xt_disk_write(xt_disk_t *d, uint32_t lba, const uint8_t *buf, int n)
         }
         if (lba < d->lba_off) continue;
         FILE *fp = d->file;
-        if (fseek(fp, (long)(lba - d->lba_off) * 512, SEEK_SET) || fwrite(buf, 1, 512, fp) != 512) return false;
+        uint32_t off = (lba - d->lba_off) * 512;
+        if (fseek(fp, (long)off, SEEK_SET) || fwrite(buf, 1, 512, fp) != 512) return false;
+        if (d->rc && off >= d->rc_off && off + 512 <= d->rc_off + d->rc_len)
+            memcpy(d->rc + (off - d->rc_off), buf, 512);      /* the read ahead kept true */
         d->dirty = true;
     }
     return true;
