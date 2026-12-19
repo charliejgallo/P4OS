@@ -367,6 +367,12 @@ static void script_step(void)
         char id[64] = "", arg[160] = "";
         if (sscanf(c + 9, "%63s %159s", id, arg) == 2) aos_ui_open_app_with(id, arg);
     } else if (sscanf(c, "open %199s", a) == 1) aos_ui_open(a);
+    else if (sscanf(c, "close %199s", a) == 1) aos_ui_close(a);    /* as the switcher's swipe up */
+    else if (!strcmp(c, "heap")) {              /* PSRAM free, as /api/info's heap_psram counts it */
+        uint32_t fi = 0, fp = 0;
+        aos_hal_heap_info(&fi, &fp);
+        printf("[script] heap_psram %u\n", (unsigned)fp);
+    }
     else if (!strncmp(c, "rotate", 6)) { aos_ui_request_landscape(-1); s_script_wait_until = lv_tick_get() + 300; }
     else if (sscanf(c, "shot %199s", a) == 1) shot_request(a);
     else if (sscanf(c, "badge %199s %d", a, &x) == 2) aos_ui_set_badge(a, x);
