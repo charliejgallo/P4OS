@@ -336,7 +336,7 @@ static void build_list(cx_app_t *a)
     if (L->n <= 2) {
         char p[300];
         snprintf(p, sizeof p,
-                 _("Poné discos (.d64), cintas (.tap, .t64), cartuchos (.crt) o programas (.prg), sueltos o en "
+                 _("Poné discos (.d64, .d71), cintas (.tap, .t64), cartuchos (.crt) o programas (.prg), sueltos o en "
                    ".zip, en la carpeta %s de la tarjeta, o una carpeta por juego. Hay mucho software libre de "
                    "la escena del C64."),
                  "c64/");

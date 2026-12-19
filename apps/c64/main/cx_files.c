@@ -2,7 +2,7 @@
  * P4OS - Commodore 64: the card.
  *
  *   /sdcard/c64/
- *       *.d64 *.t64 *.tap *.prg *.p00 *.crt *.zip   the programs (also one
+ *       *.d64 *.d71 *.t64 *.tap *.prg *.p00 *.crt *.zip   the programs (also one
  *                              folder down: a folder per game, with its
  *                              disks and a picture beside them)
  *       bios/                  the ROMs, which the user brings: kernal,
@@ -12,7 +12,8 @@
  *       recientes.txt          the order they were last played in
  *       .cfg/<key>.txt         a program's own settings
  *       .save/<key>.st         where it was left (the machine's state)
- *       .save/<key>.d64        a disk as the program left it (written to):
+ *       .save/<key>.d64        a disk as the program left it (written to;
+ *                              a .d71 too, under the same name):
  *                              the original stays as it came
  *
  * A zip may hold a disk, a tape, a cartridge or a program, or several
@@ -132,7 +133,7 @@ static uint8_t *read_file(const char *path, uint32_t *len)
 
 cx_kind_t cx_kind_of(const char *name)
 {
-    if (ends_with(name, ".d64")) return CX_M_DISK;
+    if (ends_with(name, ".d64") || ends_with(name, ".d71")) return CX_M_DISK;
     if (ends_with(name, ".t64")) return CX_M_T64;
     if (ends_with(name, ".tap")) return CX_M_TAPE;
     if (ends_with(name, ".prg") || ends_with(name, ".p00")) return CX_M_PRG;

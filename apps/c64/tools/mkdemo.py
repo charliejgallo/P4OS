@@ -9,7 +9,10 @@ without anybody's copyright:
                   sprite, a few lines of text and a tune on the SID
 
 and p4os-demo.d64, a disk with both, to try the drive (LOAD"$",8 lists it),
-c128.prg, BASIC 7 for the C128 in 80 columns, and demo.tap, the demo on tape as the KERNAL saves it, to try the datasette.
+c128.prg, BASIC 7 for the C128 in 80 columns, demo.tap, the demo on tape
+as the KERNAL saves it, to try the datasette, and p4os-1571.d71, a
+double-sided disk for the C128's 1571: a boot sector, a program on each
+side, a sequential file on the second and a big one across both.
 
     python3 apps/c64/tools/mkdemo.py <out dir>
 
@@ -194,6 +197,9 @@ def mode_of(arg, modes, labels, pc, npass):
 TOKENS = {'PRINT': 0x99, 'GOTO': 0x89, 'POKE': 0x97, 'CHR$': 0xC7, 'RND': 0xBB, 'SYS': 0x9E, '+': 0xAA,
           'FOR': 0x81, 'NEXT': 0x82, 'TAB(': 0xA3, 'TO': 0xA4, '*': 0xAC, '=': 0xB2, '-': 0xAB}
 TOKENS7 = dict(TOKENS, COLOR=0xE7)                 # BASIC 7.0's
+# for the 1571's disk: the longer words first (PRINT# before PRINT)
+TOKENS71 = dict([('PRINT#', 0x98), ('INPUT#', 0x84), ('OPEN', 0x9F), ('CLOSE', 0xA0), ('IF', 0x8B),
+                 ('THEN', 0xA7), ('RUN', 0x8A)], **TOKENS)
 
 
 def basic(lines, org=0x0801, tokens=TOKENS):
@@ -528,6 +534,120 @@ def d64(name, files):
 
 
 # ---------------------------------------------------------------------------
+# A .d71: the 1571's two sides, 70 tracks. The BAM of the first side in
+# 18/0 as on a .d64 (with $80 at byte 3: double-sided), the free counts of
+# the second at $DD of 18/0 and its bitmaps, three bytes a track, in 53/0.
+# ---------------------------------------------------------------------------
+
+def spt71(t):
+    return spt(t - 35 if t > 35 else t)
+
+
+def offset71(t, s):
+    return (sum(spt71(i) for i in range(1, t)) + s) * 256
+
+
+SIDE1 = [17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 19, 20, 21, 22, 23, 24, 25, 26, 27,
+         28, 29, 30, 31, 32, 33, 34, 35]
+SIDE2 = [t for t in range(36, 71) if t != 53]
+
+
+def d71(name, files, boot=None):
+    """files: (name, data, type, side) - side 1, 2 or 0 (the first, then
+    the second). boot: the 256 bytes of a C128 boot sector, at 1/0."""
+    img = bytearray(349696)
+    bam, bam2 = bytearray(256), bytearray(256)
+    bam[0:4] = bytes([18, 1, 0x41, 0x80])
+    free = {t: set(range(spt71(t))) for t in range(1, 71)}
+    free[18] -= {0, 1}
+    free[53] = set()                                  # the second BAM's track
+    if boot:
+        free[1].discard(0)
+        img[offset71(1, 0):offset71(1, 0) + 256] = boot
+    pad = lambda s, n: (s.upper().encode() + b'\xA0' * n)[:n]
+    bam[0x90:0xA0] = pad(name, 16)
+    bam[0xA0:0xAB] = b'\xA0\xA0P4\xA02A\xA0\xA0\xA0\xA0'
+    dirsec = bytearray(256)
+    dirsec[1] = 0xFF
+    for i, (fname, data, ftype, side) in enumerate(files):
+        blocks = [data[k:k + 254] for k in range(0, len(data), 254)] or [b'']
+        order = SIDE1 if side == 1 else SIDE2 if side == 2 else SIDE1 + SIDE2
+        chain = []
+        for _ in blocks:
+            for t in order:
+                if free[t]:
+                    s = min(free[t])
+                    free[t].remove(s)
+                    chain.append((t, s))
+                    break
+        for k, (blk, (t, s)) in enumerate(zip(blocks, chain)):
+            sec = bytearray(256)
+            if k + 1 < len(chain):
+                sec[0], sec[1] = chain[k + 1]
+            else:
+                sec[0], sec[1] = 0, len(blk) + 1
+            sec[2:2 + len(blk)] = blk
+            img[offset71(t, s):offset71(t, s) + 256] = sec
+        e = i * 32
+        dirsec[e + 2] = 0x80 | ftype
+        dirsec[e + 3], dirsec[e + 4] = chain[0]
+        dirsec[e + 5:e + 21] = pad(fname, 16)
+        dirsec[e + 30] = len(blocks) & 0xFF
+        dirsec[e + 31] = len(blocks) >> 8
+    for t in range(1, 71):
+        bits = 0
+        for s in free[t]:
+            bits |= 1 << s
+        if t <= 35:
+            bam[4 * t:4 * t + 4] = bytes([len(free[t]), bits & 0xFF, (bits >> 8) & 0xFF, (bits >> 16) & 0xFF])
+        else:
+            bam[0xDD + t - 36] = len(free[t])
+            bam2[(t - 36) * 3:(t - 36) * 3 + 3] = bytes([bits & 0xFF, (bits >> 8) & 0xFF, (bits >> 16) & 0xFF])
+    img[offset71(18, 0):offset71(18, 0) + 256] = bam
+    img[offset71(18, 1):offset71(18, 1) + 256] = dirsec
+    img[offset71(53, 0):offset71(53, 0) + 256] = bam2
+    return bytes(img)
+
+
+def boot128(message, code_src):
+    """A C128 boot sector: CBM, no blocks to load, the message, no file,
+    then the code (at $0B00 + where it lands)."""
+    head = bytearray(b'CBM') + bytes([0, 0, 0, 0]) + message.upper().encode() + b'\0' + b'\0'
+    code, _labels = assemble(code_src, 0x0B00 + len(head))
+    sec = head + code
+    return bytes(sec + bytes(256 - len(sec)))
+
+
+def disk1571():
+    lado1 = basic([
+        (10, 'PRINT"LADO 1 DE LA 1571: OK"'),
+    ], org=0x1C01, tokens=TOKENS71)
+    lado2 = basic([
+        (10, 'PRINT"LADO 2 DE LA 1571: OK"'),
+        (20, 'OPEN2,8,2,"DATOS,S,R"'),
+        (30, 'FORI=1TO3:INPUT#2,A$:PRINTA$:NEXT'),
+        (40, 'CLOSE2'),
+    ], org=0x1C01, tokens=TOKENS71)
+    datos = b'UNO\rDOS\rTRES DESDE LA CARA 2\r'
+    grande = bytes((i * 7 + (i >> 8)) & 0xFF for i in range(662 * 254 - 2))   # the first side, full
+    boot = boot128('P4OS 1571', '''
+        ldx #0
+    copy:
+        lda text,x
+        sta $034a,x
+        inx
+        cpx #10
+        bne copy
+        stx $d0
+        rts
+    text:
+        .byte $52,$55,$4e,$22,$4c,$41,$44,$4f,$32,$0d
+    ''')
+    return d71('P4OS 1571', [('LADO1', lado1, 2, 1), ('GRANDE', b'\x00\x40' + grande, 2, 1),
+                             ('LADO2', lado2, 2, 2), ('DATOS', datos, 1, 2)], boot)
+
+
+# ---------------------------------------------------------------------------
 # A .tap: the program as the KERNAL saves it to tape, pulse by pulse
 # ---------------------------------------------------------------------------
 
@@ -588,6 +708,8 @@ def main():
         f.write(c128())
     with open(os.path.join(out, 'demo.tap'), 'wb') as f:
         f.write(tap('DEMO', d))
+    with open(os.path.join(out, 'p4os-1571.d71'), 'wb') as f:
+        f.write(disk1571())
     print('laberinto.prg %d bytes, demo.prg %d bytes, p4os-demo.d64' % (len(m), len(d)))
 
 

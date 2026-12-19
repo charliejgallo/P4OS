@@ -17,9 +17,17 @@
  * LISTEN, SECOND, TKSA, CIOUT, ACPTR, UNTLK, UNLSN) are replaced by traps
  * (a KIL opcode the CPU hands to c64_trap) that talk to a little DOS here,
  * which reads and writes the .d64 itself: files, the directory as BASIC
- * shows it, the command channel. LOAD from the drive skips even that and
- * puts the whole file in memory at once. Programs that bring their own
- * loader need the exact drive.
+ * shows it, the command channel, the "#" buffers with U1, U2 and B-P (the
+ * C128 reads its boot sector that way). LOAD from the drive skips even
+ * that and puts the whole file in memory at once. Programs that bring
+ * their own loader need the exact drive.
+ *
+ * On a C128 the fast drive is a 1571: the same traps in the C128's KERNAL
+ * (found through its jump table), its power-on message, and .d71 disks,
+ * both sides (tracks 36-70, their BAM in 18/0 at $DD and in 53/0). Its
+ * burst mode is not there: the traps are faster than it, and nothing of
+ * the drive runs. The exact drive is always a 1541, as on a C64: with a
+ * .d71 it reads the first side, as a 1541 does.
  */
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC optimize("O2", "jump-tables", "tree-switch-conversion")
@@ -45,16 +53,30 @@ static int track_bytes(int t)
     return t <= 17 ? 7692 : t <= 24 ? 7142 : t <= 30 ? 6666 : 6250;
 }
 
+static bool is_d71(uint32_t len) { return len >= C64_D71_LEN; }
+
 static int d64_tracks(uint32_t len)
 {
-    return len >= 196608 ? 40 : 35;
+    return is_d71(len) ? 70 : len >= 196608 ? 40 : 35;
+}
+
+/* The tracks the exact 1541 sees: a .d71's first side. */
+static int gcr_tracks(uint32_t len)
+{
+    return is_d71(len) ? 35 : d64_tracks(len);
+}
+
+/* Sectors in a track of the image: a .d71's second side repeats the first. */
+static int spt(uint32_t len, int t)
+{
+    return (t > 35 && is_d71(len)) ? sectors_of(t - 35) : sectors_of(t);
 }
 
 static int32_t ts_offset(uint32_t len, int t, int s)
 {
-    if (t < 1 || t > d64_tracks(len) || s < 0 || s >= sectors_of(t)) return -1;
+    if (t < 1 || t > d64_tracks(len) || s < 0 || s >= spt(len, t)) return -1;
     int32_t off = 0;
-    for (int i = 1; i < t; i++) off += sectors_of(i);
+    for (int i = 1; i < t; i++) off += spt(len, i);
     off = (off + s) * 256;
     return (uint32_t)off + 256 <= len ? off : -1;
 }
@@ -144,7 +166,7 @@ static uint8_t *read_chain(const uint8_t *d, uint32_t len, int t, int s, uint32_
 {
     uint32_t cap = 0, n = 0;
     int guard = 0;
-    for (int tt = t, ss = s; tt && guard < 800; guard++) {
+    for (int tt = t, ss = s; tt && guard < 1400; guard++) {
         const uint8_t *b = sector(d, len, tt, ss);
         if (!b) break;
         cap += 254;
@@ -154,7 +176,7 @@ static uint8_t *read_chain(const uint8_t *d, uint32_t len, int t, int s, uint32_
     uint8_t *buf = c64_alloc(cap ? cap : 1);
     if (!buf) return NULL;
     guard = 0;
-    while (t && guard++ < 800) {
+    while (t && guard++ < 1400) {
         const uint8_t *b = sector(d, len, t, s);
         if (!b) break;
         int used = b[0] ? 254 : (b[1] >= 1 ? b[1] - 1 : 0);
@@ -174,20 +196,53 @@ static uint8_t *read_chain(const uint8_t *d, uint32_t len, int t, int s, uint32_
 
 static uint8_t *bam(c64_t *m) { return m->disk + ts_offset(m->disk_len, 18, 0); }
 
-static bool alloc_sector(c64_t *m, int near_t, int *ot, int *os)
+/* A track's free count and bitmap: in 18/0 for the first side, and for a
+ * .d71's second the counts at $DD of 18/0 and the bitmaps (three bytes a
+ * track) in 53/0. NULL: no such track. */
+static uint8_t *bam_track(c64_t *m, int t, uint8_t **bits)
 {
     uint8_t *b = bam(m);
+    if (t >= 1 && t <= 35) {
+        *bits = b + 4 * t + 1;
+        return b + 4 * t;
+    }
+    if (t >= 36 && t <= 70 && is_d71(m->disk_len)) {
+        *bits = m->disk + ts_offset(m->disk_len, 53, 0) + (t - 36) * 3;
+        return b + 0xDD + (t - 36);
+    }
+    return NULL;
+}
+
+/* The blocks free, as the directory says it: all but tracks 18 and 53. */
+static unsigned blocks_free(c64_t *m)
+{
+    unsigned n = 0;
+    int last = is_d71(m->disk_len) ? 70 : 35;
+    for (int t = 1; t <= last; t++) {
+        uint8_t *bits;
+        uint8_t *c = bam_track(m, t, &bits);
+        if (c && t != 18 && t != 53) n += *c;
+    }
+    return n;
+}
+
+static bool alloc_sector(c64_t *m, int near_t, int *ot, int *os)
+{
+    /* from the directory out, on the first side, then on the second */
     static const int order[] = { 17, 19, 16, 20, 15, 21, 14, 22, 13, 23, 12, 24, 11, 25, 10, 26, 9, 27, 8,
-                                 28, 7, 29, 6, 30, 5, 31, 4, 32, 3, 33, 2, 34, 1, 35 };
+                                 28, 7, 29, 6, 30, 5, 31, 4, 32, 3, 33, 2, 34, 1, 35,
+                                 52, 54, 51, 55, 50, 56, 49, 57, 48, 58, 47, 59, 46, 60, 45, 61, 44, 62,
+                                 43, 63, 42, 64, 41, 65, 40, 66, 39, 67, 38, 68, 37, 69, 36, 70 };
     (void)near_t;
     for (unsigned k = 0; k < sizeof order / sizeof order[0]; k++) {
         int t = order[k];
-        uint8_t *e = b + 4 * t;
-        if (!e[0]) continue;
-        for (int s = 0; s < sectors_of(t); s++) {
-            if (e[1 + s / 8] & (1 << (s % 8))) {
-                e[1 + s / 8] &= (uint8_t)~(1 << (s % 8));
-                e[0]--;
+        uint8_t *bits;
+        uint8_t *cnt = bam_track(m, t, &bits);
+        if (!cnt || !*cnt) continue;
+        for (int s = 0; s < spt(m->disk_len, t); s++) {
+            if (bits[s / 8] & (1 << (s % 8))) {
+                bits[s / 8] &= (uint8_t)~(1 << (s % 8));
+                (*cnt)--;
                 *ot = t;
                 *os = s;
                 return true;
@@ -199,15 +254,15 @@ static bool alloc_sector(c64_t *m, int near_t, int *ot, int *os)
 
 static void free_chain(c64_t *m, int t, int s)
 {
-    uint8_t *b = bam(m);
     int guard = 0;
-    while (t && guard++ < 800) {
+    while (t && guard++ < 1400) {
         uint8_t *sec = (uint8_t *)sector(m->disk, m->disk_len, t, s);
-        if (!sec || t > 35) break;
-        uint8_t *e = b + 4 * t;
-        if (!(e[1 + s / 8] & (1 << (s % 8)))) {
-            e[1 + s / 8] |= (uint8_t)(1 << (s % 8));
-            e[0]++;
+        uint8_t *bits;
+        uint8_t *cnt = sec ? bam_track(m, t, &bits) : NULL;
+        if (!cnt) break;
+        if (!(bits[s / 8] & (1 << (s % 8)))) {
+            bits[s / 8] |= (uint8_t)(1 << (s % 8));
+            (*cnt)++;
         }
         t = sec[0];
         s = sec[1];
@@ -359,7 +414,7 @@ void c64_drive_gcr(c64_t *m)
     if (!m->gcr) m->gcr = c64_alloc(C64_D64_TRACKS * C64_GCR_MAX);
     if (!m->gcr) return;
     memset(m->gcr_len, 0, sizeof m->gcr_len);
-    int tracks = d64_tracks(m->disk_len);
+    int tracks = gcr_tracks(m->disk_len);
     const uint8_t *b0 = sector(m->disk, m->disk_len, 18, 0);
     uint8_t id1 = b0 ? b0[0xA2] : '0', id2 = b0 ? b0[0xA3] : '0';
     for (int t = 1; t <= C64_D64_TRACKS; t++) {
@@ -407,7 +462,7 @@ void c64_drive_gcr(c64_t *m)
 void c64_drive_flush(c64_t *m)
 {
     if (!m->gcr || !m->gcr_dirty || !m->disk) return;
-    int tracks = d64_tracks(m->disk_len);
+    int tracks = gcr_tracks(m->disk_len);
     for (int t = 1; t <= tracks; t++) {
         const uint8_t *g = m->gcr + (t - 1) * C64_GCR_MAX;
         int tl = m->gcr_len[t];
@@ -461,7 +516,8 @@ const uint8_t *c64_disk_image(c64_t *m, uint32_t *len)
 bool c64_attach_d64(c64_t *m, const uint8_t *data, uint32_t len)
 {
     if (len < 174848) return false;
-    if (len > 197376) len = 197376;
+    if (len >= C64_D71_LEN) len = C64_D71_LEN;      /* a .d71 (its error bytes left out) */
+    else if (len > 197376) len = 197376;
     uint8_t *d = c64_alloc(len);
     if (!d) return false;
     memcpy(d, data, len);
@@ -903,9 +959,26 @@ void c64_traps_apply(c64_t *m)
     /* the C128's KERNAL: LOAD at its jump table */
     memcpy(m->kernal128, m->kernal128_orig, sizeof m->kernal128);
     m->trap128 = false;
+    memset(m->trap128_ser, 0, sizeof m->trap128_ser);
     if (m->have_128 && !m->drv_on && m->kernal128_orig[0x3FD5] == 0x4C) {
         m->kernal128[0x3FD5] = 0x02;
         m->trap128 = true;
+        /* the serial routines where its jump table sends them (in the same
+         * order as TRAPS); all of them or none */
+        static const uint16_t JT[8] = { 0xFFB4, 0xFFB1, 0xFF93, 0xFF96, 0xFFA8, 0xFFA5, 0xFFAB, 0xFFAE };
+        uint16_t at[8];
+        bool ok = true;
+        for (int i = 0; i < 8 && ok; i++) {
+            const uint8_t *j = m->kernal128_orig + (JT[i] - 0xC000);
+            at[i] = (uint16_t)(j[1] | j[2] << 8);
+            ok = j[0] == 0x4C && at[i] >= 0xC000 && at[i] < 0xFF00;
+        }
+        if (ok) {
+            for (int i = 0; i < 8; i++) {
+                m->trap128_ser[i] = at[i];
+                m->kernal128[at[i] - 0xC000] = 0x02;
+            }
+        }
     }
     if (m->c128) c64_mem_remap(m);                  /* page $FF is a copy */
 }
@@ -944,7 +1017,8 @@ void c64_vdrive_reset(c64_t *m)
     m->vd_listen = m->vd_talk = 0;
     m->vd_sa = 0;
     m->vd_cmd_len = 0;
-    snprintf(m->vd_status, sizeof m->vd_status, "73,CBM DOS V2.6 1541,00,00\r");
+    snprintf(m->vd_status, sizeof m->vd_status,
+             m->c128_hw ? "73,U0:CBM DOS V3.0 1571,00,00\r" : "73,CBM DOS V2.6 1541,00,00\r");
     m->vd_status_pos = 0;
 }
 
@@ -1009,9 +1083,7 @@ static uint8_t *dir_listing(c64_t *m, uint32_t *out_len)
         t = sec[0];
         s = sec[1];
     }
-    unsigned free_b = 0;
-    for (int tt = 1; tt <= 35; tt++)
-        if (tt != 18) free_b += h[4 * tt];
+    unsigned free_b = blocks_free(m);
     LINE_START(free_b);
     const char *bf = "BLOCKS FREE.";
     while (*bf) b[n++] = (uint8_t)*bf++;
@@ -1043,6 +1115,19 @@ static void open_channel(c64_t *m, int sa, const uint8_t *name, int len)
     int nl = len > 23 ? 23 : len;
     memcpy(nm, name, (size_t)nl);
     nm[nl] = 0;
+    if (nm[0] == '#') {
+        /* a buffer of the drive's, for the block commands */
+        c->buf = c64_alloc(256);
+        if (!c->buf) {
+            set_status(m, 70, "NO CHANNEL", 0, 0);
+            return;
+        }
+        memset(c->buf, 0, 256);
+        c->open = c->block = 1;
+        c->len = 256;
+        set_status(m, 0, " OK", 0, 0);
+        return;
+    }
     bool write = sa == 1 || strstr(nm, ",W") || strstr(nm, ",w");
     if (nm[0] == '$' && !write) {
         c->buf = dir_listing(m, &c->len);
@@ -1105,7 +1190,57 @@ static void run_command(c64_t *m)
     m->vd_cmd_len = 0;
     if (!n) return;
     uint8_t c0 = m->vd_cmd[0];
-    if (c0 == 'I' || c0 == 'V') {
+    uint8_t c1 = n >= 2 ? m->vd_cmd[1] : 0, c2 = n >= 3 ? m->vd_cmd[2] : 0;
+    bool u1 = c0 == 'U' && (c1 == '1' || c1 == 'A'), u2 = c0 == 'U' && (c1 == '2' || c1 == 'B');
+    bool br = c0 == 'B' && c1 == '-' && c2 == 'R', bw = c0 == 'B' && c1 == '-' && c2 == 'W';
+    bool bp = c0 == 'B' && c1 == '-' && c2 == 'P';
+    if (u1 || u2 || br || bw || bp) {
+        /* the numbers after it: channel, drive, track, sector (B-P:
+         * channel, position) */
+        int v[4] = { 0, 0, 0, 0 }, nv = 0;
+        int i = c0 == 'U' ? 2 : 3;
+        while (i < n && nv < 4) {
+            while (i < n && (m->vd_cmd[i] < '0' || m->vd_cmd[i] > '9')) i++;
+            if (i >= n) break;
+            int x = 0;
+            while (i < n && m->vd_cmd[i] >= '0' && m->vd_cmd[i] <= '9') x = x * 10 + (m->vd_cmd[i++] - '0');
+            v[nv++] = x;
+        }
+        c64_vchan_t *ch = &m->vch[v[0] & 15];
+        if (!ch->open || !ch->block) {
+            set_status(m, 70, "NO CHANNEL", 0, 0);
+            return;
+        }
+        if (bp) {
+            ch->pos = (uint32_t)(v[1] & 255);
+            set_status(m, 0, " OK", 0, 0);
+            return;
+        }
+        int t = v[2], sct = v[3];
+        int32_t off = m->disk ? ts_offset(m->disk_len, t, sct) : -1;
+        if (!m->disk) {
+            set_status(m, 74, "DRIVE NOT READY", 0, 0);
+        } else if (off < 0) {
+            set_status(m, 66, "ILLEGAL TRACK OR SECTOR", t, sct);
+        } else if (u1 || br) {
+            memcpy(ch->buf, m->disk + off, 256);
+            ch->pos = br ? 1 : 0;
+            ch->len = br ? (ch->buf[0] ? (uint32_t)ch->buf[0] + 1 : 256) : 256;
+            set_status(m, 0, " OK", 0, 0);
+        } else if (m->disk_wp) {
+            set_status(m, 26, "WRITE PROTECT ON", t, sct);
+        } else {
+            if (bw) ch->buf[0] = (uint8_t)(ch->pos ? ch->pos - 1 : 0);
+            memcpy(m->disk + off, ch->buf, 256);
+            m->disk_dirty = true;
+            if (m->gcr) c64_drive_gcr(m);
+            set_status(m, 0, " OK", 0, 0);
+        }
+        return;
+    }
+    if (c0 == 'U' && c1 == '0') {
+        set_status(m, 0, " OK", 0, 0);                /* the 1571's own: its mode, its side */
+    } else if (c0 == 'I' || c0 == 'V') {
         set_status(m, 0, " OK", 0, 0);
     } else if (c0 == 'U' && n >= 2 && (m->vd_cmd[1] == 'J' || m->vd_cmd[1] == ':' || m->vd_cmd[1] == '9')) {
         c64_vdrive_reset(m);
@@ -1135,8 +1270,8 @@ static void run_command(c64_t *m)
 static void rts(c64_t *m)
 {
     c64_cpu_t *c = &m->cpu;
-    uint8_t lo = m->ram[0x100 + (uint8_t)(c->s + 1)];
-    uint8_t hi = m->ram[0x100 + (uint8_t)(c->s + 2)];
+    uint8_t lo = m->stkp[(uint8_t)(c->s + 1)];
+    uint8_t hi = m->stkp[(uint8_t)(c->s + 2)];
     c->s = (uint8_t)(c->s + 2);
     c->pc = (uint16_t)(((hi << 8) | lo) + 1);
 }
@@ -1246,17 +1381,24 @@ static bool fast_load(c64_t *m)
     return true;
 }
 
+static bool serial_trap(c64_t *m, int which);
+
 bool c64_trap(c64_t *m, uint16_t pc)
 {
     if (m->c128) {
-        /* LOAD at $FFD5, with the KERNAL in the map */
-        if (!m->trap128 || pc != 0xFFD5 || ((m->mmu[0] >> 4) & 3) != 0) return false;
+        if (!m->trap128 || ((m->mmu[0] >> 4) & 3) != 0) return false;   /* the KERNAL not in the map */
         c64_cpu_t *c = &m->cpu;
-        m->ram[0xC3] = c->x;
-        m->ram[0xC4] = c->y;
-        if (fast_load(m)) return true;
-        c->pc = (uint16_t)(m->kernal128_orig[0x3FD6] | (m->kernal128_orig[0x3FD7] << 8));
-        return true;
+        if (pc == 0xFFD5) {
+            /* LOAD */
+            m->ram[0xC3] = c->x;
+            m->ram[0xC4] = c->y;
+            if (fast_load(m)) return true;
+            c->pc = (uint16_t)(m->kernal128_orig[0x3FD6] | (m->kernal128_orig[0x3FD7] << 8));
+            return true;
+        }
+        for (int i = 0; i < 8; i++)
+            if (m->trap128_ser[i] && m->trap128_ser[i] == pc) return serial_trap(m, i);
+        return false;
     }
     if (!m->traps || pc < 0xE000 || m->rmap[pc >> 8] != m->kernal + (pc & 0xFF00) - 0xE000) return false;
     int which = -1;
@@ -1268,20 +1410,29 @@ bool c64_trap(c64_t *m, uint16_t pc)
     }
     if (which < 0) return false;
     c64_cpu_t *c = &m->cpu;
-    switch (which) {
-    case T_LOAD_JT:
+    if (which == T_LOAD_JT) {
         /* LOAD with the KERNAL's registers: A verify, X/Y the address */
         m->ram[0xC3] = c->x;
         m->ram[0xC4] = c->y;
         if (fast_load(m)) return true;
         c->pc = (uint16_t)(m->kernal_orig[0x1FD6] | (m->kernal_orig[0x1FD7] << 8));
         return true;
-    case T_LOAD:
+    }
+    if (which == T_LOAD) {
         if (fast_load(m)) return true;
         /* not ours: what the KERNAL had there, STA $93 */
         m->ram[0x93] = c->a;
         c->pc = (uint16_t)(pc + 2);
         return true;
+    }
+    return serial_trap(m, which);
+}
+
+/* TALK .. UNLSN, for the virtual drive: then back to the caller. */
+static bool serial_trap(c64_t *m, int which)
+{
+    c64_cpu_t *c = &m->cpu;
+    switch (which) {
     case T_TALK:
     case T_LISTEN:
         if (c->a == 8) {
@@ -1312,7 +1463,9 @@ bool c64_trap(c64_t *m, uint16_t pc)
                 if (m->vd_cmd_len < 63) m->vd_cmd[m->vd_cmd_len++] = c->a;
             } else if ((sa & 0xF0) == 0x60) {
                 c64_vchan_t *ch = &m->vch[sa & 15];
-                if (ch->open && ch->write) {
+                if (ch->open && ch->block) {
+                    if (ch->pos < 256) ch->buf[ch->pos++] = c->a;
+                } else if (ch->open && ch->write) {
                     if (ch->len >= ch->cap) {
                         uint8_t *nb = c64_alloc(ch->cap * 2);
                         if (nb) {

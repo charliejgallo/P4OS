@@ -50,6 +50,7 @@ static int key_of(char c, bool *shift)
     case ',': return C64K_COMMA;
     case '*': return C64K_ASTERISK;
     case '"': *shift = true; return C64K_2;
+    case '$': *shift = true; return C64K_4;
     case '#': return C64K_RUNSTOP;          /* for the tests */
     default: return -1;
     }
@@ -213,6 +214,7 @@ int main(int argc, char **argv)
     const char *out = NULL, *wav = NULL, *keys = NULL, *shots = NULL;
     const char *mkeys_l[8];
     int mkeys_from_l[8], nmk = 0;
+    const char *disk_out = NULL;
     int eighty = 0, mfrom = 0, defer = 0, sw_at[8], nsw = 0;
     double mtime = 0, ptime = 0;
     int frames = 300, ntsc = 0, sid8580 = 0, exact = 0, autostart = 0, every = 0;
@@ -251,6 +253,7 @@ int main(int argc, char **argv)
         } else if (!strcmp(a, "-E")) eighty = 1;
         else if (!strcmp(a, "-m") && v) mfrom = atoi(argv[++i]);
         else if (!strcmp(a, "-D")) defer = 1;
+        else if (!strcmp(a, "-W") && v) disk_out = argv[++i];
         else if (!strcmp(a, "-X") && v && nsw < 8) sw_at[nsw++] = atoi(argv[++i]);
         else if (!strcmp(a, "-n")) ntsc = 1;
         else if (!strcmp(a, "-8")) sid8580 = 1;
@@ -430,6 +433,16 @@ int main(int argc, char **argv)
         }
     }
     double el = now_s() - t0;
+    if (disk_out && m->disk) {
+        /* the disk as the machine left it */
+        uint32_t dl;
+        const uint8_t *dd = c64_disk_image(m, &dl);
+        FILE *df = fopen(disk_out, "wb");
+        if (df) {
+            fwrite(dd, 1, dl, df);
+            fclose(df);
+        }
+    }
     if (mfrom) printf("frames %d-%d: %.1f us a frame\n", mfrom, frames, mtime * 1e6 / (frames - mfrom));
     if (mfrom && defer) printf("of which the sound (the other core's): %.1f us\n", ptime * 1e6 / (frames - mfrom));
     printf("%d frames in %.3f s: %.1f us a frame (worst %.1f), %.1fx real time; pc %04X%s; drive pc %04X track %d\n",

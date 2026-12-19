@@ -85,7 +85,7 @@ Faltan %s. Las ROM del C64 tienen dueño y no vienen con la app: copialas a la c
 Faltan las ROM	The ROMs are missing
 
 #: apps/c64/main/cx_lib.c:339
-Poné discos (.d64), cintas (.tap, .t64), cartuchos (.crt) o programas (.prg), sueltos o en .zip, en la carpeta %s de la tarjeta, o una carpeta por juego. Hay mucho software libre de la escena del C64.	Put disks (.d64), tapes (.tap, .t64), cartridges (.crt) or programs (.prg), loose or in a .zip, in the card's %s folder, or a folder per game. The C64 scene has plenty of free software.
+Poné discos (.d64, .d71), cintas (.tap, .t64), cartuchos (.crt) o programas (.prg), sueltos o en .zip, en la carpeta %s de la tarjeta, o una carpeta por juego. Hay mucho software libre de la escena del C64.	Put disks (.d64, .d71), tapes (.tap, .t64), cartridges (.crt) or programs (.prg), loose or in a .zip, in the card's %s folder, or a folder per game. The C64 scene has plenty of free software.
 
 #: apps/c64/main/cx_lib.c:343
 No hay programas en la tarjeta	No programs on the card

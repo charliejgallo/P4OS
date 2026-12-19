@@ -231,7 +231,10 @@ typedef struct {
     uint8_t *buf;                       /* the file (read) or what came (write) */
     uint32_t len, pos, cap;
     char     name[20];
+    uint8_t  block;                     /* a "#" buffer: 256 bytes, U1/U2/B-P   */
 } c64_vchan_t;
+
+#define C64_D71_LEN     349696          /* a .d71: 70 tracks, both sides        */
 
 typedef struct c64 c64_t;
 struct c64 {
@@ -380,6 +383,7 @@ struct c64 {
     bool         traps;                 /* the KERNAL is patched               */
     bool         trap_jt;               /* only LOAD, at $FFD5 (another KERNAL) */
     bool         trap128;               /* the C128's KERNAL: LOAD at $FFD5     */
+    uint16_t     trap128_ser[8];        /* and its serial routines (0: none)    */
 
     /* typing for the user (autostart): fed into the keyboard buffer */
     char         feed[96];
@@ -429,6 +433,7 @@ bool c64_true_drive(c64_t *m, bool on);
 
 /* Media. The data is copied into the machine's own memory (PSRAM through
  * c64_alloc, which the app sets). */
+/* A .d64 (35 or 40 tracks) or a .d71 (the 1571's two sides, 70 tracks). */
 bool c64_attach_d64(c64_t *m, const uint8_t *data, uint32_t len);
 void c64_detach_disk(c64_t *m);
 bool c64_attach_t64(c64_t *m, const uint8_t *data, uint32_t len);

@@ -62,7 +62,7 @@ tried with the real Open ROMs files: they were not at hand.
 
 ```
 /sdcard/c64/
-    *.d64 *.t64 *.tap *.prg *.p00 *.crt *.zip
+    *.d64 *.d71 *.t64 *.tap *.prg *.p00 *.crt *.zip
                             loose, or a folder per game (one level), with a
                             picture beside them (same name, the folder's,
                             or cover.png) for the list
@@ -73,6 +73,7 @@ tried with the real Open ROMs files: they were not at hand.
     .save/<key>.st          where it was left (the whole machine, 68 KB)
     .save/<key>_1.st        the menu's "Save here"
     .save/<key>.d64         a disk as the program left it, if it wrote to it
+                            (a .d71 too, under that name)
 ```
 
 A zip may hold one medium or several disks (a game's sides): the first is
@@ -102,6 +103,19 @@ is the one put in the next time.
   talk to the drive need the exact one (Arkanoid loads with it in a couple
   of minutes, as on the real machine, or much less with the warp). The
   drive sleeps while it has nothing to do.
+- **The C128's 1571.** On a C128 the fast drive is a 1571: the same traps
+  in the C128's KERNAL (found through its jump table), so DIRECTORY,
+  DLOAD, DSAVE, SCRATCH, OPEN, PRINT#, INPUT# and DS$ all go to the little
+  DOS; its power-on message; the "#" buffers with U1, U2 and B-P, so the
+  C128 boots a disk's boot sector by itself; and `.d71` disks, both sides,
+  70 tracks (the second side's BAM at $DD of 18/0 and in 53/0; files and
+  writes go across both). Its burst mode, the fast serial line between the
+  two CIAs, is not there: nothing of the drive runs, and the traps are
+  faster than it. No 1571 ROM is asked for. The exact drive is always a
+  1541, as on a C64: with a `.d71` it reads the first side, as a 1541 does,
+  so a game that needs the real 1571 (its own burst loader, or CP/M on a
+  `.d71`) does not run yet. A C128 boot disk that is a `.d64` boots on the
+  exact 1541 (CP/M needs it); a `.d71` one on the fast 1571.
 - **Tapes:** `.tap` pulse by pulse into CIA1's FLAG, the motor from the
   processor port, PLAY in the menu (pressed by itself on autostart); turbo
   loaders read it the same. `.t64` is read like a container: LOAD from
@@ -268,6 +282,14 @@ every other frame's pixels while still counting the VIC's work.
   not kept) boots to `A>` on the Mac and in the simulator; DIR and HELP
   work, typed through the keyboard matrix (`c64host -K frame:text`).
 - The Z80: ZEXDOC and ZEXALL, all 67 groups OK.
+- The 1571 on the Mac, with `p4os-1571.d71`: the C128 boots its boot
+  sector, runs LADO2 from the second side and reads DATOS there; DIRECTORY
+  lists both sides (1328 blocks on an empty disk); DSAVE with the first
+  side full writes on track 52; SCRATCH frees it; DS$ reads `00, OK,00,00`;
+  the BAM's counts match its bitmaps on both sides (`c64host -W` writes the
+  disk out). In C64 mode the fast drive reads both sides and the exact 1541
+  the first. Thirty frames and sounds of C64 and C128 runs with .d64 disks,
+  the same byte for byte as before.
 - `tools/build_apps.sh c64`: `c64.so` 212 KB, every symbol in the
   firmware's table.
 
@@ -276,7 +298,9 @@ every other frame's pixels while still counting the VIC's work.
 `tools/mkdemo.py <dir>` assembles (with the 6502 assembler in it) and writes
 `demo.prg` (raster bars, a bouncing sprite, a tune), `laberinto.prg` (the
 one-line maze in BASIC), `c128.prg` (BASIC 7 in the VDC's colours, for a
-C128 in 80 columns), `p4os-demo.d64` with the first two and `demo.tap`. They are
+C128 in 80 columns), `p4os-demo.d64` with the first two, `demo.tap`, and
+`p4os-1571.d71`, a double-sided disk for the C128 (a boot sector that runs
+the program on the second side, which reads a file there too). They are
 the app's, Apache-2.0, free to share; the screenshots show them.
 
 ## Licences

@@ -306,8 +306,10 @@ static bool insert(const cx_media_t *md, bool autostart)
     case CX_M_DISK:
         disk_flush();
         ok = c64_attach_d64(m, data, len);
-        if (ok && m->c128_hw && c64_d64_bootable(m->disk, m->disk_len) && m->have_1541 && !m->drv_on) {
-            /* the boot sector, and CP/M after it, talk to the real drive */
+        if (ok && m->c128_hw && c64_d64_bootable(m->disk, m->disk_len) && m->have_1541 && !m->drv_on &&
+            m->disk_len < C64_D71_LEN) {
+            /* the boot sector, and CP/M after it, talk to the real drive (a
+             * .d71's boots on the fast one: the exact 1541 has one side) */
             c64_true_drive(m, true);
             R.force_exact = true;
             aos_hal_log(CX_TAG, "a C128 boot disk: the exact 1541");
