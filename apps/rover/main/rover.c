@@ -38,7 +38,8 @@
 
 /* The frame's sizes, Planeo's: each scales by a whole number of sixteenths
  * into the 1280 x 720 screen */
-static const int RES[RA_QUALITIES][2] = { { 320, 180 }, { 426, 240 }, { 512, 288 } };
+static const int RES[RA_QUALITIES + 1][2] = { { 320, 180 }, { 426, 240 }, { 512, 288 },
+                                              { 640, 360 } /* on trial, dev_640 */ };
 
 uint32_t rvr_now_us(void)
 {
@@ -518,7 +519,9 @@ static void step(app_t *a, float dt)
 #define BENCH_FRAMES 24
 /* as it was; each change alone; all of them */
 static const uint8_t BENCH_MODE[] = { 0, RVR_FAST, RVR_BESIDE, RVR_RUNS, RVR_BESIDE | RVR_RUNS,
-                                      RVR_FAST | RVR_BESIDE | RVR_RUNS };
+                                      RVR_FAST | RVR_BESIDE | RVR_RUNS,
+                                      /* only in the frames that take the ground's columns in pairs */
+                                      RVR_FAST | RVR_BESIDE | RVR_RUNS | RVR_EVERY };
 #define BENCH_MODES ((int)(sizeof BENCH_MODE))
 
 typedef struct {
@@ -529,7 +532,7 @@ typedef struct {
 static void bench(app_t *a)
 {
     int up[RU_UPS] = { 0 };
-    int normal = rvr_mode;
+    int normal = rvr_mode, modes = a->W > 512 ? BENCH_MODES : BENCH_MODES - 1;
     for (int k = 0; k < RW_WORLDS && !aos_hal_worker_should_stop(); k++) {
         if (!a->world_ok || a->wkind != k) {
             __atomic_store_n(&a->gen_req, k, __ATOMIC_RELEASE);
@@ -546,7 +549,7 @@ static void bench(app_t *a)
         uint64_t tris = 0, samples = 0, worked = 0;
         for (int n = 0; n < BENCH_FRAMES && !aos_hal_worker_should_stop(); n++) {
             for (int s = 0; s < 12; s++) step(a, 1.0f / 30.0f);
-            for (int m = 0; m < BENCH_MODES; m++) {
+            for (int m = 0; m < modes; m++) {
                 int i;
                 while ((i = free_slot(a)) < 0 && !aos_hal_worker_should_stop()) aos_hal_worker_sleep(1);
                 if (i < 0) break;
@@ -564,16 +567,29 @@ static void bench(app_t *a)
                 b[m].over += a->perf_over_us;
                 tris += a->perf_tris;
                 if (!m) samples += a->perf_samples;
-                if (m == BENCH_MODES - 1) worked += a->perf_samples;
+                if (BENCH_MODE[m] == normal) worked += a->perf_samples;
                 uint32_t h = b[m].sum;
                 const uint16_t *px = a->fr[i];
                 for (int q = 0; q < a->W * a->H; q++) h = (h ^ px[q]) * 16777619u;
                 b[m].sum = h;
+#ifdef AOS_SIM_BUILTIN
+                /* RV_DUMP=folder: a few of the frames, to look at */
+                if (getenv("RV_DUMP") && n % 8 == 6 && (BENCH_MODE[m] | RVR_EVERY) == (normal | RVR_EVERY)) {
+                    char path[256];
+                    snprintf(path, sizeof path, "%s/%s-%02d-%dx%d%s.raw", getenv("RV_DUMP"), WORLD_LOG[k], n, a->W, a->H,
+                             BENCH_MODE[m] & RVR_EVERY ? "-every" : "");
+                    FILE *f = fopen(path, "wb");
+                    if (f) {
+                        fwrite(px, 2, (size_t)a->W * a->H, f);
+                        fclose(f);
+                    }
+                }
+#endif
             }
         }
         /* closed halfway: some modes have a frame more than others */
         if (aos_hal_worker_should_stop()) break;
-        for (int m = 0; m < BENCH_MODES; m++) {
+        for (int m = 0; m < modes; m++) {
             char t[7][8];
             ms10(t[0], b[m].frame, BENCH_FRAMES);
             ms10(t[1], b[m].things, BENCH_FRAMES);
@@ -585,7 +601,7 @@ static void bench(app_t *a)
             aos_hal_log("rover", "bench %s mode %d: frame %s ms (ground+sky %s, over+hud %s) cpu: ground %s, sky %s, things %s, "
                         "hud %s, sum %08x%s",
                         WORLD_LOG[k], BENCH_MODE[m], t[0], t[2], t[3], t[4], t[5], t[1], t[6], (unsigned)b[m].sum,
-                        b[m].sum == b[0].sum ? "" : " DIFFERENT");
+                        b[m].sum == b[0].sum || (BENCH_MODE[m] & RVR_EVERY) ? "" : " DIFFERENT");
         }
         /* where the ground's time goes, with nothing else on (the panel has
          * its frame by now) */
@@ -600,7 +616,7 @@ static void bench(app_t *a)
                         (unsigned)rvr_probe[RVR_P_NOWRITE], (unsigned)rvr_probe[RVR_P_COVERED]);
         }
         aos_hal_log("rover", "bench %s: %u triangles, %u k samples a frame, %u k worked out", WORLD_LOG[k],
-                    (unsigned)(tris / (BENCH_FRAMES * BENCH_MODES)), (unsigned)(samples / BENCH_FRAMES / 1000),
+                    (unsigned)(tris / (BENCH_FRAMES * modes)), (unsigned)(samples / BENCH_FRAMES / 1000),
                     (unsigned)(worked / BENCH_FRAMES / 1000));
     }
     rvr_mode = normal;
@@ -899,7 +915,8 @@ static void ask_world(app_t *a, int k)
  * The drives, for the screens
  * -------------------------------------------------------------------------- */
 
-/* rover_dev.txt in the data folder: "auto" drives by itself (to measure) */
+/* rover_dev.txt in the data folder: "auto" drives by itself (to measure),
+ * "bench" measures the engine, "640" draws at 640 x 360 */
 static void dev_read(app_t *a)
 {
     char path[160];
@@ -913,9 +930,11 @@ static void dev_read(app_t *a)
     }
     a->dev_auto = strstr(b, "auto") != NULL;
     a->dev_bench = strstr(b, "bench") != NULL;
+    a->dev_640 = strstr(b, "640") != NULL;
 #ifdef AOS_SIM_BUILTIN
     if (getenv("RV_AUTO")) a->dev_auto = true;
     if (getenv("RV_BENCH")) a->dev_bench = true;
+    if (getenv("RV_640")) a->dev_640 = true;
     if (getenv("RV_STAGE")) a->dev_stage = atoi(getenv("RV_STAGE"));
     if (getenv("RV_SHOWCASE")) a->showcase = true;
     if (getenv("RV_CAM")) a->cam_mode = atoi(getenv("RV_CAM"));
@@ -1093,6 +1112,7 @@ void rva_quality(app_t *a, int q)
 {
     q = q < 0 ? 0 : q >= RA_QUALITIES ? RA_QUALITIES - 1 : q;
     a->cfg.quality = q;
+    if (a->dev_640) q = RA_QUALITIES;
     a->W = RES[q][0];
     a->H = RES[q][1];
     rvt_build(&a->text, a->H);

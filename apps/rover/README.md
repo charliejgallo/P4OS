@@ -213,11 +213,25 @@ as well. Those two are worth 0.8 to 2.1 ms in Escarcha and lose as much as 1
 in Óxido and Prisma; the bench now also times it without the internal RAM, to give the
 3 KB back if they are worth nothing.
 
+**640 x 360, on trial (2026-12-22, only seen in the simulator).** "640" in
+`/data/rover_dev.txt` (`RV_640=1` in the simulator) draws frames of 640 x
+360, half the screen each way. The ground and the clouds take their columns
+in pairs (`rv_proj_t.step`): as many across as a frame of 320 and every row
+down, so the ground has some 75 000 samples a frame, where 426 x 240 has
+92 000. The triangles, the effects, the bodies of the sky, the instruments
+and the words have every pixel, 2.25 times as many as at 426 x 240. A star
+smaller than a pair is in one column only. It is not in the settings: that
+waits for the board's times. The three frames are allocated at the largest
+size whatever is chosen: 0.5 MB more of PSRAM than before.
+
 **The bench.** "bench" in `/data/rover_dev.txt` makes the app, when it
 opens, drive itself over the five planets with a fixed step and time the
 same frames in each way of drawing (`rvr_mode`: 0 is the engine as it
 was), with a sum of their pixels: the same in all of them, at the three
-qualities. In the simulator, `RV_BENCH=1`.
+qualities. In the simulator, `RV_BENCH=1`. With "640" as well it runs at that size, and
+its last mode is the ground in every column (`RVR_EVERY`), another picture.
+`RV_DUMP=folder`, also only there, writes some of its frames (RGB565, raw):
+the same instants at any size.
 
 What followed (2026-12-05):
 

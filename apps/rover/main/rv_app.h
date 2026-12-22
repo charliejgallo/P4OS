@@ -38,8 +38,8 @@
 #include "rv_world.h"
 
 #define RA_NF        3
-#define RA_MAXW      512
-#define RA_MAXH      288
+#define RA_MAXW      640
+#define RA_MAXH      360
 #define RA_QUALITIES 3
 
 enum { RA_MENU = 0, RA_DRIVE, RA_PAUSE, RA_RESULT, RA_BASE };
@@ -124,6 +124,7 @@ typedef struct app_s {
     bool           boot_press;
     bool           dev_auto;
     volatile bool  dev_bench;       /* development: the same drives measured, then the menu (bench()) */
+    bool dev_640;               /* rover_dev.txt: frames of 640 x 360, on trial */
     volatile bool  bench_done;
     int            dev_stage;
     /* keeping */

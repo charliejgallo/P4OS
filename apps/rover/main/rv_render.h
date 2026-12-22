@@ -47,6 +47,7 @@ typedef struct {
     float hor;                  /* the horizon's row */
     float cxo;                  /* the frame's centre column */
     int   W, H;
+    int   step;                 /* columns drawn alike by the ground and the clouds: 2 over 512 wide */
 } rv_proj_t;
 
 typedef struct {
@@ -68,6 +69,7 @@ enum {
     RVR_FAST   = 1,             /* the columns' state in internal RAM */
     RVR_BESIDE = 2,             /* 'prep' beside the ground, not before it */
     RVR_RUNS   = 4,             /* a texel worked out once for all the columns in a row that see it */
+    RVR_EVERY  = 16,            /* every column of the ground, in the frames that take them in pairs (another picture) */
     RVR_PROBE  = 8,             /* before the frame, its ground timed on this core alone (rvr_probe) */
 };
 extern int rvr_mode;

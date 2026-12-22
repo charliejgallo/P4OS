@@ -133,6 +133,7 @@ void rvr_setup(const rv_cam_t *cam, int W, int H, rv_proj_t *p)
     p->f = (float)W * 0.5f / cam->tanfov;
     p->cxo = (float)W * 0.5f;
     p->hor = (float)H * 0.5f + p->f * tanf(cam->pitch);
+    p->step = W > 512 && !(rvr_mode & RVR_EVERY) ? 2 : 1;
 }
 
 bool rvr_project(const rv_proj_t *p, float x, float y, float z, float *sx, float *sy, float *depth)
@@ -236,23 +237,32 @@ typedef struct {
     uint16_t          cloud[16];    /* the clouds' tints, by thickness */
 } job_t;
 
-static void snapshot(int k, int x0, int x1)
+static void snapshot(int k, int x0, int x1, int st)
 {
     int16_t *o = s_occ + (size_t)k * s_occ_w;
+    if (st == 2) {
+        for (int x = x0; x < x1; x += 2) o[x] = o[x + 1] = s_yb[x];
+        return;
+    }
     memcpy(o + x0, s_yb + x0, (size_t)(x1 - x0) * 2);
 }
 
-/* The planet: columns x0..x1-1 */
-static void ground_cols(job_t *j, int part, int x0, int x1)
+/* Two pixels at once: a pair of columns begins at an even one */
+typedef uint32_t __attribute__((may_alias)) px2_t;
+
+/* The planet: columns x0..x1-1, st at a time (made once for each st). In
+ * pairs a frame of 640 has the ground of one of 320 across and all of its
+ * 360 rows down; what is drawn over it has every pixel. */
+static inline __attribute__((always_inline)) void ground_by(job_t *j, int part, int x0, int x1, const int st)
 {
     const rv_proj_t *p = j->p;
     int H = p->H, W = j->stride;
     int16_t *yb = s_yb, *hd = s_hd;
-    for (int x = x0; x < x1; x++) {
+    for (int x = x0; x < x1; x += st) {
         yb[x] = j->covered ? 0 : (int16_t)H;
         hd[x] = -32000;
     }
-    int open = x1 - x0;
+    int open = (x1 - x0) / st;
     uint32_t samples = 0, spans = 0, water = 0;
     float hor = p->hor;
     float camh = (float)j->camh;
@@ -267,12 +277,18 @@ static void ground_cols(job_t *j, int part, int x0, int x1)
     int low = H, look = j->covered ? RV_MAXL : 0;
     for (int li = j->l0; li < j->nl && open > 0; li++) {
         const line_t *L = &s_line[li];
-        while (slice < RV_SLICES && L->z >= SLICE_Z[slice]) snapshot(slice++, x0, x1);
+        while (slice < RV_SLICES && L->z >= SLICE_Z[slice]) snapshot(slice++, x0, x1, st);
         int lg = RW_LG - L->lev;
         uint32_t mk = (1u << lg) - 1;
         const uint32_t *map = j->w->lev[L->lev];
         int32_t du = L->du, dv = L->dv;
         int32_t u = L->u0 + du * x0, v = L->v0 + dv * x0;
+        if (st == 2) {          /* between the two columns */
+            u += du >> 1;
+            v += dv >> 1;
+            du *= 2;
+            dv *= 2;
+        }
         float kf = L->kf, base = hor + camh * kf;
         int fa = L->fog, gl = L->glint, sh = L->sh;
         const uint16_t *pal = L->pal;
@@ -284,7 +300,7 @@ static void ground_cols(job_t *j, int part, int x0, int x1)
         if (--look < 0) {
             look = 7;
             low = 0;
-            for (int x = x0; x < x1; x++)
+            for (int x = x0; x < x1; x += st)
                 if (yb[x] > low) low = yb[x];
         }
         if (low <= ylim && !j->covered) continue;
@@ -298,7 +314,7 @@ static void ground_cols(job_t *j, int part, int x0, int x1)
         int h = 0, yh = 0;
         uint16_t raw = 0, far = 0;
         bool done = false;
-        for (int x = x0; x < x1; x++, u += du, v += dv) {
+        for (int x = x0; x < x1; x += st, u += du, v += dv) {
             int yt = yb[x];
             if (yt <= ylim) continue;
             uint32_t nu = (uint32_t)u >> ks, nv = (uint32_t)v >> ks;
@@ -348,16 +364,29 @@ static void ground_cols(job_t *j, int part, int x0, int x1)
                 open--;
             }
             uint16_t *d = out + (size_t)y * W + x;
-            for (int n = yt - y; n > 0; n--, d += W) *d = c;
+            if (st == 2) {
+                uint32_t cc = c | ((uint32_t)c << 16);
+                for (int n = yt - y; n > 0; n--, d += W) *(px2_t *)d = cc;
+            } else {
+                for (int n = yt - y; n > 0; n--, d += W) *d = c;
+            }
             yb[x] = (int16_t)y;
             hd[x] = (int16_t)h;
             spans++;
         }
     }
-    while (slice < RV_SLICES) snapshot(slice++, x0, x1);
+    while (slice < RV_SLICES) snapshot(slice++, x0, x1, st);
+    if (st == 2)
+        for (int x = x0; x < x1; x += 2) yb[x + 1] = yb[x];
     j->samples[part] += samples;
     j->spans[part] += spans;
     j->water[part] += water;
+}
+
+static void ground_cols(job_t *j, int part, int x0, int x1)
+{
+    if (j->p->step == 2) ground_by(j, part, x0, x1, 2);
+    else ground_by(j, part, x0, x1, 1);
 }
 
 /* A moon or a giant on columns x0..x1-1, where the sky shows */
@@ -499,24 +528,33 @@ static void sky_cols(const job_t *j, int x0, int x1)
              * strips) meet changes nothing */
             int32_t u = (int32_t)(bx - p->cxo * p->rx * k) + du * x0;
             int32_t v = (int32_t)(by - p->cxo * p->ry * k) + dv * x0;
+            const int st = p->step;
+            du *= st;
+            dv *= st;
             /* overhead many pixels in a row see the same of the clouds (a
              * star is a sixteenth of a texel) */
             int ks = star_a > 0 ? 12 : 16;
             uint32_t ku = ~0u, kv = ~0u;
             uint16_t c = sky;
-            for (int x = x0; x < x1; x++, u += du, v += dv) {
+            /* a star smaller than a pair of columns is in one of them only,
+             * or it would be a dash */
+            bool dot = st == 2 && (du < 0 ? -du : du) + (dv < 0 ? -dv : dv) >= 1 << 12;
+            for (int x = x0; x < x1; x += st, u += du, v += dv) {
                 if (y >= yb[x]) continue;
                 uint32_t nu = (uint32_t)u >> ks, nv = (uint32_t)v >> ks;
                 if (nu == ku && nv == kv && runs) {
                     row[x] = c;
+                    if (st == 2) row[x + 1] = c;
                     continue;
                 }
                 ku = nu;
                 kv = nv;
                 int d = cl[((((uint32_t)v >> 16) & 255) << 8) | (((uint32_t)u >> 16) & 255)];
                 c = sky;
+                bool star = false;
                 if (star_a > 0 && (neb || d < 8)) {
                     uint32_t hs = ((uint32_t)u >> 12) * 0x9E3779B1u ^ ((uint32_t)v >> 12) * 0x85EBCA77u;
+                    star = dot && ((hs >> 24) == 0x5A || (hs >> 22) == 0x1A7);
                     if ((hs >> 24) == 0x5A) c = rvr_blend(c, 0xFFFF, star_a);
                     else if ((hs >> 22) == 0x1A7) c = rvr_blend(c, 0xBE7F, star_a >> 1);
                 }
@@ -529,6 +567,12 @@ static void sky_cols(const job_t *j, int x0, int x1)
                     }
                 }
                 row[x] = c;
+                if (st == 2) {
+                    /* beside a star, the sky without it (by day there are
+                     * none where a cloud would show) */
+                    if (star) c = neb && d && fade ? rvr_blend(sky, rvr_blend(j->neb_b, j->neb_a, d >> 3), (d * fade) >> 10) : sky;
+                    row[x + 1] = c;
+                }
             }
             continue;
         }
@@ -757,7 +801,9 @@ void rvr_frame(const rw_world_t *w, const rv_cam_t *cam, const rv_proj_t *p, uin
         line_t *L = &s_line[i];
         L->z = z;
         L->kf = f / z / RW_HU;
-        float spacing = z / f * inv_texm;
+        /* in pairs the ground is seen as by a frame of half the columns:
+         * between that one's level and the whole frame's */
+        float spacing = z / f * inv_texm * (p->step == 2 ? 1.5f : 1.0f);
         int lev = 0;
         while (lev < RW_LEVELS - 1 && spacing > (float)(2 << lev) * 0.75f) lev++;
         float sc = inv_texm / (float)(1 << lev) * 65536.0f;
