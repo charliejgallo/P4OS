@@ -47,6 +47,10 @@
   draws 640 x 360 (it was 512 x 288), 26 to 33 frames a second by the
   planet: the rover, the creatures, the instruments and the words have every
   pixel, the ground a column of every two.
+- **Corsario and Planeo, with Explorador's engine work**: the same picture
+  with less than half of the map's reads, Planeo draws only what a banked
+  frame shows, and the fine quality of both is 640 x 360 (it was
+  512 x 288).
 
 ## 0.41.0 — 2026-12-13
 

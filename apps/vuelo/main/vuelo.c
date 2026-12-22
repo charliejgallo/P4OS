@@ -36,8 +36,9 @@
 /* The frame's sizes: each scales by a whole number of sixteenths into the
  * 1280 x 720 screen (the PPA's steps); 426 is 1278 wide, a pixel short
  * each side. Measured on the board (2026-11-23, before the map's tiles):
- * 320 x 180 20-36 fps, 426 x 240 17-37, 512 x 288 14-15, 640 x 360 11-12. */
-static const int RES[VA_QUALITIES][2] = { { 320, 180 }, { 426, 240 }, { 512, 288 } };
+ * 320 x 180 20-36 fps, 426 x 240 17-37, 640 x 360 11-12, with every column
+ * of the ground; it takes them in pairs since 2026-12-22 (README). */
+static const int RES[VA_QUALITIES][2] = { { 320, 180 }, { 426, 240 }, { 640, 360 } };
 
 uint32_t vr_now_us(void)
 {
@@ -85,10 +86,78 @@ static void over_fn(void *arg, uint16_t *out, int W, int H, int y0, int y1)
     const vp_draw_t *first = a->rival_first ? &a->draw2 : &a->draw, *second = a->rival_first ? &a->draw : &a->draw2;
     vp_draw(first, out, W, H, y0, y1);
     vp_draw(second, out, W, H, y0, y1);
+    if (a->hud_on) vh_draw(&a->lay, &a->hs, &a->text, out, y0, y1);
 }
 
 static const uint32_t PAINT[3] = { 0xF2E6C8, 0xD8352A, 0xF2E6C8 };
 static const uint32_t RIVAL_PAINT[3] = { 0x2C3E66, 0xF2C230, 0x2C3E66 };
+
+/* What goes over the world: the plane's triangles, the rival's and the
+ * marks. vr_frame runs it on one core while the other starts the ground. */
+typedef struct {
+    app_t           *a;
+    const vr_cam_t  *cam;
+    const vr_proj_t *pr;
+    bool             menu;
+    uint32_t         us;
+} make_t;
+
+static void make_over(void *arg)
+{
+    make_t *m = (make_t *)arg;
+    app_t *a = m->a;
+    const vr_cam_t *cam = m->cam;
+    const vr_proj_t *pr = m->pr;
+    vf_plane_t *pl = &a->pl;
+    uint32_t t0 = vr_now_us();
+    vp_pose_t pose;
+    vf_pose(pl, &pose);
+    memcpy(pose.paint, PAINT, sizeof pose.paint);
+    a->draw.n = 0;
+    a->draw.disc = false;
+    a->draw2.n = 0;
+    a->draw2.disc = false;
+    if (pl->view != VF_COCKPIT || m->menu) vp_prepare(&a->draw, &pose, pr, a->world.sun, a->world.sky_hor);
+    vg_game_t *g = &a->game;
+    if (a->flying && vg_rival(g)) {
+        vp_pose_t rp;
+        memcpy(rp.p, g->rival_p, sizeof rp.p);
+        memcpy(rp.f, g->rival_f, sizeof rp.f);
+        memcpy(rp.r, g->rival_r, sizeof rp.r);
+        memcpy(rp.u, g->rival_u, sizeof rp.u);
+        rp.prop = 0.9f;
+        rp.ground = vw_height(&a->world, rp.p[0], rp.p[1]);
+        memcpy(rp.paint, RIVAL_PAINT, sizeof rp.paint);
+        vp_prepare(&a->draw2, &rp, pr, a->world.sun, a->world.sky_hor);
+        float d1 = 0, d2 = 0;
+        for (int k = 0; k < 2; k++) {
+            float e = k ? cam->y : cam->x;
+            float q1 = pl->p[k] - e, q2 = rp.p[k] - e;
+            if (q1 > VW_SIZE / 2) q1 -= VW_SIZE;
+            if (q1 < -VW_SIZE / 2) q1 += VW_SIZE;
+            if (q2 > VW_SIZE / 2) q2 -= VW_SIZE;
+            if (q2 < -VW_SIZE / 2) q2 += VW_SIZE;
+            d1 += q1 * q1;
+            d2 += q2 * q2;
+        }
+        a->rival_first = d2 > d1;
+    }
+    if (a->flying) {
+        vm_prepare(&a->marks, g, &a->world, pr, a->t);
+    } else {
+        a->marks.n = 0;
+        a->marks.target = false;
+    }
+    vh_state_t *s = &a->hs;
+    s->target = a->marks.target;
+    s->target_on = a->marks.on_screen;
+    s->tx = a->marks.tx;
+    s->ty = a->marks.ty;
+    s->tdist = a->marks.dist;
+    s->tdx = a->marks.dir_x;
+    s->tdy = a->marks.dir_y;
+    m->us = vr_now_us() - t0;
+}
 
 /* A frame of the flight: the camera, the planes, the marks, the instruments.
  * still: for the menus and the pause (no instruments; in the menus a view
@@ -118,51 +187,16 @@ static void render(app_t *a, int slot, float dt, bool still)
         cam.time = a->t;
     } else {
         vf_camera(pl, &a->world, still ? 0 : dt, a->t, &cam);
+#ifdef AOS_SIM_BUILTIN
+        cam.roll += a->dev_roll;
+#endif
     }
     vr_proj_t pr;
     vr_setup(&cam, W, H, &pr);
-    vp_pose_t pose;
-    vf_pose(pl, &pose);
-    memcpy(pose.paint, PAINT, sizeof pose.paint);
-    a->draw.n = 0;
-    a->draw.disc = false;
-    a->draw2.n = 0;
-    a->draw2.disc = false;
-    if (pl->view != VF_COCKPIT || menu) vp_prepare(&a->draw, &pose, &pr, a->world.sun, a->world.sky_hor);
+    /* the instruments' state; they are drawn in the bands over the world,
+     * with the target's place that make_over works out */
     vg_game_t *g = &a->game;
-    if (a->flying && vg_rival(g)) {
-        vp_pose_t rp;
-        memcpy(rp.p, g->rival_p, sizeof rp.p);
-        memcpy(rp.f, g->rival_f, sizeof rp.f);
-        memcpy(rp.r, g->rival_r, sizeof rp.r);
-        memcpy(rp.u, g->rival_u, sizeof rp.u);
-        rp.prop = 0.9f;
-        rp.ground = vw_height(&a->world, rp.p[0], rp.p[1]);
-        memcpy(rp.paint, RIVAL_PAINT, sizeof rp.paint);
-        vp_prepare(&a->draw2, &rp, &pr, a->world.sun, a->world.sky_hor);
-        float d1 = 0, d2 = 0;
-        for (int k = 0; k < 2; k++) {
-            float e = k ? cam.y : cam.x;
-            float q1 = pl->p[k] - e, q2 = rp.p[k] - e;
-            if (q1 > VW_SIZE / 2) q1 -= VW_SIZE;
-            if (q1 < -VW_SIZE / 2) q1 += VW_SIZE;
-            if (q2 > VW_SIZE / 2) q2 -= VW_SIZE;
-            if (q2 < -VW_SIZE / 2) q2 += VW_SIZE;
-            d1 += q1 * q1;
-            d2 += q2 * q2;
-        }
-        a->rival_first = d2 > d1;
-    }
-    if (a->flying) {
-        vm_prepare(&a->marks, g, &a->world, &pr, a->t);
-    } else {
-        a->marks.n = 0;
-        a->marks.target = false;
-    }
-    vr_prof_t prof;
-    uint16_t *out = a->fr[slot];
-    vr_frame(&a->world, &cam, &pr, out, over_fn, a, &prof);
-    uint32_t t1 = vr_now_us();
+    a->hud_on = !still;
     if (!still) {
         if (a->lay.W != W || a->lay.H != H) vh_layout(&a->lay, W, H);
         vh_state_t *s = &a->hs;
@@ -212,18 +246,15 @@ static void render(app_t *a, int slot, float dt, bool still)
         }
         s->banner = g->banner;
         s->banner_t = g->banner_t;
-        s->target = a->marks.target;
-        s->target_on = a->marks.on_screen;
-        s->tx = a->marks.tx;
-        s->ty = a->marks.ty;
-        s->tdist = a->marks.dist;
-        s->tdx = a->marks.dir_x;
-        s->tdy = a->marks.dir_y;
         s->fps10 = a->cfg.fps ? a->fps10 : 0;
         s->res_w = W;
         s->res_h = H;
-        vh_draw(&a->lay, s, &a->text, out);
     }
+    vr_prof_t prof;
+    uint16_t *out = a->fr[slot];
+    make_t mk = { a, &cam, &pr, menu, 0 };
+    vr_frame(&a->world, &cam, &pr, out, make_over, &mk, over_fn, a, &prof);
+    a->prof = prof;
     uint32_t t2 = vr_now_us();
     a->fw[slot] = W;
     a->fh[slot] = H;
@@ -235,7 +266,7 @@ static void render(app_t *a, int slot, float dt, bool still)
         a->perf_frame_us += t2 - t0;
         a->perf_ground_us += prof.us_ground;
         a->perf_turn_us += prof.us_turn;
-        a->perf_hud_us += t2 - t1;
+        a->perf_make_us += mk.us;
         a->perf_samples += prof.samples;
         a->perf_lines += prof.lines;
         a->perf_upx += (uint64_t)prof.wu * (uint64_t)prof.hu;
@@ -301,6 +332,114 @@ static void step(app_t *a, float dt)
     }
 }
 
+/* The engine measured on flights that are always the same (Explorador's
+ * bench): in each world the plane flies by itself with a fixed step, and
+ * every 0.4 s the frame is drawn and timed in each of the engine's modes
+ * (vr_mode), from the same instant. The log gives each mode's times and a
+ * sum of its pixels, which must not change from one mode to another, nor
+ * from one build to the next unless the picture was meant to. Asked for with
+ * "bench" in the dev file (dev_read). Nothing is kept. */
+#define BENCH_FRAMES 24
+static const uint8_t BENCH_MODE[] = { 0, VR_RUNS, VR_RUNS | VR_SEEN, VR_RUNS | VR_SEEN | VR_BESIDE,
+                                     VR_RUNS | VR_SEEN | VR_BESIDE | VR_FAST,
+                                     VR_RUNS | VR_SEEN | VR_BESIDE | VR_FAST | VR_EVERY /* only over 512 wide */ };
+#define BENCH_MODES ((int)(sizeof BENCH_MODE))
+
+typedef struct {
+    uint64_t frame, world, over, gnd, sky, samples, upx;
+    uint32_t sum;
+} bench_t;
+
+static void tenths(char *b, uint64_t us, unsigned n)
+{
+    unsigned t = (unsigned)(us / n / 100);
+    snprintf(b, 8, "%u.%u", (t / 10) % 10000, t % 10);
+}
+
+static void bench(app_t *a)
+{
+    int normal = vr_mode, modes = a->W > 512 ? BENCH_MODES : BENCH_MODES - 1;
+    for (int k = 0; k < VW_BIOMES && !aos_hal_worker_should_stop(); k++) {
+        int m0 = 0, bio = 0, hour = 0;
+        for (; m0 < VG_MISSIONS; m0++) {
+            vg_mission_world(m0, &bio, &hour);
+            if (bio == k) break;
+        }
+        if (m0 == VG_MISSIONS) continue;
+        if (!a->world_ok || a->biome != bio || a->hour != hour) {
+            __atomic_store_n(&a->gen_req, bio * 8 + hour, __ATOMIC_RELEASE);
+            make_world(a, bio * 8 + hour);
+        }
+        a->mission = m0;
+        a->dev_auto = true;
+        a->t = 0;
+        vg_start(&a->game, &a->world, a->mission, &a->pl);
+        bench_t b[BENCH_MODES];
+        memset(b, 0, sizeof b);
+        for (int n = 0; n < BENCH_FRAMES && !aos_hal_worker_should_stop(); n++) {
+            for (int s = 0; s < 12; s++) step(a, 1.0f / 30.0f);
+#ifdef AOS_SIM_BUILTIN
+            /* VU_ROLL=degrees: turned that much more at each frame, all round */
+            a->dev_roll = getenv("VU_ROLL") ? (float)(n * atoi(getenv("VU_ROLL"))) * 0.0174533f : 0;
+#endif
+            for (int m = 0; m < modes; m++) {
+                int i;
+                while ((i = free_slot(a)) < 0 && !aos_hal_worker_should_stop()) aos_hal_worker_sleep(1);
+                if (i < 0) break;
+                vr_mode = BENCH_MODE[m];
+                __atomic_store_n(&a->fst[i], F_BUSY, __ATOMIC_RELEASE);
+                uint32_t t = vr_now_us();
+                /* the camera glides once, with the first mode */
+                render(a, i, m ? 0 : 0.4f, false);
+                b[m].frame += vr_now_us() - t;
+                b[m].world += a->prof.us_ground;
+                b[m].over += a->prof.us_over;
+                b[m].gnd += a->prof.us_gnd_cpu;
+                b[m].sky += a->prof.us_sky_cpu;
+                b[m].samples += a->prof.samples;
+                b[m].upx += (uint64_t)a->prof.wu * (uint64_t)a->prof.hu;
+                uint32_t h = b[m].sum;
+                const uint16_t *px = a->fr[i];
+                for (int q = 0; q < a->W * a->H; q++) h = (h ^ px[q]) * 16777619u;
+                b[m].sum = h;
+#ifdef AOS_SIM_BUILTIN
+                /* VU_DUMP=folder: a few of the frames, to look at */
+                if (getenv("VU_DUMP") && n % 8 == 6 && m != 1) {
+                    char path[256];
+                    snprintf(path, sizeof path, "%s/%s-%02d-%dx%d-m%d.raw", getenv("VU_DUMP"), WORLD_LOG[k], n, a->W,
+                             a->H, BENCH_MODE[m]);
+                    FILE *f = fopen(path, "wb");
+                    if (f) {
+                        fwrite(px, 2, (size_t)a->W * a->H, f);
+                        fclose(f);
+                    }
+                }
+#endif
+            }
+        }
+        /* closed halfway: some modes have a frame more than others */
+        if (aos_hal_worker_should_stop()) break;
+        for (int m = 0; m < modes; m++) {
+            char t[5][8];
+            tenths(t[0], b[m].frame, BENCH_FRAMES);
+            tenths(t[1], b[m].world, BENCH_FRAMES);
+            tenths(t[2], b[m].over, BENCH_FRAMES);
+            tenths(t[3], b[m].gnd, BENCH_FRAMES);
+            tenths(t[4], b[m].sky, BENCH_FRAMES);
+            aos_hal_log("vuelo", "bench %s mode %d: frame %s ms (ground+sky %s, over %s) cpu: ground %s, sky %s, "
+                        "%u k samples, upright %u kpx, sum %08x%s",
+                        WORLD_LOG[k], BENCH_MODE[m], t[0], t[1], t[2], t[3], t[4],
+                        (unsigned)(b[m].samples / BENCH_FRAMES / 1000),
+                        (unsigned)(b[m].upx / BENCH_FRAMES / 1000), (unsigned)b[m].sum,
+                        b[m].sum == b[0].sum || (BENCH_MODE[m] & VR_EVERY) ? "" : " DIFFERENT");
+        }
+    }
+    vr_mode = normal;
+    a->dev_auto = false;
+    a->dev_bench = false;
+    __atomic_store_n(&a->bench_done, true, __ATOMIC_RELEASE);
+}
+
 static void worker_fn(void *arg)
 {
     app_t *a = (app_t *)arg;
@@ -325,6 +464,7 @@ static void worker_fn(void *arg)
             a->flying = true;
             last = 0;
             __atomic_store_n(&a->start_req, 0, __ATOMIC_RELEASE);
+            if (a->dev_bench) bench(a);
         }
         int i = free_slot(a);
         if (__atomic_load_n(&a->still_req, __ATOMIC_ACQUIRE)) {
@@ -460,7 +600,7 @@ static void perf_reset(app_t *a, uint32_t now)
 {
     a->perf_t0 = now;
     a->perf_frames = a->perf_presents = 0;
-    a->perf_frame_us = a->perf_ground_us = a->perf_turn_us = a->perf_hud_us = a->perf_present_us = 0;
+    a->perf_frame_us = a->perf_ground_us = a->perf_turn_us = a->perf_make_us = a->perf_present_us = 0;
     a->perf_samples = a->perf_lines = a->perf_upx = 0;
 }
 
@@ -478,13 +618,14 @@ static void perf_log(app_t *a)
     a->fps10 = (int)fps10;
     unsigned upx = (unsigned)(a->perf_upx / n);
     aos_hal_log("vuelo", "%u.%u fps %dx%d (drawn %u, upright %u kpx), frame %u.%u ms (ground+sky %u.%u, turn+over %u.%u, "
-                "hud %u.%u), present %u.%u ms, %u k samples, %u lines, %s, mission %d",
+                "over made %u.%u), present %u.%u ms, share %d/%d %%, %u k samples, %u lines, %s, mission %d",
                 fps10 / 10, fps10 % 10, a->W, a->H, a->perf_frames, upx / 1000,
                 (unsigned)(a->perf_frame_us / n / 1000), (unsigned)(a->perf_frame_us / n / 100 % 10),
                 (unsigned)(a->perf_ground_us / n / 1000), (unsigned)(a->perf_ground_us / n / 100 % 10),
                 (unsigned)(a->perf_turn_us / n / 1000), (unsigned)(a->perf_turn_us / n / 100 % 10),
-                (unsigned)(a->perf_hud_us / n / 1000), (unsigned)(a->perf_hud_us / n / 100 % 10),
+                (unsigned)(a->perf_make_us / n / 1000), (unsigned)(a->perf_make_us / n / 100 % 10),
                 (unsigned)(a->perf_present_us / np / 1000), (unsigned)(a->perf_present_us / np / 100 % 10),
+                (int)(vr_share(0) * 100.0f), (int)(vr_share(1) * 100.0f),
                 (unsigned)(a->perf_samples / n / 1000), (unsigned)(a->perf_lines / n), WORLD_LOG[a->biome % VW_BIOMES],
                 a->mission);
 #ifdef AOS_SIM_BUILTIN
@@ -583,8 +724,12 @@ static void dev_read(app_t *a)
         fclose(f);
     }
     a->dev_auto = strstr(b, "auto") != NULL;
+    a->dev_bench = strstr(b, "bench") != NULL;
+    a->dev_640 = strstr(b, "640") != NULL;
 #ifdef AOS_SIM_BUILTIN
     if (getenv("VU_AUTO")) a->dev_auto = true;
+    if (getenv("VU_BENCH")) a->dev_bench = true;
+    if (getenv("VU_640")) a->dev_640 = true;
 #endif
     if (a->dev_auto) aos_hal_log("vuelo", "development: the plane flies by itself");
 }
@@ -674,6 +819,7 @@ void va_quality(app_t *a, int q)
 {
     q = q < 0 ? 0 : q >= VA_QUALITIES ? VA_QUALITIES - 1 : q;
     a->cfg.quality = q;
+    if (a->dev_640) q = VA_QUALITIES - 1;
     a->W = RES[q][0];
     a->H = RES[q][1];
     /* the words at the frame's new size (the worker is not flying here) */
@@ -963,14 +1109,20 @@ static void frame_cb(lv_timer_t *t)
         a->perf_t0 = 0;
     }
     if (a->state == VA_FLY) {
-        hands(a, dt);
-        results(a, dt);
+        if (!a->dev_bench) {
+            hands(a, dt);
+            results(a, dt);
+        }
+        if (__atomic_exchange_n(&a->bench_done, false, __ATOMIC_ACQ_REL)) {
+            aos_hal_log("vuelo", "bench done");
+            va_to_menu(a);
+        }
     } else {
         vn_pad(a);
     }
     sounds(a);
     if (!loading) present(a);
-    if (a->state == VA_FLY && a->flying && !loading) perf_log(a);
+    if (a->state == VA_FLY && a->flying && !loading && !a->dev_bench) perf_log(a);
 }
 
 /* --------------------------------------------------------------------------
@@ -1053,6 +1205,7 @@ static void *vuelo_create(aos_app_t *self, lv_obj_t *root)
     a->state = VA_MENU;
     a->screen = VN_NONE;
     cfg_load(a);
+    dev_read(a);
     vg_load(&a->save);
     vs_enable(a->cfg.sound);
 #ifdef AOS_SIM_BUILTIN
@@ -1096,6 +1249,7 @@ static void *vuelo_create(aos_app_t *self, lv_obj_t *root)
     vs_open();
     aos_hal_log("vuelo", "ready %dx%d, frames %dx%d | psram free before %u KB, held %u KB, %d stars", a->SW, a->SH,
                 a->W, a->H, (unsigned)(hp / 1024), (unsigned)(vu_mem_used() / 1024), vg_total_stars(&a->save));
+    if (a->dev_bench) va_start_mission(a, 0);
 #ifdef AOS_SIM_BUILTIN
     /* development: VU_MISSION=0..14 straight into it, VU_FREE=world*10+hour */
     if (getenv("VU_MISSION")) va_start_mission(a, atoi(getenv("VU_MISSION")) % VG_MISSIONS);

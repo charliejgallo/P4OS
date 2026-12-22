@@ -46,15 +46,59 @@ static bool make(vt_mask_t *m, const char *txt, const lv_font_t *font)
     lv_area_t area = { 1, 0, w - 1, h - 1 };
     lv_draw_label(&layer, &d, &area);
     lv_canvas_finish_layer(c, &layer);
-    m->a = (uint8_t *)vu_malloc((size_t)w * h);
+    /* the cover and the edge made once here, not every frame: the edge was
+     * nine blends a covered pixel */
+    int ew = w + 2, eh = h + 2;
+    m->a = (uint8_t *)vu_malloc((size_t)w * h + (size_t)ew * eh);
     if (m->a) {
+        m->e = m->a + (size_t)w * h;
         m->w = (int16_t)w;
         m->h = (int16_t)h;
-        for (int y = 0; y < h; y++) memcpy(m->a + (size_t)y * w, db->data + (size_t)y * db->header.stride, (size_t)w);
+        memset(m->e, 0, (size_t)ew * eh);
+        for (int y = 0; y < h; y++) {
+            const uint8_t *src = db->data + (size_t)y * db->header.stride;
+            for (int x = 0; x < w; x++) {
+                int a = src[x];
+                m->a[(size_t)y * w + x] = (uint8_t)(a < 24 ? 0 : (a + 4) >> 3);
+                if (a < 24) continue;
+                int k = (a * 22) >> 8;
+                for (int dy = 0; dy < 3; dy++)
+                    for (int dx = 0; dx < 3; dx++) {
+                        uint8_t *e = &m->e[(size_t)(y + dy) * ew + x + dx];
+                        int v = *e + k;
+                        *e = (uint8_t)(v > 28 ? 28 : v);
+                    }
+            }
+        }
     }
     lv_obj_delete(c);
     lv_draw_buf_destroy(db);
     return m->a != NULL;
+}
+
+/* The words vu_hud.c draws at a size: the small ones all, in the middle size
+ * the warnings, in the large one what can be a banner. A mask is a byte a
+ * pixel twice over, and at 640 x 360 the rest of them were half a megabyte or more. */
+static bool used(int size, int word)
+{
+    if (size == VT_S) return true;
+    bool warning = word == VT_W_STALL || word == VT_W_LOW;
+    if (size == VT_M) return warning;
+    switch (word) {
+    case VT_W_RINGS:
+    case VT_W_RACE:
+    case VT_W_DELIVER:
+    case VT_W_FREE:
+    case VT_W_KMH:
+    case VT_W_M:
+    case VT_W_FIRST:
+    case VT_W_SECOND:
+    case VT_W_TOFIND:
+    case VT_W_TODROP:
+        return false;
+    default:
+        return !warning;
+    }
 }
 
 bool vt_build(vt_set_t *t, int H)
@@ -79,7 +123,8 @@ bool vt_build(vt_set_t *t, int H)
         f[2] = &aos_inter_48;
     }
     for (int s = 0; s < VT_SIZES; s++) {
-        for (int i = 0; i < VT_WORDS; i++) make(&t->word[s][i], _(WORD[i]), f[s]);
+        for (int i = 0; i < VT_WORDS; i++)
+            if (used(s, i)) make(&t->word[s][i], _(WORD[i]), f[s]);
         for (int i = 0; i < VT_NDIG; i++) {
             char c[2] = { VT_DIGITS[i], 0 };
             make(&t->dig[s][i], c, f[s]);
@@ -103,43 +148,34 @@ void vt_free(vt_set_t *t)
  * Drawing
  * -------------------------------------------------------------------------- */
 
-static void blit(uint16_t *out, int W, int H, const vt_mask_t *m, int x0, int y0, uint16_t col)
+static void blit(uint16_t *out, int W, int Y0, int Y1, const vt_mask_t *m, int x0, int y0, uint16_t col)
 {
-    /* the edge: every covered pixel darkens its neighbours, then the text */
-    for (int pass = 0; pass < 2; pass++) {
-        for (int y = 0; y < m->h; y++) {
-            int oy = y0 + y;
-            const uint8_t *r = m->a + (size_t)y * m->w;
-            for (int x = 0; x < m->w; x++) {
-                int a = r[x];
-                if (a < 24) continue;
-                int ox = x0 + x;
-                if (pass == 0) {
-                    for (int dy = -1; dy <= 1; dy++) {
-                        int py = oy + dy;
-                        if ((unsigned)py >= (unsigned)H) continue;
-                        uint16_t *o = out + (size_t)py * W;
-                        for (int dx = -1; dx <= 1; dx++) {
-                            int px = ox + dx;
-                            if ((unsigned)px >= (unsigned)W) continue;
-                            o[px] = vr_blend(o[px], 0x0841, (a * 22) >> 8);
-                        }
-                    }
-                } else if ((unsigned)oy < (unsigned)H && (unsigned)ox < (unsigned)W) {
-                    uint16_t *o = out + (size_t)oy * W + ox;
-                    *o = vr_blend(*o, col, (a + 4) >> 3);
-                }
-            }
+    int ew = m->w + 2;
+    for (int y = -1; y <= m->h; y++) {
+        int oy = y0 + y;
+        if (oy < Y0 || oy >= Y1) continue;
+        uint16_t *o = out + (size_t)oy * W;
+        const uint8_t *er = m->e + (size_t)(y + 1) * ew;
+        const uint8_t *ar = (y >= 0 && y < m->h) ? m->a + (size_t)y * m->w : NULL;
+        for (int x = -1; x <= m->w; x++) {
+            int ox = x0 + x;
+            if ((unsigned)ox >= (unsigned)W) continue;
+            int ea = er[x + 1], ta = ar && x >= 0 && x < m->w ? ar[x] : 0;
+            if (!ea && !ta) continue;
+            uint16_t c = o[ox];
+            if (ea) c = vr_blend(c, 0x0841, ea);
+            if (ta) c = vr_blend(c, col, ta);
+            o[ox] = c;
         }
     }
 }
 
-int vt_draw(uint16_t *out, int W, int H, const vt_mask_t *m, int x, int y, uint16_t col, int align)
+int vt_draw(uint16_t *out, int W, int Y0, int Y1, const vt_mask_t *m, int x, int y, uint16_t col, int align)
 {
     if (!m || !m->a) return 0;
     if (align == VT_CENTER) x -= m->w / 2;
     else if (align == VT_RIGHT) x -= m->w;
-    blit(out, W, H, m, x, y, col);
+    blit(out, W, Y0, Y1, m, x, y, col);
     return m->w;
 }
 
@@ -161,7 +197,7 @@ int vt_num_w(const vt_set_t *t, int size, const char *s)
     return w;
 }
 
-int vt_num(uint16_t *out, int W, int H, const vt_set_t *t, int size, const char *s, int x, int y, uint16_t col,
+int vt_num(uint16_t *out, int W, int Y0, int Y1, const vt_set_t *t, int size, const char *s, int x, int y, uint16_t col,
            int align)
 {
     if (!t->ok) return 0;
@@ -171,7 +207,7 @@ int vt_num(uint16_t *out, int W, int H, const vt_set_t *t, int size, const char 
     for (; *s; s++) {
         const vt_mask_t *m = dig(t, size, *s);
         if (m && m->a) {
-            blit(out, W, H, m, x, y, col);
+            blit(out, W, Y0, Y1, m, x, y, col);
             x += m->w - 1;
         } else if (*s == ' ') {
             x += t->dig[size][0].w / 2;

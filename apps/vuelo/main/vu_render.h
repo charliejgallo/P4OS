@@ -43,21 +43,41 @@ typedef struct {
     float cxo, cyo;             /* the output's centre */
     int   W, H;                 /* output */
     int   Wu, Hu;               /* upright */
+    int   step;                 /* 2: the ground and the clouds in pairs of columns (over 512 wide) */
 } vr_proj_t;
 
 typedef struct {
     uint32_t us_sky, us_ground, us_turn, us_over, us_total;
+    uint32_t us_gnd_cpu, us_sky_cpu;   /* the ground's and the sky's work, both cores summed */
     uint32_t samples, spans, lines;
     int      wu, hu;
 } vr_prof_t;
 
+/* What a frame has to make before anything is drawn over the world: it
+ * runs on the first core while the other is already at the ground */
+typedef void (*vr_prep_fn)(void *arg);
+
 /* Something drawn over the turned picture, a band of rows at a time */
 typedef void (*vr_over_fn)(void *arg, uint16_t *out, int W, int H, int y0, int y1);
+
+/* How a frame is drawn, for the bench (Explorador's, rv_render.h): 0 is the
+ * engine as it was in the 0.41.0 */
+enum {
+    VR_RUNS  = 1,              /* a texel worked out once for the columns in a row that see it, no line nobody can see */
+    VR_SEEN  = 2,               /* only what the turned frame shows of the upright picture; level, no copy */
+    VR_BESIDE = 4,              /* 'prep' beside the ground, not before it */
+    VR_FAST  = 8,               /* the columns' heights in internal RAM (3 KB) */
+    VR_EVERY = 16,              /* every column of the ground, in the frames that take them in pairs (another picture) */
+};
+extern int vr_mode;
 
 /* The buffers for output frames up to maxW x maxH */
 bool vr_init(int maxW, int maxH);
 void vr_free(void);
 void vr_set_split(vw_split_fn split);
+
+/* The first half's share of the columns (0) or the rows (1), for the log */
+float vr_share(int pass);
 
 void vr_setup(const vr_cam_t *cam, int W, int H, vr_proj_t *p);
 /* A point of the world on the output: false if behind or too near. *z is
@@ -65,7 +85,7 @@ void vr_setup(const vr_cam_t *cam, int W, int H, vr_proj_t *p);
 bool vr_project(const vr_proj_t *p, float x, float y, float z, float *sx, float *sy, float *depth);
 
 void vr_frame(const vw_world_t *w, const vr_cam_t *cam, const vr_proj_t *p, uint16_t *out,
-              vr_over_fn over, void *over_arg, vr_prof_t *prof);
+              vr_prep_fn prep, void *prep_arg, vr_over_fn over, void *over_arg, vr_prof_t *prof);
 
 /* 565 helpers */
 static inline uint16_t vr_565(uint32_t rgb)

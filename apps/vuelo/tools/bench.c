@@ -165,7 +165,7 @@ int main(int argc, char **argv)
             vr_prof_t prof;
             double a = ms();
             vp_prepare(&ov.d, &pose, &pr, w.sun, w.sky_hor);
-            vr_frame(&w, &cam, &pr, fb, over_fn, &ov, &prof);
+            vr_frame(&w, &cam, &pr, fb, NULL, NULL, over_fn, &ov, &prof);
             double d = ms() - a;
             sum += d;
             if (d > worst) worst = d;

@@ -28,7 +28,8 @@ enum {
 #define VT_NDIG   16
 
 typedef struct {
-    uint8_t *a;
+    uint8_t *a;                 /* the cover, 0..32 */
+    uint8_t *e;                 /* its dark edge, (w + 2) x (h + 2) */
     int16_t  w, h;
 } vt_mask_t;
 
@@ -45,10 +46,11 @@ void vt_free(vt_set_t *t);
 
 enum { VT_LEFT = 0, VT_CENTER, VT_RIGHT };
 
-/* A mask at (x, y) (its top; x as align says), colour 565, with a dark
+/* All of these draw only the rows Y0..Y1-1.
+ * A mask at (x, y) (its top; x as align says), colour 565, with a dark
  * edge; returns its width */
-int vt_draw(uint16_t *out, int W, int H, const vt_mask_t *m, int x, int y, uint16_t col, int align);
+int vt_draw(uint16_t *out, int W, int Y0, int Y1, const vt_mask_t *m, int x, int y, uint16_t col, int align);
 /* A number or a time ("1:23.4", "120"): only VT_DIGITS */
-int vt_num(uint16_t *out, int W, int H, const vt_set_t *t, int size, const char *s, int x, int y, uint16_t col,
+int vt_num(uint16_t *out, int W, int Y0, int Y1, const vt_set_t *t, int size, const char *s, int x, int y, uint16_t col,
            int align);
 int vt_num_w(const vt_set_t *t, int size, const char *s);

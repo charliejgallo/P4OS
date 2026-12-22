@@ -77,6 +77,34 @@ a world is made.
 vuelo: 30.6 fps 426x240 (drawn 153, upright 144 kpx), frame 32.7 ms (ground+sky 24.7, turn+over 4.7, hud 2.4), present 12.6 ms, 214 k samples, 461 lines, ...
 ```
 
+**Explorador's engine work, brought here (2026-12-22).** Checked in the
+simulator; the board's times are still to be measured:
+
+- A texel seen by several columns in a row is read from the map and worked
+  out once (`VR_RUNS`; `apps/rover/README.md`, "What a texel costs"): 37 to
+  42 thousand map reads a frame, where they were 83 to 155. A column (or a
+  whole line) that the world's highest thing could not show in is left
+  alone, and so are the clouds that several pixels share.
+- **Only what the turned frame shows** of the upright picture (`VR_SEEN`):
+  with the wings banked the picture is drawn bigger than the frame, and its
+  corners were drawn and never seen, near half of it at 45 degrees. Level,
+  it is drawn in its place, with nothing to copy.
+- The planes' and the rings' triangles are made on one core while the other
+  is already at the ground (`VR_BESIDE`), the cores' share is balanced each
+  frame (it was half and half), and the columns' heights are in internal
+  RAM, 3 KB while the game is open (`VR_FAST`).
+- The instruments are drawn by both cores, each in its rows; the words keep
+  their dark edge made once, as Corsario's.
+- The picture is the same to the bit, wings level or turned all the way
+  round, but for that edge of the words, a shade lighter or darker.
+- The fine quality is **640 x 360** (it was 512 x 288), exactly half the
+  screen each way. The ground and the clouds take their columns in pairs;
+  the planes, the rings and the instruments have every pixel. The frames and
+  the upright picture take 0.8 MB more of PSRAM, whatever the quality.
+- The words' masks are made only at the sizes they are drawn in: 0.5 MB
+  less at the fine quality. The game holds 12 MB there while a world is
+  made, and 8.4 in flight.
+
 ## Controls
 
 - **Fingers**: a stick under the left thumb (where it lands), the throttle on
@@ -100,6 +128,13 @@ vuelo: 30.6 fps 426x240 (drawn 153, upright 144 kpx), frame 32.7 ms (ground+sky 
 - On the board, a file `planeo_dev.txt` with the word `auto` in the app's
   data folder (`PUT /api/fs/put` from the portal) does the same, to measure
   without hands: free flight wanders, missions fly to the next target.
+- With the word `bench` in it (`VU_BENCH=1` in the simulator) the first
+  mission of each world is flown with a fixed step and 24 frames are timed
+  in each mode of the engine (`vr_mode`), the old one first; the log gives
+  the times and a sum of the pixels, which must not change from one mode to
+  another. `640` beside it (`VU_640=1`) asks for frames of 640 x 360,
+  `VU_DUMP=folder` keeps some of them, raw, and `VU_ROLL=17` turns the
+  camera that many degrees more at each frame.
 - `tools/bench.c`, compiled as its header says, makes every world on the
   Mac, flies it with the autopilot, saves pictures and times frames next to
   Visor 3D's rasteriser. Its times on the board are known, so the Mac's

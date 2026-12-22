@@ -52,7 +52,7 @@ typedef struct {
 } vh_layout_t;
 
 void vh_layout(vh_layout_t *L, int W, int H);
-void vh_draw(const vh_layout_t *L, const vh_state_t *s, const vt_set_t *t, uint16_t *out);
+void vh_draw(const vh_layout_t *L, const vh_state_t *s, const vt_set_t *t, uint16_t *out, int Y0, int Y1);
 /* A line of the pixel font (upper case ASCII), scale s, with an edge */
-int  vh_text(uint16_t *out, int W, int H, int x, int y, int s, const char *txt, uint16_t col);
+int  vh_text(uint16_t *out, int W, int Y0, int Y1, int x, int y, int s, const char *txt, uint16_t col);
 int  vh_text_w(const char *txt, int s);
