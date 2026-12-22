@@ -68,18 +68,16 @@ enum {
     RVR_FAST   = 1,             /* the columns' state in internal RAM */
     RVR_BESIDE = 2,             /* 'prep' beside the ground, not before it */
     RVR_RUNS   = 4,             /* a texel worked out once for all the columns in a row that see it */
-    RVR_WHOLE  = 16,            /* near the eye, that texel's run of columns drawn whole (with RVR_RUNS);
-                                 * not on: the board has not said yet that it is worth it */
     RVR_PROBE  = 8,             /* before the frame, its ground timed on this core alone (rvr_probe) */
 };
 extern int rvr_mode;
 
 /* RVR_PROBE's times, microseconds, the best of three: the ground of the
- * whole frame on one core as rvr_mode says; again, going column by column
- * (no RVR_WHOLE); as the first, with its pixels written to a line of
- * internal RAM instead of the frame; and with every column covered, the loop
- * with nothing to draw */
-enum { RVR_P_PLAIN = 0, RVR_P_SINGLE, RVR_P_NOWRITE, RVR_P_COVERED, RVR_P_N };
+ * whole frame on one core as it is drawn; again at once, so that what the
+ * second level of cache can hold is there; with its pixels written to a
+ * line of internal RAM instead of the frame; and with every column covered,
+ * the loop with nothing to draw */
+enum { RVR_P_PLAIN = 0, RVR_P_AGAIN, RVR_P_NOWRITE, RVR_P_COVERED, RVR_P_N };
 extern uint32_t rvr_probe[RVR_P_N];
 
 #define RV_SLICES 12

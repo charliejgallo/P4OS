@@ -232,7 +232,6 @@ typedef struct {
     void             *prep_arg;
     uint32_t          us_prep;
     int               stride;   /* the frame's columns a row (0: the probe's, every row the same) */
-    bool              single;   /* the probe's: column by column, whatever rvr_mode says */
     bool              covered;  /* the probe's: nothing is open */
     uint16_t          cloud[16];    /* the clouds' tints, by thickness */
 } job_t;
@@ -244,33 +243,6 @@ static void snapshot(int k, int x0, int x1)
 }
 
 /* The planet: columns x0..x1-1 */
-/* How many columns, from one at 'a' (what is past the texel's edge, of a
- * texel 'one' wide), stay in the same texel moving 'd' a column. 'r' is
- * 1/|d|; the float's guess is put right with whole numbers. */
-static inline int run_of(int32_t a, int32_t d, int32_t one, float r)
-{
-    if (!d) return 1 << 20;
-    int32_t dist = d > 0 ? one - 1 - a : a, s = d > 0 ? d : -d;
-    int32_t n = (int32_t)((float)dist * r);
-    if (n * s > dist) n--;
-    else if ((n + 1) * s <= dist) n++;
-    return n + 1;
-}
-
-/* A texel of solid ground: its colour, with the grain and the fog */
-static inline uint16_t grained(uint32_t t, int32_t u, int32_t v, int grain)
-{
-    /* near the eye a texel is many pixels: a grain of quarter texels keeps
-     * the ground from turning into tiles */
-    uint32_t gh = (((uint32_t)u >> 14) * 0x9E3779B1u) ^ (((uint32_t)v >> 14) * 0x85EBCA77u);
-    gh ^= gh >> 15;
-    int k = (int)(gh & 7) - 3;
-    uint16_t raw = (uint16_t)t;
-    if (k > 0) raw = rvr_blend(raw, 0xFFFF, (k * grain) >> 3);
-    else if (k < 0) raw = rvr_blend(raw, 0, (-k * grain) >> 3);
-    return raw;
-}
-
 static void ground_cols(job_t *j, int part, int x0, int x1)
 {
     const rv_proj_t *p = j->p;
@@ -285,7 +257,7 @@ static void ground_cols(job_t *j, int part, int x0, int x1)
     float hor = p->hor;
     float camh = (float)j->camh;
     uint16_t fog = j->fog, sunc = j->sun_col;
-    bool runs = (rvr_mode & RVR_RUNS) != 0, whole = runs && (rvr_mode & RVR_WHOLE) && !j->single;
+    bool runs = (rvr_mode & RVR_RUNS) != 0;
     const uint8_t *gcol = s_gcol;
     int slice = 0;
     uint16_t *out = j->out;
@@ -322,63 +294,6 @@ static void ground_cols(job_t *j, int part, int x0, int x1)
          * same quarter of a texel. On the board it takes
          * 15-26% off the ground's time (README, "What a texel costs"). */
         int ks = L->grain ? 14 : 16;
-        int32_t one = 1 << ks, adu = du < 0 ? -du : du, adv = dv < 0 ? -dv : dv;
-        if (whole && adu < one / 4 && adv < one / 4) {
-            /* four columns or more to a texel: the texel's whole run at
-             * once, and what is asked of each column is only how far down
-             * it is still open */
-            float ru = adu ? 1.0f / (float)adu : 0, rv = adv ? 1.0f / (float)adv : 0;
-            for (int x = x0; x < x1;) {
-                if (yb[x] <= ylim) {
-                    x++;
-                    u += du;
-                    v += dv;
-                    continue;
-                }
-                int n = run_of(u & (one - 1), du, one, ru), nv = run_of(v & (one - 1), dv, one, rv);
-                if (nv < n) n = nv;
-                if (n > x1 - x) n = x1 - x;
-                int e = x + n;
-                uint32_t t = map[rvw_idx(((uint32_t)u >> 16) & mk, ((uint32_t)v >> 16) & mk, lg)];
-                int h = (int)((t >> 16) & RW_HMASK), y = (int)(base - (float)h * kf);
-                int top = y < 0 ? 0 : y;
-                samples++;
-                bool liquid = (t & RW_LIQUID) != 0, ready = false;
-                uint16_t raw = 0, far = 0;
-                for (; x < e; x++) {
-                    int yt = yb[x];
-                    if (top >= yt) continue;
-                    uint16_t c;
-                    if (liquid) {
-                        int d5 = (int)(t & 31), nz = (int)((t >> 5) & 63);
-                        c = pal[(d5 >> 2) * NSH + ((nz + sh + (x >> 3)) & (NSH - 1))];
-                        if (gl && gcol[x]) c = rvr_blend(c, sunc, (gcol[x] * gl) >> 5);
-                        if (fa) c = rvr_blend(c, fog, fa);
-                        water++;
-                    } else {
-                        if (!ready) {
-                            ready = true;
-                            raw = L->grain ? grained(t, u, v, L->grain) : (uint16_t)t;
-                            far = fa ? rvr_blend(raw, fog, fa) : raw;
-                        }
-                        c = far;
-                        if (h - hd[x] > 40 && yt - y > 2 && hd[x] > -32000) {
-                            c = rvr_blend(raw, 0, 9);
-                            if (fa) c = rvr_blend(c, fog, fa);
-                        }
-                    }
-                    if (y < 0) open--;
-                    uint16_t *d = out + (size_t)top * W + x;
-                    for (int k = yt - top; k > 0; k--, d += W) *d = c;
-                    yb[x] = (int16_t)top;
-                    hd[x] = (int16_t)h;
-                    spans++;
-                }
-                u += du * n;
-                v += dv * n;
-            }
-            continue;
-        }
         uint32_t ku = ~0u, kv = ~0u, t = 0;
         int h = 0, yh = 0;
         uint16_t raw = 0, far = 0;
@@ -409,7 +324,16 @@ static void ground_cols(job_t *j, int part, int x0, int x1)
             } else {
                 if (!done) {
                     done = true;
-                    raw = L->grain ? grained(t, u, v, L->grain) : (uint16_t)t;
+                    raw = (uint16_t)t;
+                    /* near the eye a texel is many pixels: a grain of quarter
+                     * texels keeps the ground from turning into tiles */
+                    if (L->grain) {
+                        uint32_t gh = (((uint32_t)u >> 14) * 0x9E3779B1u) ^ (((uint32_t)v >> 14) * 0x85EBCA77u);
+                        gh ^= gh >> 15;
+                        int k = (int)(gh & 7) - 3;
+                        if (k > 0) raw = rvr_blend(raw, 0xFFFF, (k * L->grain) >> 3);
+                        else if (k < 0) raw = rvr_blend(raw, 0, (-k * L->grain) >> 3);
+                    }
                     far = fa ? rvr_blend(raw, fog, fa) : raw;
                 }
                 c = far;
@@ -676,7 +600,6 @@ static void probe(const job_t *j)
                 k.out = line;
                 k.stride = 0;
             }
-            k.single = i == RVR_P_SINGLE;
             k.covered = i == RVR_P_COVERED;
             uint32_t t = rvr_now_us();
             ground_cols(&k, 0, 0, j->p->W);
