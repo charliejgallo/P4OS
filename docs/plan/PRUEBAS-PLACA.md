@@ -35,8 +35,11 @@ se prueba.
 - [ ] Fotos y el Programador del portal, abrir y cerrar.
 - [ ] A ojo: entrar y salir del reposo y del bloqueo; el texto de Ajustes,
       Archivos y las apps de la tarjeta, sin letras faltantes ni tirones.
-- [ ] El Programador grabando un ESP32 con su auxiliar (vienen comprimidos;
-      los 15 son iguales a los de la librería, comparados en la Mac).
+- [x] **El Programador grabando un ESP32 con su auxiliar comprimido** (el
+      usuario, 2026-12-21): un ESP32 v3.1 por un CP2102 en el USB, detectado
+      y grabado con el auxiliar, 3 archivos (233 KB) en 24,2 s a 115200, el
+      MD5 bien en los tres. Los otros 14 auxiliares, comparados en la Mac
+      con los de la librería: iguales.
 - [ ] Casi 1 s del arranque se va entre "boot stage: usb" y "P4OS up", sin
       explicar todavía.
 
