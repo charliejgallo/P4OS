@@ -24,9 +24,13 @@ se prueba.
       libres manejando y 1,9 en el peor momento, al armar el planeta (576 KB
       el 2026-12-05, con otra versión del juego); 33-36 fps; al cerrar volvió
       toda. Usa ~900 KB de fuentes. **Zigbee** abrir y cerrar: volvió toda.
-- [ ] El bloque mayor después de un juego: quedó en 8,7 MB (12,0 antes de
-      Rover). Desde entonces las fuentes se cierran también al volver:
-      medirlo de nuevo.
+- [x] **El bloque mayor después de un juego**: quedaba en 8,7 MB (12,0 antes
+      de Rover); con las fuentes cerradas también al volver, 10,2. El resto
+      es, parece, el código del juego, que se suelta 2 s después de cerrarlo,
+      con el inicio ya armado. Al abrir la próxima app grande todo eso se va.
+- [ ] La pila de `swdraw` después de un juego: 1 116 bytes libres, por la
+      línea del registro que escribía al abrir una fuente. Ahora la escribe
+      el hilo que la descomprime: medirla de nuevo (antes, 2 800).
 - [ ] Fotos y el Programador del portal, abrir y cerrar.
 - [ ] A ojo: entrar y salir del reposo y del bloqueo; el texto de Ajustes,
       Archivos y las apps de la tarjeta, sin letras faltantes ni tirones.

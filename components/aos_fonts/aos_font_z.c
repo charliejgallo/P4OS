@@ -87,9 +87,10 @@ static bool inflate_here(const aos_font_z_t *z, uint8_t *out)
 }
 
 #ifdef AOS_SIM
-#define inflate_all inflate_here
+#define inflate_all(f, z, out) inflate_here(z, out)
 #else
 typedef struct {
+    const lv_font_t *f;
     const aos_font_z_t *z;
     uint8_t *out;
     bool ok;
@@ -99,15 +100,21 @@ typedef struct {
 static void inflate_task(void *arg)
 {
     job_t *j = arg;
+    int64_t t0 = esp_timer_get_time();
     j->ok = inflate_here(j->z, j->out);
+    /* said from here: writing a line of the log took 1.7 KB of the draw
+     * thread's 4 (1116 bytes left, on the board, 2026-12-21) */
+    if (j->ok)
+        ESP_LOGI("font", "%d px high: %u KB opened in %d ms", (int)j->f->line_height, (unsigned)(j->z->len / 1024),
+                 (int)((esp_timer_get_time() - t0) / 1000));
     xSemaphoreGive(j->done);
     vTaskSuspend(NULL);                 /* inflate_all deletes it: its stack is on the heap */
 }
 
-static bool inflate_all(const aos_font_z_t *z, uint8_t *out)
+static bool inflate_all(const lv_font_t *f, const aos_font_z_t *z, uint8_t *out)
 {
     StaticSemaphore_t mem;
-    job_t j = { .z = z, .out = out, .done = xSemaphoreCreateBinaryStatic(&mem) };
+    job_t j = { .f = f, .z = z, .out = out, .done = xSemaphoreCreateBinaryStatic(&mem) };
     TaskHandle_t t;
     if (xTaskCreatePinnedToCoreWithCaps(inflate_task, "font", 4096, &j, uxTaskPriorityGet(NULL), &t, tskNO_AFFINITY,
                                         MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS)
@@ -127,20 +134,13 @@ static const uint8_t *open_font(const lv_font_t *f, const aos_font_z_t *z)
     pthread_mutex_lock(&s_mx);
     b = z->live->bitmap;
     if (!b) {
-#ifndef AOS_SIM
-        int64_t t0 = esp_timer_get_time();
-#endif
         uint8_t *out = malloc(z->len);
-        if (out && inflate_all(z, out)) {
+        if (out && inflate_all(f, z, out)) {
             b = out;
             s_mem += z->len;
             z->live->next = s_open;
             s_open = z->live;
             __atomic_store_n(&z->live->bitmap, b, __ATOMIC_RELEASE);
-#ifndef AOS_SIM
-            ESP_LOGI("font", "%d px high: %u KB opened in %d ms", (int)f->line_height, (unsigned)(z->len / 1024),
-                     (int)((esp_timer_get_time() - t0) / 1000));
-#endif
         } else {
             free(out);
             if (!z->live->warned) {
