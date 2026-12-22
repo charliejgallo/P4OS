@@ -4,10 +4,16 @@
  * See aos_i18n.h for the design and docs/I18N.md for the whole plan.
  *
  * A catalog is one tab-separated file read whole into memory, unescaped in
- * place, and indexed by a sorted array of {hash, key offset, value offset}.
- * Lookup is a binary search over the hashes plus a strcmp to settle
- * collisions. For the ~800 strings the system has, that is about ten
+ * place, and boiled down to its translations, one after the other, and a
+ * sorted array of {hash, second hash, offset}. Lookup is a binary search over
+ * the hashes. For the ~4000 strings the system has, that is about twelve
  * comparisons - nothing next to the cost of building a screen.
+ *
+ * The keys are not kept, nor the comments, nor the firmware's copy of a
+ * line the card has too (2026-12-21): the board's English held 932 KB of
+ * PSRAM for 170 KB of translations and index. Two independent 32-bit hashes
+ * stand for the key instead: that two of a few thousand strings share both
+ * is one chance in 10^12.
  */
 
 #include "aos_i18n.h"
@@ -41,12 +47,12 @@
 
 typedef struct {
     uint32_t hash;
-    uint32_t key;   /* offset into blob */
+    uint32_t check; /* the key's other hash, in place of the key itself */
     uint32_t val;   /* offset into blob */
 } entry_t;
 
 typedef struct {
-    char    *blob;      /* whole file, NUL-terminated per field after parsing */
+    char    *blob;      /* the translations, each NUL-terminated */
     entry_t *index;     /* sorted by hash */
     int      count;
     size_t   bytes;     /* blob and index, for Monitor (aos_ui_mem_lang) */
@@ -75,8 +81,8 @@ static char      s_code[AOS_LANG_CODE_MAX] = BASE_CODE;
  * ------------------------------------------------------------------------- */
 
 /* FNV-1a, 32 bit. Cheap, no table, good enough spread for text keys - and
- * collisions are not a correctness problem here because every hit is
- * confirmed with strcmp. */
+ * a collision is not a correctness problem here because every hit is
+ * confirmed with the other hash. */
 static uint32_t hash32(const char *s)
 {
     uint32_t h = 2166136261u;
@@ -87,14 +93,28 @@ static uint32_t hash32(const char *s)
     return h;
 }
 
-/* By hash, and among equal hashes by where the key is in the blob: a
- * merged catalogue has the card's lines first, so the card's translation
- * of a key is the one catalog_find() meets first. */
+/* The other one: sdbm's step, finished with murmur3's mix. Nothing in common
+ * with FNV's, so a pair of keys that meet in one does not in the other. */
+static uint32_t check32(const char *s)
+{
+    uint32_t h = 0x9E3779B9u;
+    while (*s) h = (uint8_t)*s++ + (h << 6) + (h << 16) - h;
+    h ^= h >> 16;
+    h *= 0x85EBCA6Bu;
+    h ^= h >> 13;
+    h *= 0xC2B2AE35u;
+    return h ^ h >> 16;
+}
+
+/* By both hashes, and among equal keys by where the translation is in the
+ * file: a merged catalogue has the card's lines first, so the card's
+ * translation of a key is the one that stays. */
 static int cmp_entry(const void *a, const void *b)
 {
     const entry_t *ea = a, *eb = b;
     if (ea->hash != eb->hash) return (ea->hash > eb->hash) - (ea->hash < eb->hash);
-    return (ea->key > eb->key) - (ea->key < eb->key);
+    if (ea->check != eb->check) return (ea->check > eb->check) - (ea->check < eb->check);
+    return (ea->val > eb->val) - (ea->val < eb->val);
 }
 
 static const char *catalog_find(const catalog_t *cat, const char *key, uint32_t h)
@@ -112,13 +132,14 @@ static const char *catalog_find(const catalog_t *cat, const char *key, uint32_t 
             hi = mid - 1;
         } else {
             /* Walk back to the first entry with this hash, then forward over
-             * all of them: qsort gives no order among equal keys, so a
-             * collision could put the wanted one on either side of 'mid'. */
+             * all of them: a collision could put the wanted one on either
+             * side of 'mid'. */
             while (mid > 0 && cat->index[mid - 1].hash == h) {
                 mid--;
             }
+            uint32_t c = check32(key);
             for (int i = mid; i < cat->count && cat->index[i].hash == h; i++) {
-                if (strcmp(cat->blob + cat->index[i].key, key) == 0) {
+                if (cat->index[i].check == c) {
                     return cat->blob + cat->index[i].val;
                 }
             }
@@ -367,7 +388,6 @@ static char *slurp(const char *path, long *out_len)
  * on failure it is freed here. */
 static bool catalog_parse(catalog_t *cat, char *blob, const char *what)
 {
-    size_t blob_bytes = strlen(blob) + 1;
     /* One pass to count candidate lines, so the index is allocated once. */
     int lines = 1;
     for (const char *p = blob; *p; p++) {
@@ -413,7 +433,7 @@ static bool catalog_parse(catalog_t *cat, char *blob, const char *what)
                  * it does not hide the firmware's translation */
                 if (*key && strcmp(key, val) != 0) {
                     index[n].hash = hash32(key);
-                    index[n].key  = (uint32_t)(key - blob);
+                    index[n].check = check32(key);
                     index[n].val  = (uint32_t)(val - blob);
                     n++;
                 }
@@ -424,10 +444,33 @@ static bool catalog_parse(catalog_t *cat, char *blob, const char *what)
 
     qsort(index, (size_t)n, sizeof(entry_t), cmp_entry);
 
+    /* one of each key, the first, and their translations on their own */
+    int kept = 0;
+    size_t bytes = 0;
+    for (int i = 0; i < n; i++) {
+        if (kept && index[kept - 1].hash == index[i].hash && index[kept - 1].check == index[i].check) continue;
+        index[kept++] = index[i];
+        bytes += strlen(blob + index[i].val) + 1;
+    }
+    char *vals = malloc(bytes + 1);
+    if (vals) {
+        size_t at = 0;
+        for (int i = 0; i < kept; i++) {
+            size_t l = strlen(blob + index[i].val) + 1;
+            memcpy(vals + at, blob + index[i].val, l);
+            index[i].val = (uint32_t)at;
+            at += l;
+        }
+        free(blob);
+        blob = vals;
+    }                                   /* no memory for it: the whole file stays, as good */
+    entry_t *fit = kept ? realloc(index, sizeof(entry_t) * (size_t)kept) : NULL;
+    if (fit) index = fit;
+
     cat->blob  = blob;
     cat->index = index;
-    cat->count = n;
-    cat->bytes = blob_bytes + sizeof(entry_t) * (size_t)lines;
+    cat->count = kept;
+    cat->bytes = bytes + sizeof(entry_t) * (size_t)kept;
 
     if (malformed) {
         aos_hal_log("i18n", "%s: %d lines with no tab, ignored", what, malformed);
