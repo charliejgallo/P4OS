@@ -429,7 +429,31 @@ static void draw_body(const job_t *j, const body_t *b, int x0, int x1)
     for (int y = ya; y < yz; y++) {
         uint16_t *row = j->out + (size_t)y * j->p->W;
         float my = ((float)y + 0.5f - b->sy) * ir;
-        for (int x = xa; x < xz; x++) {
+        /* the columns this row can have: the disc's, and the outer ellipse's
+         * (its u*u + v*v / 0.26^2 < rr^2 is a quadratic in mx), with a pixel
+         * to spare. The box of a ringed planet is mostly neither. */
+        float ma = 2, mb = -2;
+        if (my * my < 1.0f) {
+            mb = sqrtf(1.0f - my * my);
+            ma = -mb;
+        }
+        if (b->rr > 0) {
+            const float ik = 1.0f / (0.26f * 0.26f);
+            float qa = b->ca * b->ca + b->sa * b->sa * ik, qb = my * b->ca * b->sa * (1.0f - ik);
+            float qc = my * my * (b->sa * b->sa + b->ca * b->ca * ik) - b->rr * b->rr;
+            float q = qb * qb - qa * qc;
+            if (q > 0) {
+                q = sqrtf(q);
+                float l = (-qb - q) / qa, h = (-qb + q) / qa;
+                if (l < ma) ma = l;
+                if (h > mb) mb = h;
+            }
+        }
+        if (ma > mb) continue;
+        int xl = (int)(b->sx + ma * b->r) - 2, xr = (int)(b->sx + mb * b->r) + 3;
+        if (xl < xa) xl = xa;
+        if (xr > xz) xr = xz;
+        for (int x = xl; x < xr; x++) {
             if (y >= yb[x]) continue;
             float mx = ((float)x + 0.5f - b->sx) * ir;
             float d2 = mx * mx + my * my;
@@ -438,11 +462,11 @@ static void draw_body(const job_t *j, const body_t *b, int x0, int x1)
             bool ring_front = false;
             if (b->rr > 0) {
                 float u = mx * b->ca + my * b->sa, v = -mx * b->sa + my * b->ca;
-                float e = sqrtf(u * u + (v * v) / (0.26f * 0.26f));
-                if (e > 1.3f && e < b->rr) {
-                    float k = (e - 1.3f) / (b->rr - 1.3f);
+                float e2 = u * u + (v * v) / (0.26f * 0.26f);
+                if (e2 > 1.3f * 1.3f && e2 < b->rr * b->rr) {
+                    float k = (sqrtf(e2) - 1.3f) / (b->rr - 1.3f);
                     /* a gap and a few bands */
-                    float bandv = sinf(k * 19.0f);
+                    float bandv = rvr_sin(k * 19.0f);
                     ring_a = k > 0.55f && k < 0.62f ? 0 : (int)(14.0f + bandv * 6.0f);
                     ring_front = v > 0;
                 }
@@ -456,7 +480,7 @@ static void draw_body(const job_t *j, const body_t *b, int x0, int x1)
                 uint16_t base = b->a;
                 if (b->bands) {
                     float v = -mx * b->sa + my * b->ca;
-                    float s = sinf(v * (float)b->bands * 3.14159f + mx * 0.6f);
+                    float s = rvr_sin(v * (float)b->bands * 3.14159f + mx * 0.6f);
                     base = rvr_blend(b->a, b->b, (int)(16.0f + s * 14.0f));
                 } else {
                     /* a moon's seas */

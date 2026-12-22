@@ -213,16 +213,31 @@ as well. Those two are worth 0.8 to 2.1 ms in Escarcha and lose as much as 1
 in Óxido and Prisma; the bench now also times it without the internal RAM, to give the
 3 KB back if they are worth nothing.
 
-**640 x 360, on trial (2026-12-22, only seen in the simulator).** "640" in
+**640 x 360, on trial (2026-12-22).** "640" in
 `/data/rover_dev.txt` (`RV_640=1` in the simulator) draws frames of 640 x
 360, half the screen each way. The ground and the clouds take their columns
 in pairs (`rv_proj_t.step`): as many across as a frame of 320 and every row
 down, so the ground has some 75 000 samples a frame, where 426 x 240 has
 92 000. The triangles, the effects, the bodies of the sky, the instruments
 and the words have every pixel, 2.25 times as many as at 426 x 240. A star
-smaller than a pair is in one column only. It is not in the settings: that
-waits for the board's times. The three frames are allocated at the largest
+smaller than a pair is in one column only. It is not in the settings yet. The three frames are allocated at the largest
 size whatever is chosen: 0.5 MB more of PSRAM than before.
+
+The board, the bench's frame in ms:
+
+| | Óxido | Escarcha | Espora | Brasa | Prisma |
+|---|---|---|---|---|---|
+| 426 x 240 (the mean of three runs) | 26.4 | 28.7 | 32.2 | 24.1 | 27.6 |
+| 640 x 360 | 31.8 | 38.0 | 38.4 | 30.1 | 34.2 |
+| 640 x 360, the ground in every column | 35.2 | 42.8 | 42.6 | 33.6 | 37.9 |
+
+26 to 33 frames a second. The columns' state in internal RAM is worth 0.7 ms
+a frame here (34.5 against 35.2, the mean of the planets), so it stays. In
+Escarcha the sky took 17.8 ms of both cores, two or three times the others'
+in all but Espora: the ringed giant looked at every pixel of its box. Since
+then each row looks only at the columns the disc and the ring can have, and
+the bands take their sine from the table (the picture differs in 3 pixels of
+10 000, by one shade or two): not measured on the board yet.
 
 **The bench.** "bench" in `/data/rover_dev.txt` makes the app, when it
 opens, drive itself over the five planets with a fixed step and time the
