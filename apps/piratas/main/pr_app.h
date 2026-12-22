@@ -39,8 +39,8 @@
 #include "pr_world.h"
 
 #define PA_NF       3
-#define PA_MAXW     512
-#define PA_MAXH     288
+#define PA_MAXW     640
+#define PA_MAXH     360
 #define PA_QUALITIES 3
 
 enum { PA_MENU = 0, PA_SAIL, PA_PAUSE, PA_RESULT, PA_PORT };
@@ -127,6 +127,10 @@ typedef struct app_s {
     float       result_time;
     int         port_seen;          /* the port whose panel was shown */
     bool        dev_auto;
+    volatile bool dev_bench;        /* the same drives measured, then the menu (bench()) */
+    volatile bool bench_done;
+    bool        dev_640;            /* frames of 640 x 360 whatever the settings say */
+    pr_prof_t   prof;               /* the last frame's */
     /* the menus' state */
     int         menu_world;
     int         free_world;

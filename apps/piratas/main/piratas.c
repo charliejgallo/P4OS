@@ -36,7 +36,7 @@
 
 /* The frame's sizes, Planeo's: each scales by a whole number of sixteenths
  * into the 1280 x 720 screen */
-static const int RES[PA_QUALITIES][2] = { { 320, 180 }, { 426, 240 }, { 512, 288 } };
+static const int RES[PA_QUALITIES][2] = { { 320, 180 }, { 426, 240 }, { 640, 360 } };
 
 uint32_t prr_now_us(void)
 {
@@ -158,6 +158,106 @@ static void marks(app_t *a, const pr_proj_t *pr)
 
 static const uint32_t PAINT_GHOST = 0x2E3432;
 
+/* The frame's triangles: the ships, their wakes, the marks and the effects.
+ * prr_frame runs it on one core while the other starts the sea. */
+typedef struct {
+    app_t           *a;
+    const pr_cam_t  *cam;
+    const pr_proj_t *pr;
+    bool             menu;
+    uint32_t         us_ships, us_fx;
+} make_t;
+
+static void make_over(void *arg)
+{
+    make_t *m = (make_t *)arg;
+    app_t *a = m->a;
+    const pr_cam_t *cam = m->cam;
+    const pr_proj_t *pr = m->pr;
+    bool menu = m->menu;
+    pg_game_t *g = &a->game;
+    pw_world_t *w = &a->world;
+    pv_boat_t *pb = &g->s[0].b;
+    uint32_t t0 = prr_now_us();
+    /* the ships, far first */
+    a->nord = 0;
+    float dep[PG_SHIPS];
+    for (int i = 0; i < PG_SHIPS; i++) {
+        pg_ship_t *s = &g->s[i];
+        a->draw[i].on = false;
+        if (!s->on) continue;
+        float dx = prw_d(s->b.x - cam->x), dy = prw_d(s->b.y - cam->y);
+        if (dx * dx + dy * dy > VIEW_RANGE * VIEW_RANGE) continue;
+        if (i == 0 && pb->view == PV_DECK && !menu) {
+            /* the deck's camera stands on her: she is drawn, cut at the eye */
+        }
+        pb_pose_t ps;
+        memset(&ps, 0, sizeof ps);
+        prv_pose(&s->b, &ps, a->t, w->water);
+        ps.hull = s->hull;
+        ps.paint = s->paint;
+        ps.sail = s->sail;
+        ps.guns = s->guns;
+        ps.lanterns = w->night || w->kind == PW_TORMENTA;
+        ps.ghost = s->ghost;
+        if (s->ghost) ps.paint = PAINT_GHOST;
+        prb_prepare(&a->draw[i], &ps, pr, w->sun, w->sky_hor, w->night);
+        if (!a->draw[i].on) continue;
+        dep[i] = a->draw[i].depth;
+        int k = a->nord++;
+        while (k > 0 && dep[a->order[k - 1]] < dep[i]) {
+            a->order[k] = a->order[k - 1];
+            k--;
+        }
+        a->order[k] = i;
+    }
+    /* the effects */
+    uint16_t foam = prr_565(w->foam);
+    if (w->night) foam = prr_blend(foam, 0, 10);
+    uint32_t tp = prr_now_us();
+    prf_begin(&a->fx);
+    for (int i = 0; i < PG_SHIPS; i++) {
+        pg_ship_t *s = &g->s[i];
+        if (!s->on) continue;
+        float dx = prw_d(s->b.x - cam->x), dy = prw_d(s->b.y - cam->y);
+        if (dx * dx + dy * dy > 500.0f * 500.0f) continue;
+        prf_wake(&a->fx, pr, &a->sea, w->water, &s->trail, a->t, foam);
+        if (!s->b.sunk)
+            prf_hull_foam(&a->fx, pr, &a->sea, w->water, s->b.x, s->b.y, s->b.yaw, s->b.len, s->b.beam, s->b.v, a->t, foam);
+    }
+    if (!menu) marks(a, pr);
+    prf_end_water(&a->fx);
+    prf_parts(&a->fx, pr, &g->parts, w->night);
+    for (int i = 0; i < PG_BALLS; i++)
+        if (g->ball[i].on && g->ball[i].life >= 0) prf_disc(&a->fx, pr, g->ball[i].p, 0.22f, 0x10A2, 32, false, 1.0f);
+    if (w->night || w->kind == PW_TORMENTA) {
+        /* the lanterns' glow, and the lighthouses' */
+        for (int i = 0; i < PG_SHIPS; i++) {
+            const pg_ship_t *s = &g->s[i];
+            if (!s->on || s->b.sunk || !a->draw[i].on) continue;
+            float lt[2][3];
+            prb_lanterns(s->b.cls, lt);
+            for (int k = 0; k < 2; k++) {
+                float q[3];
+                for (int c = 0; c < 3; c++) q[c] = s->b.f[c] * lt[k][0] + s->b.r[c] * lt[k][1] + s->b.u[c] * lt[k][2];
+                q[0] += s->b.x;
+                q[1] += s->b.y;
+                q[2] += w->water + s->b.z;
+                prf_disc(&a->fx, pr, q, 1.4f, prr_565(0xFFD070), 14, true, 1.5f);
+            }
+        }
+        for (int i = 0; i < w->nport; i++) {
+            float q[3] = { w->port[i].lx, w->port[i].ly, prw_height(w, w->port[i].lx, w->port[i].ly) + 0.5f };
+            float pulse = 0.6f + 0.4f * sinf(a->t * 2.0f + (float)i);
+            prf_disc(&a->fx, pr, q, 7.0f, prr_565(0xFFE6A0), (int)(18.0f * pulse), true, 2.0f);
+        }
+    }
+    if (w->rain && !menu) prf_rain(&a->fx, a->t, prr_565(0xC8D2DC));
+    prf_finish(&a->fx);
+    m->us_ships = tp - t0;
+    m->us_fx = prr_now_us() - tp;
+}
+
 /* A frame of the voyage. still: for the menus and the pause (no
  * instruments; in the menus a view from beside the ship) */
 static void render(app_t *a, int slot, float dt, bool still)
@@ -190,82 +290,6 @@ static void render(app_t *a, int slot, float dt, bool still)
     }
     pr_proj_t pr;
     prr_setup(&cam, W, H, &pr);
-    /* the ships, far first */
-    a->nord = 0;
-    float dep[PG_SHIPS];
-    for (int i = 0; i < PG_SHIPS; i++) {
-        pg_ship_t *s = &g->s[i];
-        a->draw[i].on = false;
-        if (!s->on) continue;
-        float dx = prw_d(s->b.x - cam.x), dy = prw_d(s->b.y - cam.y);
-        if (dx * dx + dy * dy > VIEW_RANGE * VIEW_RANGE) continue;
-        if (i == 0 && pb->view == PV_DECK && !menu) {
-            /* the deck's camera stands on her: she is drawn, cut at the eye */
-        }
-        pb_pose_t ps;
-        memset(&ps, 0, sizeof ps);
-        prv_pose(&s->b, &ps, a->t, w->water);
-        ps.hull = s->hull;
-        ps.paint = s->paint;
-        ps.sail = s->sail;
-        ps.guns = s->guns;
-        ps.lanterns = w->night || w->kind == PW_TORMENTA;
-        ps.ghost = s->ghost;
-        if (s->ghost) ps.paint = PAINT_GHOST;
-        prb_prepare(&a->draw[i], &ps, &pr, w->sun, w->sky_hor, w->night);
-        if (!a->draw[i].on) continue;
-        dep[i] = a->draw[i].depth;
-        int k = a->nord++;
-        while (k > 0 && dep[a->order[k - 1]] < dep[i]) {
-            a->order[k] = a->order[k - 1];
-            k--;
-        }
-        a->order[k] = i;
-    }
-    /* the effects */
-    uint16_t foam = prr_565(w->foam);
-    if (w->night) foam = prr_blend(foam, 0, 10);
-    uint32_t tp = prr_now_us();
-    prf_begin(&a->fx);
-    for (int i = 0; i < PG_SHIPS; i++) {
-        pg_ship_t *s = &g->s[i];
-        if (!s->on) continue;
-        float dx = prw_d(s->b.x - cam.x), dy = prw_d(s->b.y - cam.y);
-        if (dx * dx + dy * dy > 500.0f * 500.0f) continue;
-        prf_wake(&a->fx, &pr, &a->sea, w->water, &s->trail, a->t, foam);
-        if (!s->b.sunk)
-            prf_hull_foam(&a->fx, &pr, &a->sea, w->water, s->b.x, s->b.y, s->b.yaw, s->b.len, s->b.beam, s->b.v, a->t, foam);
-    }
-    if (!menu) marks(a, &pr);
-    prf_end_water(&a->fx);
-    prf_parts(&a->fx, &pr, &g->parts, w->night);
-    for (int i = 0; i < PG_BALLS; i++)
-        if (g->ball[i].on && g->ball[i].life >= 0) prf_disc(&a->fx, &pr, g->ball[i].p, 0.22f, 0x10A2, 32, false, 1.0f);
-    if (w->night || w->kind == PW_TORMENTA) {
-        /* the lanterns' glow, and the lighthouses' */
-        for (int i = 0; i < PG_SHIPS; i++) {
-            const pg_ship_t *s = &g->s[i];
-            if (!s->on || s->b.sunk || !a->draw[i].on) continue;
-            float lt[2][3];
-            prb_lanterns(s->b.cls, lt);
-            for (int k = 0; k < 2; k++) {
-                float q[3];
-                for (int c = 0; c < 3; c++) q[c] = s->b.f[c] * lt[k][0] + s->b.r[c] * lt[k][1] + s->b.u[c] * lt[k][2];
-                q[0] += s->b.x;
-                q[1] += s->b.y;
-                q[2] += w->water + s->b.z;
-                prf_disc(&a->fx, &pr, q, 1.4f, prr_565(0xFFD070), 14, true, 1.5f);
-            }
-        }
-        for (int i = 0; i < w->nport; i++) {
-            float q[3] = { w->port[i].lx, w->port[i].ly, prw_height(w, w->port[i].lx, w->port[i].ly) + 0.5f };
-            float pulse = 0.6f + 0.4f * sinf(a->t * 2.0f + (float)i);
-            prf_disc(&a->fx, &pr, q, 7.0f, prr_565(0xFFE6A0), (int)(18.0f * pulse), true, 2.0f);
-        }
-    }
-    if (w->rain && !menu) prf_rain(&a->fx, a->t, prr_565(0xC8D2DC));
-    prf_finish(&a->fx);
-    uint32_t tf = prr_now_us();
     /* the instruments' state; they are drawn in the bands over the world */
     a->hud_on = !still;
     uint32_t th0 = prr_now_us();
@@ -358,7 +382,9 @@ static void render(app_t *a, int slot, float dt, bool still)
     uint32_t th1 = prr_now_us();
     pr_prof_t prof;
     uint16_t *out = a->fr[slot];
-    prr_frame(w, &a->sea, &cam, &pr, out, over_fn, a, &prof);
+    make_t mk = { a, &cam, &pr, menu, 0, 0 };
+    prr_frame(w, &a->sea, &cam, &pr, out, make_over, &mk, over_fn, a, &prof);
+    a->prof = prof;
     uint32_t t2 = prr_now_us();
     a->fw[slot] = W;
     a->fh[slot] = H;
@@ -368,8 +394,8 @@ static void render(app_t *a, int slot, float dt, bool still)
     if (!still) {
         a->perf_frames++;
         a->perf_frame_us += t2 - t0;
-        a->perf_ships_us += tp - t0;
-        a->perf_fx_us += tf - tp;
+        a->perf_ships_us += mk.us_ships;
+        a->perf_fx_us += mk.us_fx;
         a->perf_pre_us += prof.us_pre;
         a->perf_ground_us += prof.us_ground;
         a->perf_over_us += prof.us_over;
@@ -467,6 +493,103 @@ static void step(app_t *a, float dt)
     }
 }
 
+/* The engine measured on voyages that are always the same (Explorador's
+ * bench): in each world the ship sails by itself with a fixed step, and
+ * every 0.4 s the frame is drawn and timed in each of the engine's modes
+ * (prr_mode), from the same instant. The log gives each mode's times and a
+ * sum of its pixels, which must not change from one mode to another, nor
+ * from one build to the next unless the picture was meant to. Asked for with
+ * "bench" in the dev file (dev_read). Nothing is kept. */
+#define BENCH_FRAMES 24
+static const uint8_t BENCH_MODE[] = { 0, PRR_RUNS, PRR_RUNS | PRR_BESIDE, PRR_RUNS | PRR_BESIDE | PRR_FAST,
+                                     PRR_RUNS | PRR_BESIDE | PRR_FAST | PRR_EVERY /* only over 512 wide */ };
+#define BENCH_MODES ((int)(sizeof BENCH_MODE))
+
+typedef struct {
+    uint64_t frame, world, over, gnd, sky, samples;
+    uint32_t sum;
+} bench_t;
+
+static void tenths(char *b, uint64_t us, unsigned n)
+{
+    unsigned t = (unsigned)(us / n / 100);
+    snprintf(b, 8, "%u.%u", (t / 10) % 10000, t % 10);
+}
+
+static void bench(app_t *a)
+{
+    int normal = prr_mode, modes = a->W > 512 ? BENCH_MODES : BENCH_MODES - 1;
+    for (int k = 0; k < PW_WORLDS && !aos_hal_worker_should_stop(); k++) {
+        int m0 = 0, up[PG_UPS] = { 0 };
+        while (m0 < PG_MISSIONS - 1 && prm_mission_world(m0) != k) m0++;
+        if (!a->world_ok || a->wkind != k) {
+            __atomic_store_n(&a->gen_req, k, __ATOMIC_RELEASE);
+            make_world(a, k);
+        }
+        a->mission = m0;
+        a->dev_auto = true;
+        a->t = 0;
+        prm_start(&a->game, &a->world, &a->sea, a->mission, up);
+        bench_t b[BENCH_MODES];
+        memset(b, 0, sizeof b);
+        for (int n = 0; n < BENCH_FRAMES && !aos_hal_worker_should_stop(); n++) {
+            for (int s = 0; s < 12; s++) step(a, 1.0f / 30.0f);
+            for (int m = 0; m < modes; m++) {
+                int i;
+                while ((i = free_slot(a)) < 0 && !aos_hal_worker_should_stop()) aos_hal_worker_sleep(1);
+                if (i < 0) break;
+                prr_mode = BENCH_MODE[m];
+                __atomic_store_n(&a->fst[i], F_BUSY, __ATOMIC_RELEASE);
+                uint32_t t = prr_now_us();
+                /* the camera glides once, with the first mode */
+                render(a, i, m ? 0 : 0.4f, false);
+                b[m].frame += prr_now_us() - t;
+                b[m].world += a->prof.us_ground;
+                b[m].over += a->prof.us_over;
+                b[m].gnd += a->prof.us_gnd_cpu;
+                b[m].sky += a->prof.us_sky_cpu;
+                b[m].samples += a->prof.samples;
+                uint32_t h = b[m].sum;
+                const uint16_t *px = a->fr[i];
+                for (int q = 0; q < a->W * a->H; q++) h = (h ^ px[q]) * 16777619u;
+                b[m].sum = h;
+#ifdef AOS_SIM_BUILTIN
+                /* PI_DUMP=folder: a few of the frames, to look at */
+                if (getenv("PI_DUMP") && n % 8 == 6 && m) {
+                    char path[256];
+                    snprintf(path, sizeof path, "%s/%s-%02d-%dx%d%s.raw", getenv("PI_DUMP"), WORLD_LOG[k], n, a->W,
+                             a->H, BENCH_MODE[m] & PRR_EVERY ? "-every" : "");
+                    FILE *f = fopen(path, "wb");
+                    if (f) {
+                        fwrite(px, 2, (size_t)a->W * a->H, f);
+                        fclose(f);
+                    }
+                }
+#endif
+            }
+        }
+        /* closed halfway: some modes have a frame more than others */
+        if (aos_hal_worker_should_stop()) break;
+        for (int m = 0; m < modes; m++) {
+            char t[5][8];
+            tenths(t[0], b[m].frame, BENCH_FRAMES);
+            tenths(t[1], b[m].world, BENCH_FRAMES);
+            tenths(t[2], b[m].over, BENCH_FRAMES);
+            tenths(t[3], b[m].gnd, BENCH_FRAMES);
+            tenths(t[4], b[m].sky, BENCH_FRAMES);
+            aos_hal_log("piratas", "bench %s mode %d: frame %s ms (ground+sky %s, over %s) cpu: ground %s, sky %s, "
+                        "%u k samples, sum %08x%s",
+                        WORLD_LOG[k], BENCH_MODE[m], t[0], t[1], t[2], t[3], t[4],
+                        (unsigned)(b[m].samples / BENCH_FRAMES / 1000), (unsigned)b[m].sum,
+                        b[m].sum == b[0].sum || (BENCH_MODE[m] & PRR_EVERY) ? "" : " DIFFERENT");
+        }
+    }
+    prr_mode = normal;
+    a->dev_auto = false;
+    a->dev_bench = false;
+    __atomic_store_n(&a->bench_done, true, __ATOMIC_RELEASE);
+}
+
 static void worker_fn(void *arg)
 {
     app_t *a = (app_t *)arg;
@@ -497,6 +620,7 @@ static void worker_fn(void *arg)
             a->sailing = true;
             last = 0;
             __atomic_store_n(&a->start_req, 0, __ATOMIC_RELEASE);
+            if (a->dev_bench) bench(a);
         }
         if (a->repair_req) {
             prm_repair(&a->game);
@@ -747,8 +871,12 @@ static void dev_read(app_t *a)
         fclose(f);
     }
     a->dev_auto = strstr(b, "auto") != NULL;
+    a->dev_bench = strstr(b, "bench") != NULL;
+    a->dev_640 = strstr(b, "640") != NULL;
 #ifdef AOS_SIM_BUILTIN
     if (getenv("PI_AUTO")) a->dev_auto = true;
+    if (getenv("PI_BENCH")) a->dev_bench = true;
+    if (getenv("PI_640")) a->dev_640 = true;
 #endif
     if (a->dev_auto) aos_hal_log("piratas", "development: the ship sails by itself");
 }
@@ -875,6 +1003,7 @@ void pra_quality(app_t *a, int q)
 {
     q = q < 0 ? 0 : q >= PA_QUALITIES ? PA_QUALITIES - 1 : q;
     a->cfg.quality = q;
+    if (a->dev_640) q = PA_QUALITIES - 1;
     a->W = RES[q][0];
     a->H = RES[q][1];
     prt_build(&a->text, a->H);
@@ -1198,15 +1327,21 @@ static void frame_cb(lv_timer_t *t)
         a->perf_t0 = 0;
     }
     if (a->state == PA_SAIL) {
-        hands(a, dt);
-        results(a, dt);
-        port_check(a);
+        if (!a->dev_bench) {
+            hands(a, dt);
+            results(a, dt);
+            port_check(a);
+        }
+        if (__atomic_exchange_n(&a->bench_done, false, __ATOMIC_ACQ_REL)) {
+            aos_hal_log("piratas", "bench done");
+            pra_to_menu(a);
+        }
     } else {
         prn_pad(a);
     }
     sounds(a);
     if (!loading) present(a);
-    if (a->state == PA_SAIL && a->sailing && !loading) perf_log(a);
+    if (a->state == PA_SAIL && a->sailing && !loading && !a->dev_bench) perf_log(a);
 }
 
 /* --------------------------------------------------------------------------
@@ -1292,6 +1427,7 @@ static void *piratas_create(aos_app_t *self, lv_obj_t *root)
     a->screen = PN_NONE;
     a->port_seen = -1;
     cfg_load(a);
+    dev_read(a);
     prm_load(&a->save);
     prx_enable(a->cfg.sound);
 #ifdef AOS_SIM_BUILTIN
@@ -1339,6 +1475,7 @@ static void *piratas_create(aos_app_t *self, lv_obj_t *root)
     aos_hal_log("piratas", "ready %dx%d, frames %dx%d | psram free before %u KB, held %u KB, %d stars, %d gold", a->SW,
                 a->SH, a->W, a->H, (unsigned)(hp / 1024), (unsigned)(pr_mem_used() / 1024),
                 prm_total_stars(&a->save), (int)a->save.gold);
+    if (a->dev_bench) pra_start_mission(a, 0);
 #ifdef AOS_SIM_BUILTIN
     /* development: PI_MISSION=0..19 straight into it, PI_FREE=world */
     if (getenv("PI_MISSION")) pra_start_mission(a, atoi(getenv("PI_MISSION")) % PG_MISSIONS);

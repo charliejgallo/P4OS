@@ -79,6 +79,35 @@ static bool make(prt_mask_t *m, const char *txt, const lv_font_t *font)
     return m->a != NULL;
 }
 
+/* The words pr_hud.c draws at a size: the small ones all, in the middle size
+ * the warnings, in the large one what can be a banner. A mask is a byte a
+ * pixel twice over, and at 640 x 360 the rest of them were half a megabyte or more. */
+static bool used(int size, int word)
+{
+    if (size == PT_S) return true;
+    bool warning = word == PT_W_IRONS;
+    if (size == PT_M) return warning;
+    switch (word) {
+    case PT_W_BUOYS:
+    case PT_W_SMUGGLE:
+    case PT_W_RACE:
+    case PT_W_ATTACK:
+    case PT_W_FREE:
+    case PT_W_KN:
+    case PT_W_M:
+    case PT_W_FIRST:
+    case PT_W_SECOND:
+    case PT_W_THIRD:
+    case PT_W_FOURTH:
+    case PT_W_TOLOAD:
+    case PT_W_TODELIVER:
+    case PT_W_SHIPS:
+        return false;
+    default:
+        return !warning;
+    }
+}
+
 bool prt_build(prt_set_t *t, int H)
 {
     prt_free(t);
@@ -101,7 +130,8 @@ bool prt_build(prt_set_t *t, int H)
         f[2] = &aos_inter_48;
     }
     for (int s = 0; s < PT_SIZES; s++) {
-        for (int i = 0; i < PT_WORDS; i++) make(&t->word[s][i], _(WORD[i]), f[s]);
+        for (int i = 0; i < PT_WORDS; i++)
+            if (used(s, i)) make(&t->word[s][i], _(WORD[i]), f[s]);
         for (int i = 0; i < PT_NDIG; i++) {
             char c[2] = { PT_DIGITS[i], 0 };
             make(&t->dig[s][i], c, f[s]);

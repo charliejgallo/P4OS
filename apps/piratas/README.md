@@ -176,6 +176,31 @@ piratas: 59.9 fps 426x240 (drawn 300), frame 2.9 ms: ships 0.0, effects 0.0, sea
 piratas:   present 0.5 ms beside it, waited 0.0, share 50/50 %, 88 k samples, 207 lines, hielo, mission -1, 2 ships
 ```
 
+**Explorador's engine work, brought here (2026-12-22).** Checked in the
+simulator; the board's times are still to be measured:
+
+- A texel seen by several columns in a row is read from the map and worked
+  out once (`PRR_RUNS`; `apps/rover/README.md`, "What a texel costs"). The
+  waved water keeps its height and shade for each column, which move with
+  the waves, and saves only the map's read. The map is read 14 to 28
+  thousand times a frame, where it was 93 to 119.
+- A line that no column can show is left without going through them, and
+  the clouds are worked out once for the pixels that see the same of them.
+- The ships' and the effects' triangles are made on one core while the
+  other is already at the sea (`PRR_BESIDE`), and the columns' heights are
+  in internal RAM, 2.5 KB while the game is open (`PRR_FAST`).
+- The discs of the instruments have no distance to work out inside.
+- With all that the picture is the same to the bit at 320 x 180 and
+  426 x 240. The only change in it is that the clouds are counted from the
+  first column, so that where the two halves meet no longer moves them.
+- The fine quality is **640 x 360** (it was 512 x 288), exactly half the
+  screen each way. The world and the clouds take their columns in pairs;
+  the ships, the effects and the instruments have every pixel. The frames
+  take 0.5 MB more of PSRAM, whatever the quality.
+- The words' masks are made only at the sizes they are drawn in: 0.8 MB
+  less at the fine quality. The game holds 11.7 MB there while a world is
+  made, and 8.1 sailing.
+
 The first Mac estimate, for comparison: 22-29 fps (the fog world the
 lightest, the storm the heaviest); the "Fast" quality (320 x 180) has
 about 1.8 times fewer pixels.
@@ -192,6 +217,12 @@ about 1.8 times fewer pixels.
     (neither kept); `PI_VIEW=0..2` the camera.
 - On the board, a file `piratas_dev.txt` with the word `auto` in the app's
   data folder does the same as `PI_AUTO`, to measure without hands.
+- With the word `bench` in it (`PI_BENCH=1` in the simulator) the first
+  mission of each world sails with a fixed step and 24 frames are timed in
+  each mode of the engine (`prr_mode`), the old one first; the log gives
+  the times and a sum of the pixels, which must not change from one mode
+  to another. `640` beside it (`PI_640=1`) asks for frames of 640 x 360,
+  and `PI_DUMP=folder` keeps some of them, raw.
 - `tools/bench.c`, compiled as its header says, makes every world on the
   Mac, sails it with three ships and a broadside now and then, saves
   pictures and times frames next to Visor 3D's rasteriser.

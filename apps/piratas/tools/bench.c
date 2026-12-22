@@ -255,7 +255,7 @@ int main(int argc, char **argv)
                     ov.order[j - 1] = tt;
                 }
             prr_touch_reset();
-            prr_frame(&w, &sea, &cam, &pr, fb, over_fn, &ov, &prof);
+            prr_frame(&w, &sea, &cam, &pr, fb, NULL, NULL, over_fn, &ov, &prof);
             lines_read += prr_lines_read;
             double d = ms() - a;
             sum += d;

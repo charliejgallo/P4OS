@@ -49,6 +49,7 @@ typedef struct {
     float hor;                  /* the horizon's row */
     float cxo;                  /* the frame's centre column */
     int   W, H;
+    int   step;                 /* 2: the world and the clouds in pairs of columns (over 512 wide) */
 } pr_proj_t;
 
 typedef struct {
@@ -58,9 +59,22 @@ typedef struct {
 } pr_prof_t;
 
 /* Something drawn over the world, a band of rows at a time */
+/* What a frame has to make before anything is drawn over the world: it
+ * runs on the first core while the other is already at the world */
+typedef void (*pr_prep_fn)(void *arg);
 typedef void (*pr_over_fn)(void *arg, uint16_t *out, int W, int H, int y0, int y1);
 
 #define PR_SLICES 12
+
+/* How a frame is drawn, for the bench (Explorador's, rv_render.h): 0 is the
+ * engine as it was in the 0.41.0 */
+enum {
+    PRR_RUNS  = 1,              /* a texel worked out once for the columns in a row that see it, no line nobody can see */
+    PRR_BESIDE = 2,             /* 'prep' beside the world, not before it */
+    PRR_FAST = 4,               /* the columns' heights in internal RAM (2.5 KB) */
+    PRR_EVERY = 16,             /* every column of the world, in the frames that take them in pairs (another picture) */
+};
+extern int prr_mode;
 
 bool prr_init(int maxW, int maxH);
 void prr_free(void);
@@ -72,7 +86,7 @@ void prr_setup(const pr_cam_t *cam, int W, int H, pr_proj_t *p);
 bool prr_project(const pr_proj_t *p, float x, float y, float z, float *sx, float *sy, float *depth);
 
 void prr_frame(const pw_world_t *w, ps_sea_t *sea, const pr_cam_t *cam, const pr_proj_t *p, uint16_t *out,
-               pr_over_fn over, void *over_arg, pr_prof_t *prof);
+               pr_prep_fn prep, void *prep_arg, pr_over_fn over, void *over_arg, pr_prof_t *prof);
 
 /* After prr_frame's ground pass: the rows from which down a column was
  * covered by what is nearer than slice k (prr_occ_slice of a depth: the

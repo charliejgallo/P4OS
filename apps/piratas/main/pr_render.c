@@ -19,6 +19,8 @@
 #define NDEP        8
 #define PR_MAXW_COLS 640
 
+typedef uint32_t __attribute__((may_alias)) px2_t;     /* two pixels at once */
+
 typedef struct {
     float    kf;                /* pixels a height unit */
     float    z;
@@ -32,6 +34,8 @@ typedef struct {
 
 static int16_t  *s_yb;          /* per column: the topmost row drawn */
 static int16_t  *s_hd;          /* ... and the height drawn there */
+static int16_t  *s_fast;        /* both, in internal RAM (PRR_FAST); NULL if there was none */
+static int16_t  *s_slow_yb, *s_slow_hd;
 static int16_t  *s_occ;         /* PR_SLICES rows of W: the covered rows at each slice */
 static uint8_t  *s_gcol;        /* per column: how near the sun's glitter */
 static line_t   *s_line;
@@ -40,6 +44,7 @@ static int       s_nlz;
 static int       s_capw, s_caph;
 static int       s_occ_w;
 static pw_split_fn s_split;
+int prr_mode = PRR_RUNS | PRR_BESIDE | PRR_FAST;
 static uint16_t  s_pal[NB][NDEP][NPI];
 static uint8_t   s_damp[32];
 
@@ -100,6 +105,9 @@ bool prr_init(int maxW, int maxH)
     prr_free();
     s_yb = (int16_t *)pr_malloc((size_t)maxW * 2);
     s_hd = (int16_t *)pr_malloc((size_t)maxW * 2);
+    /* the same two in internal RAM, 2.5 KB while the game is open: read and
+     * written at every sample of the world. Without them, those in PSRAM */
+    s_fast = (int16_t *)pr_malloc_fast((size_t)maxW * 4);
     s_occ = (int16_t *)pr_malloc((size_t)maxW * 2 * PR_SLICES);
     s_gcol = (uint8_t *)pr_malloc((size_t)maxW);
     s_line = (line_t *)pr_malloc(sizeof(line_t) * PR_MAXL);
@@ -108,6 +116,8 @@ bool prr_init(int maxW, int maxH)
         prr_free();
         return false;
     }
+    s_slow_yb = s_yb;
+    s_slow_hd = s_hd;
     s_capw = maxW;
     s_caph = maxH;
     /* the waves shrink over the shallows: by the depth's step */
@@ -117,8 +127,11 @@ bool prr_init(int maxW, int maxH)
 
 void prr_free(void)
 {
-    pr_free(s_yb);
-    pr_free(s_hd);
+    pr_free(s_slow_yb ? s_slow_yb : s_yb);
+    pr_free(s_slow_hd ? s_slow_hd : s_hd);
+    s_slow_yb = s_slow_hd = NULL;
+    pr_free_fast(s_fast);
+    s_fast = NULL;
     pr_free(s_occ);
     pr_free(s_gcol);
     pr_free(s_line);
@@ -149,6 +162,7 @@ void prr_setup(const pr_cam_t *cam, int W, int H, pr_proj_t *p)
     p->f = (float)W * 0.5f / cam->tanfov;
     p->cxo = (float)W * 0.5f;
     p->hor = (float)H * 0.5f + p->f * tanf(cam->pitch);
+    p->step = W > 512 && !(prr_mode & PRR_EVERY) ? 2 : 1;
 }
 
 bool prr_project(const pr_proj_t *p, float x, float y, float z, float *sx, float *sy, float *depth)
@@ -234,79 +248,134 @@ typedef struct {
     int               xs, ys;   /* where the two halves meet: a column, a row */
     uint32_t          t_start, t_done[2];
     uint32_t          us_gnd[2], us_sky[2];
+    uint16_t          cloud[16];    /* a cloud's colour by how thick it is */
+    pr_prep_fn        prep;     /* the first half runs it before its columns */
+    void             *prep_arg;
+    uint32_t          us_prep;
 } job_t;
 
-static void snapshot(int k, int x0, int x1)
+/* The shore: lines of foam running in, and the wash on the sand */
+static inline int shore(int si, int d5, int nz, int tf)
 {
-    int16_t *o = s_occ + (size_t)k * s_occ_w;
-    memcpy(o + x0, s_yb + x0, (size_t)(x1 - x0) * 2);
+    if (d5 <= 1) return 17 + (nz & 1);
+    int ph = (d5 * 28 + (nz & 15) * 3 + tf) & 255;
+    return ph < 72 - d5 * 7 ? 16 + (d5 < 4 ? 2 : 1) : si;
 }
 
-/* The world: columns x0..x1-1 */
-static void ground_half(job_t *j, int part)
+static void snapshot(int k, int x0, int x1, int st)
+{
+    int16_t *o = s_occ + (size_t)k * s_occ_w;
+    if (st == 1) {
+        memcpy(o + x0, s_yb + x0, (size_t)(x1 - x0) * 2);
+        return;
+    }
+    for (int x = x0; x < x1; x += 2) o[x] = o[x + 1] = s_yb[x];
+}
+
+/* The world: columns x0..x1-1, one by one or, over 512 wide, in pairs that
+ * share a sample (st 2, Explorador's): compiled once for each */
+static inline __attribute__((always_inline)) void ground_by(job_t *j, int part, int x0, int x1, const int st)
 {
     const pr_proj_t *p = j->p;
     int W = p->W, H = p->H;
-    int x0 = part ? j->xs : 0, x1 = part ? W : j->xs;
     int16_t *yb = s_yb, *hd = s_hd;
     for (int x = x0; x < x1; x++) {
         yb[x] = (int16_t)H;
         hd[x] = -32000;
     }
-    int open = x1 - x0;
+    int open = (x1 - x0) / st;
     uint32_t samples = 0, spans = 0, water = 0;
     float hor = p->hor;
     float camh = (float)j->camh;
     uint16_t fog = j->fog, sunc = j->sun_col;
     int capthr = j->capthr, tf = j->tfoam;
     const uint8_t *damp = s_damp, *gcol = s_gcol;
-    int slice = 0;
+    const bool runs = (prr_mode & PRR_RUNS) != 0;
+    int slice = 0, low = H, look = 0;
     uint16_t *out = j->out;
     for (int li = j->l0; li < j->nl && open > 0; li++) {
         const line_t *L = &s_line[li];
-        while (slice < PR_SLICES && L->z >= SLICE_Z[slice]) snapshot(slice++, x0, x1);
+        while (slice < PR_SLICES && L->z >= SLICE_Z[slice]) snapshot(slice++, x0, x1, st);
         int lg = PW_LG - L->lev;
         uint32_t mk = (1u << lg) - 1;
         const uint32_t *map = j->w->lev[L->lev];
-        int32_t du = L->du, dv = L->dv;
-        int32_t u = L->u0 + du * x0, v = L->v0 + dv * x0;
         float kf = L->kf, base = hor + camh * kf;
-        int fa = L->fog, gl = L->glint;
-        const uint32_t *lut = L->lut;
-        const uint16_t *pal = L->pal;
-        int sw = L->short_waves;
-        int hb = (sw ? 4 : 2) * PS_HBIAS, sb = (sw ? 4 : 2) * PS_SBIAS;
         /* a column already covered above where the highest thing of the
          * world (or the highest crest) would reach at this depth needs no
          * sample: no map read, no waves (behind an island, mostly) */
         int ylim = (int)(base - (float)j->top_u * kf) - 1;
         if (ylim < 0) ylim = 0;
         int ywave = (int)(base - (float)j->wtop_u * kf) - 1;
-        uint32_t p0 = L->ph[0] + (uint32_t)(L->dph[0] * x0), p1 = L->ph[1] + (uint32_t)(L->dph[1] * x0);
-        uint32_t p2 = L->ph[2] + (uint32_t)(L->dph[2] * x0), p3 = L->ph[3] + (uint32_t)(L->dph[3] * x0);
+        /* and a line where they all are, nothing. 'low' is the lowest
+         * column's row, looked at every eight lines: they only go up */
+        if (--look < 0) {
+            look = 7;
+            low = 0;
+            for (int x = x0; x < x1; x += st)
+                if (yb[x] > low) low = yb[x];
+        }
+        if (runs && low <= ylim) continue;
+        int32_t du = L->du, dv = L->dv;
+        int32_t u = L->u0 + du * x0, v = L->v0 + dv * x0;
+        int fa = L->fog, gl = L->glint;
+        const uint32_t *lut = L->lut;
+        const uint16_t *pal = L->pal;
+        int sw = L->short_waves;
+        int hb = (sw ? 4 : 2) * PS_HBIAS, sb = (sw ? 4 : 2) * PS_SBIAS;
+        uint32_t p0 = L->ph[0] + (uint32_t)L->dph[0] * (uint32_t)x0, p1 = L->ph[1] + (uint32_t)L->dph[1] * (uint32_t)x0;
+        uint32_t p2 = L->ph[2] + (uint32_t)L->dph[2] * (uint32_t)x0, p3 = L->ph[3] + (uint32_t)L->dph[3] * (uint32_t)x0;
         uint32_t d0 = (uint32_t)L->dph[0], d1 = (uint32_t)L->dph[1], d2 = (uint32_t)L->dph[2], d3 = (uint32_t)L->dph[3];
-        for (int x = x0; x < x1; x++, u += du, v += dv, p0 += d0, p1 += d1, p2 += d2, p3 += d3) {
+        if (st == 2) {          /* between the two columns */
+            u += du >> 1;
+            v += dv >> 1;
+            p0 += (uint32_t)(L->dph[0] >> 1);
+            p1 += (uint32_t)(L->dph[1] >> 1);
+            p2 += (uint32_t)(L->dph[2] >> 1);
+            p3 += (uint32_t)(L->dph[3] >> 1);
+            du *= 2;
+            dv *= 2;
+            d0 *= 2;
+            d1 *= 2;
+            d2 *= 2;
+            d3 *= 2;
+        }
+        /* Near the eye many columns in a row see the same texel, and what
+         * the texel is, how high it lands and its colour are the same for
+         * all: worked out once. Not the waved water, whose height and shade
+         * move from one column to the next: it only saves the map's read. */
+        uint32_t ku = ~0u, kv = ~0u, t = 0;
+        int h0 = 0, yh = 0;
+        uint16_t far = 0;
+        bool done = false;
+        for (int x = x0; x < x1; x += st, u += du, v += dv, p0 += d0, p1 += d1, p2 += d2, p3 += d3) {
             int yt = yb[x];
             if (yt <= ylim) continue;
-            uint32_t t = map[prw_idx(((uint32_t)u >> 16) & mk, ((uint32_t)v >> 16) & mk, lg)];
+            uint32_t nu = (uint32_t)u >> 16, nv = (uint32_t)v >> 16;
+            if (nu != ku || nv != kv || !runs) {
+                ku = nu;
+                kv = nv;
+                t = map[prw_idx(nu & mk, nv & mk, lg)];
 #ifdef PR_BENCH
-            prr_touch(L->lev, prw_idx(((uint32_t)u >> 16) & mk, ((uint32_t)v >> 16) & mk, lg));
+                prr_touch(L->lev, prw_idx(nu & mk, nv & mk, lg));
 #endif
-            int h = (int)((t >> 16) & PW_HMASK);
-            int y;
+                h0 = (int)((t >> 16) & PW_HMASK);
+                yh = (int)(base - (float)h0 * kf);
+                done = false;
+                samples++;
+            }
+            int h = h0, y = yh;
             uint16_t c;
             if (t & PW_WATER) {
-                int d5 = (int)(t & 31), nz = (int)((t >> 5) & 63);
-                int si;
                 if (yt <= ywave) continue;
+                int si;
                 if (lut) {
+                    int d5 = (int)(t & 31), nz = (int)((t >> 5) & 63);
                     uint32_t acc = lut[p0 >> 24] + lut[256 + (p1 >> 24)];
                     if (sw) acc += lut[512 + (p2 >> 24)] + lut[768 + (p3 >> 24)];
                     int hw = (int)(acc & 0xFFFF) - hb;
                     int sl = (int)(acc >> 16) - sb;
                     h += (hw * damp[d5]) >> 4;
                     y = (int)(base - (float)h * kf);
-                    samples++;
                     if (y >= yt) continue;
                     si = 8 - ((sl * 7) >> 6);
                     if (si < 0) si = 0;
@@ -316,44 +385,54 @@ static void ground_half(job_t *j, int part)
                         int fo = (hw - cap) >> 3;
                         si = 16 + (fo > 3 ? 3 : fo);
                     }
-                } else {
-                    y = (int)(base - (float)h * kf);
-                    samples++;
-                    if (y >= yt) continue;
-                    si = 7 + (nz & 1);
-                }
-                if (d5 < 9) {
-                    /* the shore: lines of foam running in, and the wash on the sand */
-                    if (d5 <= 1) {
-                        si = 17 + (nz & 1);
-                    } else {
-                        int ph = (d5 * 28 + (nz & 15) * 3 + tf) & 255;
-                        if (ph < 72 - d5 * 7) si = 16 + (d5 < 4 ? 2 : 1);
+                    if (d5 < 9) si = shore(si, d5, nz, tf);
+                    c = pal[(d5 >> 2) * NPI + si];
+                    if (gl && si >= 11 && si < 16) {
+                        int g = gcol[x] * gl;
+                        if (g) c = prr_blend(c, sunc, g >> 5);
                     }
-                }
-                c = pal[(d5 >> 2) * NPI + si];
-                if (gl && si >= 11 && si < 16) {
-                    int g = gcol[x] * gl;
-                    if (g) c = prr_blend(c, sunc, g >> 5);
+                    if (fa) c = prr_blend(c, fog, fa);
+                } else {
+                    /* the far sea, flat: no shade of it glitters */
+                    if (y >= yt) continue;
+                    if (!done) {
+                        int d5 = (int)(t & 31), nz = (int)((t >> 5) & 63);
+                        done = true;
+                        si = 7 + (nz & 1);
+                        if (d5 < 9) si = shore(si, d5, nz, tf);
+                        far = pal[(d5 >> 2) * NPI + si];
+                        if (fa) far = prr_blend(far, fog, fa);
+                    }
+                    c = far;
                 }
 #ifdef PR_BENCH
                 water++;
 #endif
             } else {
-                y = (int)(base - (float)h * kf);
-                samples++;
                 if (y >= yt) continue;
-                c = (uint16_t)t;
                 /* a wall or a cliff: what rose since the last sample in this column */
-                if (h - hd[x] > 40 && yt - y > 2 && hd[x] > -32000) c = prr_blend(c, 0, 9);
+                if (h - hd[x] > 40 && yt - y > 2 && hd[x] > -32000) {
+                    c = prr_blend((uint16_t)t, 0, 9);
+                    if (fa) c = prr_blend(c, fog, fa);
+                } else {
+                    if (!done) {
+                        done = true;
+                        far = fa ? prr_blend((uint16_t)t, fog, fa) : (uint16_t)t;
+                    }
+                    c = far;
+                }
             }
-            if (fa) c = prr_blend(c, fog, fa);
             if (y < 0) {
                 y = 0;
                 open--;
             }
             uint16_t *d = out + (size_t)y * W + x;
-            for (int n = yt - y; n > 0; n--, d += W) *d = c;
+            if (st == 2) {
+                uint32_t cc = c | ((uint32_t)c << 16);
+                for (int n = yt - y; n > 0; n--, d += W) *(px2_t *)d = cc;
+            } else {
+                for (int n = yt - y; n > 0; n--, d += W) *d = c;
+            }
             yb[x] = (int16_t)y;
             hd[x] = (int16_t)h;
 #ifdef PR_BENCH
@@ -361,19 +440,26 @@ static void ground_half(job_t *j, int part)
 #endif
         }
     }
-    while (slice < PR_SLICES) snapshot(slice++, x0, x1);
+    while (slice < PR_SLICES) snapshot(slice++, x0, x1, st);
+    if (st == 2)
+        for (int x = x0; x < x1; x += 2) yb[x + 1] = yb[x];
     j->samples[part] = samples;
     j->spans[part] = spans;
     j->water[part] = water;
 }
 
+static void ground_cols(job_t *j, int part, int x0, int x1)
+{
+    if (j->p->step == 2) ground_by(j, part, x0, x1, 2);
+    else ground_by(j, part, x0, x1, 1);
+}
+
 /* The sky over what the ground left, columns x0..x1-1 */
-static void sky_half(job_t *j, int part)
+static void sky_cols(const job_t *j, int x0, int x1)
 {
     const pr_proj_t *p = j->p;
     const pw_world_t *w = j->w;
     int W = p->W;
-    int x0 = part ? j->xs : 0, x1 = part ? W : j->xs;
     int16_t *yb = s_yb;
     int ymax = 0;
     for (int x = x0; x < x1; x++)
@@ -381,10 +467,10 @@ static void sky_half(job_t *j, int part)
     if (ymax <= 0) return;
     const uint8_t *cl = prw_clouds();
     float f = p->f, hor = p->hor;
-    uint16_t top = j->sky_top, fog = j->fog, clit = j->cloud_lit, cdark = j->cloud_dark;
+    uint16_t top = j->sky_top, fog = j->fog;
     float cloud_h = w->cloud_z - j->cam->z;
     float drift = j->cam->time * (w->rain ? 14.0f : 6.0f);
-    bool stars = w->stars;
+    bool stars = w->stars, runs = (prr_mode & PRR_RUNS) != 0;
     uint16_t *out = j->out;
     for (int y = 0; y < ymax; y++) {
         float e = (hor - (float)y) / f;
@@ -407,21 +493,47 @@ static void sky_half(job_t *j, int part)
                 float bx = (p->cx + s * p->fx + drift) / PW_CLOUD_M * 65536.0f;
                 float by = (p->cy + s * p->fy) / PW_CLOUD_M * 65536.0f;
                 int32_t du = (int32_t)(p->rx * k), dv = (int32_t)(p->ry * k);
-                int32_t u = (int32_t)(bx + ((float)x0 - p->cxo) * p->rx * k);
-                int32_t v = (int32_t)(by + ((float)x0 - p->cxo) * p->ry * k);
-                for (int x = x0; x < x1; x++, u += du, v += dv) {
+                /* counted from column 0, so that where the halves meet
+                 * changes nothing */
+                int32_t u = (int32_t)(bx - p->cxo * p->rx * k) + du * x0;
+                int32_t v = (int32_t)(by - p->cxo * p->ry * k) + dv * x0;
+                const int st = p->step;
+                du *= st;
+                dv *= st;
+                /* overhead many pixels in a row see the same of the clouds
+                 * (a star is a sixteenth of a texel) */
+                int ks = stars ? 12 : 16;
+                uint32_t ku = ~0u, kv = ~0u;
+                uint16_t c = sky;
+                /* a star smaller than a pair of columns is in one of them
+                 * only, or it would be a dash */
+                bool dot = st == 2 && (du < 0 ? -du : du) + (dv < 0 ? -dv : dv) >= 1 << 12;
+                for (int x = x0; x < x1; x += st, u += du, v += dv) {
                     if (y >= yb[x]) continue;
+                    uint32_t nu = (uint32_t)u >> ks, nv = (uint32_t)v >> ks;
+                    if (nu == ku && nv == kv && runs) {
+                        row[x] = c;
+                        if (st == 2) row[x + 1] = c;
+                        continue;
+                    }
+                    ku = nu;
+                    kv = nv;
                     int d = cl[((((uint32_t)v >> 16) & 255) << 8) | (((uint32_t)u >> 16) & 255)];
-                    uint16_t c = sky;
+                    c = sky;
+                    bool star = false;
                     if (stars && d < 8) {
                         uint32_t hs = ((uint32_t)u >> 12) * 0x9E3779B1u ^ ((uint32_t)v >> 12) * 0x85EBCA77u;
-                        if ((hs >> 24) == 0x5A) c = 0xFFFF;
+                        star = (hs >> 24) == 0x5A;
+                        if (star) c = 0xFFFF;
                     }
-                    if (d) {
-                        uint16_t cc = prr_blend(clit, cdark, d >> 4);
-                        c = prr_blend(c, cc, (d * fade) >> 8);
-                    }
+                    if (d) c = prr_blend(c, j->cloud[d >> 4], (d * fade) >> 8);
                     row[x] = c;
+                    if (st == 2) {
+                        /* beside a star, the sky without it (under 8 a cloud
+                         * is nothing) */
+                        if (star && dot) c = sky;
+                        row[x + 1] = c;
+                    }
                 }
                 continue;
             }
@@ -467,15 +579,24 @@ static void sky_half(job_t *j, int part)
     }
 }
 
+/* The world and the sky of a half of the columns. The first half may have
+ * something to make before (the frame's triangles), while the other core is
+ * already at the world: its half is narrower for it. */
 static void ground_sky(void *arg, int part)
 {
     job_t *j = (job_t *)arg;
-    uint32_t a = prr_now_us();
-    ground_half(j, part);
+    int x0 = part ? j->xs : 0, x1 = part ? j->p->W : j->xs;
+    uint32_t t = prr_now_us();
+    if (!part && j->prep) {
+        j->prep(j->prep_arg);
+        j->us_prep = prr_now_us() - t;
+        t += j->us_prep;
+    }
+    ground_cols(j, part, x0, x1);
     uint32_t b = prr_now_us();
-    sky_half(j, part);
+    sky_cols(j, x0, x1);
     j->t_done[part] = prr_now_us();
-    j->us_gnd[part] = b - a;
+    j->us_gnd[part] = b - t;
     j->us_sky[part] = j->t_done[part] - b;
 }
 
@@ -494,16 +615,17 @@ static void over_half(void *arg, int part)
  * the first core idle while it waited. */
 static float s_share_g = 0.5f, s_share_o = 0.5f;
 
-static void balance(float *share, const job_t *j, int n)
+static void balance(float *share, const job_t *j, int n, uint32_t first)
 {
-    float a = (float)(j->t_done[0] - j->t_start), b = (float)(j->t_done[1] - j->t_start);
+    /* 'first': what the first half does before its share, whatever its size */
+    float a = (float)(j->t_done[0] - j->t_start) - (float)first, b = (float)(j->t_done[1] - j->t_start);
     float n0 = (float)n * *share, n1 = (float)n - n0;
     if (a <= 0 || b <= 0 || n0 < 1 || n1 < 1) return;
     /* each part's time per column (or row); the share that ends both at once */
     float ra = a / n0, rb = b / n1;
-    float want = rb / (ra + rb);
+    float want = (rb * (float)n - (float)first) / ((ra + rb) * (float)n);
     *share += (want - *share) * 0.25f;
-    if (*share < 0.3f) *share = 0.3f;
+    if (*share < 0.1f) *share = 0.1f;
     if (*share > 0.8f) *share = 0.8f;
 }
 
@@ -567,8 +689,16 @@ static void make_palette(const pw_world_t *w, const pr_cam_t *cam, uint16_t fog,
 }
 
 void prr_frame(const pw_world_t *w, ps_sea_t *sea, const pr_cam_t *cam, const pr_proj_t *p, uint16_t *out,
-               pr_over_fn over, void *over_arg, pr_prof_t *prof)
+               pr_prep_fn prep, void *prep_arg, pr_over_fn over, void *over_arg, pr_prof_t *prof)
 {
+    if (prep && !(prr_mode & PRR_BESIDE)) {
+        prep(prep_arg);
+        prep = NULL;
+    }
+    /* where the columns' two arrays live: the bench changes it between frames */
+    bool fast = s_fast && (prr_mode & PRR_FAST);
+    s_yb = fast ? s_fast : s_slow_yb;
+    s_hd = fast ? s_fast + s_capw : s_slow_hd;
     uint32_t t0 = prr_now_us();
     job_t j;
     memset(&j, 0, sizeof j);
@@ -578,6 +708,8 @@ void prr_frame(const pw_world_t *w, ps_sea_t *sea, const pr_cam_t *cam, const pr
     j.out = out;
     j.over = over;
     j.over_arg = over_arg;
+    j.prep = prep;
+    j.prep_arg = prep_arg;
     j.camh = (int)(cam->z * PW_HU);
     j.fog = prr_565(w->fog);
     j.sky_top = prr_565(w->sky_top);
@@ -592,6 +724,7 @@ void prr_frame(const pw_world_t *w, ps_sea_t *sea, const pr_cam_t *cam, const pr
         j.cloud_dark = prr_blend(j.cloud_dark, 0xD69A, a);
         j.cloud_lit = prr_blend(j.cloud_lit, 0xFFFF, a);
     }
+    for (int i = 0; i < 16; i++) j.cloud[i] = prr_blend(j.cloud_lit, j.cloud_dark, i);
     s_occ_w = p->W;
     make_lines(p->f, cam->z - w->water);
     /* the sea for the frame */
@@ -638,6 +771,9 @@ void prr_frame(const pw_world_t *w, ps_sea_t *sea, const pr_cam_t *cam, const pr
         L->kf = f / z / PW_HU;
         float spacing = z / f * inv_texm;
         int lev = 0;
+        /* in pairs a little sharper than two columns ask for: the rows are
+         * all there */
+        if (p->step == 2) spacing *= 1.5f;
         while (lev < PW_LEVELS - 1 && spacing > (float)(2 << lev) * 0.75f) lev++;
         float sc = inv_texm / (float)(1 << lev) * 65536.0f;
         float lx = p->cx + p->fx * z - p->rx * (p->cxo / f) * z;
@@ -701,7 +837,7 @@ void prr_frame(const pw_world_t *w, ps_sea_t *sea, const pr_cam_t *cam, const pr
     j.xs = ((int)((float)p->W * s_share_g) + 1) & ~1;
     j.t_start = t1;
     if (s_split && s_split(ground_sky, &j)) {
-        balance(&s_share_g, &j, p->W);
+        balance(&s_share_g, &j, p->W, j.us_prep);
     } else {
         ground_sky(&j, 0);
         ground_sky(&j, 1);
@@ -710,7 +846,7 @@ void prr_frame(const pw_world_t *w, ps_sea_t *sea, const pr_cam_t *cam, const pr
     j.ys = (int)((float)p->H * s_share_o);
     j.t_start = t2;
     if (s_split && s_split(over_half, &j)) {
-        balance(&s_share_o, &j, p->H);
+        balance(&s_share_o, &j, p->H, 0);
     } else {
         over_half(&j, 0);
         over_half(&j, 1);

@@ -125,11 +125,45 @@ static void ring(uint16_t *out, int W, int Y0, int Y1, float cx, float cy, float
     float in2 = r1 > 1 ? (r1 - 1) * (r1 - 1) : 0, full_in = r1 * r1;
     for (int y = y0; y < y1; y++) {
         uint16_t *o = out + y * W;
-        float dy = (float)y + 0.5f - cy;
-        for (int x = x0; x < x1; x++) {
+        float dy = (float)y + 0.5f - cy, dy2 = dy * dy;
+        if (dy2 >= out2) continue;
+        /* only the pixels this row of it can have: a thin ring is mostly
+         * its hole (a pixel to spare on each side; the test below decides) */
+        float half = sqrtf(out2 - dy2) + 1.0f, hole = r1 > 0 && dy2 < in2 ? sqrtf(in2 - dy2) - 1.0f : 0;
+        int xa = (int)(cx - half) - 1, xb = (int)(cx + half) + 2;
+        int ha = x1, hb = x1;
+        if (hole > 1.0f) {
+            ha = (int)(cx - hole) + 1;
+            hb = (int)(cx + hole) - 1;
+        }
+        if (xa < x0) xa = x0;
+        if (xb > x1) xb = x1;
+        /* and the pixels that are surely whole: no distance to work out */
+        int wa = x1, wb = x1;
+        if (dy2 < full_out && (r1 <= 0 || dy2 >= full_in)) {
+            float in = sqrtf(full_out - dy2) - 1.0f;
+            if (in > 1.0f) {
+                wa = (int)(cx - in) + 1;
+                wb = (int)(cx + in) - 1;
+                if (wa < xa) wa = xa;
+                if (wb > xb) wb = xb;
+            }
+        }
+        for (int x = xa; x < xb; x++) {
+            if (x >= ha && x < hb) {
+                x = hb - 1;
+                continue;
+            }
+            if (x >= wa && x < wb) {
+                if (a >= 32)
+                    for (; x < wb; x++) o[x] = c;
+                else
+                    for (; x < wb; x++) o[x] = prr_blend(o[x], c, a);
+                x--;
+                continue;
+            }
             float dx = (float)x + 0.5f - cx;
-            float d2 = dx * dx + dy * dy;
-            /* the root only on the soft edges */
+            float d2 = dx * dx + dy2;
             if (d2 >= out2 || (r1 > 0 && d2 <= in2)) continue;
             if (d2 <= full_out && (r1 <= 0 || d2 >= full_in)) {
                 o[x] = prr_blend(o[x], c, a);
