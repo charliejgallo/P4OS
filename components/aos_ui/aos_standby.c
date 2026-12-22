@@ -249,6 +249,7 @@ bool aos_standby_enter(void)
     /* with a lock code, the lock screen is what a touch finds under it */
     aos_lock_now();
     build();
+    aos_lock_under_standby(true);
     apply_brightness();
     aos_hal_activity();
     aos_hal_log("ui", "standby (%s, %s)", aos_ui_geo()->landscape ? "lying down" : "standing",
@@ -264,6 +265,7 @@ void aos_standby_exit(void)
     S.layer = NULL;
     S.time = S.date = S.wcol = NULL;
     S.nw = 0;
+    aos_lock_under_standby(false);
     aos_hal_brightness_hold(0);
     aos_hal_activity();
 }

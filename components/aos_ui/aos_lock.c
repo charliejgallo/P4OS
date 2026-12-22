@@ -68,6 +68,8 @@ static struct {
     int notif_n;
     uint32_t notif_sig;
     int music_state;
+    uint32_t shown_at;          /* lv_tick, when it was built */
+    bool breathing;             /* the hint's animation runs */
 } L;
 
 /* the pad, shared with Settings */
@@ -719,7 +721,51 @@ static void widgets_build(lv_obj_t *parent, int32_t w)
     widgets_refresh();
 }
 
+/* The hint breathes only while somebody may be looking: with the screen on,
+ * nothing over the lock screen, and for HINT_BREATHE_MS after it came or was
+ * last touched. It used to breathe for ever, under standby and with the
+ * screen off too: the top layer has no "covered" test in LVGL (it is drawn
+ * whole, lv_refr.c), so every step drew the photo, the hint and the standby's
+ * black over them, 65 times a second, and a board left alone spent 39 % of a
+ * core on it (measured over 52 hours, 2026-12-21). */
+#define HINT_BREATHE_MS 30000
+static bool s_under_standby;        /* aos_lock_under_standby() */
+
 static void hint_breathe(void *o, int32_t v) { lv_obj_set_style_opa(o, (lv_opa_t)v, 0); }
+
+static void hint_tick(void)
+{
+    if (!L.hint) return;
+    bool want = !s_under_standby && aos_hal_display_is_on() && !aos_a11y_reduce_motion() &&
+                (lv_tick_elaps(L.shown_at) < HINT_BREATHE_MS ||
+                 lv_display_get_inactive_time(NULL) < HINT_BREATHE_MS);
+    if (want == L.breathing) return;
+    L.breathing = want;
+    if (!want) {
+        lv_anim_delete(L.hint, hint_breathe);
+        lv_obj_set_style_opa(L.hint, LV_OPA_COVER, 0);
+        return;
+    }
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, L.hint);
+    lv_anim_set_exec_cb(&a, hint_breathe);
+    lv_anim_set_values(&a, LV_OPA_40, LV_OPA_COVER);
+    lv_anim_set_duration(&a, 1400);
+    lv_anim_set_playback_duration(&a, 1400);
+    lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+    lv_anim_start(&a);
+}
+
+/* Standby is opaque and over everything: what it covers is hidden, not
+ * drawn under it. With no lock screen, that is the shell's own layers. */
+void aos_lock_under_standby(bool on)
+{
+    s_under_standby = on;
+    if (L.layer) lv_obj_set_flag(L.layer, LV_OBJ_FLAG_HIDDEN, on);
+    if (!s_locked) below(on);
+    hint_tick();
+}
 
 static void build(void)
 {
@@ -823,15 +869,9 @@ static void build(void)
                                                                        : _("Deslizá hacia arriba para desbloquear"),
                        aos_font_small, lv_color_white());
     lv_obj_align(L.hint, LV_ALIGN_BOTTOM_MID, 0, -50);
-    lv_anim_t a;
-    lv_anim_init(&a);
-    lv_anim_set_var(&a, L.hint);
-    lv_anim_set_exec_cb(&a, hint_breathe);
-    lv_anim_set_values(&a, LV_OPA_40, LV_OPA_COVER);
-    lv_anim_set_duration(&a, 1400);
-    lv_anim_set_playback_duration(&a, 1400);
-    lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
-    lv_anim_start(&a);
+    L.shown_at = lv_tick_get();
+    hint_tick();
+    if (s_under_standby) lv_obj_add_flag(L.layer, LV_OBJ_FLAG_HIDDEN);
 
     /* the status bar stays above it, as on a phone */
     lv_obj_t *bar = aos_statusbar_obj();
@@ -896,6 +936,7 @@ void aos_lock_tick(void)
         s_off_since = 0;
     }
     if (!s_locked) return;
+    hint_tick();
     static uint32_t n;
     if (++n % 5 == 0) {
         clock_refresh();

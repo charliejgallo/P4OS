@@ -37,6 +37,7 @@ void aos_lock_layout(void);     /* the orientation changed */
 bool aos_lock_is_locked(void);
 bool aos_lock_covers(void);     /* locked, or its layer still sliding away */
 void aos_lock_now(void);
+void aos_lock_under_standby(bool on);   /* standby covers it: nothing under it is drawn */
 void aos_lock_wall_refresh(void); /* the gradient changed (the time of day's) */
 
 void aos_lock_get_cfg(aos_lock_cfg_t *out);
