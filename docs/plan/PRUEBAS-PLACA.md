@@ -28,9 +28,10 @@ se prueba.
       de Rover); con las fuentes cerradas también al volver, 10,2. El resto
       es, parece, el código del juego, que se suelta 2 s después de cerrarlo,
       con el inicio ya armado. Al abrir la próxima app grande todo eso se va.
-- [ ] La pila de `swdraw` después de un juego: 1 116 bytes libres, por la
-      línea del registro que escribía al abrir una fuente. Ahora la escribe
-      el hilo que la descomprime: medirla de nuevo (antes, 2 800).
+- [x] **La pila de `swdraw` después de un juego** (`7983836c`): quedaban
+      1 116 bytes, por la línea del registro que escribía al abrir una
+      fuente; la escribe el hilo que la descomprime y quedan 2 520, como
+      antes de comprimir las fuentes.
 - [ ] Fotos y el Programador del portal, abrir y cerrar.
 - [ ] A ojo: entrar y salir del reposo y del bloqueo; el texto de Ajustes,
       Archivos y las apps de la tarjeta, sin letras faltantes ni tirones.
