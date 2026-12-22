@@ -34,8 +34,6 @@ typedef struct {
 
 static int16_t  *s_yb;          /* per column: the topmost row drawn */
 static int16_t  *s_hd;          /* ... and the height drawn there */
-static int16_t  *s_fast;        /* both, in internal RAM (PRR_FAST); NULL if there was none */
-static int16_t  *s_slow_yb, *s_slow_hd;
 static int16_t  *s_occ;         /* PR_SLICES rows of W: the covered rows at each slice */
 static uint8_t  *s_gcol;        /* per column: how near the sun's glitter */
 static line_t   *s_line;
@@ -44,7 +42,7 @@ static int       s_nlz;
 static int       s_capw, s_caph;
 static int       s_occ_w;
 static pw_split_fn s_split;
-int prr_mode = PRR_RUNS | PRR_BESIDE | PRR_FAST;
+int prr_mode = PRR_RUNS | PRR_BESIDE;
 static uint16_t  s_pal[NB][NDEP][NPI];
 static uint8_t   s_damp[32];
 
@@ -105,9 +103,6 @@ bool prr_init(int maxW, int maxH)
     prr_free();
     s_yb = (int16_t *)pr_malloc((size_t)maxW * 2);
     s_hd = (int16_t *)pr_malloc((size_t)maxW * 2);
-    /* the same two in internal RAM, 2.5 KB while the game is open: read and
-     * written at every sample of the world. Without them, those in PSRAM */
-    s_fast = (int16_t *)pr_malloc_fast((size_t)maxW * 4);
     s_occ = (int16_t *)pr_malloc((size_t)maxW * 2 * PR_SLICES);
     s_gcol = (uint8_t *)pr_malloc((size_t)maxW);
     s_line = (line_t *)pr_malloc(sizeof(line_t) * PR_MAXL);
@@ -116,8 +111,6 @@ bool prr_init(int maxW, int maxH)
         prr_free();
         return false;
     }
-    s_slow_yb = s_yb;
-    s_slow_hd = s_hd;
     s_capw = maxW;
     s_caph = maxH;
     /* the waves shrink over the shallows: by the depth's step */
@@ -127,11 +120,8 @@ bool prr_init(int maxW, int maxH)
 
 void prr_free(void)
 {
-    pr_free(s_slow_yb ? s_slow_yb : s_yb);
-    pr_free(s_slow_hd ? s_slow_hd : s_hd);
-    s_slow_yb = s_slow_hd = NULL;
-    pr_free_fast(s_fast);
-    s_fast = NULL;
+    pr_free(s_yb);
+    pr_free(s_hd);
     pr_free(s_occ);
     pr_free(s_gcol);
     pr_free(s_line);
@@ -695,10 +685,6 @@ void prr_frame(const pw_world_t *w, ps_sea_t *sea, const pr_cam_t *cam, const pr
         prep(prep_arg);
         prep = NULL;
     }
-    /* where the columns' two arrays live: the bench changes it between frames */
-    bool fast = s_fast && (prr_mode & PRR_FAST);
-    s_yb = fast ? s_fast : s_slow_yb;
-    s_hd = fast ? s_fast + s_capw : s_slow_hd;
     uint32_t t0 = prr_now_us();
     job_t j;
     memset(&j, 0, sizeof j);

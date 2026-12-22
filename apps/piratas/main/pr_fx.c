@@ -338,32 +338,57 @@ void prf_rain(pf_list_t *l, float t, uint16_t col)
  * Drawing
  * -------------------------------------------------------------------------- */
 
+/* How a soft disc fades outwards: 1.5 (1 - q)^2 in 256ths, q the square of
+ * how far out, in 256ths */
+static uint16_t s_soft[256];
+
 static void draw_disc(const pf_disc_t *c, uint16_t *out, int W, int y0, int y1)
 {
+    if (!s_soft[0])
+        for (int i = 255; i >= 0; i--) {        /* the first last: the other core may be here too */
+            float g = 1.0f - ((float)i + 0.5f) / 256.0f;
+            s_soft[i] = (uint16_t)(g * g * 384.0f);
+        }
     const int16_t *occ = prr_occ(c->occ);
     int ya = (int)(c->y - c->r), yb = (int)(c->y + c->r) + 1;
-    int xa = (int)(c->x - c->r), xb = (int)(c->x + c->r) + 1;
     if (ya < y0) ya = y0;
     if (yb > y1) yb = y1;
-    if (xa < 0) xa = 0;
-    if (xb > W) xb = W;
-    float r2 = c->r * c->r, ir2 = 1.0f / r2;
+    /* the smoke of a broadside near the camera covers the frame, a disc over
+     * another: only the pixels it changes, and the falloff from the table */
+    float R2 = c->r * c->r, out2 = R2 + c->r;
+    if (c->soft) {
+        if (c->alpha < 1) return;
+        /* further out than this its share rounds to nothing */
+        float g = 1.0f - sqrtf(1.0f / (1.5f * (float)c->alpha));
+        if (g <= 0) return;
+        out2 = R2 * g;
+    }
+    const float k = 256.0f / R2;
+    int alpha = c->alpha;
+    uint16_t col = c->col;
     for (int y = ya; y < yb; y++) {
         uint16_t *o = out + (size_t)y * W;
-        float dy = (float)y + 0.5f - c->y;
-        for (int x = xa; x < xb; x++) {
-            if (occ && y >= occ[x]) continue;
-            float dx = (float)x + 0.5f - c->x;
-            float d2 = dx * dx + dy * dy;
-            if (d2 > r2 + c->r) continue;
-            int a = c->alpha;
-            if (c->soft) {
-                float g = 1.0f - d2 * ir2;
-                if (g <= 0) continue;
-                a = (int)((float)a * g * g * 1.5f);
-                if (a > 32) a = 32;
+        float dy = (float)y + 0.5f - c->y, half2 = out2 - dy * dy;
+        if (half2 <= 0) continue;
+        float half = sqrtf(half2);
+        int xa = (int)ceilf(c->x - half - 0.5f), xb = (int)floorf(c->x + half - 0.5f) + 1;
+        if (xa < 0) xa = 0;
+        if (xb > W) xb = W;
+        if (!c->soft) {
+            for (int x = xa; x < xb; x++) {
+                if (occ && y >= occ[x]) continue;
+                o[x] = alpha >= 32 ? col : prr_blend(o[x], col, alpha);
             }
-            o[x] = a >= 32 ? c->col : prr_blend(o[x], c->col, a);
+            continue;
+        }
+        if (xa >= xb) continue;
+        float dx = (float)xa + 0.5f - c->x, dy2 = dy * dy * k;
+        for (int x = xa; x < xb; x++, dx += 1.0f) {
+            if (occ && y >= occ[x]) continue;
+            int i = (int)(dx * dx * k + dy2);
+            int a = (alpha * s_soft[i > 255 ? 255 : i]) >> 8;
+            if (a >= 32) o[x] = col;
+            else o[x] = prr_blend(o[x], col, a);
         }
     }
 }

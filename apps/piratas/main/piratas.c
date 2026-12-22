@@ -501,8 +501,7 @@ static void step(app_t *a, float dt)
  * from one build to the next unless the picture was meant to. Asked for with
  * "bench" in the dev file (dev_read). Nothing is kept. */
 #define BENCH_FRAMES 24
-static const uint8_t BENCH_MODE[] = { 0, PRR_RUNS, PRR_RUNS | PRR_BESIDE, PRR_RUNS | PRR_BESIDE | PRR_FAST,
-                                     PRR_RUNS | PRR_BESIDE | PRR_FAST | PRR_EVERY /* only over 512 wide */ };
+static const uint8_t BENCH_MODE[] = { 0, PRR_RUNS, PRR_RUNS | PRR_BESIDE, PRR_RUNS | PRR_BESIDE | PRR_EVERY /* only over 512 wide */ };
 #define BENCH_MODES ((int)(sizeof BENCH_MODE))
 
 typedef struct {

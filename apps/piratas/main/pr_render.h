@@ -71,7 +71,6 @@ typedef void (*pr_over_fn)(void *arg, uint16_t *out, int W, int H, int y0, int y
 enum {
     PRR_RUNS  = 1,              /* a texel worked out once for the columns in a row that see it, no line nobody can see */
     PRR_BESIDE = 2,             /* 'prep' beside the world, not before it */
-    PRR_FAST = 4,               /* the columns' heights in internal RAM (2.5 KB) */
     PRR_EVERY = 16,             /* every column of the world, in the frames that take them in pairs (another picture) */
 };
 extern int prr_mode;

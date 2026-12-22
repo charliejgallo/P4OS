@@ -176,8 +176,19 @@ piratas: 59.9 fps 426x240 (drawn 300), frame 2.9 ms: ships 0.0, effects 0.0, sea
 piratas:   present 0.5 ms beside it, waited 0.0, share 50/50 %, 88 k samples, 207 lines, hielo, mission -1, 2 ships
 ```
 
-**Explorador's engine work, brought here (2026-12-22).** Checked in the
-simulator; the board's times are still to be measured:
+**Explorador's engine work, brought here (2026-12-22).** On the board, the
+mean of the five worlds with the word `bench` (below), a frame on both
+cores:
+
+| Frame | Before | Now |
+| --- | --- | --- |
+| 426 x 240 | 40.0 ms | 34.1 ms |
+| 640 x 360, the world's columns in pairs | 43.7 ms | 38.8 ms |
+| 640 x 360, every column | | 54.3 ms |
+
+"Before" is the same build with the old way of drawing the world. Sailing
+by itself in the first world, with ships and broadsides around: 26-28 fps
+at 426 x 240, 21-24 at 640 x 360 (the PPA 12 and 19 ms, beside it).
 
 - A texel seen by several columns in a row is read from the map and worked
   out once (`PRR_RUNS`; `apps/rover/README.md`, "What a texel costs"). The
@@ -187,8 +198,14 @@ simulator; the board's times are still to be measured:
 - A line that no column can show is left without going through them, and
   the clouds are worked out once for the pixels that see the same of them.
 - The ships' and the effects' triangles are made on one core while the
-  other is already at the sea (`PRR_BESIDE`), and the columns' heights are
-  in internal RAM, 2.5 KB while the game is open (`PRR_FAST`).
+  other is already at the sea (`PRR_BESIDE`): about half a millisecond.
+  The columns' heights in internal RAM gained nothing on the board, and
+  were taken out.
+- **The smoke** of a broadside near the camera covered up to the whole
+  frame, one puff over another (220 thousand pixels). Each now goes only
+  through the pixels it changes, with the falloff from a table: at
+  640 x 360 the pass over the world in a battle went from 17 ms to 12. No
+  colour is more than a level away from what it was, but for a stray pixel.
 - The discs of the instruments have no distance to work out inside.
 - With all that the picture is the same to the bit at 320 x 180 and
   426 x 240. The only change in it is that the clouds are counted from the
