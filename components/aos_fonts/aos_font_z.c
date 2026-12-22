@@ -14,6 +14,12 @@
  * the built-in language (aos_i18n.c); the simulator has zlib. If there is
  * no memory for it the glyph is not drawn, and the next one tries again.
  *
+ * They are closed when a game or a big app opens (aos_font_z_let_go, called
+ * by aos_ui_open): it opens again the few it writes with. What was already
+ * laid out, the status bar for one, is then drawn with no measuring first,
+ * and its font opens from a draw thread: so on the board the decompressor
+ * always runs in a task of its own, with its stack in PSRAM.
+ *
  * One compressed glyph at a time. The fonts from 24 px up are also
  * RLE-compressed by LVGL's own format (tools/gen_fonts.py). LVGL 9.5's
  * decoder keeps its state in one global (LV_GLOBAL_DEFAULT()->
@@ -33,15 +39,37 @@
 #else
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "esp_heap_caps.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/idf_additions.h"
+#include "freertos/semphr.h"
+#include "freertos/task.h"
 #include "miniz.h"
 #endif
 
 static pthread_mutex_t s_mx = PTHREAD_MUTEX_INITIALIZER;
 static uint32_t s_mem;
+static aos_font_live_t *s_open;
 
 uint32_t aos_font_z_mem(void) { return s_mem; }
 
-static bool inflate_all(const aos_font_z_t *z, uint8_t *out)
+uint32_t aos_font_z_let_go(void)
+{
+    pthread_mutex_lock(&s_mx);
+    uint32_t had = s_mem;
+    while (s_open) {
+        aos_font_live_t *l = s_open;
+        s_open = l->next;
+        free((void *)l->bitmap);
+        l->next = NULL;
+        __atomic_store_n(&l->bitmap, NULL, __ATOMIC_RELEASE);
+    }
+    s_mem = 0;
+    pthread_mutex_unlock(&s_mx);
+    return had;
+}
+
+static bool inflate_here(const aos_font_z_t *z, uint8_t *out)
 {
 #ifdef AOS_SIM
     uLongf n = z->len;
@@ -57,6 +85,38 @@ static bool inflate_all(const aos_font_z_t *z, uint8_t *out)
     return st == TINFL_STATUS_DONE && n == z->len;
 #endif
 }
+
+#ifdef AOS_SIM
+#define inflate_all inflate_here
+#else
+typedef struct {
+    const aos_font_z_t *z;
+    uint8_t *out;
+    bool ok;
+    SemaphoreHandle_t done;
+} job_t;
+
+static void inflate_task(void *arg)
+{
+    job_t *j = arg;
+    j->ok = inflate_here(j->z, j->out);
+    xSemaphoreGive(j->done);
+    vTaskSuspend(NULL);                 /* inflate_all deletes it: its stack is on the heap */
+}
+
+static bool inflate_all(const aos_font_z_t *z, uint8_t *out)
+{
+    StaticSemaphore_t mem;
+    job_t j = { .z = z, .out = out, .done = xSemaphoreCreateBinaryStatic(&mem) };
+    TaskHandle_t t;
+    if (xTaskCreatePinnedToCoreWithCaps(inflate_task, "font", 4096, &j, uxTaskPriorityGet(NULL), &t, tskNO_AFFINITY,
+                                        MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS)
+        return false;
+    xSemaphoreTake(j.done, portMAX_DELAY);
+    vTaskDeleteWithCaps(t);
+    return j.ok;
+}
+#endif
 
 /* The font's bitmaps, opened if they were not. Both draw threads can ask at
  * once: the pointer is published after the bitmaps are there. */
@@ -74,6 +134,8 @@ static const uint8_t *open_font(const lv_font_t *f, const aos_font_z_t *z)
         if (out && inflate_all(z, out)) {
             b = out;
             s_mem += z->len;
+            z->live->next = s_open;
+            s_open = z->live;
             __atomic_store_n(&z->live->bitmap, b, __ATOMIC_RELEASE);
 #ifndef AOS_SIM
             ESP_LOGI("font", "%d px high: %u KB opened in %d ms", (int)f->line_height, (unsigned)(z->len / 1024),

@@ -58,6 +58,7 @@
 #include "aos_menu.h"
 #include "aos_icon_ops.h"
 #include "aos_icon_pack.h"
+#include "aos_font_z.h"
 #include "aos_io.h"
 
 #include <stdio.h>
@@ -205,6 +206,7 @@ void aos_ui_hold_home(bool hold)
 
 static uint32_t s_psram_at_create_kb[AOS_MAX_APPS];
 static uint32_t s_lent_kb[AOS_MAX_APPS];         /* what the wallpaper and the home screen let go for it */
+static uint32_t s_fonts_kb[AOS_MAX_APPS];        /* the fonts open then (aos_font_z.c): not its either */
 static uint32_t s_held_kb[AOS_MAX_APPS];
 static uint32_t s_min_free_kb[AOS_MAX_APPS];      /* the least free PSRAM seen while it was in front */
 static bool s_busy[AOS_MAX_APPS];
@@ -258,6 +260,9 @@ static void closed_check_tick(void)
         /* the wallpaper has its photos again by now: they were never the app's */
         uint32_t free_kb = psram_free_kb(), at = s_psram_at_create_kb[i];
         at = at > s_lent_kb[i] ? at - s_lent_kb[i] : at;
+        /* nor are the fonts open now that were not (aos_font_z.c) */
+        free_kb += aos_font_z_mem() / 1024;
+        at += s_fonts_kb[i];
         int32_t short_kb = (int32_t)at - (int32_t)free_kb;
         if (short_kb > 256) {
             aos_hal_log("ui", "%s closed, and %d KB of PSRAM did not come back (free %u KB, %u when it opened)",
@@ -680,6 +685,21 @@ static void need_load(void)
     }
 }
 
+/* at boot, for the log: what each took at the most, six to a line */
+static void need_log(void)
+{
+    need_load();
+    char t[200];
+    int n = 0;
+    for (int i = 0; i < s_nneed; i++) {
+        n += snprintf(t + n, sizeof t - (size_t)n, "%s%s %u", n ? ", " : "", s_need[i].id, (unsigned)s_need[i].kb);
+        if (n > 150 || i % 6 == 5 || i == s_nneed - 1) {
+            aos_hal_log("ui", "the most PSRAM apps took (KB): %s", t);
+            n = 0;
+        }
+    }
+}
+
 static uint32_t need_of(const char *id)
 {
     need_load();
@@ -901,7 +921,7 @@ bool aos_ui_open(const char *id)
      * again, in the other orientation, behind it) the home screen and the
      * icon pack's pictures let go of their PSRAM (aos_home_suspend) */
     bool game_starts = is_game(app) && !app->running;
-    uint32_t home_kb = psram_free_kb();
+    uint32_t home_kb = psram_free_kb(), fonts_kb = aos_font_z_mem() / 1024;
     /* a big app (it took that much before) with less free than it needs */
     uint32_t need = app->running ? 0 : need_of(app->desc.id);
     if (!game_starts && need && home_kb < need + NEED_SPARE) {
@@ -917,6 +937,7 @@ bool aos_ui_open(const char *id)
     if (game_starts || big) {
         aos_home_suspend(true);
         aos_icon_pack_let_go();
+        aos_font_z_let_go();            /* ~1 MB of them; the app opens again those it uses */
         if (game_starts) trim_for_game(app);
         s_home_let_go = true;
         aos_hal_log("ui", "home screen let go for %s: %u KB of PSRAM free (%u before)", app->desc.id,
@@ -961,6 +982,7 @@ bool aos_ui_open(const char *id)
         uint32_t before_kb = (game_starts || big) ? home_kb : psram_free_kb();
         if (is_game(app)) aos_wall_photo_for_game(true);
         uint32_t after_kb = psram_free_kb();
+        s_fonts_kb[slot_of_app(app)] = (game_starts || big) ? fonts_kb : aos_font_z_mem() / 1024;
         s_lent_kb[slot_of_app(app)] = after_kb > before_kb ? after_kb - before_kb : 0;
         trim_for_memory();
         s_psram_at_create_kb[slot_of_app(app)] = psram_free_kb();
@@ -1882,6 +1904,7 @@ void aos_ui_init(void)
 
     aos_home_create(s_home);
     aos_hal_mem_mark("the home screen");
+    need_log();
     aos_statusbar_create(lv_layer_top());
 
     s_indicator = plain(lv_layer_top());
