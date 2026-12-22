@@ -20,9 +20,14 @@ se prueba.
 - [x] **PSRAM, segunda tanda**: 12 565 KB libres en reposo contra 10 330, el
       bloque mayor 12 032 contra 9 728; los íconos HD 1 570 KB (2 091), el
       idioma 163 (932); el arranque y el dibujo, igual que antes.
-- [ ] Abrir un juego y volver: el registro dice cuánta PSRAM le quedó
-      ("home screen let go for ...") y si volvió toda al cerrarlo. Fotos,
-      Zigbee y el Programador del portal, abrir y cerrar.
+- [x] **Rover** (el usuario, 2026-12-21): abre con 17,1 MB libres, 8,6 MB
+      libres manejando y 1,9 en el peor momento, al armar el planeta (576 KB
+      el 2026-12-05, con otra versión del juego); 33-36 fps; al cerrar volvió
+      toda. Usa ~900 KB de fuentes. **Zigbee** abrir y cerrar: volvió toda.
+- [ ] El bloque mayor después de un juego: quedó en 8,7 MB (12,0 antes de
+      Rover). Desde entonces las fuentes se cierran también al volver:
+      medirlo de nuevo.
+- [ ] Fotos y el Programador del portal, abrir y cerrar.
 - [ ] A ojo: entrar y salir del reposo y del bloqueo; el texto de Ajustes,
       Archivos y las apps de la tarjeta, sin letras faltantes ni tirones.
 - [ ] El Programador grabando un ESP32 con su auxiliar (vienen comprimidos;

@@ -892,6 +892,10 @@ static void leave_current(bool destroy_now)
     if (is_game(app) && !app->running) aos_wall_photo_for_game(false);
     if (s_home_let_go) {
         s_home_let_go = false;
+        /* the fonts it opened lie among what it had: closed, they open
+         * again where the free memory begins (after Rover the largest block
+         * was 8.7 MB of 12.5 free, 12.0 before it; on the board, 2026-12-21) */
+        aos_font_z_let_go();
         aos_home_suspend(false);
     }
     aos_hal_app_context_set(NULL);
