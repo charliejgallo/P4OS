@@ -139,6 +139,36 @@ presentation 11.3 beside it. A planet made in 3.7-4.4 s. **The least
 PSRAM free was 576 KB**: the 3.4 MB a planet takes while it is made came
 on top of the menus' canvas (1.8 MB) and the words of the frame (1.4 MB).
 
+**The same board on 2026-12-21** (the user, Óxido, firmware 0.41.0-39, 9
+samples), with what is listed below in: **32.9-38.1 fps, 34.9 the
+median**; a frame 28.2 ms: things 4.5 (504 triangles), ground+sky 17.3,
+over+hud 4.3, the presentation 12.0 beside it.
+
+**In strips (2026-12-22, not measured on the board yet).** Two thirds of
+that frame were the ground and the sky, some 140 cycles a sample, with
+every buffer in PSRAM, and one core idle while the other made the
+triangles. Now:
+
+- the ground and the sky are drawn in strips of 32 columns in internal RAM
+  (18 KB a core) and copied to the frame a row at a time; each core takes
+  the next strip nobody has, so they end together without guessing a cut;
+- the columns' state (3 KB) is in internal RAM too;
+- the triangles, the effects and the instruments' state are made on one
+  core while the other is already at the ground;
+- the props about the camera are a list, made again every 40 m, instead of
+  going through all three thousand a frame; the rings and discs of the
+  instruments look only at the pixels their rows can have.
+
+Why internal RAM: the drawing's innermost loops write there; it is asked
+for when the app opens, given back when it closes, and without it the
+frame is drawn straight into PSRAM as before.
+
+**The bench.** "bench" in `/data/rover_dev.txt` makes the app, when it
+opens, drive itself over the five planets with a fixed step and time the
+same frames in each way of drawing (`rvr_mode`: 0 is the engine as it
+was), with a sum of their pixels: the same in all of them, at the three
+qualities. In the simulator, `RV_BENCH=1`.
+
 What followed (2026-12-05):
 
 - **The discs** (dust, smoke, fire, glows): drawn a row at a time from one
