@@ -124,7 +124,7 @@ typedef struct app_s {
     bool           boot_press;
     bool           dev_auto;
     volatile bool  dev_bench;       /* development: the same drives measured, then the menu (bench()) */
-    bool dev_640;               /* rover_dev.txt: frames of 640 x 360, on trial */
+    bool dev_640;               /* rover_dev.txt: frames of 640 x 360 whatever the settings say */
     volatile bool  bench_done;
     int            dev_stage;
     /* keeping */

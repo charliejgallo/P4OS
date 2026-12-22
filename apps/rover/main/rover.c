@@ -38,8 +38,7 @@
 
 /* The frame's sizes, Planeo's: each scales by a whole number of sixteenths
  * into the 1280 x 720 screen */
-static const int RES[RA_QUALITIES + 1][2] = { { 320, 180 }, { 426, 240 }, { 512, 288 },
-                                              { 640, 360 } /* on trial, dev_640 */ };
+static const int RES[RA_QUALITIES][2] = { { 320, 180 }, { 426, 240 }, { 640, 360 } };
 
 uint32_t rvr_now_us(void)
 {
@@ -916,7 +915,8 @@ static void ask_world(app_t *a, int k)
  * -------------------------------------------------------------------------- */
 
 /* rover_dev.txt in the data folder: "auto" drives by itself (to measure),
- * "bench" measures the engine, "640" draws at 640 x 360 */
+ * "bench" measures the engine, "640" draws at 640 x 360 whatever
+ * the settings say */
 static void dev_read(app_t *a)
 {
     char path[160];
@@ -1112,7 +1112,7 @@ void rva_quality(app_t *a, int q)
 {
     q = q < 0 ? 0 : q >= RA_QUALITIES ? RA_QUALITIES - 1 : q;
     a->cfg.quality = q;
-    if (a->dev_640) q = RA_QUALITIES;
+    if (a->dev_640) q = RA_QUALITIES - 1;
     a->W = RES[q][0];
     a->H = RES[q][1];
     rvt_build(&a->text, a->H);

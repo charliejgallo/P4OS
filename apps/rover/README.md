@@ -213,14 +213,15 @@ as well. Those two are worth 0.8 to 2.1 ms in Escarcha and lose as much as 1
 in Óxido and Prisma; the bench now also times it without the internal RAM, to give the
 3 KB back if they are worth nothing.
 
-**640 x 360, on trial (2026-12-22).** "640" in
-`/data/rover_dev.txt` (`RV_640=1` in the simulator) draws frames of 640 x
-360, half the screen each way. The ground and the clouds take their columns
+**640 x 360 (2026-12-22).** The fine quality, which was 512 x 288, draws
+frames of 640 x 360, half the screen each way ("640" in
+`/data/rover_dev.txt`, or `RV_640=1` in the simulator, does it whatever the
+settings say). The ground and the clouds take their columns
 in pairs (`rv_proj_t.step`): as many across as a frame of 320 and every row
 down, so the ground has some 75 000 samples a frame, where 426 x 240 has
 92 000. The triangles, the effects, the bodies of the sky, the instruments
 and the words have every pixel, 2.25 times as many as at 426 x 240. A star
-smaller than a pair is in one column only. It is not in the settings yet. The three frames are allocated at the largest
+smaller than a pair is in one column only. The three frames are allocated at the largest
 size whatever is chosen: 0.5 MB more of PSRAM than before.
 
 The board, the bench's frame in ms:

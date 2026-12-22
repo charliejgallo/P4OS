@@ -42,6 +42,11 @@
   a big app opens.
 - **Programmer**: a USB port with a long name ("usb0 Silicon Labs...") no
   longer pushes the Detect button off the screen.
+- **Explorador, faster and sharper**: on the board a frame at the normal
+  quality takes 9 to 13 % less, with the same picture, and the fine quality
+  draws 640 x 360 (it was 512 x 288), 26 to 33 frames a second by the
+  planet: the rover, the creatures, the instruments and the words have every
+  pixel, the ground a column of every two.
 
 ## 0.41.0 — 2026-12-13
 
