@@ -7811,7 +7811,7 @@ const lv_font_t aos_inter_36 = {
 #else
 lv_font_t aos_inter_36 = {
 #endif
-    .get_glyph_dsc = lv_font_get_glyph_dsc_fmt_txt,    /*Function pointer to get glyph's data*/
+    .get_glyph_dsc = aos_font_z_dsc,    /*Function pointer to get glyph's data*/
     .get_glyph_bitmap = aos_font_z_bitmap,    /*Function pointer to get glyph's bitmap*/
     .line_height = 50,          /*The maximum line height required by the font*/
     .base_line = 12,             /*Baseline measured from the bottom of the line*/

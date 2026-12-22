@@ -9,7 +9,7 @@ The glyphs of the firmware's fonts were 1.55 MB of its flash and deflate to
 half (2026-12-21). The firmware's constants are copied to PSRAM at boot
 anyway (docs/MEMORY.md), so an inflated font costs no more memory to draw
 from than before; components/aos_fonts/aos_font_z.c inflates each one the
-first time a glyph of it is drawn. What measuring text needs (the glyphs'
+first time a glyph of it is measured. What measuring text needs (the glyphs'
 descriptors, the kerning) stays as it was: it is read all the time.
 
 gen_fonts.py, gen_mono_font.py, gen_sys_glyphs.py and gen_folder_glyphs.py
@@ -55,6 +55,7 @@ def pack(path, write=True):
     src = once(src, '#include "lvgl.h"\n', '#include "lvgl.h"\n#include "aos_font_z.h"\n', path)
     src = once(src, ".glyph_bitmap = glyph_bitmap,", ".glyph_bitmap = NULL,     /* aos_font_z.c has it */", path)
     src = once(src, ".get_glyph_bitmap = lv_font_get_bitmap_fmt_txt,", ".get_glyph_bitmap = aos_font_z_bitmap,", path)
+    src = once(src, ".get_glyph_dsc = lv_font_get_glyph_dsc_fmt_txt,", ".get_glyph_dsc = aos_font_z_dsc,", path)
     src = once(src, ".user_data = NULL,", ".user_data = (void *)&font_z,", path)
     if write:
         open(path, "w", encoding="utf-8").write(src)

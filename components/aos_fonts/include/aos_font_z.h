@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 typedef struct {
-    const uint8_t *bitmap;      /* inflated, on the heap (PSRAM); NULL until a glyph is drawn */
+    const uint8_t *bitmap;      /* inflated, on the heap (PSRAM); NULL until a glyph is measured */
     bool warned;
 } aos_font_live_t;
 
@@ -24,7 +24,8 @@ typedef struct {                /* the font's user_data; a copy of the font carr
     aos_font_live_t *live;
 } aos_font_z_t;
 
-/* the font's get_glyph_bitmap */
+/* the font's get_glyph_dsc and get_glyph_bitmap */
+bool aos_font_z_dsc(const lv_font_t *f, lv_font_glyph_dsc_t *out, uint32_t letter, uint32_t next);
 const void *aos_font_z_bitmap(lv_font_glyph_dsc_t *g, lv_draw_buf_t *buf);
 
 /* bytes the fonts opened since boot hold */

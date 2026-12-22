@@ -1,12 +1,15 @@
 /*
- * P4OS - the firmware's fonts: opened when first drawn, one compressed
+ * P4OS - the firmware's fonts: opened when first used, one compressed
  * glyph at a time.
  *
- * Opened when first drawn. The glyphs' bitmaps are zlib in the flash
- * (tools/font_z.py): 1.55 MB in half of that. The first glyph drawn of a
- * font inflates the whole font into PSRAM, where it stays: the firmware's
+ * Opened when first used. The glyphs' bitmaps are zlib in the flash
+ * (tools/font_z.py): 1.55 MB in half of that. The first glyph measured
+ * of a font inflates the whole font into PSRAM, where it stays: the firmware's
  * constants were copied there at boot in any case, so what is drawn from is
- * no slower than it was, and a size nobody draws takes nothing. On the
+ * no slower than it was, and a size nobody uses takes nothing. Measured
+ * and not drawn, because text is laid out in the interface's thread and
+ * drawn in LVGL's two draw threads, whose 4 KB stacks were left with 920
+ * bytes by the decompressor (seen on the board, 2026-12-21). On the
  * board the decompressor is the P4's ROM's (tinfl, no flash spent), as for
  * the built-in language (aos_i18n.c); the simulator has zlib. If there is
  * no memory for it the glyph is not drawn, and the next one tries again.
@@ -86,6 +89,14 @@ static const uint8_t *open_font(const lv_font_t *f, const aos_font_z_t *z)
     }
     pthread_mutex_unlock(&s_mx);
     return b;
+}
+
+bool aos_font_z_dsc(const lv_font_t *f, lv_font_glyph_dsc_t *out, uint32_t letter, uint32_t next)
+{
+    /* only a font that has the letter: a fallback asked in vain stays closed */
+    if (!lv_font_get_glyph_dsc_fmt_txt(f, out, letter, next)) return false;
+    open_font(f, f->user_data);
+    return true;
 }
 
 const void *aos_font_z_bitmap(lv_font_glyph_dsc_t *g, lv_draw_buf_t *buf)

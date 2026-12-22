@@ -1360,7 +1360,7 @@ const lv_font_t aos_mono_22 = {
 #else
 lv_font_t aos_mono_22 = {
 #endif
-    .get_glyph_dsc = lv_font_get_glyph_dsc_fmt_txt,    /*Function pointer to get glyph's data*/
+    .get_glyph_dsc = aos_font_z_dsc,    /*Function pointer to get glyph's data*/
     .get_glyph_bitmap = aos_font_z_bitmap,    /*Function pointer to get glyph's bitmap*/
     .line_height = 34,          /*The maximum line height required by the font*/
     .base_line = 9,             /*Baseline measured from the bottom of the line*/
