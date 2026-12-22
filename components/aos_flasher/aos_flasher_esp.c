@@ -58,7 +58,12 @@
 #define HAVE_ESF 1
 #include "esp_loader.h"
 #include "esp_loader_io.h"
-#include "esp_loader_stubs.h"
+#include "aos_flasher_stubs.h"
+#ifdef AOS_SIM
+#include <zlib.h>
+#else
+#include "miniz.h"
+#endif
 #else
 #define HAVE_ESF 0
 #endif
@@ -310,32 +315,86 @@ static void p4_power_on_flash(esp_loader_t *l)
                 e == ESP_LOADER_SUCCESS ? "ok" : "a register write failed");
 }
 
+/* The stubs come deflated (aos_flasher_stubs.c, tools/gen_flasher_stubs.py):
+ * all of them are inflated for a connection and let go when it returns,
+ * which is as long as the library needs them. On the board the decompressor
+ * is the ROM's, as for the fonts (aos_font_z.c). */
+static uint8_t *s_stubs;
+static esp_loader_bin_segment_t s_seg[2];
+static esp_stub_t s_stub;
+
+static bool stubs_inflate(void)
+{
+    if (s_stubs) return true;
+    uint8_t *out = malloc(aos_flasher_stubs_len);
+    bool ok = false;
+#ifdef AOS_SIM
+    uLongf n = aos_flasher_stubs_len;
+    ok = out && uncompress(out, &n, aos_flasher_stubs_z, aos_flasher_stubs_zlen) == Z_OK && n == aos_flasher_stubs_len;
+#else
+    tinfl_decompressor *d = out ? malloc(sizeof *d) : NULL;     /* 11 KB: not for the stack */
+    if (d) {
+        tinfl_init(d);
+        size_t in = aos_flasher_stubs_zlen, n = aos_flasher_stubs_len;
+        ok = tinfl_decompress(d, aos_flasher_stubs_z, &in, out, out, &n,
+                              TINFL_FLAG_PARSE_ZLIB_HEADER | TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF) ==
+                 TINFL_STATUS_DONE && n == aos_flasher_stubs_len;
+    }
+    free(d);
+#endif
+    if (!ok) {
+        aos_hal_log("flasher", "the stubs could not be inflated: going on with the ROM");
+        free(out);
+        return false;
+    }
+    s_stubs = out;
+    return true;
+}
+
+static void stubs_free(void)
+{
+    free(s_stubs);
+    s_stubs = NULL;
+}
+
+static const esp_stub_t *stub_open(const char *chip)
+{
+    const aos_flasher_stub_t *k = aos_flasher_stubs;
+    while (k->chip && strcmp(k->chip, chip)) k++;
+    if (!k->chip || !stubs_inflate()) return NULL;
+    for (int i = 0; i < 2; i++)
+        s_seg[i] = (esp_loader_bin_segment_t){ .addr = k->seg[i].addr, .size = k->seg[i].size,
+                                               .data = s_stubs + k->seg[i].off };
+    s_stub = (esp_stub_t){ .header = { .entrypoint = k->entry }, .segments = s_seg, .segment_count = 2 };
+    return &s_stub;
+}
+
 /* The stub the library would pick, with the P4's flash powered first. The
  * library's own provider is static: its table is copied here. */
 static const esp_stub_t *stub_for(esp_loader_t *loader, target_chip_t chip, void *ctx)
 {
     (void)ctx;
     switch (chip) {
-    case ESP8266_CHIP:  return &esp_stub_esp8266;
-    case ESP32_CHIP:    return &esp_stub_esp32;
-    case ESP32S2_CHIP:  return &esp_stub_esp32s2;
-    case ESP32C3_CHIP:  return &esp_stub_esp32c3;
-    case ESP32S3_CHIP:  return &esp_stub_esp32s3;
-    case ESP32C2_CHIP:  return &esp_stub_esp32c2;
-    case ESP32C5_CHIP:  return &esp_stub_esp32c5;
-    case ESP32H2_CHIP:  return &esp_stub_esp32h2;
-    case ESP32C6_CHIP:  return &esp_stub_esp32c6;
-    case ESP32C61_CHIP: return &esp_stub_esp32c61;
-    case ESP32S31_CHIP: return &esp_stub_esp32s31;
-    case ESP32H21_CHIP: return &esp_stub_esp32h21;
-    case ESP32H4_CHIP:  return &esp_stub_esp32h4;
+    case ESP8266_CHIP:  return stub_open("esp8266");
+    case ESP32_CHIP:    return stub_open("esp32");
+    case ESP32S2_CHIP:  return stub_open("esp32s2");
+    case ESP32C3_CHIP:  return stub_open("esp32c3");
+    case ESP32S3_CHIP:  return stub_open("esp32s3");
+    case ESP32C2_CHIP:  return stub_open("esp32c2");
+    case ESP32C5_CHIP:  return stub_open("esp32c5");
+    case ESP32H2_CHIP:  return stub_open("esp32h2");
+    case ESP32C6_CHIP:  return stub_open("esp32c6");
+    case ESP32C61_CHIP: return stub_open("esp32c61");
+    case ESP32S31_CHIP: return stub_open("esp32s31");
+    case ESP32H21_CHIP: return stub_open("esp32h21");
+    case ESP32H4_CHIP:  return stub_open("esp32h4");
     case ESP32P4_CHIP: {
         p4_power_on_flash(loader);
         esp_loader_target_security_info_t si;
         bool v3 = esp_loader_get_security_info(loader, &si) == ESP_LOADER_SUCCESS && si.eco_version >= 5;
-        return v3 ? &esp_stub_esp32p4 : &esp_stub_esp32p4rev1;
+        return stub_open(v3 ? "esp32p4" : "esp32p4rev1");
     }
-    default:            return NULL;
+    default:             return NULL;
     }
 }
 
@@ -349,6 +408,7 @@ static bool connect(ctx_t *c, bool stub)
     esp_loader_error_t e;
     if (stub) {
         e = esp_loader_connect_with_stub_provider(&c->L, &args, stub_for, NULL);
+        stubs_free();
         if (e != ESP_LOADER_SUCCESS && !fl_cancel && esp_loader_get_target(&c->L) != ESP_UNKNOWN_CHIP) {
             /* it answered but the stub did not come up: the ROM can do it all, slower */
             fl_logf(L_WARN, _("El stub no arrancó (%s): sigo con la ROM"), err_text(e));

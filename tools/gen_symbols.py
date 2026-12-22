@@ -209,9 +209,9 @@ EXTRA_SYMBOLS = [
 # through the fonts themselves.
 EXCLUDE_PREFIXES = ("_", ".", "$", "__", "aos_p4_", "aos_access_", "aos_store_", "aos_hwkbd_", "aos_hwmouse_",
                     "DRV_", "SENS_", "sens_", "si2c_", "aos_wall_photo_", "aos_screenrec_",
-                    "aos_wedit_")
+                    "aos_wedit_", "aos_font_z_")
 EXCLUDE_EXACT = {"elf_find_sym", "elf_find_sym_default", "elf_set_symbol_resolver",
-                 "aos_font_bitmap_locked", "aos_draw_accel_init"}
+                 "aos_draw_accel_init"}
 
 
 def build_target(build):

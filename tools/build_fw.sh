@@ -24,5 +24,7 @@ done
 idf.py -B "$dir" -D "SDKCONFIG=$PWD/$dir/sdkconfig" \
   -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.$profile" \
   "${args[@]:-build}"
+# the Programmer's stubs are a deflated copy of the library's: stop if it moved on
+python3 tools/gen_flasher_stubs.py --check
 # an image going onto the board: keep its ELF for its core dumps
 for a in "$@"; do case "$a" in flash|app-flash) tools/elf_keep.sh "$profile" ;; esac; done

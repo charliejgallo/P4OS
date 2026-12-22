@@ -1,0 +1,35 @@
+/*
+ * P4OS - a font whose bitmaps are deflated in the flash (tools/font_z.py
+ * writes these into the generated fonts; nothing else needs this header but
+ * the Monitor, for the count).
+ */
+#pragma once
+
+#include "lvgl.h"
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct {
+    const uint8_t *bitmap;      /* inflated, on the heap (PSRAM); NULL until a glyph is drawn */
+    bool warned;
+} aos_font_live_t;
+
+typedef struct {                /* the font's user_data; a copy of the font carries it along */
+    const uint8_t *z;
+    uint32_t zlen, len;
+    aos_font_live_t *live;
+} aos_font_z_t;
+
+/* the font's get_glyph_bitmap */
+const void *aos_font_z_bitmap(lv_font_glyph_dsc_t *g, lv_draw_buf_t *buf);
+
+/* bytes the fonts opened since boot hold */
+uint32_t aos_font_z_mem(void);
+
+#ifdef __cplusplus
+}
+#endif

@@ -46,6 +46,8 @@ import shutil
 import subprocess
 import sys
 
+import font_z
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT_DIR = os.path.join(REPO, "sim", "lvgl", "scripts", "built_in_font")
 OUT_DIR = os.path.join(REPO, "components", "aos_fonts")
@@ -160,7 +162,9 @@ NUM_SIZES = [96, 144]
 # From this size up the bitmaps are RLE-compressed (LV_USE_FONT_COMPRESSED):
 # measured 2026-10-21, 24 px keeps 69 % of its bytes and 64 px 36 %, while
 # 14-20 px, the body text drawn most, would keep 73-82 % for the cost of
-# decompressing every glyph on every draw.
+# decompressing every glyph on every draw. Since 2026-12-21 every font is
+# deflated whole besides (font_z.py), opened once: this one is what it takes
+# in PSRAM, that one in the flash.
 COMPRESS_FROM = 24
 NUM_RANGE = "0x20,0x25,0x2B-0x3A,0x68,0x6D,0x73,0xB0"   # space % + , - . / 0-9 : h m s °
 SYMBOL_FONT = "FontAwesome5-Solid+Brands+Regular.woff"
@@ -223,24 +227,6 @@ def fix_include(path):
         fh.write(src)
 
 
-LOCKED_DECL = ("/* compressed: one glyph at a time (components/aos_fonts/aos_font_lock.c) */\n"
-               "const void *aos_font_bitmap_locked(lv_font_glyph_dsc_t *g, lv_draw_buf_t *buf);\n")
-
-
-def lock_bitmap(path):
-    """Points a compressed font at aos_font_bitmap_locked: LVGL's RLE decoder
-    keeps its state in a global, and the board draws on two cores."""
-    with open(path, encoding="utf-8") as fh:
-        src = fh.read()
-    old = ".get_glyph_bitmap = lv_font_get_bitmap_fmt_txt,"
-    if src.count(old) != 1:
-        die("no get_glyph_bitmap line in %s (lv_font_conv changed?)" % path)
-    src = src.replace(old, ".get_glyph_bitmap = aos_font_bitmap_locked,")
-    src = src.replace('#include "lvgl.h"\n', '#include "lvgl.h"\n\n' + LOCKED_DECL, 1)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(src)
-
-
 def generate(size, out_path, font=None):
     cmd = [
         "lv_font_conv",
@@ -256,8 +242,7 @@ def generate(size, out_path, font=None):
     ]
     subprocess.run(cmd, check=True, cwd=FONT_DIR)
     fix_include(out_path)
-    if size >= COMPRESS_FROM:
-        lock_bitmap(out_path)
+    font_z.pack(out_path)
 
 
 def glyph_count(path):
@@ -266,7 +251,7 @@ def glyph_count(path):
 
 
 def bitmap_kb(path):
-    """Bytes in glyph_bitmap[], which is most but not all of the flash cost.
+    """Bytes in glyph_bitmap_z[] (deflated, font_z.py), which is most but not all of the flash cost.
 
     Match 0x0 and 0xf as well as 0xab: lv_font_conv does not zero-pad, and a
     regex that only accepts two hex digits silently drops roughly half the
@@ -274,7 +259,7 @@ def bitmap_kb(path):
     """
     with open(path, encoding="utf-8") as fh:
         src = fh.read()
-    m = re.search(r"glyph_bitmap\[\]\s*=\s*\{(.*?)\n\};", src, re.S)
+    m = re.search(r"glyph_bitmap_z\[\]\s*=\s*\{(.*?)\n\};", src, re.S)
     if not m:
         return 0.0
     return len(re.findall(r"0x[0-9a-f]{1,2}\b", m.group(1))) / 1024.0
@@ -360,6 +345,7 @@ def main():
                         "--size", str(size), "--font", TEXT_FONT, "-r", NUM_RANGE, "--format", "lvgl",
                         "-o", path, "--force-fast-kern-format"], check=True)
         fix_include(path)
+        font_z.pack(path)
         kb = bitmap_kb(path)
         total_kb += kb
         print("  %-24s %4d glyphs  %6.1f KB bitmap" % (name, glyph_count(path), kb))

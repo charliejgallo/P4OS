@@ -19,6 +19,7 @@
  * same data is at GET /api/sysmon (aos_portal_sysmon.c). It also brings a
  * home-screen widget, "widget sysmon 2x2" in menu.txt.
  */
+#include "aos_font_z.h"
 #include "aos_apps.h"
 #include "aos_i18n.h"
 #include "aos_theme.h"
@@ -903,8 +904,10 @@ static void book_refresh(void)
     /* PSRAM: the firmware's part, then the heap's, what is left the apps' and the services' */
     uint32_t ui[3] = { (uint32_t)aos_ui_mem_wallpaper(), (uint32_t)aos_ui_mem_icons(), (uint32_t)aos_ui_mem_lang() };
     uint32_t used = b.ps_heap > b.ps_free ? b.ps_heap - b.ps_free : 0;
-    uint32_t known = b.ps_frames + b.ps_draw + ui[0] + ui[1] + ui[2] + b.ps_apps;
-    uint32_t pv[BP_N] = { b.ps_frames, b.ps_code, b.ps_rodata, b.ps_static, b.ps_draw, ui[0], ui[1], ui[2], b.ps_apps,
+    /* the fonts are constants of the firmware, opened on the heap (aos_font_z.c) */
+    uint32_t fonts = aos_font_z_mem();
+    uint32_t known = b.ps_frames + b.ps_draw + ui[0] + ui[1] + ui[2] + b.ps_apps + fonts;
+    uint32_t pv[BP_N] = { b.ps_frames, b.ps_code, b.ps_rodata + fonts, b.ps_static, b.ps_draw, ui[0], ui[1], ui[2], b.ps_apps,
                           used > known ? used - known : 0, b.ps_free };
     uint32_t ptot = b.ps_total ? b.ps_total : b.ps_code + b.ps_rodata + b.ps_static + b.ps_heap;
     for (int i = 0; i < BP_N; i++) brow_set(&U.m_bp[i], pv[i], ptot);
