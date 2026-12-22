@@ -58,6 +58,8 @@
 #include "driver/sdmmc_host.h"
 #include "driver/ppa.h"
 #include "driver/gpio.h"
+#include "soc/sdmmc_reg.h"
+#include "soc/sdmmc_struct.h"
 #include "sd_pwr_ctrl_by_on_chip_ldo.h"
 #include "nvs_flash.h"
 #include "esp_ota_ops.h"
@@ -610,34 +612,35 @@ static volatile int s_c6_link;          /* 0 coming up, 1 up, -1 failed */
  * lost edge costs 100 ms instead of the link. Linked with --wrap
  * (CMakeLists.txt); nothing else on the board waits on an SDIO interrupt. */
 esp_err_t __real_sdmmc_io_wait_int(sdmmc_card_t *card, TickType_t timeout_ticks);
-static uint32_t s_sdio_found;           /* answers found by looking again, not by their edge */
-/* EXPERIMENT (2026-12-08): /data/sdio_slice with "0" turns the slices off,
- * to compare how often the link fails with and without them; read once by
- * c6_link_task() before the link comes up */
-static bool s_sdio_slices = true;
+/* What the log counts is DAT1 low as a slice ends with no interrupt seen:
+ * an edge the controller missed. Until 2026-12-21 it also counted an edge
+ * that came, with its interrupt, in the same millisecond the slice after a
+ * quiet one began: with everyday traffic that alone is several a minute. */
+static uint32_t s_sdio_lost;
+/* /data/sdio_slice: the slice in ms, or "0" for ESP-IDF's wait as it is, to
+ * compare; read once by c6_link_task() before the link comes up */
+static uint32_t s_sdio_slice_ms = 100;
+#define C6_DAT1 ((gpio_num_t)CONFIG_ESP_HOSTED_HOST_SDIO_PIN_D1)
 
 esp_err_t __wrap_sdmmc_io_wait_int(sdmmc_card_t *card, TickType_t timeout_ticks)
 {
-    if (!s_sdio_slices) return __real_sdmmc_io_wait_int(card, timeout_ticks);
-    const TickType_t slice = pdMS_TO_TICKS(100);
+    if (!s_sdio_slice_ms) return __real_sdmmc_io_wait_int(card, timeout_ticks);
+    const TickType_t slice = pdMS_TO_TICKS(s_sdio_slice_ms);
     bool forever = timeout_ticks >= (TickType_t)0xFFFFFFFFu;
-    bool timed_out = false;
     for (;;) {
         TickType_t t = forever || timeout_ticks > slice ? slice : timeout_ticks;
-        TickType_t t0 = xTaskGetTickCount();
         esp_err_t e = __real_sdmmc_io_wait_int(card, t);
-        if (e != ESP_ERR_TIMEOUT) {
-            /* DAT1 already low as the slice began, right after one that saw
-             * no edge: the edge was missed (or came within the same tick) */
-            if (e == ESP_OK && timed_out && xTaskGetTickCount() == t0) {
-                uint32_t n = ++s_sdio_found;
-                if (n <= 5 || n % 100 == 0)
-                    ESP_LOGW(TAG, "the C6's SDIO: something waiting with no interrupt for it (%lu so far)",
-                             (unsigned long)n);
-            }
-            return e;
+        if (e != ESP_ERR_TIMEOUT) return e;
+        if (gpio_get_level(C6_DAT1) == 0) {
+            /* the raw status says which it was: 1, the controller saw the
+             * edge and its interrupt did not come; 0, it did not see it */
+            unsigned seen = !!(SDMMC.rintsts.val & SDMMC_INTMASK_IO_SLOT1);
+            uint32_t n = ++s_sdio_lost;
+            if (n <= 5 || n % 100 == 0)
+                ESP_LOGW(TAG, "the C6's SDIO: something waiting with no interrupt for it (%lu so far, edge seen %u)",
+                         (unsigned long)n, seen);
+            return ESP_OK;
         }
-        timed_out = true;
         if (!forever) {
             if (timeout_ticks <= t) return ESP_ERR_TIMEOUT;
             timeout_ticks -= t;
@@ -653,11 +656,11 @@ static void c6_link_task(void *arg)
     int64_t t0 = esp_timer_get_time();
     FILE *sf = fopen(SD_ROOT "/data/sdio_slice", "r");
     if (sf) {
-        int ch = fgetc(sf);
+        unsigned ms;
+        if (fscanf(sf, "%u", &ms) == 1 && ms <= 1000) s_sdio_slice_ms = ms;
         fclose(sf);
-        s_sdio_slices = ch != '0';
     }
-    ESP_LOGI(TAG, "the C6's SDIO: the wait %s", s_sdio_slices ? "in slices of 100 ms" : "as ESP-IDF's (no slices)");
+    ESP_LOGI(TAG, "the C6's SDIO: the wait in slices of %lu ms (0: as ESP-IDF's)", (unsigned long)s_sdio_slice_ms);
     int a = eh_host_init(NULL), b = a == 0 ? eh_host_connect_to_slave() : a;
     s_c6_link = (a == 0 && b == 0) ? 1 : -1;
     ESP_LOGI(TAG, "the C6's link, after the card: %s (%d/%d), %lld ms", s_c6_link > 0 ? "up" : "FAILED", a, b,
