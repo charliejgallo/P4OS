@@ -72,6 +72,8 @@ static int         s_batch_n;
 static int         s_batch_hits;
 static uint64_t    s_batch_us;
 static size_t      s_batch_bytes;
+static uint8_t    *s_batch_rgba;       /* a picture as it is read, 4 bytes a pixel, for the batch */
+static size_t      s_batch_rgba_n;
 /* The pack stays open for the batch: opening a file on the card costs more
  * than reading and decoding a picture (measured on the board, 2026-11-24). */
 static void close_file(void)
@@ -350,6 +352,9 @@ static void batch_cb(lv_timer_t *t)
 {
     (void)t;
     close_file();
+    lv_free(s_batch_rgba);
+    s_batch_rgba = NULL;
+    s_batch_rgba_n = 0;
     if (s_batch_n)
         aos_hal_log("icon", "HD icons: %d pictures (%d decoded, the rest shared or kept) in %u ms, %u KB new", s_batch_n,
                     s_batch_n - s_batch_hits, (unsigned)((s_batch_us + 500) / 1000), (unsigned)(s_batch_bytes / 1024));
@@ -370,9 +375,16 @@ lv_obj_t *aos_icon_pack_create(lv_obj_t *parent, const char *id, int32_t size)
         lv_timer_set_repeat_count(s_batch, 1);
     }
     int side = e->size;
+    /* Shown at its own size (the home screen's), a picture is RGB565A8: 3
+     * bytes a pixel, the colours of 16 bits and after them all the alphas.
+     * The screen has 16 bits, and LVGL cut an ARGB8888 one to the same
+     * colours as it drew it: a home screen held 2 MB, a quarter of it for
+     * nothing. One shown smaller stays ARGB8888: scaled from 16 bits, the
+     * mix of neighbours came out up to 7 steps of 31 away (2026-12-21). */
+    lv_color_format_t cf = side == size ? LV_COLOR_FORMAT_RGB565A8 : LV_COLOR_FORMAT_ARGB8888;
     pic_t *pic = NULL;
     for (pic_t *p = s_pics; p; p = p->next)
-        if (p->gen == s_gen && p->side == side && !strncmp(p->id, e->id, AOS_ICON_PACK_ID_MAX)) { pic = p; break; }
+        if (p->gen == s_gen && p->side == side && p->dsc.header.cf == cf && !strncmp(p->id, e->id, AOS_ICON_PACK_ID_MAX)) { pic = p; break; }
     if (pic) {
         if (!pic->refs) s_idle_bytes -= pic->bytes;
         s_batch_hits++;
@@ -380,14 +392,18 @@ lv_obj_t *aos_icon_pack_create(lv_obj_t *parent, const char *id, int32_t size)
         char path[192];
         pack_path(path, sizeof path, s_cur);
         uint8_t *q = lv_malloc(e->len);
-        size_t px_bytes = (size_t)side * side * 4;
+        size_t n = (size_t)side * side, px_bytes = n * (cf == LV_COLOR_FORMAT_RGB565A8 ? 3 : 4);
         pic = lv_malloc(sizeof *pic + px_bytes);
-        uint8_t *px = pic ? (uint8_t *)(pic + 1) : NULL;
+        if (s_batch_rgba_n < n * 4) {
+            lv_free(s_batch_rgba);
+            s_batch_rgba = lv_malloc(n * 4);
+            s_batch_rgba_n = s_batch_rgba ? n * 4 : 0;
+        }
         bool ok = false;
-        if (q && pic && !s_file) s_file = fopen(path, "rb");
-        if (q && pic && s_file) {
+        if (q && pic && s_batch_rgba && !s_file) s_file = fopen(path, "rb");
+        if (q && pic && s_batch_rgba && s_file) {
             ok = fseek(s_file, (long)e->off, SEEK_SET) == 0 && fread(q, 1, e->len, s_file) == e->len &&
-                 aos_qoi_decode(q, e->len, px, side, side);
+                 aos_qoi_decode(q, e->len, s_batch_rgba, side, side);
             if (!ok) close_file();
         }
         lv_free(q);
@@ -396,11 +412,19 @@ lv_obj_t *aos_icon_pack_create(lv_obj_t *parent, const char *id, int32_t size)
             aos_hal_log("icon", "%s: its %d px picture could not be read; drawn as before", id, side);
             return NULL;
         }
-        /* RGBA from QOI into LVGL's ARGB8888, which in memory is B, G, R, A */
-        for (size_t i = 0; i < (size_t)side * side; i++) {
-            uint8_t *c = px + i * 4, r = c[0];
-            c[0] = c[2];
-            c[2] = r;
+        /* from QOI's RGBA; ARGB8888 is B, G, R, A in memory */
+        uint8_t *px = (uint8_t *)(pic + 1);
+        const uint8_t *s = s_batch_rgba;
+        for (size_t i = 0; i < n; i++, s += 4) {
+            if (cf == LV_COLOR_FORMAT_RGB565A8) {
+                ((uint16_t *)px)[i] = (uint16_t)((s[0] & 0xF8) << 8 | (s[1] & 0xFC) << 3 | s[2] >> 3);
+                px[n * 2 + i] = s[3];
+            } else {
+                px[i * 4] = s[2];
+                px[i * 4 + 1] = s[1];
+                px[i * 4 + 2] = s[0];
+                px[i * 4 + 3] = s[3];
+            }
         }
         memset(pic, 0, sizeof *pic);
         memcpy(pic->id, e->id, sizeof pic->id);
@@ -408,10 +432,10 @@ lv_obj_t *aos_icon_pack_create(lv_obj_t *parent, const char *id, int32_t size)
         pic->gen = s_gen;
         pic->bytes = sizeof *pic + px_bytes;
         pic->dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
-        pic->dsc.header.cf = LV_COLOR_FORMAT_ARGB8888;
+        pic->dsc.header.cf = cf;
         pic->dsc.header.w = side;
         pic->dsc.header.h = side;
-        pic->dsc.header.stride = side * 4;
+        pic->dsc.header.stride = side * (cf == LV_COLOR_FORMAT_RGB565A8 ? 2 : 4);
         pic->dsc.data_size = px_bytes;
         pic->dsc.data = px;
         pic->next = s_pics;
