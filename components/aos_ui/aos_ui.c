@@ -658,8 +658,8 @@ static void trim_for_game(const aos_app_t *game)
 #define NEED_PREF    "app_need"
 #define NEED_MIN_KB  3072
 #define NEED_SPARE   1536
-#define NEED_MAX     24
-#define NEED_TEXT    768
+#define NEED_MAX     48         /* 24 were full on the board (2026-12-21) */
+#define NEED_TEXT    1536
 
 static struct { char id[40]; uint32_t kb; } s_need[NEED_MAX];
 static int s_nneed = -1;                /* -1: not read yet */

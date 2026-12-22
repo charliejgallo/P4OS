@@ -14,9 +14,15 @@ se prueba.
       833 KB menos y arranca bien; 12 fuentes abiertas al arrancar, la peor
       en 14 ms; las pilas de `swdraw` con 2 788 bytes libres.
 - [x] **Los avisos perdidos del C6** (`a7d49b06`): con el contador
-      corregido, 0 en los primeros 6 minutos (Wi-Fi, Zigbee y MQTT
+      corregido, 1 en 36 minutos (Wi-Fi, Zigbee y MQTT
       andando); el de antes marcaba uno cada 11 s, casi todos falsos. La
       espera queda en tandas de 100 ms.
+- [x] **PSRAM, segunda tanda**: 12 565 KB libres en reposo contra 10 330, el
+      bloque mayor 12 032 contra 9 728; los íconos HD 1 570 KB (2 091), el
+      idioma 163 (932); el arranque y el dibujo, igual que antes.
+- [ ] Abrir un juego y volver: el registro dice cuánta PSRAM le quedó
+      ("home screen let go for ...") y si volvió toda al cerrarlo. Fotos,
+      Zigbee y el Programador del portal, abrir y cerrar.
 - [ ] A ojo: entrar y salir del reposo y del bloqueo; el texto de Ajustes,
       Archivos y las apps de la tarjeta, sin letras faltantes ni tirones.
 - [ ] El Programador grabando un ESP32 con su auxiliar (vienen comprimidos;

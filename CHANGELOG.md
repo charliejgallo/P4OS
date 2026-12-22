@@ -34,6 +34,12 @@
   Programmer's flasher stubs are deflated in the flash, and each font is
   opened into PSRAM the first time it is used (1 to 15 ms). 24 % of the
   app's partition is free, up from 14.
+- **2.2 MB more PSRAM free**, for every app: 12.9 MB with the board idle,
+  up from 10.6, in one block of 12.3. The language keeps only its
+  translations (163 KB, it held 932), the home screen's HD icons take three
+  bytes a pixel, the tables of Photos, Zigbee, the portal's Programmer and
+  others exist only while they are used, and the fonts close when a game or
+  a big app opens.
 
 ## 0.41.0 — 2026-12-13
 

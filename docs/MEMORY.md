@@ -146,6 +146,38 @@ and the first screens open about a dozen of the 19 fonts, 1.0 MB. They are
 opened in the interface's thread, when text is measured: in the draw threads
 the decompressor left 920 bytes of their 4 KB stacks.
 
+**A second round the same day**, asked by the user: which apps take the
+most, whether the open fonts bother them, and what else there was. On the
+board, idle, 50 s after boot:
+
+| | Before | After |
+|---|---|---|
+| Free | 10 330 KB | **12 565 KB** |
+| Largest block | 9 728 KB | **12 032 KB** |
+| Least free since boot | 6 714 KB | 8 949 KB |
+
+| What | Was | Is |
+|---|---|---|
+| The language catalogue (`aos_i18n.c`) | 932 KB: the files whole, comments, Spanish keys, and the firmware's copy of each line the card has | 163 KB: the translations and a sorted index; a second hash stands for the key |
+| The HD icons (`aos_icon_pack.c`) | 2 091 KB new at boot, ARGB8888 | 1 570: RGB565A8 for those shown at their own size; the scaled ones stay ARGB8888 (from 16 bits they came out up to 7 steps of 31 away) |
+| Statics in PSRAM | 1 386 KB | 615: Photos (170), the portal's list for the Programmer (160), the home screen's scratch (90), the picture queue (58) and Zigbee's copies (130) are on the heap while used; the menu's lines, as many as the file has (47 KB of 173) |
+| The fonts | open for good, ~1 MB | closed by `aos_ui_open` when a game or a big app starts (`aos_font_z_let_go`); it opens again the few it uses |
+
+The fonts open in a task of their own, its stack in PSRAM: what was laid out
+before they closed is drawn without measuring, from a draw thread.
+
+What each app took at the most, learnt by the board (`app_need`, logged at
+boot since then), in MB: Monster Hop 16.8, Rover 14.0, Tanques 13.5, Amiga
+13.4, Traductor 13.1, Piratas 13.0, Planeo 12.8, Vuelos 12.6, Linux 12.0
+(it takes what there is), Doom 11.8, Vision 11.4, Billar 10.2, Golfito 10.1,
+DOS 10.0, Duke Nukem 9.0, Gecko 7.7, Lumbre 7.3, Visor 3D 7.2. The list held
+24 apps and was full, the smallest pushed out; it holds 48 now.
+
+What is left, not done: the compressed constants (fonts, English, the
+portal's files, ~1 MB) are copied to PSRAM at boot with the rest of the
+constants, to be read once or never; a segment of the image the bootloader
+does not load, read from the flash when needed, would save it.
+
 ## The panel's three frame buffers (2026-09-29)
 
 The DPI has three frame buffers of 1.8 MB each in PSRAM, 5.5 MB in all:
