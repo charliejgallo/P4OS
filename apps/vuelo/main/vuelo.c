@@ -35,9 +35,8 @@
 
 /* The frame's sizes: each scales by a whole number of sixteenths into the
  * 1280 x 720 screen (the PPA's steps); 426 is 1278 wide, a pixel short
- * each side. Measured on the board (2026-11-23, before the map's tiles):
- * 320 x 180 20-36 fps, 426 x 240 17-37, 640 x 360 11-12, with every column
- * of the ground; it takes them in pairs since 2026-12-22 (README). */
+ * each side. Measured on the board in free flight (2026-12-22): 426 x 240
+ * 29-38 fps, 640 x 360, with the ground's columns in pairs, 22-27 (README). */
 static const int RES[VA_QUALITIES][2] = { { 320, 180 }, { 426, 240 }, { 640, 360 } };
 
 uint32_t vr_now_us(void)
@@ -187,9 +186,7 @@ static void render(app_t *a, int slot, float dt, bool still)
         cam.time = a->t;
     } else {
         vf_camera(pl, &a->world, still ? 0 : dt, a->t, &cam);
-#ifdef AOS_SIM_BUILTIN
         cam.roll += a->dev_roll;
-#endif
     }
     vr_proj_t pr;
     vr_setup(&cam, W, H, &pr);
@@ -341,8 +338,8 @@ static void step(app_t *a, float dt)
  * "bench" in the dev file (dev_read). Nothing is kept. */
 #define BENCH_FRAMES 24
 static const uint8_t BENCH_MODE[] = { 0, VR_RUNS, VR_RUNS | VR_SEEN, VR_RUNS | VR_SEEN | VR_BESIDE,
-                                     VR_RUNS | VR_SEEN | VR_BESIDE | VR_FAST,
-                                     VR_RUNS | VR_SEEN | VR_BESIDE | VR_FAST | VR_EVERY /* only over 512 wide */ };
+                                     VR_RUNS | VR_SEEN | VR_BESIDE | VR_BLOCKS,
+                                     VR_RUNS | VR_SEEN | VR_BESIDE | VR_BLOCKS | VR_EVERY /* only over 512 wide */ };
 #define BENCH_MODES ((int)(sizeof BENCH_MODE))
 
 typedef struct {
@@ -378,10 +375,8 @@ static void bench(app_t *a)
         memset(b, 0, sizeof b);
         for (int n = 0; n < BENCH_FRAMES && !aos_hal_worker_should_stop(); n++) {
             for (int s = 0; s < 12; s++) step(a, 1.0f / 30.0f);
-#ifdef AOS_SIM_BUILTIN
-            /* VU_ROLL=degrees: turned that much more at each frame, all round */
-            a->dev_roll = getenv("VU_ROLL") ? (float)(n * atoi(getenv("VU_ROLL"))) * 0.0174533f : 0;
-#endif
+            /* "roll 17": turned that many degrees more at each frame, all round */
+            a->dev_roll = (float)(n * a->dev_turn) * 0.0174533f;
             for (int m = 0; m < modes; m++) {
                 int i;
                 while ((i = free_slot(a)) < 0 && !aos_hal_worker_should_stop()) aos_hal_worker_sleep(1);
@@ -437,6 +432,7 @@ static void bench(app_t *a)
     vr_mode = normal;
     a->dev_auto = false;
     a->dev_bench = false;
+    a->dev_roll = 0;
     __atomic_store_n(&a->bench_done, true, __ATOMIC_RELEASE);
 }
 
@@ -726,7 +722,10 @@ static void dev_read(app_t *a)
     a->dev_auto = strstr(b, "auto") != NULL;
     a->dev_bench = strstr(b, "bench") != NULL;
     a->dev_640 = strstr(b, "640") != NULL;
+    const char *turn = strstr(b, "roll ");
+    a->dev_turn = turn ? atoi(turn + 5) : 0;
 #ifdef AOS_SIM_BUILTIN
+    if (getenv("VU_ROLL")) a->dev_turn = atoi(getenv("VU_ROLL"));
     if (getenv("VU_AUTO")) a->dev_auto = true;
     if (getenv("VU_BENCH")) a->dev_bench = true;
     if (getenv("VU_640")) a->dev_640 = true;

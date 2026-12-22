@@ -658,6 +658,10 @@ en resumen": no se revisaron en esta pasada.
 - [x] **Planeo** jugado a mano por el usuario un rato (2026-11-24): sin
       problemas.
 - [ ] **Planeo** con joystick, y las misiones enteras.
+- [x] **Corsario** y **Planeo** con el motor de Explorador (2026-12-22, con
+      el piloto automático): en Normal, 26-28 y 29-38 fps; en Fina
+      (640 x 360), 21-24 y 22-27. Los bancos y las tablas, en sus README.
+- [ ] **Corsario** y **Planeo** en Fina, jugados a mano.
 - [ ] **DJ** a mano: escucharla, los dos platos con las dos manos, MIDI.
 - [x] **Vitral** probado a mano por el usuario (2026-11-24): "funciona todo
       bien".

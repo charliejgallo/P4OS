@@ -66,7 +66,7 @@ enum {
     VR_RUNS  = 1,              /* a texel worked out once for the columns in a row that see it, no line nobody can see */
     VR_SEEN  = 2,               /* only what the turned frame shows of the upright picture; level, no copy */
     VR_BESIDE = 4,              /* 'prep' beside the ground, not before it */
-    VR_FAST  = 8,               /* the columns' heights in internal RAM (3 KB) */
+    VR_BLOCKS = 8,              /* the turn in blocks of 32 x 32, not by rows */
     VR_EVERY = 16,              /* every column of the ground, in the frames that take them in pairs (another picture) */
 };
 extern int vr_mode;

@@ -77,8 +77,21 @@ a world is made.
 vuelo: 30.6 fps 426x240 (drawn 153, upright 144 kpx), frame 32.7 ms (ground+sky 24.7, turn+over 4.7, hud 2.4), present 12.6 ms, 214 k samples, 461 lines, ...
 ```
 
-**Explorador's engine work, brought here (2026-12-22).** Checked in the
-simulator; the board's times are still to be measured:
+**Explorador's engine work, brought here (2026-12-22).** On the board, the
+mean of the five worlds with the word `bench` (below), a frame on both
+cores:
+
+| Frame | Before | Now |
+| --- | --- | --- |
+| 426 x 240, nearly level | 28.8 ms | 21.9 ms |
+| 426 x 240, turning all the way round | 36.7 ms | 27.5 ms |
+| 640 x 360, nearly level | 35.2 ms | 25.6 ms |
+| 640 x 360, turning all the way round | 56.0 ms | 38.5 ms |
+
+"Before" is the same build with the old way of drawing the world, which at
+640 x 360 has its columns in pairs already: with every column the new one
+takes 44.7 ms turning. Free flight by itself: 29-38 fps at 426 x 240 and
+22-27 at 640 x 360, where it was 11-12 (the PPA 13 and 23 ms, beside it).
 
 - A texel seen by several columns in a row is read from the map and worked
   out once (`VR_RUNS`; `apps/rover/README.md`, "What a texel costs"): 37 to
@@ -91,8 +104,13 @@ simulator; the board's times are still to be measured:
   it is drawn in its place, with nothing to copy.
 - The planes' and the rings' triangles are made on one core while the other
   is already at the ground (`VR_BESIDE`), the cores' share is balanced each
-  frame (it was half and half), and the columns' heights are in internal
-  RAM, 3 KB while the game is open (`VR_FAST`).
+  frame (it was half and half). The columns' heights in internal RAM
+  gained nothing on the board, and were taken out.
+- **The turn goes in blocks** of 32 x 32 pixels (`VR_BLOCKS`): a row of a
+  steeply banked frame crosses hundreds of rows of the upright picture,
+  each another line of the cache. At 640 x 360, turned all the way round,
+  the turn and what is drawn over it went from 23.8 ms to 16.2; in a gentle
+  bank, and at 426 x 240, it is about the same.
 - The instruments are drawn by both cores, each in its rows; the words keep
   their dark edge made once, as Corsario's.
 - The picture is the same to the bit, wings level or turned all the way
@@ -133,8 +151,8 @@ simulator; the board's times are still to be measured:
   in each mode of the engine (`vr_mode`), the old one first; the log gives
   the times and a sum of the pixels, which must not change from one mode to
   another. `640` beside it (`VU_640=1`) asks for frames of 640 x 360,
-  `VU_DUMP=folder` keeps some of them, raw, and `VU_ROLL=17` turns the
-  camera that many degrees more at each frame.
+  `roll 17` (`VU_ROLL=17`) turns the camera that many degrees more at each
+  frame, and `VU_DUMP=folder` keeps some of them, raw.
 - `tools/bench.c`, compiled as its header says, makes every world on the
   Mac, flies it with the autopilot, saves pictures and times frames next to
   Visor 3D's rasteriser. Its times on the board are known, so the Mac's

@@ -130,7 +130,8 @@ typedef struct app_s {
     volatile bool dev_bench;        /* the same drives measured, then the menu (bench()) */
     volatile bool bench_done;
     bool        dev_640;            /* frames of 640 x 360 whatever the settings say */
-    float       dev_roll;           /* the simulator's bench: the camera turned that much more */
+    int         dev_turn;           /* the bench: degrees more the camera is turned at each frame */
+    float       dev_roll;           /* and what that comes to at this one */
     vr_prof_t   prof;               /* the last frame's */
     /* the menus' state */
     int         menu_world;

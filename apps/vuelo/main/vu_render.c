@@ -27,15 +27,13 @@ typedef struct {
 static uint16_t *s_up;          /* the upright picture */
 static int16_t  *s_yb;          /* per upright column: the topmost row drawn */
 static int16_t  *s_hd;          /* ... and the height drawn there */
-static int16_t  *s_fast;        /* both, in internal RAM (VR_FAST); NULL if there was none */
-static int16_t  *s_slow_yb, *s_slow_hd;
 static int16_t  *s_top, *s_bot; /* per upright column: the rows the turn shows, from and to */
 static line_t   *s_line;
 static float    *s_lz;          /* the lines' depths, made once */
 static int       s_nlz;
 static int       s_cap;         /* the upright side the buffers hold */
 static vw_split_fn s_split;
-int vr_mode = VR_RUNS | VR_SEEN | VR_BESIDE | VR_FAST;
+int vr_mode = VR_RUNS | VR_SEEN | VR_BESIDE | VR_BLOCKS;
 static uint8_t   s_wave[64 * 64];
 
 uint32_t vr_now_us(void);
@@ -71,10 +69,6 @@ bool vr_init(int maxW, int maxH)
     s_hd = (int16_t *)vu_malloc((size_t)d * 2);
     s_top = (int16_t *)vu_malloc((size_t)d * 2);
     s_bot = (int16_t *)vu_malloc((size_t)d * 2);
-    /* the columns' two again in internal RAM, 3 KB while the game is open:
-     * read and written at every sample of the ground. Without them, those
-     * in PSRAM */
-    s_fast = (int16_t *)vu_malloc_fast((size_t)d * 4);
     s_line = (line_t *)vu_malloc(sizeof(line_t) * VR_MAXL);
     s_lz = (float *)vu_malloc(sizeof(float) * VR_MAXL);
     if (!s_up || !s_yb || !s_hd || !s_top || !s_bot || !s_line || !s_lz) {
@@ -82,8 +76,6 @@ bool vr_init(int maxW, int maxH)
         return false;
     }
     s_cap = d;
-    s_slow_yb = s_yb;
-    s_slow_hd = s_hd;
     make_lines();
     /* the water's ripples: a soft tiling noise of 64 x 64 */
     for (int y = 0; y < 64; y++) {
@@ -103,14 +95,11 @@ bool vr_init(int maxW, int maxH)
 void vr_free(void)
 {
     vu_free(s_up);
-    vu_free(s_slow_yb ? s_slow_yb : s_yb);
-    vu_free(s_slow_hd ? s_slow_hd : s_hd);
-    s_slow_yb = s_slow_hd = NULL;
+    vu_free(s_yb);
+    vu_free(s_hd);
     vu_free(s_top);
     vu_free(s_bot);
     s_top = s_bot = NULL;
-    vu_free_fast(s_fast);
-    s_fast = NULL;
     vu_free(s_line);
     vu_free(s_lz);
     s_up = NULL;
@@ -234,6 +223,7 @@ static inline void seen(float a1, float b1, float r1, float a2, float b2, float 
     }
 }
 
+#define TURN_BLOCK 32           /* pixels each way: the turn, a block at a time */
 #define SEEN_PAD 3.0f           /* pixels to spare: the turn's rounding, a pair of columns */
 
 /* The ground: columns x0..x1-1 of the upright picture, one by one or, in
@@ -571,13 +561,23 @@ static void turn_half(void *arg, int part)
         memcpy(j->out + (size_t)y0 * W, s_up + (size_t)y0 * W, (size_t)(y1 - y0) * W * 2);
     } else {
         int32_t dux = (int32_t)(p->c * 65536.0f), dvx = (int32_t)(-p->s * 65536.0f);
-        for (int y = y0; y < y1; y++) {
-            float dy = (float)y + 0.5f - p->cyo, dx = 0.5f - p->cxo;
-            float uf = p->cxu + dx * p->c + dy * p->s;
-            float vf = p->cyu - dx * p->s + dy * p->c;
-            int32_t u = (int32_t)(uf * 65536.0f), v = (int32_t)(vf * 65536.0f);
-            uint16_t *o = j->out + (size_t)y * W;
-            for (int x = 0; x < W; x++, u += dux, v += dvx) o[x] = s_up[(size_t)(v >> 16) * Wu + (u >> 16)];
+        /* A turned row crosses hundreds of rows of the upright picture, each
+         * another line of the cache: in blocks, the rows after it find them
+         * there still */
+        const int bw = vr_mode & VR_BLOCKS ? TURN_BLOCK : W, bh = vr_mode & VR_BLOCKS ? TURN_BLOCK : H;
+        for (int by = y0; by < y1; by += bh) {
+            int ye = by + bh < y1 ? by + bh : y1;
+            for (int bx = 0; bx < W; bx += bw) {
+                int xe = bx + bw < W ? bx + bw : W;
+                for (int y = by; y < ye; y++) {
+                    float dy = (float)y + 0.5f - p->cyo, dx = 0.5f - p->cxo;
+                    float uf = p->cxu + dx * p->c + dy * p->s;
+                    float vf = p->cyu - dx * p->s + dy * p->c;
+                    int32_t u = (int32_t)(uf * 65536.0f) + dux * bx, v = (int32_t)(vf * 65536.0f) + dvx * bx;
+                    uint16_t *o = j->out + (size_t)y * W;
+                    for (int x = bx; x < xe; x++, u += dux, v += dvx) o[x] = s_up[(size_t)(v >> 16) * Wu + (u >> 16)];
+                }
+            }
         }
     }
     if (j->over) j->over(j->over_arg, j->out, W, H, y0, y1);
@@ -591,10 +591,6 @@ void vr_frame(const vw_world_t *w, const vr_cam_t *cam, const vr_proj_t *p, uint
         prep(prep_arg);
         prep = NULL;
     }
-    /* where the columns' two arrays live: the bench changes it between frames */
-    bool fast = s_fast && (vr_mode & VR_FAST);
-    s_yb = fast ? s_fast : s_slow_yb;
-    s_hd = fast ? s_fast + s_cap : s_slow_hd;
     uint32_t t0 = vr_now_us();
     job_t j;
     memset(&j, 0, sizeof j);
