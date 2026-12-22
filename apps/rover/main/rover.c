@@ -517,7 +517,8 @@ static void step(app_t *a, float dt)
  * in rover_dev.txt (dev_read). Nothing is kept: the drives never end. */
 #define BENCH_FRAMES 24
 /* as it was; each change alone; all of them */
-static const uint8_t BENCH_MODE[] = { 0, RVR_FAST, RVR_BESIDE, RVR_RUNS, RVR_FAST | RVR_BESIDE | RVR_RUNS };
+static const uint8_t BENCH_MODE[] = { 0, RVR_FAST, RVR_RUNS, RVR_RUNS | RVR_WHOLE, RVR_FAST | RVR_BESIDE | RVR_RUNS,
+                                      RVR_FAST | RVR_BESIDE | RVR_RUNS | RVR_WHOLE };
 #define BENCH_MODES ((int)(sizeof BENCH_MODE))
 
 typedef struct {
@@ -592,10 +593,10 @@ static void bench(app_t *a)
         int f = free_slot(a);
         if (f >= 0) {
             __atomic_store_n(&a->fst[f], F_BUSY, __ATOMIC_RELEASE);
-            rvr_mode = normal | RVR_PROBE;
+            rvr_mode = normal | RVR_WHOLE | RVR_PROBE;
             render(a, f, 0, false);
-            aos_hal_log("rover", "bench %s, the ground on one core alone: %u us, again %u, written nowhere %u, all covered %u",
-                        WORLD_LOG[k], (unsigned)rvr_probe[RVR_P_PLAIN], (unsigned)rvr_probe[RVR_P_AGAIN],
+            aos_hal_log("rover", "bench %s, the ground on one core alone: by runs %u us, column by column %u, written nowhere %u, all covered %u",
+                        WORLD_LOG[k], (unsigned)rvr_probe[RVR_P_PLAIN], (unsigned)rvr_probe[RVR_P_SINGLE],
                         (unsigned)rvr_probe[RVR_P_NOWRITE], (unsigned)rvr_probe[RVR_P_COVERED]);
         }
         aos_hal_log("rover", "bench %s: %u triangles, %u k samples a frame, %u k worked out", WORLD_LOG[k],

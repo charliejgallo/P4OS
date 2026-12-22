@@ -182,11 +182,29 @@ The old way is 2 to 3 ms slower in this build than in the first one (the
 table above), so the honest gain is against that one: 1.8 ms in Óxido and
 3.7 to 4.5 in the others, 6 to 13%. A third of the samples worked out took
 only 15-26% off the ground's time: it still costs 90-115 cycles for each
-column and line, worked out or not, and where they go is not known yet.
-That is what the bench's last line on each planet is for: the ground alone
-on one core, as it is; again at once; with its pixels written to a line of
-internal RAM; and with every column covered (`RVR_PROBE`). Not run on the
-board yet.
+column and line, worked out or not.
+
+**Where the ground's time goes.** `RVR_PROBE`, the bench's last line on each
+planet, draws the ground of one frame alone on one core in several ways
+(the board, 2026-12-22, ms, the best of three):
+
+| | Óxido | Escarcha | Espora | Brasa | Prisma |
+|---|---|---|---|---|---|
+| the ground | 19.7 | 20.2 | 17.1 | 17.9 | 20.5 |
+| its pixels written to a line of internal RAM | 18.9 | 19.5 | 15.8 | 17.3 | 19.7 |
+| every column covered (the loop, nothing drawn) | 2.5 | 2.3 | 2.2 | 2.2 | 2.3 |
+
+Drawing it a second time at once took the same. So writing the frame is 3-7%
+and going through the columns 11-13%. The map's reads do not look like the
+rest either, by a model of the chip's data caches (64 KB and 256 KB, LRU,
+run over the same reads in the simulator, not measured): of some 30 000
+reads a frame 9-13% would reach PSRAM, 2 or 3 ms. What is left is the work
+on each column that is still open, some 90 000 a frame.
+
+`RVR_WHOLE` is a try at that: near the eye a texel's whole run of columns is
+found at once and drawn, and each column is only asked how far down it is
+open. The same picture. In the simulator it is somewhat slower than column
+by column, so it is not on; the bench measures both. Not run on the board yet.
 
 **The bench.** "bench" in `/data/rover_dev.txt` makes the app, when it
 opens, drive itself over the five planets with a fixed step and time the
