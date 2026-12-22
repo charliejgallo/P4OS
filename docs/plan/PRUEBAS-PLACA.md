@@ -5,6 +5,25 @@ simulador, contra servidores falsos en la Mac. Este archivo junta, en un solo
 lugar, lo que **sólo la placa puede confirmar**, para ir tachando a medida que
 se prueba.
 
+## Optimización del firmware (2026-12-21)
+
+- [x] **El reposo no dibuja lo tapado** (`ac7a55f0`): `swdraw` y `lvgl`
+      juntos usaban 38,4 % de un núcleo con la placa quieta; ahora 1,2 %.
+      Redibujar entera la pantalla de reposo: 206 ms antes, 98 después.
+- [x] **Las fuentes comprimidas** (`743ca489`, `e8f4c994`): el firmware pesa
+      833 KB menos y arranca bien; 12 fuentes abiertas al arrancar, la peor
+      en 14 ms; las pilas de `swdraw` con 2 788 bytes libres.
+- [x] **Los avisos perdidos del C6** (`a7d49b06`): con el contador
+      corregido, 0 en los primeros 6 minutos (Wi-Fi, Zigbee y MQTT
+      andando); el de antes marcaba uno cada 11 s, casi todos falsos. La
+      espera queda en tandas de 100 ms.
+- [ ] A ojo: entrar y salir del reposo y del bloqueo; el texto de Ajustes,
+      Archivos y las apps de la tarjeta, sin letras faltantes ni tirones.
+- [ ] El Programador grabando un ESP32 con su auxiliar (vienen comprimidos;
+      los 15 son iguales a los de la librería, comparados en la Mac).
+- [ ] Casi 1 s del arranque se va entre "boot stage: usb" y "P4OS up", sin
+      explicar todavía.
+
 ## ESP-IDF fijado (2026-12-16)
 
 - [x] **IDF v5.5.7**: el firmware cae en la placa y vuelve solo al

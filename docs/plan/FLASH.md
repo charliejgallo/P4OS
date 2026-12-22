@@ -9,6 +9,24 @@ italiano. Una placa en alemán sin el pack en la tarjeta muestra el inglés
 hasta que esté. El firmware pasó de 7 921 872 a 7 555 664 bytes: **358 KB
 menos, 767 KB libres (9 %)**. Lo demás sigue sin moverse.
 
+**Hecho el 2026-12-21: las fuentes y los auxiliares del Programador,
+comprimidos.** Los dibujos de las letras de las 19 fuentes (Inter, mono e
+íconos) pasaron de 1 507 KB a 750 KB con deflate (`tools/font_z.py`, que los
+generadores llaman solos), y los 15 auxiliares de `esp-serial-flasher` de 111
+KB a 44 (`tools/gen_flasher_stubs.py`; `tools/build_fw.sh` avisa si la
+librería cambió). El firmware pasó de 7 167 904 a 6 334 624 bytes: **833 KB
+menos, 24 % libre**. Cada fuente se abre en PSRAM la primera vez que se mide
+una letra suya (1 a 15 ms) y queda abierta (`components/aos_fonts/aos_font_z.c`).
+No cuesta mucha PSRAM porque las constantes del firmware ya se copiaban ahí al
+arrancar: con 12 fuentes abiertas, en reposo, quedaron 10,58 MB libres contra
+10,70 antes. Lo abierto se cuenta en el Monitor junto con las constantes.
+
+Lo que sigue, estimado sobre el binario ese día y sin hacer: los nombres de
+las funciones que usan las apps como números (~65 KB, cambia el cargador), los
+formatos de mezcla de LVGL que nadie usa (AL88, I1 y ARGB8888 premultiplicado
+como destino, ~35 KB, con cuidado por el QR y las apps de terceros),
+`BLAKE2_NO_UNROLLING` en monocypher (~15 KB) y PicoTTS a la tarjeta (~150 KB).
+
 ## Dónde estamos
 
 - `p4os.bin`: 7 921 024 bytes. La partición de la app (`ota_0` y `ota_1`,

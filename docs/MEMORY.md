@@ -139,6 +139,13 @@ first). Espressif publishes the .espdl, not how it was exported: we would
 quantize it ourselves (PaddleOCR to ONNX, esp-ppq with our own pictures)
 and compare it with theirs in the simulator (`ve_check.sh`).
 
+**Since 2026-12-21** the fonts' bitmaps are deflated among the constants
+(0.75 MB less there) and each font takes its own size from the heap once
+something is written with it (`aos_font_z.c`): the heap starts at 25.6 MB,
+and the first screens open about a dozen of the 19 fonts, 1.0 MB. They are
+opened in the interface's thread, when text is measured: in the draw threads
+the decompressor left 920 bytes of their 4 KB stacks.
+
 ## The panel's three frame buffers (2026-09-29)
 
 The DPI has three frame buffers of 1.8 MB each in PSRAM, 5.5 MB in all:

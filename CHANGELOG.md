@@ -26,6 +26,14 @@
   port reads clean and a pendrive reads at full speed, and about 12 KB more
   internal RAM stay free. P4OS's copy of the host library stays as it was:
   v5.5.7's changes to it brought that garbage back.
+- **A board left alone rests**: standby and the lock screen went on
+  redrawing what they covered 65 times a second, 38 % of a core for as long
+  as the board was idle; now 1.2 %. The lock screen's hint breathes for 30
+  seconds after it shows or is touched, and then stays still.
+- **833 KB less firmware**, with nothing taken out: the fonts and the
+  Programmer's flasher stubs are deflated in the flash, and each font is
+  opened into PSRAM the first time it is used (1 to 15 ms). 24 % of the
+  app's partition is free, up from 14.
 
 ## 0.41.0 — 2026-12-13
 
