@@ -586,6 +586,18 @@ static void bench(app_t *a)
                         WORLD_LOG[k], BENCH_MODE[m], t[0], t[2], t[3], t[4], t[5], t[1], t[6], (unsigned)b[m].sum,
                         b[m].sum == b[0].sum ? "" : " DIFFERENT");
         }
+        /* where the ground's time goes, with nothing else on (the panel has
+         * its frame by now) */
+        aos_hal_worker_sleep(60);
+        int f = free_slot(a);
+        if (f >= 0) {
+            __atomic_store_n(&a->fst[f], F_BUSY, __ATOMIC_RELEASE);
+            rvr_mode = normal | RVR_PROBE;
+            render(a, f, 0, false);
+            aos_hal_log("rover", "bench %s, the ground on one core alone: %u us, again %u, written nowhere %u, all covered %u",
+                        WORLD_LOG[k], (unsigned)rvr_probe[RVR_P_PLAIN], (unsigned)rvr_probe[RVR_P_AGAIN],
+                        (unsigned)rvr_probe[RVR_P_NOWRITE], (unsigned)rvr_probe[RVR_P_COVERED]);
+        }
         aos_hal_log("rover", "bench %s: %u triangles, %u k samples a frame, %u k worked out", WORLD_LOG[k],
                     (unsigned)(tris / (BENCH_FRAMES * BENCH_MODES)), (unsigned)(samples / BENCH_FRAMES / 1000),
                     (unsigned)(worked / BENCH_FRAMES / 1000));

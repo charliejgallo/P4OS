@@ -146,7 +146,8 @@ over+hud 4.3, the presentation 12.0 beside it.
 
 **What a texel costs (2026-12-22).** Two thirds of that frame were the
 ground and the sky, some 120-140 cycles a sample. The suspect was PSRAM,
-where every buffer is; the bench below, on the board, said otherwise:
+where every buffer is, and writing the frame there; the bench below, on
+the board, said that the writing was not it:
 
 | the frame, ms (as it was in the first row) | Óxido | Escarcha | Espora | Brasa | Prisma |
 |---|---|---|---|---|---|
@@ -156,7 +157,7 @@ where every buffer is; the bench below, on the board, said otherwise:
 | the triangles on one core beside the ground on the other | 28.3 | 32.1 | 34.9 | 27.2 | 30.3 |
 
 The strips lost 1.6 to 3.8 ms against the row above them: they are gone.
-The cost was the arithmetic, so there is less of it:
+What was done instead, less arithmetic:
 
 - **a texel is worked out once** for all the columns in a row that see it
   (ten of them at 50 m): some 28 000 a frame, where 92 000 were. The
@@ -169,7 +170,23 @@ The cost was the arithmetic, so there is less of it:
   going through all three thousand a frame; the instruments' discs and
   rings work out a distance only at their edges.
 
-The picture is the same, pixel for pixel. Not measured on the board yet.
+The picture is the same, pixel for pixel. On the board, the second build:
+
+| the frame, ms | Óxido | Escarcha | Espora | Brasa | Prisma |
+|---|---|---|---|---|---|
+| the old way, in this build | 31.0 | 35.2 | 38.9 | 30.2 | 33.8 |
+| a texel worked out once, alone | 26.4 | 30.3 | 32.6 | 24.6 | 27.9 |
+| all of it (what the app does) | 27.3 | 29.0 | 31.5 | 24.1 | 27.5 |
+
+The old way is 2 to 3 ms slower in this build than in the first one (the
+table above), so the honest gain is against that one: 1.8 ms in Óxido and
+3.7 to 4.5 in the others, 6 to 13%. A third of the samples worked out took
+only 15-26% off the ground's time: it still costs 90-115 cycles for each
+column and line, worked out or not, and where they go is not known yet.
+That is what the bench's last line on each planet is for: the ground alone
+on one core, as it is; again at once; with its pixels written to a line of
+internal RAM; and with every column covered (`RVR_PROBE`). Not run on the
+board yet.
 
 **The bench.** "bench" in `/data/rover_dev.txt` makes the app, when it
 opens, drive itself over the five planets with a fixed step and time the

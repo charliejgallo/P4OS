@@ -41,6 +41,7 @@ static rw_split_fn s_split;
 int rvr_mode = RVR_FAST | RVR_BESIDE | RVR_RUNS;
 /* s_yb and s_hd, what the columns' loops touch all the time: in internal RAM
  * (3 KB) where there is room, else in PSRAM */
+uint32_t rvr_probe[RVR_P_N];
 static int16_t  *s_yb_slow, *s_hd_slow, *s_yb_fast, *s_hd_fast;
 static uint16_t  s_pal[NB][NDEP][NSH];
 float rvr_sin_tab[1024];
@@ -230,6 +231,8 @@ typedef struct {
     rv_prep_fn        prep;     /* the first half runs it before its strips */
     void             *prep_arg;
     uint32_t          us_prep;
+    int               stride;   /* the frame's columns a row (0: the probe's, every row the same) */
+    bool              covered;  /* the probe's: nothing is open */
     uint16_t          cloud[16];    /* the clouds' tints, by thickness */
 } job_t;
 
@@ -243,10 +246,10 @@ static void snapshot(int k, int x0, int x1)
 static void ground_cols(job_t *j, int part, int x0, int x1)
 {
     const rv_proj_t *p = j->p;
-    int H = p->H, W = p->W;
+    int H = p->H, W = j->stride;
     int16_t *yb = s_yb, *hd = s_hd;
     for (int x = x0; x < x1; x++) {
-        yb[x] = (int16_t)H;
+        yb[x] = j->covered ? 0 : (int16_t)H;
         hd[x] = -32000;
     }
     int open = x1 - x0;
@@ -261,7 +264,7 @@ static void ground_cols(job_t *j, int part, int x0, int x1)
     /* the lowest any column here may still be open to: rows only go up, so
      * an old value is never too small. Every eighth line it is looked at
      * again, and a line that could not reach it is left out whole. */
-    int low = H, look = 0;
+    int low = H, look = j->covered ? RV_MAXL : 0;
     for (int li = j->l0; li < j->nl && open > 0; li++) {
         const line_t *L = &s_line[li];
         while (slice < RV_SLICES && L->z >= SLICE_Z[slice]) snapshot(slice++, x0, x1);
@@ -284,12 +287,12 @@ static void ground_cols(job_t *j, int part, int x0, int x1)
             for (int x = x0; x < x1; x++)
                 if (yb[x] > low) low = yb[x];
         }
-        if (low <= ylim) continue;
+        if (low <= ylim && !j->covered) continue;
         /* Near the eye many columns in a row see the same texel (ten of them
          * at 50 m), and its height on the frame and its colour are the same
          * for all: worked out once. Where a grain is drawn on the ground, the
-         * same quarter of a texel. On the board the arithmetic was the
-         * ground's cost, 120 cycles a column and line, not the memory. */
+         * same quarter of a texel. On the board it takes
+         * 15-26% off the ground's time (README, "What a texel costs"). */
         int ks = L->grain ? 14 : 16;
         uint32_t ku = ~0u, kv = ~0u, t = 0;
         int h = 0, yh = 0;
@@ -585,6 +588,27 @@ static void ground_sky(void *arg, int part)
     j->us_sky[part] = j->t_done[part] - b;
 }
 
+static void probe(const job_t *j)
+{
+    uint16_t *line = (uint16_t *)rv_malloc_fast((size_t)j->p->W * 2);
+    for (int i = 0; i < RVR_P_N; i++) rvr_probe[i] = ~0u;
+    for (int n = 0; n < 3; n++)
+        for (int i = 0; i < RVR_P_N; i++) {
+            job_t k = *j;
+            if (i == RVR_P_NOWRITE) {
+                if (!line) continue;
+                k.out = line;
+                k.stride = 0;
+            }
+            k.covered = i == RVR_P_COVERED;
+            uint32_t t = rvr_now_us();
+            ground_cols(&k, 0, 0, j->p->W);
+            t = rvr_now_us() - t;
+            if (t < rvr_probe[i]) rvr_probe[i] = t;
+        }
+    rv_free_fast(line);
+}
+
 static void over_half(void *arg, int part)
 {
     job_t *j = (job_t *)arg;
@@ -677,6 +701,7 @@ void rvr_frame(const rw_world_t *w, const rv_cam_t *cam, const rv_proj_t *p, uin
     j.cam = cam;
     j.p = p;
     j.out = out;
+    j.stride = p->W;
     j.over = over;
     j.over_arg = over_arg;
     j.prep = prep;
@@ -823,6 +848,7 @@ void rvr_frame(const rw_world_t *w, const rv_cam_t *cam, const rv_proj_t *p, uin
         j.nbody++;
     }
 
+    if (rvr_mode & RVR_PROBE) probe(&j);
     uint32_t t1 = rvr_now_us();
     j.xs = ((int)((float)p->W * s_share_g) + 1) & ~1;
     j.t_start = t1;
