@@ -65,10 +65,9 @@ typedef void (*rv_prep_fn)(void *arg);
 /* How a frame is drawn; the picture is the same in every one of them. For
  * the bench: 0 is the engine as it was in the 0.41.0 */
 enum {
-    RVR_STRIPS = 1,             /* the ground and the sky in strips, through internal RAM */
-    RVR_FAST   = 2,             /* the columns' state in internal RAM */
-    RVR_BESIDE = 4,             /* 'prep' beside the ground, not before it */
-    RVR_NARROW = 8,             /* strips of 16 columns, not 32 */
+    RVR_FAST   = 1,             /* the columns' state in internal RAM */
+    RVR_BESIDE = 2,             /* 'prep' beside the ground, not before it */
+    RVR_RUNS   = 4,             /* a texel worked out once for all the columns in a row that see it */
 };
 extern int rvr_mode;
 

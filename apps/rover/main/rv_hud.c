@@ -54,13 +54,32 @@ static void ring(uint16_t *out, int W, int Y0, int Y1, float cx, float cy, float
         }
         if (xa < x0) xa = x0;
         if (xb > x1) xb = x1;
+        /* and the pixels that are surely whole: no distance to work out */
+        int wa = x1, wb = x1;
+        if (dy2 < full_out && (r1 <= 0 || dy2 >= full_in)) {
+            float in = sqrtf(full_out - dy2) - 1.0f;
+            if (in > 1.0f) {
+                wa = (int)(cx - in) + 1;
+                wb = (int)(cx + in) - 1;
+                if (wa < xa) wa = xa;
+                if (wb > xb) wb = xb;
+            }
+        }
         for (int x = xa; x < xb; x++) {
             if (x >= ha && x < hb) {
                 x = hb - 1;
                 continue;
             }
+            if (x >= wa && x < wb) {
+                if (a >= 32)
+                    for (; x < wb; x++) o[x] = c;
+                else
+                    for (; x < wb; x++) o[x] = rvr_blend(o[x], c, a);
+                x--;
+                continue;
+            }
             float dx = (float)x + 0.5f - cx;
-            float d2 = dx * dx + dy * dy;
+            float d2 = dx * dx + dy2;
             if (d2 >= out2 || (r1 > 0 && d2 <= in2)) continue;
             if (d2 <= full_out && (r1 <= 0 || d2 >= full_in)) {
                 o[x] = rvr_blend(o[x], c, a);

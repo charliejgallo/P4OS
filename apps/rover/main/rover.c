@@ -516,10 +516,8 @@ static void step(app_t *a, float dt)
  * build to the next unless the picture was meant to. Asked for with "bench"
  * in rover_dev.txt (dev_read). Nothing is kept: the drives never end. */
 #define BENCH_FRAMES 24
-/* as it was; the columns' state in internal RAM; the strips; the strips
- * narrower; the things beside; all of it */
-static const uint8_t BENCH_MODE[] = { 0, RVR_FAST, RVR_STRIPS | RVR_FAST, RVR_STRIPS | RVR_FAST | RVR_NARROW,
-                                      RVR_BESIDE, RVR_STRIPS | RVR_FAST | RVR_BESIDE };
+/* as it was; each change alone; all of them */
+static const uint8_t BENCH_MODE[] = { 0, RVR_FAST, RVR_BESIDE, RVR_RUNS, RVR_FAST | RVR_BESIDE | RVR_RUNS };
 #define BENCH_MODES ((int)(sizeof BENCH_MODE))
 
 typedef struct {
@@ -544,7 +542,7 @@ static void bench(app_t *a)
         a->intro_t = 0;
         bench_t b[BENCH_MODES];
         memset(b, 0, sizeof b);
-        uint64_t tris = 0, samples = 0;
+        uint64_t tris = 0, samples = 0, worked = 0;
         for (int n = 0; n < BENCH_FRAMES && !aos_hal_worker_should_stop(); n++) {
             for (int s = 0; s < 12; s++) step(a, 1.0f / 30.0f);
             for (int m = 0; m < BENCH_MODES; m++) {
@@ -564,7 +562,8 @@ static void bench(app_t *a)
                 b[m].world += a->perf_ground_us;
                 b[m].over += a->perf_over_us;
                 tris += a->perf_tris;
-                samples += a->perf_samples;
+                if (!m) samples += a->perf_samples;
+                if (m == BENCH_MODES - 1) worked += a->perf_samples;
                 uint32_t h = b[m].sum;
                 const uint16_t *px = a->fr[i];
                 for (int q = 0; q < a->W * a->H; q++) h = (h ^ px[q]) * 16777619u;
@@ -587,8 +586,9 @@ static void bench(app_t *a)
                         WORLD_LOG[k], BENCH_MODE[m], t[0], t[2], t[3], t[4], t[5], t[1], t[6], (unsigned)b[m].sum,
                         b[m].sum == b[0].sum ? "" : " DIFFERENT");
         }
-        aos_hal_log("rover", "bench %s: %u triangles, %u k samples a frame", WORLD_LOG[k],
-                    (unsigned)(tris / (BENCH_FRAMES * BENCH_MODES)), (unsigned)(samples / (BENCH_FRAMES * BENCH_MODES) / 1000));
+        aos_hal_log("rover", "bench %s: %u triangles, %u k samples a frame, %u k worked out", WORLD_LOG[k],
+                    (unsigned)(tris / (BENCH_FRAMES * BENCH_MODES)), (unsigned)(samples / BENCH_FRAMES / 1000),
+                    (unsigned)(worked / BENCH_FRAMES / 1000));
     }
     rvr_mode = normal;
     a->dev_bench = false;

@@ -144,24 +144,32 @@ samples), with what is listed below in: **32.9-38.1 fps, 34.9 the
 median**; a frame 28.2 ms: things 4.5 (504 triangles), ground+sky 17.3,
 over+hud 4.3, the presentation 12.0 beside it.
 
-**In strips (2026-12-22, not measured on the board yet).** Two thirds of
-that frame were the ground and the sky, some 140 cycles a sample, with
-every buffer in PSRAM, and one core idle while the other made the
-triangles. Now:
+**What a texel costs (2026-12-22).** Two thirds of that frame were the
+ground and the sky, some 120-140 cycles a sample. The suspect was PSRAM,
+where every buffer is; the bench below, on the board, said otherwise:
 
-- the ground and the sky are drawn in strips of 32 columns in internal RAM
-  (18 KB a core) and copied to the frame a row at a time; each core takes
-  the next strip nobody has, so they end together without guessing a cut;
-- the columns' state (3 KB) is in internal RAM too;
+| the frame, ms (as it was in the first row) | Óxido | Escarcha | Espora | Brasa | Prisma |
+|---|---|---|---|---|---|
+| as it was | 29.1 | 33.1 | 36.0 | 27.8 | 31.3 |
+| the columns' state (3 KB) in internal RAM | 28.1 | 32.7 | 35.8 | 27.7 | 30.2 |
+| the ground in strips of 32 columns through internal RAM | 32.4 | 35.6 | 37.6 | 30.7 | 34.0 |
+| the triangles on one core beside the ground on the other | 28.3 | 32.1 | 34.9 | 27.2 | 30.3 |
+
+The strips lost 1.6 to 3.8 ms against the row above them: they are gone.
+The cost was the arithmetic, so there is less of it:
+
+- **a texel is worked out once** for all the columns in a row that see it
+  (ten of them at 50 m): some 28 000 a frame, where 92 000 were. The
+  clouds' the same;
 - the triangles, the effects and the instruments' state are made on one
-  core while the other is already at the ground;
+  core while the other is already at the ground, whose cut allows for it;
+- the columns' state is in internal RAM (why: the innermost loops read and
+  write it for every sample; without room it is in PSRAM as before);
 - the props about the camera are a list, made again every 40 m, instead of
-  going through all three thousand a frame; the rings and discs of the
-  instruments look only at the pixels their rows can have.
+  going through all three thousand a frame; the instruments' discs and
+  rings work out a distance only at their edges.
 
-Why internal RAM: the drawing's innermost loops write there; it is asked
-for when the app opens, given back when it closes, and without it the
-frame is drawn straight into PSRAM as before.
+The picture is the same, pixel for pixel. Not measured on the board yet.
 
 **The bench.** "bench" in `/data/rover_dev.txt` makes the app, when it
 opens, drive itself over the five planets with a fixed step and time the

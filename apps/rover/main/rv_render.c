@@ -38,15 +38,10 @@ static int       s_nlz;
 static int       s_capw, s_caph;
 static int       s_occ_w;
 static rw_split_fn s_split;
-int rvr_mode = RVR_STRIPS | RVR_FAST | RVR_BESIDE;
-/* What the columns' loops touch all the time, in internal RAM (3 KB); and a
- * strip of the frame for each core, 32 columns wide (18 KB each), so that a
- * strip's ground and sky are drawn without going to PSRAM for each run of
- * pixels, and leave for the frame a row at a time. NULL where there is no
- * room: PSRAM, or straight into the frame, as before. */
-#define STRIP_W 32
+int rvr_mode = RVR_FAST | RVR_BESIDE | RVR_RUNS;
+/* s_yb and s_hd, what the columns' loops touch all the time: in internal RAM
+ * (3 KB) where there is room, else in PSRAM */
 static int16_t  *s_yb_slow, *s_hd_slow, *s_yb_fast, *s_hd_fast;
-static uint16_t *s_strip[2];
 static uint16_t  s_pal[NB][NDEP][NSH];
 float rvr_sin_tab[1024];
 
@@ -86,7 +81,6 @@ bool rvr_init(int maxW, int maxH)
     s_hd = s_hd_slow = (int16_t *)rv_malloc((size_t)maxW * 2);
     s_yb_fast = (int16_t *)rv_malloc_fast((size_t)maxW * 2);
     s_hd_fast = (int16_t *)rv_malloc_fast((size_t)maxW * 2);
-    for (int i = 0; i < 2; i++) s_strip[i] = (uint16_t *)rv_malloc_fast((size_t)STRIP_W * maxH * 2);
     s_occ = (int16_t *)rv_malloc((size_t)maxW * 2 * RV_SLICES);
     s_gcol = (uint8_t *)rv_malloc((size_t)maxW);
     s_line = (line_t *)rv_malloc(sizeof(line_t) * RV_MAXL);
@@ -108,10 +102,6 @@ void rvr_free(void)
     rv_free_fast(s_yb_fast);
     rv_free_fast(s_hd_fast);
     s_yb_slow = s_hd_slow = s_yb_fast = s_hd_fast = NULL;
-    for (int i = 0; i < 2; i++) {
-        rv_free_fast(s_strip[i]);
-        s_strip[i] = NULL;
-    }
     rv_free(s_occ);
     rv_free(s_gcol);
     rv_free(s_line);
@@ -226,7 +216,6 @@ typedef struct {
     int               nl, l0;
     int               camh;     /* units */
     int               top_u;    /* the highest anything is, units */
-    int               liq_u;    /* the pools' surface, units */
     uint16_t          fog, sky_top, cloud_lit, cloud_dark, sun_col, neb_a, neb_b;
     float             sun_x, sun_y, sun_r;
     bool              sun_on, moon;
@@ -240,17 +229,9 @@ typedef struct {
     uint32_t          us_gnd[2], us_sky[2];
     rv_prep_fn        prep;     /* the first half runs it before its strips */
     void             *prep_arg;
-    int               next;     /* the next strip nobody has taken */
-    int               strip_w;  /* 0: the two halves, straight into the frame */
+    uint32_t          us_prep;
     uint16_t          cloud[16];    /* the clouds' tints, by thickness */
 } job_t;
-
-/* Where columns x0.. of the frame are drawn: o + y * stride + x is column x
- * of row y, x counted across the whole frame */
-typedef struct {
-    uint16_t *o;
-    int       stride;
-} view_t;
 
 static void snapshot(int k, int x0, int x1)
 {
@@ -259,10 +240,10 @@ static void snapshot(int k, int x0, int x1)
 }
 
 /* The planet: columns x0..x1-1 */
-static void ground_cols(job_t *j, int part, view_t vw, int x0, int x1)
+static void ground_cols(job_t *j, int part, int x0, int x1)
 {
     const rv_proj_t *p = j->p;
-    int H = p->H, W = vw.stride;
+    int H = p->H, W = p->W;
     int16_t *yb = s_yb, *hd = s_hd;
     for (int x = x0; x < x1; x++) {
         yb[x] = (int16_t)H;
@@ -273,9 +254,10 @@ static void ground_cols(job_t *j, int part, view_t vw, int x0, int x1)
     float hor = p->hor;
     float camh = (float)j->camh;
     uint16_t fog = j->fog, sunc = j->sun_col;
+    bool runs = (rvr_mode & RVR_RUNS) != 0;
     const uint8_t *gcol = s_gcol;
     int slice = 0;
-    uint16_t *out = vw.o;
+    uint16_t *out = j->out;
     /* the lowest any column here may still be open to: rows only go up, so
      * an old value is never too small. Every eighth line it is looked at
      * again, and a line that could not reach it is left out whole. */
@@ -303,42 +285,61 @@ static void ground_cols(job_t *j, int part, view_t vw, int x0, int x1)
                 if (yb[x] > low) low = yb[x];
         }
         if (low <= ylim) continue;
-        int yliq = (int)(base - (float)j->liq_u * kf) - 1;
+        /* Near the eye many columns in a row see the same texel (ten of them
+         * at 50 m), and its height on the frame and its colour are the same
+         * for all: worked out once. Where a grain is drawn on the ground, the
+         * same quarter of a texel. On the board the arithmetic was the
+         * ground's cost, 120 cycles a column and line, not the memory. */
+        int ks = L->grain ? 14 : 16;
+        uint32_t ku = ~0u, kv = ~0u, t = 0;
+        int h = 0, yh = 0;
+        uint16_t raw = 0, far = 0;
+        bool done = false;
         for (int x = x0; x < x1; x++, u += du, v += dv) {
             int yt = yb[x];
             if (yt <= ylim) continue;
-            uint32_t t = map[rvw_idx(((uint32_t)u >> 16) & mk, ((uint32_t)v >> 16) & mk, lg)];
-            int h = (int)((t >> 16) & RW_HMASK);
-            int y;
+            uint32_t nu = (uint32_t)u >> ks, nv = (uint32_t)v >> ks;
+            if (nu != ku || nv != kv || !runs) {
+                ku = nu;
+                kv = nv;
+                t = map[rvw_idx(((uint32_t)u >> 16) & mk, ((uint32_t)v >> 16) & mk, lg)];
+                h = (int)((t >> 16) & RW_HMASK);
+                yh = (int)(base - (float)h * kf);
+                done = false;
+                samples++;
+            }
+            int y = yh;
+            if (y >= yt) continue;
             uint16_t c;
             if (t & RW_LIQUID) {
-                if (yt <= yliq) continue;
                 int d5 = (int)(t & 31), nz = (int)((t >> 5) & 63);
-                y = (int)(base - (float)h * kf);
-                samples++;
-                if (y >= yt) continue;
                 int si = (nz + sh + (x >> 3)) & (NSH - 1);
                 c = pal[(d5 >> 2) * NSH + si];
                 if (gl && gcol[x]) c = rvr_blend(c, sunc, (gcol[x] * gl) >> 5);
+                if (fa) c = rvr_blend(c, fog, fa);
                 water++;
             } else {
-                y = (int)(base - (float)h * kf);
-                samples++;
-                if (y >= yt) continue;
-                c = (uint16_t)t;
-                /* near the eye a texel is many pixels: a grain of quarter
-                 * texels keeps the ground from turning into tiles */
-                if (L->grain) {
-                    uint32_t gh = (((uint32_t)u >> 14) * 0x9E3779B1u) ^ (((uint32_t)v >> 14) * 0x85EBCA77u);
-                    gh ^= gh >> 15;
-                    int k = (int)(gh & 7) - 3;
-                    if (k > 0) c = rvr_blend(c, 0xFFFF, (k * L->grain) >> 3);
-                    else if (k < 0) c = rvr_blend(c, 0, (-k * L->grain) >> 3);
+                if (!done) {
+                    done = true;
+                    raw = (uint16_t)t;
+                    /* near the eye a texel is many pixels: a grain of quarter
+                     * texels keeps the ground from turning into tiles */
+                    if (L->grain) {
+                        uint32_t gh = (((uint32_t)u >> 14) * 0x9E3779B1u) ^ (((uint32_t)v >> 14) * 0x85EBCA77u);
+                        gh ^= gh >> 15;
+                        int k = (int)(gh & 7) - 3;
+                        if (k > 0) raw = rvr_blend(raw, 0xFFFF, (k * L->grain) >> 3);
+                        else if (k < 0) raw = rvr_blend(raw, 0, (-k * L->grain) >> 3);
+                    }
+                    far = fa ? rvr_blend(raw, fog, fa) : raw;
                 }
+                c = far;
                 /* a wall or a cliff: what rose since the last sample in this column */
-                if (h - hd[x] > 40 && yt - y > 2 && hd[x] > -32000) c = rvr_blend(c, 0, 9);
+                if (h - hd[x] > 40 && yt - y > 2 && hd[x] > -32000) {
+                    c = rvr_blend(raw, 0, 9);
+                    if (fa) c = rvr_blend(c, fog, fa);
+                }
             }
-            if (fa) c = rvr_blend(c, fog, fa);
             if (y < 0) {
                 y = 0;
                 open--;
@@ -357,7 +358,7 @@ static void ground_cols(job_t *j, int part, view_t vw, int x0, int x1)
 }
 
 /* A moon or a giant on columns x0..x1-1, where the sky shows */
-static void draw_body(const job_t *j, const body_t *b, view_t vw, int x0, int x1)
+static void draw_body(const job_t *j, const body_t *b, int x0, int x1)
 {
     const int16_t *yb = s_yb;
     float R = b->r * (b->rr > 0 ? b->rr : 1.0f) + 1.0f;
@@ -377,7 +378,7 @@ static void draw_body(const job_t *j, const body_t *b, view_t vw, int x0, int x1
         if (ya3 < 0) ya3 = 0;
         if (yz3 > j->p->H) yz3 = j->p->H;
         for (int y = ya3; y < yz3; y++) {
-            uint16_t *row = vw.o + (size_t)y * vw.stride;
+            uint16_t *row = j->out + (size_t)y * j->p->W;
             float dy = (float)y + 0.5f - b->sy;
             for (int x = xa3; x < xz3; x++) {
                 if (y >= yb[x]) continue;
@@ -394,7 +395,7 @@ static void draw_body(const job_t *j, const body_t *b, view_t vw, int x0, int x1
         return;
     }
     for (int y = ya; y < yz; y++) {
-        uint16_t *row = vw.o + (size_t)y * vw.stride;
+        uint16_t *row = j->out + (size_t)y * j->p->W;
         float my = ((float)y + 0.5f - b->sy) * ir;
         for (int x = xa; x < xz; x++) {
             if (y >= yb[x]) continue;
@@ -448,11 +449,11 @@ static void draw_body(const job_t *j, const body_t *b, view_t vw, int x0, int x1
 }
 
 /* The sky over what the ground left, columns x0..x1-1 */
-static void sky_cols(const job_t *j, view_t vw, int x0, int x1)
+static void sky_cols(const job_t *j, int x0, int x1)
 {
     const rv_proj_t *p = j->p;
     const rw_world_t *w = j->w;
-    int W = vw.stride;
+    int W = p->W;
     int16_t *yb = s_yb;
     int ymax = 0;
     for (int x = x0; x < x1; x++)
@@ -461,10 +462,10 @@ static void sky_cols(const job_t *j, view_t vw, int x0, int x1)
     const uint8_t *cl = rvw_clouds();
     float f = p->f, hor = p->hor;
     uint16_t top = j->sky_top, fog = j->fog;
-    bool neb = w->nebula;
+    bool neb = w->nebula, runs = (rvr_mode & RVR_RUNS) != 0;
     float cloud_h = (neb ? 3000.0f : w->cloud_z) - j->cam->z;
     float drift = j->cam->time * (neb ? 0.5f : 5.0f);
-    uint16_t *out = vw.o;
+    uint16_t *out = j->out;
     for (int y = 0; y < ymax; y++) {
         float e = (hor - (float)y) / f;
         uint16_t sky;
@@ -495,10 +496,22 @@ static void sky_cols(const job_t *j, view_t vw, int x0, int x1)
              * strips) meet changes nothing */
             int32_t u = (int32_t)(bx - p->cxo * p->rx * k) + du * x0;
             int32_t v = (int32_t)(by - p->cxo * p->ry * k) + dv * x0;
+            /* overhead many pixels in a row see the same of the clouds (a
+             * star is a sixteenth of a texel) */
+            int ks = star_a > 0 ? 12 : 16;
+            uint32_t ku = ~0u, kv = ~0u;
+            uint16_t c = sky;
             for (int x = x0; x < x1; x++, u += du, v += dv) {
                 if (y >= yb[x]) continue;
+                uint32_t nu = (uint32_t)u >> ks, nv = (uint32_t)v >> ks;
+                if (nu == ku && nv == kv && runs) {
+                    row[x] = c;
+                    continue;
+                }
+                ku = nu;
+                kv = nv;
                 int d = cl[((((uint32_t)v >> 16) & 255) << 8) | (((uint32_t)u >> 16) & 255)];
-                uint16_t c = sky;
+                c = sky;
                 if (star_a > 0 && (neb || d < 8)) {
                     uint32_t hs = ((uint32_t)u >> 12) * 0x9E3779B1u ^ ((uint32_t)v >> 12) * 0x85EBCA77u;
                     if ((hs >> 24) == 0x5A) c = rvr_blend(c, 0xFFFF, star_a);
@@ -519,7 +532,7 @@ static void sky_cols(const job_t *j, view_t vw, int x0, int x1)
         for (int x = x0; x < x1; x++)
             if (y < yb[x]) row[x] = sky;
     }
-    for (int i = 0; i < j->nbody; i++) draw_body(j, &j->body[i], vw, x0, x1);
+    for (int i = 0; i < j->nbody; i++) draw_body(j, &j->body[i], x0, x1);
     /* the sun or the moon: a glow and a disc */
     if (j->sun_on) {
         float r = j->sun_r, R = r * (j->moon ? 6.0f : 5.0f);
@@ -551,43 +564,25 @@ static void sky_cols(const job_t *j, view_t vw, int x0, int x1)
     }
 }
 
-static void cols(job_t *j, int part, view_t vw, int x0, int x1)
-{
-    uint32_t a = rvr_now_us();
-    ground_cols(j, part, vw, x0, x1);
-    uint32_t b = rvr_now_us();
-    sky_cols(j, vw, x0, x1);
-    j->us_gnd[part] += b - a;
-    j->us_sky[part] += rvr_now_us() - b;
-}
-
-/* The ground and the sky: the frame's two halves, or its strips, each taken
- * by whichever core is free. The first half may have something to make
- * before (the frame's triangles): the other takes strips meanwhile. */
+/* The ground and the sky of a half of the columns. The first half may have
+ * something to make before (the frame's triangles), while the other core is
+ * already at the ground: its half is narrower for it. */
 static void ground_sky(void *arg, int part)
 {
     job_t *j = (job_t *)arg;
-    int W = j->p->W, H = j->p->H;
-    if (!part && j->prep) j->prep(j->prep_arg);
-    if (!j->strip_w) {
-        view_t vw = { j->out, W };
-        cols(j, part, vw, part ? j->xs : 0, part ? W : j->xs);
-    } else {
-        int sw = j->strip_w;
-        uint16_t *buf = s_strip[part];
-        view_t vw;
-        for (int k; (k = __atomic_fetch_add(&j->next, 1, __ATOMIC_RELAXED)) * sw < W;) {
-            int x0 = k * sw, x1 = x0 + sw < W ? x0 + sw : W;
-            vw.o = buf - x0;
-            vw.stride = sw;
-            cols(j, part, vw, x0, x1);
-            size_t n = (size_t)(x1 - x0) * 2;
-            const uint16_t *f = buf;
-            uint16_t *t = j->out + x0;
-            for (int y = 0; y < H; y++, f += sw, t += W) memcpy(t, f, n);
-        }
+    int x0 = part ? j->xs : 0, x1 = part ? j->p->W : j->xs;
+    uint32_t t = rvr_now_us();
+    if (!part && j->prep) {
+        j->prep(j->prep_arg);
+        j->us_prep = rvr_now_us() - t;
+        t += j->us_prep;
     }
+    ground_cols(j, part, x0, x1);
+    uint32_t b = rvr_now_us();
+    sky_cols(j, x0, x1);
     j->t_done[part] = rvr_now_us();
+    j->us_gnd[part] = b - t;
+    j->us_sky[part] = j->t_done[part] - b;
 }
 
 static void over_half(void *arg, int part)
@@ -603,15 +598,16 @@ static void over_half(void *arg, int part)
  * the second half runs on LVGL's core, behind the frame LVGL presents) */
 static float s_share_g = 0.5f, s_share_o = 0.5f;
 
-static void balance(float *share, const job_t *j, int n)
+static void balance(float *share, const job_t *j, int n, uint32_t first)
 {
-    float a = (float)(j->t_done[0] - j->t_start), b = (float)(j->t_done[1] - j->t_start);
+    /* 'first': what the first half does before its share, whatever its size */
+    float a = (float)(j->t_done[0] - j->t_start) - (float)first, b = (float)(j->t_done[1] - j->t_start);
     float n0 = (float)n * *share, n1 = (float)n - n0;
     if (a <= 0 || b <= 0 || n0 < 1 || n1 < 1) return;
     float ra = a / n0, rb = b / n1;
-    float want = rb / (ra + rb);
+    float want = (rb * (float)n - (float)first) / ((ra + rb) * (float)n);
     *share += (want - *share) * 0.25f;
-    if (*share < 0.3f) *share = 0.3f;
+    if (*share < 0.1f) *share = 0.1f;
     if (*share > 0.8f) *share = 0.8f;
 }
 
@@ -688,7 +684,6 @@ void rvr_frame(const rw_world_t *w, const rv_cam_t *cam, const rv_proj_t *p, uin
     bool fast = (rvr_mode & RVR_FAST) && s_yb_fast && s_hd_fast;
     s_yb = fast ? s_yb_fast : s_yb_slow;
     s_hd = fast ? s_hd_fast : s_hd_slow;
-    if ((rvr_mode & RVR_STRIPS) && s_strip[0] && s_strip[1]) j.strip_w = rvr_mode & RVR_NARROW ? STRIP_W / 2 : STRIP_W;
     j.camh = (int)(cam->z * RW_HU);
     j.fog = rvr_565(w->fog);
     j.sky_top = rvr_565(w->sky_top);
@@ -708,7 +703,6 @@ void rvr_frame(const rw_world_t *w, const rv_cam_t *cam, const rv_proj_t *p, uin
     make_lines(p->f, cam->z - ground);
     make_palette(w, cam, cam->z - w->liquid, j.fog, j.sky_top);
     j.top_u = (int)(w->hmax * RW_HU) + 2;
-    j.liq_u = (int)(w->liquid * RW_HU) + 1;
 
     /* the lines: from the first that can show anything to the fog's end. The
      * nearest is where the frame's bottom row meets the highest ground round
@@ -833,8 +827,7 @@ void rvr_frame(const rw_world_t *w, const rv_cam_t *cam, const rv_proj_t *p, uin
     j.xs = ((int)((float)p->W * s_share_g) + 1) & ~1;
     j.t_start = t1;
     if (s_split && s_split(ground_sky, &j)) {
-        /* (the strips balance themselves) */
-        if (!j.strip_w) balance(&s_share_g, &j, p->W);
+        balance(&s_share_g, &j, p->W, j.us_prep);
     } else {
         ground_sky(&j, 0);
         ground_sky(&j, 1);
@@ -843,7 +836,7 @@ void rvr_frame(const rw_world_t *w, const rv_cam_t *cam, const rv_proj_t *p, uin
     j.ys = (int)((float)p->H * s_share_o);
     j.t_start = t2;
     if (s_split && s_split(over_half, &j)) {
-        balance(&s_share_o, &j, p->H);
+        balance(&s_share_o, &j, p->H, 0);
     } else {
         over_half(&j, 0);
         over_half(&j, 1);
