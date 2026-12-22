@@ -654,17 +654,17 @@ static void build_target(lv_obj_t *parent, int32_t w, bool compact)
     lv_obj_t *pc = chip_btn(row, AOS_SYM_SERIAL_PORT, C_TINT, port_cb, &U.port_lbl, NULL);
     lv_obj_t *bc = chip_btn(row, AOS_SYM_SPEEDOMETER, AOS_C_DIM, baud_cb, &U.baud_lbl, "bps");
     U.baud_chip = bc;
-    if (U.land && S.fam != AOS_FLASHER_ESP) {
-        /* no speed to choose: the port and Detectar fit in one row */
-        lv_obj_set_flex_grow(pc, 1);
-    } else if (U.land) {
-        lv_obj_set_flex_grow(pc, 1);
+    /* the port takes what the others leave, and a USB one's name is cut to
+     * it: "usb0 Silicon Labs..." pushed Detectar off the card (2026-12-21) */
+    lv_obj_set_flex_grow(pc, 1);
+    lv_obj_set_flex_grow(U.port_lbl, 1);
+    lv_obj_set_height(U.port_lbl, lv_font_get_line_height(aos_font_small));
+    lv_label_set_long_mode(U.port_lbl, LV_LABEL_LONG_MODE_DOTS);
+    /* landscape with no speed to choose: the port and Detectar fit in one row */
+    if (U.land && S.fam == AOS_FLASHER_ESP) {
         lv_obj_set_flex_grow(bc, 1);
         row = box(c, lv_pct(100), 64);
         lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    } else {
-        lv_obj_t *sp = box(row, 1, 1);
-        lv_obj_set_flex_grow(sp, 1);
     }
     U.detect_btn = pill(row, AOS_SYM_MAGNIFY, _("Detectar"), lv_color_hex(0x2A2340), lv_color_hex(0xC4B5FD), detect_cb, &U.detect_lbl);
     lv_obj_set_height(U.detect_btn, 64);

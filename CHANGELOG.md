@@ -40,6 +40,8 @@
   bytes a pixel, the tables of Photos, Zigbee, the portal's Programmer and
   others exist only while they are used, and the fonts close when a game or
   a big app opens.
+- **Programmer**: a USB port with a long name ("usb0 Silicon Labs...") no
+  longer pushes the Detect button off the screen.
 
 ## 0.41.0 — 2026-12-13
 

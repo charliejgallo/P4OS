@@ -3919,8 +3919,8 @@ void aos_hal_module_close(aos_module_t *m) { (void)m; }
 int aos_hal_display_refresh_request(int hz) { return hz > 0 ? hz : 60; }
 
 /* The host's USB serial ports: none, unless P4_SIM_USB_SERIALS names a file
- * holding how many - a test plugs and unplugs them by writing it. Only the
- * count: opening one fails, as the stubs do. */
+ * holding how many, and a name a line after that - a test plugs and unplugs
+ * them by writing it. Opening one fails, as the stubs do. */
 int aos_hal_usb_serial_count(void)
 {
     const char *f = getenv("P4_SIM_USB_SERIALS");
@@ -3931,4 +3931,18 @@ int aos_hal_usb_serial_count(void)
         fclose(fp);
     }
     return n < 0 ? 0 : n;
+}
+
+bool aos_hal_usb_serial_name(int index, char *out, size_t n)
+{
+    const char *f = getenv("P4_SIM_USB_SERIALS");
+    FILE *fp = index >= 0 && index < aos_hal_usb_serial_count() ? fopen(f, "r") : NULL;
+    if (!fp) return false;
+    char line[64] = "";
+    for (int i = -1; i <= index; i++)
+        if (!fgets(line, sizeof line, fp)) line[0] = 0;
+    fclose(fp);
+    line[strcspn(line, "\r\n")] = 0;
+    snprintf(out, n, "%s", line[0] ? line : "USB serial");
+    return true;
 }
