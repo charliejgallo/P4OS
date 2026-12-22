@@ -571,6 +571,8 @@ static void bench(app_t *a)
                 b[m].sum = h;
             }
         }
+        /* closed halfway: some modes have a frame more than others */
+        if (aos_hal_worker_should_stop()) break;
         for (int m = 0; m < BENCH_MODES; m++) {
             char t[7][8];
             ms10(t[0], b[m].frame, BENCH_FRAMES);
