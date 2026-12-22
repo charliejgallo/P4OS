@@ -119,6 +119,8 @@ typedef struct app_s {
     int            nkeys_prev;
     bool           boot_press;
     bool           dev_auto;
+    volatile bool  dev_bench;       /* development: the same drives measured, then the menu (bench()) */
+    volatile bool  bench_done;
     int            dev_stage;
     /* keeping */
     rg_save_t   save;
