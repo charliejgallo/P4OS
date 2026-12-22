@@ -599,13 +599,23 @@ static void build_net(lv_obj_t *page, int32_t w)
 
 static void naming_open(const uint8_t ieee[8], bool dev, const char *now);
 
+/* Copies to draw from, 33 and 16 KB: while the app is open (destroy). */
+static aos_zigbee_dev_t *s_devs;
+static aos_zigbee_emu_log_t *s_emu_lg;
+
+static int devs_read(void)
+{
+    if (!s_devs) s_devs = calloc(AOS_ZB_DEVICES_MAX, sizeof *s_devs);
+    return s_devs ? aos_zigbee_devices(s_devs, AOS_ZB_DEVICES_MAX) : 0;
+}
+
 /* a card's title tapped: the device's name, the user's own */
 static void title_cb(lv_event_t *e)
 {
     int i = (int)(intptr_t)lv_event_get_user_data(e);
     if (i < 0 || i >= AOS_ZB_DEVICES_MAX) return;
-    static aos_zigbee_dev_t d[AOS_ZB_DEVICES_MAX];
-    int n = aos_zigbee_devices(d, AOS_ZB_DEVICES_MAX);
+    int n = devs_read();
+    const aos_zigbee_dev_t *d = s_devs;
     for (int k = 0; k < n; k++)
         if (!memcmp(d[k].ieee, U.rm_ieee[i], 8)) naming_open(d[k].ieee, true, d[k].name);
 }
@@ -974,8 +984,8 @@ static void fill_net(int32_t w)
     if (open || U.keep_open) lv_obj_remove_flag(U.close_btn, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(U.close_btn, LV_OBJ_FLAG_HIDDEN);
 
-    static aos_zigbee_dev_t d[AOS_ZB_DEVICES_MAX];
-    int n = aos_zigbee_devices(d, AOS_ZB_DEVICES_MAX);
+    int n = devs_read();
+    const aos_zigbee_dev_t *d = s_devs;
     if (z.state != AOS_ZB_FORMED)
         lv_label_set_text(U.net_note, _("La placa arma su propia red Zigbee, con el C6 de radio, y los equipos se suman a "
                                         "ella: así se prueba cualquiera. Un equipo está en una sola red: para sumarlo acá "
@@ -1421,9 +1431,10 @@ static void fill_emu(int32_t w)
     }
 
     /* what the coordinator asked, the last first */
-    static aos_zigbee_emu_log_t lg[160];
+    if (!s_emu_lg) s_emu_lg = calloc(160, sizeof *s_emu_lg);
+    const aos_zigbee_emu_log_t *lg = s_emu_lg;
     uint32_t next;
-    int n = aos_zigbee_emu_log(lg, 0, 160, &next);
+    int n = s_emu_lg ? aos_zigbee_emu_log(s_emu_lg, 0, 160, &next) : 0;
     if (!n) return;
     lv_obj_t *lc = card(U.emu, w, LV_SIZE_CONTENT);
     lv_obj_set_style_pad_all(lc, 18, 0);
@@ -1623,6 +1634,10 @@ static void destroy(aos_app_t *self, void *inst)
     aos_154_info(&in);
     /* the scan and the sniffer stop; the board's network (the RCP) stays */
     if (in.state == AOS_154_SCANNING || in.state == AOS_154_SNIFFING) aos_154_stop();
+    free(s_devs);
+    free(s_emu_lg);
+    s_devs = NULL;
+    s_emu_lg = NULL;
     memset(&U, 0, sizeof U);
 }
 

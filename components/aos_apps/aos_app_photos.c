@@ -126,7 +126,11 @@ typedef struct {
     vimg_t   hi;                        /* the zoomed copy of the one on show */
 } photos_t;
 
-AOS_BSS_PSRAM static photos_t P;
+/* 170 KB of names and albums: on the heap (PSRAM) while the app is open. The
+ * folder it was on outlives it. */
+static photos_t *s_p;
+#define P (*s_p)
+static char s_last_dir[sizeof(((photos_t *)0)->dir)];
 
 static struct {
     aos_app_t *self;
@@ -1631,6 +1635,12 @@ static void restore_viewer(void)
 static void *create(aos_app_t *self, lv_obj_t *root)
 {
     memset(&U, 0, sizeof U);
+    if (!s_p) s_p = calloc(1, sizeof *s_p);
+    if (!s_p) {
+        aos_ui_toast(_("No alcanzó la memoria."), 2500);
+        return NULL;
+    }
+    snprintf(P.dir, sizeof P.dir, "%s", s_last_dir);
     U.self = self;
     U.root = root;
     U.pressed = -1;
@@ -1651,19 +1661,21 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     U.poll = lv_timer_create(poll_cb, 30, NULL);
     lv_obj_update_layout(U.scroll);
     schedule();
-    return &P;
+    return s_p;
 }
 
 static void destroy(aos_app_t *self, void *inst)
 {
     (void)inst;
+    if (!s_p) return;
     if (U.poll) lv_timer_delete(U.poll);
     if (U.anim) lv_timer_delete(U.anim);
     U.poll = U.anim = NULL;
     self->desc.flags &= ~(uint32_t)(AOS_APP_FLAG_NO_SWIPE | AOS_APP_FLAG_LONG_DRAG);
     free_all();                         /* the objects go right after, nothing draws between */
-    P.viewing = false;
-    P.scanned = false;
+    snprintf(s_last_dir, sizeof s_last_dir, "%s", P.dir);
+    free(s_p);
+    s_p = NULL;
     memset(&U, 0, sizeof U);
 }
 
@@ -1672,6 +1684,7 @@ static void destroy(aos_app_t *self, void *inst)
 static bool resize(aos_app_t *self, void *inst, lv_obj_t *root)
 {
     (void)self; (void)inst;
+    if (!s_p) return true;
     int vis0 = 0, vis1, first, last;
     bool had = view_window(&vis0, &vis1, &first, &last);
     int32_t top = U.scroll ? lv_obj_get_scroll_y(U.scroll) : 0;
@@ -1721,6 +1734,7 @@ static void open_arg(const char *path)
 static void show(aos_app_t *self, void *inst)
 {
     (void)self; (void)inst;
+    if (!s_p) return;
     if (U.poll) lv_timer_resume(U.poll);
     const char *arg = aos_ui_take_open_arg("aos.photos");
     if (arg) open_arg(arg);
@@ -1737,6 +1751,7 @@ static void hide(aos_app_t *self, void *inst)
 static bool back(aos_app_t *self, void *inst)
 {
     (void)self; (void)inst;
+    if (!s_p) return false;
     if (P.viewing) {
         viewer_close();
         return true;

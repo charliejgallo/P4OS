@@ -162,9 +162,10 @@ static void api_state(aos_httpd_req_t *r, bool ok, const char *error)
             cJSON_AddNumberToObject(em, "hum", m.v[AOS_ZBE_V_HUM] / 100.0);
             cJSON_AddNumberToObject(em, "battery", m.v[AOS_ZBE_V_BATTERY]);
             cJSON_AddBoolToObject(em, "on", m.v[AOS_ZBE_V_ON] != 0);
-            static aos_zigbee_emu_log_t lg[160];
+            static aos_zigbee_emu_log_t *lg;     /* taken the first time the page is asked for */
+            if (!lg) lg = calloc(160, sizeof *lg);
             uint32_t next;
-            int n = aos_zigbee_emu_log(lg, 0, 160, &next);
+            int n = lg ? aos_zigbee_emu_log(lg, 0, 160, &next) : 0;
             cJSON *la = cJSON_AddArrayToObject(em, "log");
             uint32_t now_ms = (uint32_t)aos_hal_uptime_ms();
             for (int k = n > 60 ? n - 60 : 0; k < n; k++) {
@@ -175,9 +176,10 @@ static void api_state(aos_httpd_req_t *r, bool ok, const char *error)
                 cJSON_AddItemToArray(la, x);
             }
         }
-        static aos_zigbee_dev_t dev[AOS_ZB_DEVICES_MAX];     /* the portal's one task */
+        static aos_zigbee_dev_t *dev;       /* the portal's one task; taken the first time it is asked for */
+        if (!dev) dev = calloc(AOS_ZB_DEVICES_MAX, sizeof *dev);
         static const char *STEP[] = { "endpoints", "basic", "done", "failed", "left", "removed" };
-        int n = aos_zigbee_devices(dev, AOS_ZB_DEVICES_MAX);
+        int n = dev ? aos_zigbee_devices(dev, AOS_ZB_DEVICES_MAX) : 0;
         {
             static const char *const IRS[] = { "idle", "learning", "receiving", "learned", "sending", "sent", "failed" };
             static char code[3000];

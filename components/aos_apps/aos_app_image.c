@@ -48,7 +48,7 @@ typedef struct {
     uint16_t w, h, src_w, src_h;
 } thumb_hdr_t;
 
-AOS_BSS_PSRAM static job_t s_q[QMAX];
+static job_t       *s_q;               /* QMAX of them, 58 KB: taken by the first picture asked for */
 static int          s_nq;
 static img_result_t s_done[DMAX];
 static int          s_done_owner[DMAX];
@@ -393,6 +393,8 @@ bool img_request(int owner, uintptr_t tag, const img_job_t *job)
     if (!job || !job->path || job->w <= 0 || job->h <= 0) return false;
     if (!s_mux) s_mux = aos_hal_mutex_create();
     if (!s_mux) return false;
+    if (!s_q) s_q = calloc(QMAX, sizeof *s_q);
+    if (!s_q) return false;
     aos_hal_mutex_lock(s_mux);
     bool ok = s_nq < QMAX;
     if (ok) {

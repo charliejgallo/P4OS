@@ -672,9 +672,15 @@ static bool in_dock(const aos_app_t *a)
 
 static void place_items(void)
 {
-    static aos_menu_item_t tmp[MAX_ITEMS] AOS_BSS_PSRAM;     /* 29 KB of scratch: not internal RAM */
-    int n = aos_menu_root(tmp, MAX_ITEMS);
+    aos_menu_item_t *tmp = calloc(MAX_ITEMS, sizeof *tmp);   /* 90 KB of scratch, PSRAM */
     if (!s_items) s_items = malloc(sizeof(placed_t) * MAX_ITEMS);
+    if (!tmp || !s_items) {
+        free(tmp);
+        s_nitems = 0;
+        s_npages = 1;
+        return;
+    }
+    int n = aos_menu_root(tmp, MAX_ITEMS);
 
     if (aos_menu_has_dock()) s_ndock = aos_menu_dock(s_dock, L.dock_n);
     else default_dock();
@@ -738,6 +744,7 @@ static void place_items(void)
         s_nitems++;
         if (row >= L.rows) { row = col = 0; page++; }
     }
+    free(tmp);
     s_npages = 1;
     for (int i = 0; i < s_nitems; i++)
         if (s_items[i].it.kind != AOS_MENU_ITEM_PAGE && s_items[i].page + 1 > s_npages) s_npages = s_items[i].page + 1;

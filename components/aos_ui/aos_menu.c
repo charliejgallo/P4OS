@@ -35,7 +35,7 @@ typedef struct {
     char   arg[AOS_MENU_WIDGET_ARG_MAX];
 } entry_t;
 
-AOS_BSS_PSRAM static entry_t           s_entries[MENU_ENTRIES_MAX];
+static entry_t                        *s_entries;       /* as many as the file has (aos_menu_load) */
 AOS_BSS_PSRAM static aos_menu_folder_t s_folders[AOS_MENU_FOLDERS_MAX];
 static int s_entry_count;
 static int s_folder_count;
@@ -321,6 +321,8 @@ int aos_menu_load(void)
     s_entry_count = 0;
     s_folder_count = 0;
     s_has_dock = false;
+    free(s_entries);
+    s_entries = NULL;
 
     const char *path = aos_hal_path_menu();
     FILE *f = fopen(path, "rb");
@@ -329,7 +331,11 @@ int aos_menu_load(void)
     }
     /* Over 1 KB, so malloc takes it from PSRAM on the board. */
     char *buf = malloc(AOS_MENU_FILE_MAX + 1);
-    if (!buf) {
+    s_entries = calloc(MENU_ENTRIES_MAX, sizeof *s_entries);
+    if (!buf || !s_entries) {
+        free(buf);
+        free(s_entries);
+        s_entries = NULL;
         fclose(f);
         aos_hal_log("menu", "no memory to read %s", path);
         return 0;
@@ -349,6 +355,13 @@ int aos_menu_load(void)
         aos_hal_log("menu", "%s: %d lines, %d folders", path, s_entry_count, s_folder_count);
     }
     free(buf);
+    if (!s_entry_count) {
+        free(s_entries);
+        s_entries = NULL;
+    } else {
+        entry_t *fit = realloc(s_entries, (size_t)s_entry_count * sizeof *s_entries);
+        if (fit) s_entries = fit;
+    }
     return s_folder_count;
 }
 

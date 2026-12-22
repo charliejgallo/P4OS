@@ -1261,7 +1261,7 @@ static void api_flash(aos_httpd_req_t *r)
         cJSON_AddBoolToObject(p, "lines", true);
         cJSON_AddItemToArray(ports, p);
     }
-    static aos_flasher_source_t src[AOS_FLASHER_SOURCES_MAX] AOS_BSS_PSRAM;     /* 160 x ~1 KB: not on a 12 KB stack, nor in internal RAM */
+    static aos_flasher_source_t *src;       /* ~1 KB each, on the heap (PSRAM): as many as there are */
     static void *src_mx;
     static int n;
     static uint64_t scanned_ms;
@@ -1271,7 +1271,15 @@ static void api_flash(aos_httpd_req_t *r)
      * when it says so (scan=1: its button, a job that ended, an upload) */
     uint64_t now = aos_hal_uptime_ms();
     if (!scanned_ms || now - scanned_ms > 5000 || aos_httpd_query_int(r, "scan", 0)) {
-        n = aos_flasher_scan(src, AOS_FLASHER_SOURCES_MAX);
+        free(src);
+        src = calloc(AOS_FLASHER_SOURCES_MAX, sizeof *src);
+        n = src ? aos_flasher_scan(src, AOS_FLASHER_SOURCES_MAX) : 0;
+        aos_flasher_source_t *fit = n > 0 ? realloc(src, (size_t)n * sizeof *src) : NULL;
+        if (fit) src = fit;
+        else if (n <= 0) {
+            free(src);
+            src = NULL;
+        }
         scanned_ms = now;
     }
     cJSON *a = cJSON_AddArrayToObject(o, "sources");
