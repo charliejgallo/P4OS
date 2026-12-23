@@ -134,10 +134,12 @@ Bus).
 | Impresoras 3D | 3D Printers | Imprimantes 3D |
 | Lógica | Logic | Logique |
 | Luces | Lights | Lumières |
+| Agenda | Agenda | Agenda |
 | Marcador | (Scorekeeper) | Marqueur |
 | Juegos de mesa | Board games | Jeux de société |
 | Metegol | Table Football | Baby-foot |
 | Oficina | Office | Bureau |
+| Ramas | Ramas | Ramas |
 | Radio | Radio | Radio |
 | Grabadora | Recorder | Enregistreur |
 | Grabador | Recorder | Surveillance |

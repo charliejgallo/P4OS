@@ -1313,6 +1313,15 @@ New in 0.35:
 - **Correo** ([apps/correo/README.md](apps/correo/README.md)): mail over IMAP
   and SMTP, several accounts set up by themselves, one inbox, threads,
   folders, HTML read as text, attachments and its page in the portal.
+- **Agenda** ([apps/agenda/README.md](apps/agenda/README.md)): events that
+  repeat, tasks, birthdays and reminders that go off with the app closed
+  and after a restart, kept on the card as iCalendar; the calendars of
+  Google, iCloud and Outlook by their `.ics` address, and its page in the
+  portal.
+- **Ramas** ([apps/github/README.md](apps/github/README.md)): GitHub's
+  repositories, without an account for what is public: the README with its
+  pictures, coloured code, commits and their diff, issues, pull requests,
+  Actions and releases. Not an official GitHub app.
 - **Cielo** ([apps/cielo/README.md](apps/cielo/README.md)): tonight's sky
   from where the board is: nine thousand stars, the constellations, the
   planets, the Moon, the Messier objects and the passes of the satellites
@@ -2068,6 +2077,8 @@ Where something is a guess, it says so.
 | [EMOJI.md](docs/EMOJI.md) | the colour emoji pack and how a text gets them |
 | [MODULES.md](docs/MODULES.md) | the 40-pin header, `modules.txt`, I2C, SPI and GPIO from apps, Ethernet and the tools for the wire |
 | [apps/emulador/README.md](apps/emulador/README.md) | the emulator: the consoles, the card's folders, the modules, what was measured |
+| [apps/agenda/README.md](apps/agenda/README.md) | Agenda: repetitions and time zones, the files on the card, the reminders, subscriptions, the portal's page |
+| [apps/github/README.md](apps/github/README.md) | Ramas: what works without an account, the token and its permissions, the Markdown reader, the limits |
 | [apps/linux/README.md](apps/linux/README.md) | Linux: the machine, why semu, the guest and how it is built, the card's folders, what was measured |
 | [apps/amiga](apps/amiga/README.md), [c64](apps/c64/README.md), [spectrum](apps/spectrum/README.md), [dos](apps/dos/README.md), [scummvm](apps/scummvm/README.md), [ti99](apps/ti99/README.md), [arduboy](apps/arduboy/README.md) | the old computers: what each machine has, the card's folders, the ROMs it asks for, what was measured on the board |
 | [apps/pinball/README.md](apps/pinball/README.md) | the pinball: the tables, the rules, adding a table, rendering and packing, what was measured |

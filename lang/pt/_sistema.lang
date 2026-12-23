@@ -13795,6 +13795,9 @@ TI-99/4A	TI-99/4A
 #: apps/linux  (nombre de app)
 Linux	Linux
 
+#: apps/github  (nombre de app)
+Ramas	Ramas
+
 #: components/aos_apps/aos_app_settings.c
 Teclados y mouse	Teclados e mouses
 

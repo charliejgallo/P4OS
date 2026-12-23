@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Agenda** (`apps/agenda`), a new app of the Store: events that repeat,
+  tasks, birthdays and reminders that go off with the app closed and after
+  a restart; `.ics` and `.vcf` files, the calendars of Google, iCloud and
+  Outlook by their address (read only), and a page in the portal.
+- **Ramas** (`apps/github`), a new app of the Store: GitHub's repositories
+  on the board, without an account for what is public: READMEs with their
+  pictures, code, commits and their diff, issues, pull requests, Actions
+  and releases; with a token, the private ones, the logs of Actions and
+  writing. It is not an official GitHub app.
 - **ESP-IDF v5.5.7**, pinned, the same for the CI and for builds at home
   (`tools/idf-patches/pin.sh`, docs/BUILDING.md): the releases had been
   built with the CI's rolling v5.5 image, and the board's own builds with

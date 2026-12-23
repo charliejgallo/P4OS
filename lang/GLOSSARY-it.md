@@ -131,10 +131,12 @@ Bus).
 | Impresoras 3D | 3D Printers | Stampanti 3D |
 | Lógica | Logic | Logica |
 | Luces | Lights | Luci |
+| Agenda | Agenda | Agenda |
 | Marcador | (Scorekeeper) | Segnapunti |
 | Juegos de mesa | Board games | Giochi da tavolo |
 | Metegol | Table Football | Biliardino |
 | Oficina | Office | Ufficio |
+| Ramas | Ramas | Ramas |
 | Radio | Radio | Radio |
 | Grabadora | Recorder | Registratore |
 | Grabador | Recorder | Sorveglianza |

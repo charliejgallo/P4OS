@@ -130,7 +130,7 @@ static bool resize(aos_app_t *self, void *inst, lv_obj_t *root)
 static bool gh_init(aos_app_t *app)
 {
     app->desc.id       = "aos.github";
-    app->desc.name     = GH_NAME;
+    app->desc.name     = "Ramas";       /* a literal: tools/gen_lang.py reads it */
     app->desc.icon     = AOS_SYM_FILE_CODE_OUTLINE;
     app->desc.icon_vec = AOS_ICON_NONE;
     app->desc.color_a  = 0x7A5AE0;

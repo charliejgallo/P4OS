@@ -67,14 +67,14 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       daba 3,50. A veces, al salir de los modos gráficos de `video.img`, unos
       renglones de `A:\>` quedan llenos de un carácter repetido (pasaba
       también antes de ese cambio). Falta: el sonido de oído y el mouse Bluetooth.
-- [ ] **Ramas** (rama `claude/app-github-b8be50`, `331cd51f`, sin mergear;
+- [ ] **Ramas** (rama `claude/app-github-b8be50`, `331cd51f`, en `main`;
       2026-12-23): lee P4OS y AmoledOS de GitHub de verdad, sin token:
       README con imágenes, archivos, commits, un diff, Actions, releases (7 s;
       antes 38 y un error) y acostada en dos columnas. El centrado se cierra,
       ningún `jpeg.decoder: no mem` (antes 71) y 13,4 MB de PSRAM libres con
       el README de P4OS (antes 2,9). Falta: con token (lo carga el usuario),
       bajar un archivo de una release.
-- [ ] **Agenda** (rama `claude/app-agenda-b2ae96`, `e3149749`, sin mergear;
+- [ ] **Agenda** (rama `claude/app-agenda-b2ae96`, `e3149749`, en `main`;
       2026-12-23): importa un `.ics`; avisa puntual y con sonido con la app
       cerrada, y también después de reiniciar sin abrirla, con la placa
       bloqueada, y el que vence durante un reinicio. Saliendo al instante de guardar,
