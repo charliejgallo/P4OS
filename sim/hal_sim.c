@@ -697,6 +697,31 @@ void aos_hal_sim_pad(bool connected, uint32_t buttons, int16_t ax, int16_t ay, i
     s_pad.reports++;
 }
 
+/* A mouse on the USB host, faked: a script's 'mouse' (main.c). */
+static struct { bool on, news; aos_mouse_event_t ev; } s_mouse;
+
+void aos_hal_sim_mouse(bool connected, int dx, int dy, uint8_t buttons, int wheel)
+{
+    s_mouse.on = connected;
+    s_mouse.news = connected;
+    s_mouse.ev.dx = (int16_t)(s_mouse.ev.dx + dx);
+    s_mouse.ev.dy = (int16_t)(s_mouse.ev.dy + dy);
+    s_mouse.ev.wheel = (int16_t)(s_mouse.ev.wheel + wheel);
+    s_mouse.ev.buttons = buttons;
+}
+
+bool aos_hal_hid_mouse_present(void) { return s_mouse.on; }
+
+bool aos_hal_hid_mouse_read(aos_mouse_event_t *ev)
+{
+    if (!s_mouse.news) return false;
+    *ev = s_mouse.ev;
+    uint8_t b = s_mouse.ev.buttons;
+    s_mouse.ev = (aos_mouse_event_t){ .buttons = b };
+    s_mouse.news = false;
+    return true;
+}
+
 /* the simulator's keyboard pad is place 0; the virtual ones (a phone
  * through the portal) take the others, as on the board */
 static aos_gamepad_t s_vpad[AOS_GAMEPAD_MAX];

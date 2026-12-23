@@ -183,7 +183,8 @@ void aos_ui_hwkbd_handler(aos_hwkbd_cb_t cb);
  * goes on as before. x/y is where the arrow is, in the screen's
  * coordinates; dx/dy what the mouse moved (0 on an absolute pointer);
  * buttons bit 0 left, 1 right, 2 middle, with pressed/released the edges
- * of this report. Called from LVGL's task, once a report. */
+ * of this report. Called from LVGL's task, once a report. While it answers
+ * AOS_HWMOUSE_ALL the arrow is hidden: the app shows a pointer of its own. */
 typedef struct {
     int32_t x, y;
     int16_t dx, dy;

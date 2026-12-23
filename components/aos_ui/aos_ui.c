@@ -376,7 +376,9 @@ static void refit_app(aos_app_t *app)
     aos_hwmouse_app_gone(app->desc.id);
     if (app->destroy) app->destroy(app, app->inst);
     lv_obj_clean(app->root);
+    s_creating = app;
     app->inst = app->create ? app->create(app, app->root) : NULL;
+    s_creating = NULL;
     app->created_rot = aos_hal_display_get_rotation();
 }
 

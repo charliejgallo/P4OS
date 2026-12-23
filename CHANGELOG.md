@@ -14,6 +14,10 @@
 - **An app that fills a core no longer restarts the board**: the C6's
   link and the main loop were taken for dead when their tasks were only
   waiting for a turn.
+- **A real mouse or keyboard reaches an app that asks for it as it opens**:
+  the request was dropped, since the app was not in front yet. And while
+  an app keeps the whole mouse, P4OS's arrow is not drawn over it, where
+  it left black boxes.
 - **ESP-IDF v5.5.7**, pinned, the same for the CI and for builds at home
   (`tools/idf-patches/pin.sh`, docs/BUILDING.md): the releases had been
   built with the CI's rolling v5.5 image, and the board's own builds with

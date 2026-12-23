@@ -17,6 +17,9 @@
  * An app in front can take the raw reports (aos_ui_hwmouse_handler) and
  * keep any of the buttons and the wheel for itself; the shell drops the
  * handler when the app closes (aos_hwmouse_app_gone, from destroy_app).
+ * While it keeps everything the arrow is not drawn: the app has a pointer
+ * of its own, and one that writes straight to the panel would be left with
+ * holes where LVGL repainted under the arrow.
  */
 #include "aos_internal.h"
 #include "aos_hal.h"
@@ -37,7 +40,7 @@ static char s_owner[48];
 
 void aos_ui_hwmouse_handler(aos_hwmouse_cb_t cb)
 {
-    const char *id = aos_ui_current_app();
+    const char *id = aos_ui_in_app();       /* also from the app's create(): it is not in front yet */
     s_cb = cb && id ? cb : NULL;
     snprintf(s_owner, sizeof s_owner, "%s", s_cb ? id : "");
 }
@@ -57,6 +60,7 @@ static struct {
     uint32_t moved_ms;
     bool shown;
     bool took_left;                 /* the app's handler keeps the left button */
+    bool took_all;                  /* ... and all the rest: no arrow */
 } M;
 
 /* the arrow, 12 x 19, drawn at twice that: X black, . white */
@@ -125,6 +129,7 @@ static void read_cb(lv_indev_t *indev, lv_indev_data_t *data)
             }
         }
         M.took_left = took & AOS_HWMOUSE_LEFT;
+        M.took_all = (took & AOS_HWMOUSE_ALL) == AOS_HWMOUSE_ALL;
         if (!(took & AOS_HWMOUSE_RIGHT) && (ev.buttons & 2) && !(was & 2)) aos_ui_request_nav(AOS_UI_NAV_BACK);
         if (!(took & AOS_HWMOUSE_MIDDLE) && (ev.buttons & 4) && !(was & 4)) aos_ui_request_nav(AOS_UI_NAV_HOME);
         if (!(took & AOS_HWMOUSE_WHEEL)) M.wheel += ev.wheel;
@@ -164,7 +169,7 @@ void aos_hwmouse_tick(void)
         M.moved_ms = lv_tick_get();
     }
     bool present = aos_hal_hid_mouse_present();
-    bool show = present && lv_tick_elaps(M.moved_ms) < HIDE_MS;
+    bool show = present && !M.took_all && lv_tick_elaps(M.moved_ms) < HIDE_MS;
     if (show != M.shown) {
         if (show) lv_obj_remove_flag(M.arrow, LV_OBJ_FLAG_HIDDEN);
         else lv_obj_add_flag(M.arrow, LV_OBJ_FLAG_HIDDEN);

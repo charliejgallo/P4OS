@@ -90,7 +90,17 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       Quieto: 17 a 20 % del núcleo (1 % en el simulador). El mouse con el
       dedo, el menú Inicio, Ejecutar, el Bloc de notas y el teclado en
       pantalla andan; se apaga en unos 7 s y la app devuelve su memoria.
-      Falta: sonido, mouse Bluetooth, CD y programas más pesados.
+      Falta: sonido, CD y programas más pesados.
+- [ ] **El mouse Bluetooth en la PC 386** (visto por el usuario con Windows
+      95, 2026-12-23): se movía la flecha de P4OS, dejando cuadros negros, y
+      no el puntero de Windows. La app pide el mouse en su `create()` y
+      `aos_ui_hwmouse_handler` lo descartaba (todavía no era la app de
+      adelante; con el teclado, igual); y la flecha se dibujaba aunque una
+      app se quedara con todo el mouse. Arreglado en `aos_hwmouse.c`,
+      `aos_hwkbd.c` y `aos_ui.c`; en el simulador (orden nueva `mouse` de los
+      guiones) Windows 95 recibe el movimiento, el clic y el botón derecho.
+      **Falta en la placa**, y mirar de paso DOS, Amiga, Atari ST y ScummVM,
+      que ya recibían el mouse pero con la flecha encima.
 - [ ] **Ramas** (rama `claude/app-github-b8be50`, `331cd51f`, en `main`;
       2026-12-23): lee P4OS y AmoledOS de GitHub de verdad, sin token:
       README con imágenes, archivos, commits, un diff, Actions, releases (7 s;

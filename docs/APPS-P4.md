@@ -551,7 +551,8 @@ takes is there for the apps, all in `aos_hal.h`:
   gets the arrow's position, the motion, the wheel and the buttons with
   their edges, and returns a mask of what it keeps for itself
   (`AOS_HWMOUSE_LEFT`, `_RIGHT`, `_MIDDLE`, `_WHEEL`); the rest goes on
-  as before.
+  as before. With `AOS_HWMOUSE_ALL` the arrow is not drawn either. It can
+  be asked for in `create()` since 0.42; before, only once in front.
 - **MIDI:** `aos_hal_midi_read(&msg)` (status, data1, data2) and
   `aos_hal_midi_send(&msg)`; `aos_hal_midi_devices()` lists them.
 - **Webcams:** the Cameras app shows them (`usb://N`). For your own,

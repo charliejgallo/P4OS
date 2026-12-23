@@ -30,7 +30,7 @@ static char s_owner[48];        /* the app that set it */
 
 void aos_ui_hwkbd_handler(aos_hwkbd_cb_t cb)
 {
-    const char *id = aos_ui_current_app();
+    const char *id = aos_ui_in_app();       /* also from the app's create(): it is not in front yet */
     s_cb = cb && id ? cb : NULL;
     snprintf(s_owner, sizeof s_owner, "%s", s_cb ? id : "");
 }
