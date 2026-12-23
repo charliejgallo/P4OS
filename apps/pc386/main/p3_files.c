@@ -68,8 +68,11 @@ void p3_media_path(const char *name, char *out, size_t n)
 }
 
 /* ---------------------------------------------------------------------------
- * The BIOS
+ * The BIOS: SeaBIOS, in the app (bios/); a file on the card goes before it
  * ------------------------------------------------------------------------ */
+
+extern const unsigned char p3_rom_bios[], p3_rom_vgabios[];
+extern const size_t p3_rom_bios_n, p3_rom_vgabios_n;
 
 static uint8_t *s_bios, *s_vga;
 static size_t s_bios_n, s_vga_n;
@@ -90,17 +93,16 @@ static uint8_t *rom(const char *name, size_t *n)
     return NULL;
 }
 
-bool p3_bios(const uint8_t **bios, size_t *bios_n, const uint8_t **vga, size_t *vga_n)
+void p3_bios(const uint8_t **bios, size_t *bios_n, const uint8_t **vga, size_t *vga_n)
 {
     free(s_bios);
     free(s_vga);
     s_bios = rom("bios.bin", &s_bios_n);
     s_vga = rom("vgabios.bin", &s_vga_n);
-    *bios = s_bios;
-    *bios_n = s_bios_n;
-    *vga = s_vga;
-    *vga_n = s_vga_n;
-    return s_bios && s_vga;
+    *bios = s_bios ? s_bios : p3_rom_bios;
+    *bios_n = s_bios ? s_bios_n : p3_rom_bios_n;
+    *vga = s_vga ? s_vga : p3_rom_vgabios;
+    *vga_n = s_vga ? s_vga_n : p3_rom_vgabios_n;
 }
 
 /* ---------------------------------------------------------------------------

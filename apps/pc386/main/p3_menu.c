@@ -46,7 +46,7 @@ enum {
 
 struct p3_menu {
     p3_app_t   *a;
-    lv_obj_t   *sheet;
+    lv_obj_t   *sheet, *out;
     lv_obj_t   *col;
     lv_obj_t   *tabs[P3_TAB_N];
     int         tab;
@@ -505,6 +505,12 @@ static void tab_cb(lv_event_t *e)
  * The sheet
  * ------------------------------------------------------------------------ */
 
+static void out_cb(lv_event_t *e)
+{
+    p3_menu_t *m = lv_event_get_user_data(e);
+    if (!m->close_req) m->close_req = 1;
+}
+
 static void sheet_build(p3_app_t *a)
 {
     p3_menu_t *m = a->M;
@@ -512,6 +518,12 @@ static void sheet_build(p3_app_t *a)
     p3_play_sheet_area(a, &x, &y, &w, &h);
     m->land = lv_obj_get_width(a->root) > lv_obj_get_height(a->root);
     if (m->sheet) lv_obj_delete(m->sheet);
+    if (!m->out) {                      /* a tap on the picture closes the menu */
+        m->out = plain(a->root);
+        lv_obj_set_size(m->out, LV_PCT(100), LV_PCT(100));
+        lv_obj_add_flag(m->out, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(m->out, out_cb, LV_EVENT_CLICKED, m);
+    }
     m->sheet = plain(a->root);
     lv_obj_set_pos(m->sheet, x, y);
     lv_obj_set_size(m->sheet, w, h);
@@ -567,7 +579,7 @@ void p3_menu_open(p3_app_t *a, int tab)
     m->open = true;
     m->close_req = 0;
     m->rebuild = 0;
-    m->sheet = NULL;
+    m->sheet = m->out = NULL;
     m->shown = false;
     m->n = 0;
     m->sel = 0;
@@ -585,7 +597,8 @@ void p3_menu_close(p3_app_t *a)
     m->open = false;
     m->n = 0;
     if (m->sheet) lv_obj_delete(m->sheet);
-    m->sheet = NULL;
+    if (m->out) lv_obj_delete(m->out);
+    m->sheet = m->out = NULL;
     m->col = NULL;
 }
 

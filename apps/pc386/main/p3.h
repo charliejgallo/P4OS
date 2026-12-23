@@ -92,8 +92,8 @@ int  p3_media_scan(p3_media_t *out, int max);
 void p3_media_path(const char *name, char *out, size_t n);
 /* a name nobody has for a new disk of kb: disquete1.img, disco1.img */
 void p3_media_new_name(uint32_t kb, char *out, size_t n);
-/* the BIOS and the VGA's; false: there are none */
-bool p3_bios(const uint8_t **bios, size_t *bios_n, const uint8_t **vga, size_t *vga_n);
+/* the BIOS and the VGA's */
+void p3_bios(const uint8_t **bios, size_t *bios_n, const uint8_t **vga, size_t *vga_n);
 
 /* ---------------------------------------------------------------------------
  * The PC in the worker

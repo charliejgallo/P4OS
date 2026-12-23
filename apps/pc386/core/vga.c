@@ -2116,14 +2116,18 @@ uint32_t vbe_read(VGAState *s, uint32_t offset)
         if (s->vbe_regs[VBE_DISPI_INDEX_ENABLE] & VBE_DISPI_GETCAPS) {
             switch(s->vbe_index) {
             case VBE_DISPI_INDEX_XRES:
-#ifdef SCALE_3_2
+#ifdef VGA_CAPS_W                /* P4OS: the most the board draws, whatever is on */
+                val = VGA_CAPS_W;
+#elif defined(SCALE_3_2)
                 val = s->fb_dev->width * 3 / 2;
 #else
                 val = s->fb_dev->width;
 #endif
                 break;
             case VBE_DISPI_INDEX_YRES:
-#ifdef SCALE_3_2
+#ifdef VGA_CAPS_H
+                val = VGA_CAPS_H;
+#elif defined(SCALE_3_2)
                 val = s->fb_dev->height * 3 / 2;
 #else
                 val = s->fb_dev->height;

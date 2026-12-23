@@ -230,9 +230,6 @@ Controles	Steuerung
 #: apps/pc386/main/p3_menu.c:671
 No se pudo crear el disco:	Das Laufwerk konnte nicht angelegt werden:
 
-#: apps/pc386/main/p3_run.c:113
-Falta el BIOS: bios.bin y vgabios.bin en la carpeta pc386 de la tarjeta.	Das BIOS fehlt: bios.bin und vgabios.bin im Ordner pc386 der Karte.
-
 #: apps/pc386/main/p3_run.c:114
 No hay discos: poné una imagen en la carpeta pc386 de la tarjeta (.img o .iso) y elegila en el menú.	Keine Laufwerke: ein Abbild (.img oder .iso) in den Ordner pc386 der Karte legen und im Menü auswählen.
 

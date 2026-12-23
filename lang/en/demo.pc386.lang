@@ -230,9 +230,6 @@ Controles	Controls
 #: apps/pc386/main/p3_menu.c:671
 No se pudo crear el disco:	The disk could not be created:
 
-#: apps/pc386/main/p3_run.c:113
-Falta el BIOS: bios.bin y vgabios.bin en la carpeta pc386 de la tarjeta.	The BIOS is missing: bios.bin and vgabios.bin in the card's pc386 folder.
-
 #: apps/pc386/main/p3_run.c:114
 No hay discos: poné una imagen en la carpeta pc386 de la tarjeta (.img o .iso) y elegila en el menú.	There are no disks: put an image in the card's pc386 folder (.img or .iso) and choose it in the menu.
 

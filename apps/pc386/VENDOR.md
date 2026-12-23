@@ -21,6 +21,12 @@ in the first commit still) and the amd64 CPU.
 `fmopl` is only for the AdLib: without `USE_FMOPL` the PC is complete but
 for it.
 
-The BIOS (SeaBIOS and its VGA BIOS, LGPL-3) isn't in this folder yet.
+`bios/` is **SeaBIOS** and its VGA BIOS, LGPL-3, as Tiny386 publishes them
+built, in `tiny386.tar.xz` (SHA-256
+`7f20119ecb80b0f76cb8c60198412f2d8cecf5aa091c5b7c3b7ed9b067f66965`):
+`bios/README.md` has the files' checksums, the commit and the patch.
+
+`tools/SOUND.COM`, `tools/VIDEO.COM` and `tools/boot.bin` are built from the
+`.S` beside them (`tools/mkcom.sh`, `tools/mkfloppy.py --boot`).
 
 `main/`, `port/`, `tools/guest32`, `tools/rv32` and `tools/*.c` are P4OS's own.

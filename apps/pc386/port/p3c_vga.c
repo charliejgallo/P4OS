@@ -3,6 +3,9 @@
 #undef abort
 #define abort() ((void)0)               /* it draws in another thread: an odd depth is no picture */
 #pragma GCC optimize("O2")
+#include "p3c.h"
+#define VGA_CAPS_W P3C_MAX_W            /* what the BIOS's VESA modes are cut to */
+#define VGA_CAPS_H P3C_MAX_H
 #include "../core/vga.c"
 #include "p3c.h"
 #include "p3c_int.h"

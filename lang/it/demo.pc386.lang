@@ -230,9 +230,6 @@ Controles	Controlli
 #: apps/pc386/main/p3_menu.c:671
 No se pudo crear el disco:	Impossibile creare il disco:
 
-#: apps/pc386/main/p3_run.c:113
-Falta el BIOS: bios.bin y vgabios.bin en la carpeta pc386 de la tarjeta.	Manca il BIOS: bios.bin e vgabios.bin nella cartella pc386 della microSD.
-
 #: apps/pc386/main/p3_run.c:114
 No hay discos: poné una imagen en la carpeta pc386 de la tarjeta (.img o .iso) y elegila en el menú.	Non ci sono dischi: metti un'immagine nella cartella pc386 della microSD (.img o .iso) e sceglila nel menu.
 

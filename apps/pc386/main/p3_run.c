@@ -109,8 +109,7 @@ static bool power_on(void)
             file[i] = path[i];
             any++;
         }
-        if (!p3_bios(&p.bios, &p.bios_n, &p.vgabios, &p.vgabios_n))
-            return fail(_("Falta el BIOS: bios.bin y vgabios.bin en la carpeta pc386 de la tarjeta."));
+        p3_bios(&p.bios, &p.bios_n, &p.vgabios, &p.vgabios_n);
         if (!any) return fail(_("No hay discos: poné una imagen en la carpeta pc386 de la tarjeta (.img o .iso) "
                                 "y elegila en el menú."));
         p.floppy[0] = file[P3_D_FLOPPY];

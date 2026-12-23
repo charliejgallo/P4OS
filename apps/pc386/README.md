@@ -5,12 +5,11 @@ paging, a VGA with VESA modes, IDE disks and a CD, a Sound Blaster 16 and
 an AdLib. Id `demo.pc386`. Its aim is Windows 95; the older PC, with
 FreeDOS and Windows 3.11, is the DOS app and stays as it is.
 
-**Where it stands (2026-12-22).** The PC runs its own 32-bit test, with all
-its checks right, on the Mac, as RISC-V code, and inside the app in the
-simulator; the app builds for the board. **It has not booted from a disk
-yet**: the BIOS (below) isn't in this folder, so neither FreeDOS nor
-Windows has run in it. **Nothing here has run on the board**: every figure
-for it is an estimate, and is called one.
+**Where it stands (2026-12-22).** It boots FreeDOS from a floppy and from a
+CD, on the Mac and in the app in the simulator, and passes its own 32-bit
+test. It builds for the board. **Nothing here has run on the board**: every
+figure for it is an estimate, and is called one. **Windows 95 has not been
+tried**: it needs the user's own copy.
 
 - **The PC** (`core/`): Tiny386, with few changes (below). `VENDOR.md` has
   the commit and each file's licence.
@@ -25,13 +24,16 @@ for it is an estimate, and is called one.
 ```
 pc386/*.img          floppies (by their size) and hard disks, up to 2 GB
 pc386/*.iso          CDs
-pc386/bios.bin       the BIOS and the VGA's, until they come in the app
+pc386/bios.bin       another BIOS or VGA BIOS than the app's (optional)
 pc386/vgabios.bin
 pc386/ajustes.txt    the settings
 ```
 
 The menu makes empty disks: a 1.44 MB floppy, or a hard disk of 50 MB to
 1 GB. They have no format: FDISK and FORMAT, or Windows's installer.
+
+A floppy with FreeDOS to try it: `tools/mkfloppy.py out.img [files]`, from
+the files of `apps/dos/freedos` (GPL-2) and a boot sector of our own.
 
 `test=1` in `ajustes.txt` runs the 32-bit test once at the next opening, as
 "Probar la PC" in the menu does: no BIOS and no disks. The results are on
@@ -78,12 +80,13 @@ let a file ask for.
 ## Memory
 
 All of it in PSRAM; nothing is asked of the internal memory. With 8 MB for
-the PC: the 8 MB in one block, 2 MB of decoded blocks (made at the first
+the PC: the 8 MB in one block, the BIOS (170 KB, with the app's code), 2 MB of decoded blocks (made at the first
 step), 288 KB of tables of them, the video memory, and the picture.
 Without a big enough block the PC starts with less and the app says how
 much. On the Mac the PC with the test takes 12,066 KB and gives it all
 back. In the simulator, opened and closed four times with the PC running
 the test, the free memory after closing is the same each time within 6 KB.
+With FreeDOS the PC takes 12,162 KB.
 
 ## The disks
 
@@ -98,6 +101,9 @@ memory is not on any disk.
 - `vga.c`: a quick way for each line of the 256-colour and 16-bit modes;
   whether anything was drawn; a VESA mode change no longer clears the
   screen's buffer from the PC's thread.
+- `vga.c`: what the card says it can show is 800x600 always. It said the
+  size of the picture at that moment, none yet when the BIOS asks, and the
+  BIOS dropped all its VESA modes.
 - `fast/fast_pd.h`: a flag that outlived the PC is now put back.
 - `ne2000.c` is out: no network card, which Windows 95 crashes with.
 - Numbers in `double` and what else the firmware's table lacks are in
@@ -109,24 +115,39 @@ memory is not on any disk.
 apps/pc386/tools/test.sh [folder]
 ```
 
-10 s: the 32-bit test on the Mac and as RISC-V, 200,000 reads and writes
-of a disk against a copy in memory, and the maths against libm. On
-2026-12-22, all right.
+Some 20 s:
 
-Tried by hand in the simulator: the picture and the keyboard, upright and
-on its side; the menu's three pages; a 50 MB disk made from the menu; the
-test; opening and closing. **Not tried yet**, for want of something that
-boots: typing into the PC, the mouse and the touchpad, gamepads, the
-sound, changing floppies and CDs, writes from a system, Windows.
+- the 32-bit test, on the Mac and as RISC-V;
+- 200,000 reads and writes of a disk against a copy in memory;
+- the maths against libm;
+- FreeDOS formats a 50 MB disk, copies, joins and deletes files on it, and
+  `test_disk.py` reads the FATs, the clusters and the contents;
+- `SOUND.COM`: the speaker, the AdLib, the Sound Blaster with 8 and with 16
+  bits by DMA, each at its pitch;
+- `VIDEO.COM`: modes 13h and 12h, and VESA's 640x480 with 256 colours and
+  with 16 bits, every pixel as it should be.
+
+On 2026-12-22, all right.
+
+In the app, in the simulator: FreeDOS typed at from the keyboard on the
+screen; EDIT with the touchpad (moving, a click) and with a gamepad as
+keys; the same hard disk formatted and filled, the app closed at the end of
+it, and the disk whole; floppies changed from the menu; the four graphics
+modes; upright and on its side; an empty disk made; opening and closing.
+
+**Not tried**: Windows; a USB or Bluetooth keyboard and mouse; the sound as
+the app plays it (on the Mac it was measured in the PC's output); CDs read
+from a system (one boots); a second hard disk; the x87 with a real program;
+other 32-bit systems than the test.
 
 `tools/pchost.c` is the PC on the Mac with no app, by commands
 (`make -C apps/pc386/tools O=<folder> pc`).
 
 ## The BIOS
 
-Tiny386 uses SeaBIOS (LGPL-3) with a patch of its own, for its floppies.
-It publishes it built, and it can be built from SeaBIOS's source. Neither
-is here yet.
+SeaBIOS and its VGA BIOS (LGPL-3), as Tiny386 builds them, 170 KB inside
+the `.so`: `bios/README.md` has where they come from, their checksums and
+their source.
 
 ## Later: a translator to RISC-V
 
