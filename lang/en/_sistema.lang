@@ -6723,7 +6723,7 @@ TELÉFONO	PHONE
 #: components/aos_apps/aos_app_sysmon.c:1091
 #: components/aos_apps/_pending/aos_app_settings.c:2960
 #: components/aos_apps/_pending/aos_app_settings.c:2972
-conectado	plugged in
+conectado	connected
 
 #: components/aos_apps/aos_app_settings.c:333
 #: components/aos_apps/_pending/aos_app_settings.c:2174
@@ -13781,3 +13781,60 @@ TI-99/4A	TI-99/4A
 
 #: apps/linux  (nombre de app)
 Linux	Linux
+
+#: components/aos_apps/aos_app_settings.c
+Teclados y mouse	Keyboards and mice
+
+#: components/aos_apps/aos_app_settings.c
+PARA USAR EN LA PLACA	TO USE ON THE BOARD
+
+#: components/aos_apps/aos_app_settings.c
+Prender el Bluetooth	Turn Bluetooth on
+
+#: components/aos_apps/aos_app_settings.c
+Los teclados y mouse Bluetooth necesitan el Bluetooth de la placa prendido.	Bluetooth keyboards and mice need the board's Bluetooth on.
+
+#: components/aos_apps/aos_app_settings.c
+AGREGADOS	ADDED
+
+#: components/aos_apps/aos_app_settings.c
+dormido	asleep
+
+#: components/aos_apps/aos_app_settings.c
+esperando el código	waiting for the code
+
+#: components/aos_apps/aos_app_settings.c
+Escribí en el teclado	Type on the keyboard
+
+#: components/aos_apps/aos_app_settings.c
+y después Enter	and then Enter
+
+#: components/aos_apps/aos_app_settings.c
+No se pudo conectar: ponelo otra vez en modo de emparejar y buscalo de nuevo.	It could not connect: put it in pairing mode again and search once more.
+
+#: components/aos_apps/aos_app_settings.c
+Ya no tiene la clave de esta placa, porque se emparejó con otro equipo. Hay que agregarlo de nuevo.	It no longer has this board's key, because it was paired with another device. It has to be added again.
+
+#: components/aos_apps/aos_app_settings.c
+Uno dormido vuelve solo al moverlo o tocar una tecla. Tocá su nombre para olvidarlo.	One that is asleep comes back by itself when it is moved or a key is pressed. Tap its name to forget it.
+
+#: components/aos_apps/aos_app_settings.c
+Buscar otro	Search for another
+
+#: components/aos_apps/aos_app_settings.c
+Ponelo en modo de emparejar: casi siempre es un botón que se deja apretado hasta que la luz parpadea rápido. Sirven los que son Bluetooth LE (4.0 o más nuevo); los más viejos no aparecen.	Put it in pairing mode: nearly always a button held down until the light blinks fast. Bluetooth LE ones work (4.0 or newer); older ones do not show up.
+
+#: components/aos_apps/aos_app_settings.c
+BUSCANDO	SEARCHING
+
+#: components/aos_apps/aos_app_settings.c
+Sin nombre	No name
+
+#: components/aos_apps/aos_app_settings.c
+Todavía ninguno	None yet
+
+#: components/aos_apps/aos_app_settings.c
+Tocá el tuyo para agregarlo.	Tap yours to add it.
+
+#: apps/atarist  (nombre de app)
+Atari ST	Atari ST

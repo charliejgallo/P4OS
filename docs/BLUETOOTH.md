@@ -89,6 +89,39 @@ Tested with an iPhone 15 Pro Max and a MacBook Air at once: a 72-character
 text, volume up, the Macro pad's trackpad, and both coming back by
 themselves after the board restarts.
 
+## Keyboards and mice for the board
+
+Since 0.42.0. Settings, Bluetooth, "Teclados y mouse": up to three
+Bluetooth LE keyboards, mice or gamepads for the board to use, as it uses
+those on USB (docs/USB.md): the pointer, the wheel, the key layouts, the
+emulators and the games cannot tell one from the other. The code is
+`components/aos_ble/aos_ble_input.c` (HID over GATT, the host's side); it
+hands each device's report map and its reports to the USB reader's parser
+(`aos_p4_hid_ext.h`, `aos_usb_hid_p4.c`).
+
+- **Bluetooth LE only.** The C6's radio has no classic Bluetooth: a mouse
+  or a keyboard of Bluetooth 2 or 3 never shows in the list. One sold as
+  4.0 or newer usually is LE, but some keep classic for one of their
+  buttons (channels), and a USB receiver of its own is not Bluetooth.
+- **Adding one**: it is put in pairing mode (usually a button held until
+  its light blinks fast) and chosen from the list, which shows what
+  announces the HID service or an input device's appearance. A keyboard may
+  ask for a number: Settings shows it, to be typed there and Enter.
+- **Coming back**: they sleep after a while. The board waits for all of
+  them with one connection left open on the controller's accept list,
+  listening 20 ms of every 100 (the antenna is the Wi-Fi's too), and what
+  the device's table says is kept while the board is on, so one that wakes
+  is ready as soon as its link is encrypted.
+- **Links**: the C6 holds three at once. The phone, a computer (the
+  keyboard mode), an app's device and these share them; an app that scans
+  or connects goes first, and the wait goes on when it is done.
+- **What is trusted**: reports are read only from an encrypted link with a
+  device added by hand. One that comes back without its keys (it was paired
+  with something else) is not paired again by itself: Settings says so and
+  it has to be added again. "Forget the phone" does not touch these.
+- **For apps**: `aos_hal_bt_input_*` in `aos_hal.h`. The simulator has
+  three made-up ones: a mouse, a keyboard with a number, and one that fails.
+
 ## The apps' scanner and GATT client
 
 Since the BLE app (`apps/ble`, 2026-10-07): `aos_hal_ble_*` in `aos_hal.h`,
@@ -174,6 +207,10 @@ bytes as they came, and the meaning is the app's.
     POST /api/bt {"forget": true}         wipes the phone's keys
     POST /api/bt {"key": "volup"}         through the keyboard, cable or Bluetooth
     POST /api/bt {"type": "some text"}
+    POST /api/bt {"input_scan": true|false}      looks for keyboards and mice, for a minute:
+                                          GET then has "found"
+    POST /api/bt {"input_add": "aa:bb:cc:dd:ee:ff"}      one of "found"
+    POST /api/bt {"input_forget": "aa:bb:cc:dd:ee:ff"}   one of "inputs"
     POST /api/bt {"music": true|false}    the iPhone's music (AMS)
     POST /api/bt {"media": "play"}        play/pause, "next", "prev" on the phone
 

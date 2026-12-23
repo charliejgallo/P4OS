@@ -5,6 +5,28 @@ simulador, contra servidores falsos en la Mac. Este archivo junta, en un solo
 lugar, lo que **sólo la placa puede confirmar**, para ir tachando a medida que
 se prueba.
 
+## Arranque, mouse Bluetooth, PWM y CAN atrás, Python nativo (2026-12-22)
+
+Compilado y probado en el simulador lo que se puede; en la placa, nada:
+
+- [ ] **Arranque**: comparar con el de `v0.41.0-41-g53b0ef90`, que llega a
+      "up" a los 6,7 s (la consola serie costaba ~1,4 s: 16 086 bytes a
+      115200). Ver que estén los íconos de todas las apps, Lua y Python
+      incluidos, que la consola serie salga entera, y que un reinicio y una
+      caída dejen sus últimas líneas.
+- [ ] **Mouse Bluetooth** del usuario (tiene que ser BLE): emparejarlo,
+      puntero, rueda y botones; que vuelva después de dormirse y después de
+      reiniciar la placa; el Wi-Fi con él conectado; que el teléfono y el
+      escáner de las apps sigan andando.
+- [ ] Un teclado o mouse USB, igual que antes (el lector es el mismo).
+- [ ] **PWM**: un patrón parejo mientras se abre otra app; un servo en el
+      PCA9685 con la app atrás; «Prender con la placa» después de
+      reiniciar.
+- [ ] **CAN**: grabar, reiniciar la placa y ver que siga en otro archivo.
+- [ ] **Python**: `@micropython.native` y `@micropython.viper` con el
+      resultado correcto y cuánto más rápido que el bytecode; un
+      `while True` nativo que se corta con Parar y no reinicia la placa.
+
 ## Optimización del firmware (2026-12-21)
 
 - [x] **El reposo no dibuja lo tapado** (`ac7a55f0`): `swdraw` y `lvgl`
@@ -1749,7 +1771,7 @@ Hecho entre el 2026-10-04 y el 2026-10-05 (0.9.0):
       (280 mosaicos, 184 cosas en la lista); 9,1 MB de PSRAM con las cuatro
       torres del comienzo, 8,2 MB libres durante la batalla y 208 KB de RAM
       interna. La interfaz en inglés, el guardado y el paso de sector, bien.
-- [ ] Sin Wi-Fi después de un reinicio por software (visto otra vez el
+- [x] Sin Wi-Fi después de un reinicio por software (visto otra vez el
       2026-10-06, 1 vez en ~140 reinicios seguidos): la interfaz anda, el
       C6 no levanta la red, y no lo arreglan ni apagar y prender el Wi-Fi
       ni los dos reinicios del vigilante de red; el botón de reset (que
@@ -1757,6 +1779,13 @@ Hecho entre el 2026-10-04 y el 2026-10-05 (0.9.0):
       guarda en `/sdcard/logs/sin-red-N.txt` antes de reintentar: la
       próxima vez, leerlo de la tarjeta. **Hay tres, del 2026-10-09**
       (`sin-red-1.txt` a `-3.txt`, ~21 KB cada uno), sin leer todavía.
+      **Cerrado el 2026-12-22**: arreglado en cuatro pasos, y desde el
+      último no volvió a pasar (el usuario; tampoco hay más `sin-red` en la
+      tarjeta): la microSD se desmonta antes de reiniciar (`b5a57479`,
+      2026-11-24), la tarjeta a 20 MHz (`e701299d`), la interrupción del
+      SDIO del C6 esperada en tandas de 100 ms (`eda10a78`, 2026-12-08) y
+      el arranque del Wi-Fi que espera a que el sistema termine de levantar
+      (`6cadb019`, 2026-12-08).
 
 Hecho el 2026-10-04 (0.7.0):
 - [x] Bluetooth con el iPhone 15 Pro Max: aparece en Ajustes del iPhone

@@ -53,6 +53,24 @@
   banked frame shows, and the smoke of Corsario's broadsides costs less.
   The fine quality of both is 640 x 360 (it was 512 x 288): 21-24 fps in
   Corsario, 22-27 in Planeo.
+- **Bluetooth keyboards, mice and gamepads** for the board (Settings,
+  Bluetooth, "Keyboards and mice"): up to three, Bluetooth LE, used
+  everywhere a USB one is. They come back by themselves after sleeping and
+  after a restart. docs/BLUETOOTH.md.
+- **A quicker start.** The log's serial console held up whoever wrote to
+  it, 87 us a character, at boot and in use: a thread of its own writes it
+  now, and a crash or a restart still gets its last lines out. The apps
+  scan opens Lua's and Python's modules once instead of twice, a crash dump
+  is checked once instead of three times, and the bootloader's test of the
+  PSRAM is gone.
+- **PWM and CAN in the background**: a servo on a PCA9685 stopped when the
+  PWM app was left; now every output and pattern goes on, evenly, with a
+  glyph in the status bar, and can come back by itself when the board
+  starts (off until asked for). A CAN recording goes on after a power cut
+  or an update too, listening only, in a new file.
+- **Python makes machine code**: `@micropython.native` and
+  `@micropython.viper`, and native `.mpy` modules (rv32imc). A native loop
+  still gives the core back and can be stopped. Needs this firmware.
 
 ## 0.41.0 — 2026-12-13
 

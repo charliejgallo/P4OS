@@ -13793,3 +13793,60 @@ TI-99/4A	TI-99/4A
 
 #: apps/linux  (nombre de app)
 Linux	Linux
+
+#: components/aos_apps/aos_app_settings.c
+Teclados y mouse	Tastiere e mouse
+
+#: components/aos_apps/aos_app_settings.c
+PARA USAR EN LA PLACA	DA USARE SULLA SCHEDA
+
+#: components/aos_apps/aos_app_settings.c
+Prender el Bluetooth	Accendi il Bluetooth
+
+#: components/aos_apps/aos_app_settings.c
+Los teclados y mouse Bluetooth necesitan el Bluetooth de la placa prendido.	Le tastiere e i mouse Bluetooth richiedono il Bluetooth della scheda acceso.
+
+#: components/aos_apps/aos_app_settings.c
+AGREGADOS	AGGIUNTI
+
+#: components/aos_apps/aos_app_settings.c
+dormido	in standby
+
+#: components/aos_apps/aos_app_settings.c
+esperando el código	in attesa del codice
+
+#: components/aos_apps/aos_app_settings.c
+Escribí en el teclado	Scrivi sulla tastiera
+
+#: components/aos_apps/aos_app_settings.c
+y después Enter	e poi Invio
+
+#: components/aos_apps/aos_app_settings.c
+No se pudo conectar: ponelo otra vez en modo de emparejar y buscalo de nuevo.	Impossibile connettersi: rimettilo in modalità di abbinamento e cercalo di nuovo.
+
+#: components/aos_apps/aos_app_settings.c
+Ya no tiene la clave de esta placa, porque se emparejó con otro equipo. Hay que agregarlo de nuevo.	Non ha più la chiave di questa scheda, perché è stato abbinato a un altro dispositivo. Va aggiunto di nuovo.
+
+#: components/aos_apps/aos_app_settings.c
+Uno dormido vuelve solo al moverlo o tocar una tecla. Tocá su nombre para olvidarlo.	Uno in standby torna da solo muovendolo o premendo un tasto. Tocca il nome per dimenticarlo.
+
+#: components/aos_apps/aos_app_settings.c
+Buscar otro	Cerca un altro
+
+#: components/aos_apps/aos_app_settings.c
+Ponelo en modo de emparejar: casi siempre es un botón que se deja apretado hasta que la luz parpadea rápido. Sirven los que son Bluetooth LE (4.0 o más nuevo); los más viejos no aparecen.	Mettilo in modalità di abbinamento: quasi sempre è un pulsante da tenere premuto finché la luce lampeggia veloce. Vanno bene quelli Bluetooth LE (4.0 o più recenti); i più vecchi non compaiono.
+
+#: components/aos_apps/aos_app_settings.c
+BUSCANDO	RICERCA
+
+#: components/aos_apps/aos_app_settings.c
+Sin nombre	Senza nome
+
+#: components/aos_apps/aos_app_settings.c
+Todavía ninguno	Ancora nessuno
+
+#: components/aos_apps/aos_app_settings.c
+Tocá el tuyo para agregarlo.	Tocca il tuo per aggiungerlo.
+
+#: apps/atarist  (nombre de app)
+Atari ST	Atari ST
