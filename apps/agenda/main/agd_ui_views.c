@@ -187,6 +187,12 @@ static int tasks_due(lv_obj_t *col, int32_t today, int32_t w)
     return n;
 }
 
+static void missed_cb(lv_event_t *e)
+{
+    (void)e;
+    agu_go(AGS_REMIND);
+}
+
 void agd_view_today(lv_obj_t *body)
 {
     int32_t w = lv_obj_get_style_width(body, 0), h = lv_obj_get_style_height(body, 0), today = agd_today();
@@ -202,6 +208,12 @@ void agd_view_today(lv_obj_t *body)
     if (AG.nocard) agu_wrap(left, _("No hay tarjeta: lo que agregues se pierde al cerrar."), aos_font_small, AOS_C_ORANGE);
     if (AG.save_err) agu_wrap(left, _("No se pudo escribir en la tarjeta. Se vuelve a probar en unos segundos."), aos_font_small, AOS_C_ORANGE);
     agd_mute_card(left, false);
+    /* here too: a notice touched with the app already in front says nothing to it */
+    if (agd_remind_missed_new()) {
+        char t[12];
+        snprintf(t, sizeof t, "%d", agd_remind_missed_new());
+        agu_row(agu_card(left), _("Recordatorios perdidos"), t, missed_cb, NULL);
+    }
 
     agd_occs_t o = { .max = 600 };
     agd_occs_between(&o, today, today + AHEAD_DAYS);
@@ -297,12 +309,28 @@ static void now_draw_cb(lv_event_t *e)
     fill(lv_event_get_layer(e), AOS_C_RED, LV_OPA_COVER, 6, x - 5, y - 5, 11, 11);
 }
 
+static lv_point_t s_down;
+
+static void down_cb(lv_event_t *e)
+{
+    (void)e;
+    lv_indev_get_point(lv_indev_active(), &s_down);
+}
+
+/* Where a day or an hour was touched. A finger that went for a walk before
+ * leaving (a swipe too slow to be one) did not touch any. */
+static bool touched(lv_event_t *e, lv_area_t *a, lv_point_t *p)
+{
+    lv_obj_get_coords(lv_event_get_target(e), a);
+    lv_indev_get_point(lv_indev_active(), p);
+    return LV_ABS(p->x - s_down.x) < 36 && LV_ABS(p->y - s_down.y) < 36;
+}
+
 static void grid_cb(lv_event_t *e)
 {
     lv_area_t a;
     lv_point_t p;
-    lv_obj_get_coords(lv_event_get_target(e), &a);
-    lv_indev_get_point(lv_indev_active(), &p);
+    if (!touched(e, &a, &p)) return;
     int32_t x = p.x - a.x1 - GUT, y = p.y - a.y1;
     if (x < 0 || y < 0 || x >= WK.cw * 7 || y >= 24 * WK.hh) return;
     AU.day = WK.a + x / WK.cw;
@@ -313,8 +341,7 @@ static void allday_cb(lv_event_t *e)
 {
     lv_area_t a;
     lv_point_t p;
-    lv_obj_get_coords(lv_event_get_target(e), &a);
-    lv_indev_get_point(lv_indev_active(), &p);
+    if (!touched(e, &a, &p)) return;
     int32_t x = p.x - a.x1 - GUT;
     if (x < 0 || x >= WK.cw * 7) return;
     AU.day = WK.a + x / WK.cw;
@@ -384,6 +411,7 @@ void agd_view_week(lv_obj_t *body)
     lv_obj_set_pos(top, 0, 76);
     lv_obj_add_flag(top, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(top, allday_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(top, down_cb, LV_EVENT_PRESSED, NULL);
     for (int i = 0; i < o.n; i++) {
         const agd_occ_t *x = &o.o[i];
         if (!x->allday && x->t1 - x->t0 < AGD_DAY) continue;
@@ -417,6 +445,7 @@ void agd_view_week(lv_obj_t *body)
     lv_obj_add_event_cb(g, grid_draw_cb, LV_EVENT_DRAW_MAIN, NULL);
     lv_obj_add_event_cb(g, now_draw_cb, LV_EVENT_DRAW_POST, NULL);
     lv_obj_add_event_cb(g, grid_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(g, down_cb, LV_EVENT_PRESSED, NULL);
     agd_span_t *s = agd_alloc(sizeof *s * (size_t)(o.n + 1));
     int *ix = agd_alloc(sizeof *ix * (size_t)(o.n + 1));
     int first = 24 * 60;
@@ -505,8 +534,7 @@ static void month_cb(lv_event_t *e)
 {
     lv_area_t a;
     lv_point_t p;
-    lv_obj_get_coords(lv_event_get_target(e), &a);
-    lv_indev_get_point(lv_indev_active(), &p);
+    if (!touched(e, &a, &p)) return;
     int32_t x = (p.x - a.x1) / MO.cw, y = (p.y - a.y1 - 32) / MO.ch;
     if (p.y < a.y1 + 32 || x < 0 || x > 6 || y < 0 || y >= MO.rows) return;
     int32_t d = MO.a + y * 7 + x;
@@ -578,6 +606,7 @@ void agd_view_month(lv_obj_t *body)
     lv_obj_add_flag(g, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(g, month_draw_cb, LV_EVENT_DRAW_MAIN, NULL);
     lv_obj_add_event_cb(g, month_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(g, down_cb, LV_EVENT_PRESSED, NULL);
 
     /* the day chosen */
     int32_t lx = AU.land ? MO.w + 12 : 0, ly = AU.land ? 0 : 32 + MO.ch * MO.rows + 4;

@@ -63,7 +63,6 @@ static void take_arg(void)
 static void timer_cb(lv_timer_t *t)
 {
     (void)t;
-    if (!S.hidden) take_arg();
     agd_store_tick();
     if (S.n++ % 10 == 0) {
         agd_remind_tick();

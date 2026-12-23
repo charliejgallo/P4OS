@@ -119,6 +119,7 @@ void        agd_remind_unsnooze(uint32_t uh, int64_t wall);
 int64_t     agd_remind_snoozed(uint32_t uh, int64_t wall);              /* until when, 0 no */
 int         agd_remind_missed(const agd_ring_t **list);                 /* rang with the board off */
 void        agd_remind_missed_seen(void);
+int  agd_remind_missed_new(void);       /* those not looked at yet */
 /* "e|uid|wall|file" of a notice touched, to its event */
 bool        agd_find(uint32_t uh, uint32_t fh, int64_t wall, agd_cal_t **c, agd_ev_t **e);
 bool        agd_arg_parse(const char *arg, uint32_t *uh, uint32_t *fh, int64_t *wall);

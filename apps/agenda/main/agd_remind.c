@@ -50,6 +50,7 @@ static struct {
     int        ns;
     agd_ring_t missed[MISSED];
     int        nm;
+    bool       seen;                    /* and they were looked at */
     agd_ring_t ringing;
     bool       is_ringing;
     uint32_t   ring_ms, beep_ms;
@@ -336,6 +337,8 @@ static void catch_up(int64_t now)
     collect(&l);
     for (int i = 0; i < R.ns; i++) if (R.snooze[i].at <= now) put(&l, &R.snooze[i]);
     int rung = 0;
+    if (R.seen) R.nm = 0, R.seen = false;
+    int had = R.nm;
     for (int i = 0; i < l.n; i++) {
         /* still worth it: it has not ended */
         int64_t over = t[i].todo ? AGD_FOREVER : t[i].allday ? agd_local_utc(agd_wall(agd_day_of(t[i].wall) + 1, 0)) : t[i].t1 > t[i].t0 ? t[i].t1 : t[i].t0 + 600;
@@ -347,8 +350,9 @@ static void catch_up(int64_t now)
     }
     /* a put-off one whose moment passed was dealt with above, either way */
     for (int i = R.ns - 1; i >= 0; i--) if (R.snooze[i].at <= now) R.snooze[i] = R.snooze[--R.ns];
-    if (R.nm) {
+    if (R.nm > had) {
         char m[96];
+        AG.ver++;                       /* Hoy has a card for them */
         snprintf(m, sizeof m, _("Pasaron mientras la Agenda no estaba abierta: %d"), R.nm);
         aos_ui_notify(AGD_APP_ID, AOS_NOTIF_SCHEDULE, "missed", _("Recordatorios perdidos"), m, "missed");
     }
@@ -459,11 +463,14 @@ int agd_remind_missed(const agd_ring_t **l)
     return R.nm;
 }
 
+/* The list stays: the page may be drawn again under the eyes */
 void agd_remind_missed_seen(void)
 {
-    if (R.nm) aos_ui_notify_withdraw(AGD_APP_ID, "missed");
-    R.nm = 0;
+    if (R.nm && !R.seen) aos_ui_notify_withdraw(AGD_APP_ID, "missed");
+    R.seen = true;
 }
+
+int agd_remind_missed_new(void) { return R.seen ? 0 : R.nm; }
 
 void agd_remind_open(void)
 {

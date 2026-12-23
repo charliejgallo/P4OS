@@ -895,6 +895,7 @@ static void main_build(lv_obj_t *page)
     char t[96];
     lv_obj_add_event_cb(page, swipe_cb, LV_EVENT_GESTURE, NULL);
     lv_obj_add_flag(page, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(page, LV_OBJ_FLAG_GESTURE_BUBBLE);       /* or the screen gets it, not the page */
 
     lv_obj_t *head = agu_box(page, w, AGU_BAR_H);
     lv_obj_set_pos(head, rail, 0);
@@ -1195,7 +1196,7 @@ void agd_ui_open_arg(const char *arg)
         return;
     }
     if (editing()) return;              /* something half written stays */
-    if (arg[0] == '/') {
+    if (strchr(arg, '/')) {
         agd_import_start(arg);
         AU.depth = 1;
         agu_go(AGS_FILES);
