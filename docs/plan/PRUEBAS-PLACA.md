@@ -74,6 +74,17 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       daba 3,50. A veces, al salir de los modos gráficos de `video.img`, unos
       renglones de `A:\>` quedan llenos de un carácter repetido (pasaba
       también antes de ese cambio). Falta: el sonido de oído y el mouse Bluetooth.
+- [x] **Windows 95 en la PC 386** (2026-12-23, `ec5c7bd9`, sin mergear; 486,
+      8 MB, 640x480 de 16 colores, disco de 300 MB en la tarjeta): arranca,
+      se usa y se apaga solo. Dos arranques, con fotos cada 8 s y casi sin
+      fotos: pasa a gráficos a los 56 y 41 s, escritorio completo a los 76 y
+      68 s, y queda tranquilo a los 111 y 101 s (180 y 172 M de
+      instrucciones, 13,4 MB leídos, 15 a 17 s de tarjeta). Da de 1 a 3,3 M
+      instr/s, 1,7 de promedio (la estimación era de 45 a 75 s con 2 a 3).
+      Quieto: 17 a 20 % del núcleo (1 % en el simulador). El mouse con el
+      dedo, el menú Inicio, Ejecutar, el Bloc de notas y el teclado en
+      pantalla andan; se apaga en unos 7 s y la app devuelve su memoria.
+      Falta: sonido, mouse Bluetooth, CD y programas más pesados.
 - [ ] **Ramas** (rama `claude/app-github-b8be50`, `331cd51f`, en `main`;
       2026-12-23): lee P4OS y AmoledOS de GitHub de verdad, sin token:
       README con imágenes, archivos, commits, un diff, Actions, releases (7 s;
