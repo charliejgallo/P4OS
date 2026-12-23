@@ -42,3 +42,4 @@ int clock_gettime(clockid_t c, struct timespec *t) { (void)c; uint64_t u = rv_cy
 clock_t clock(void) { return (clock_t)(rv_cycles() / 360 * CLOCKS_PER_SEC / 1000000); }
 int nanosleep(const struct timespec *a, struct timespec *b) { (void)a; (void)b; return 0; }
 struct _reent *__getreent(void) { return _GLOBAL_REENT; }
+int fsync(int fd) { (void)fd; return 0; }

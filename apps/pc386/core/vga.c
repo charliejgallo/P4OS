@@ -204,8 +204,13 @@ static void simplefb_clear(FBDevice *fb_dev)
 
 /* The screen is cleared, and whatever was known about what it shows is not
    so any more. */
+/* P4OS: a picture that is the one before needs no showing again; whatever
+   draws something says so here (port/p3c_vga.c) */
+static int vga_drew;
+
 static void vga_clear_screen(VGAState *s)
 {
+    vga_drew = 1; /* P4OS */
     simplefb_clear(s->fb_dev);
 #ifdef VGA_PLANAR_FAST
     s->seen_valid = false;
@@ -812,7 +817,7 @@ static void vbe_update_vgaregs(VGAState *s)
     s->gr[VGA_GFX_MODE] = (s->gr[VGA_GFX_MODE] & ~0x60) |
         (shift_control << 5);
     s->cr[VGA_CRTC_MAX_SCAN] &= ~0x9f; /* no double scan */
-    vga_clear_screen(s);
+    s->last_gw = 0; /* P4OS: vga_refresh() clears the screen, in the thread that draws */
 }
 
 /* the text refresh is just for debugging and initial boot message, so
@@ -833,6 +838,7 @@ static void vga_text_refresh(VGAState *s,
     if (after_eq(now, s->cursor_blink_time)) {
         s->cursor_blink_time = now + 133333;
         s->cursor_visible_phase = !s->cursor_visible_phase;
+        vga_drew = 1;
         /* characters blink at half the cursor's rate, as on a VGA */
         if (s->cursor_visible_phase) {
             s->blink_visible = !s->blink_visible;
@@ -1049,6 +1055,8 @@ static void vga_text_refresh(VGAState *s,
             if (full_update || ch_attr != s->last_ch_attr[cy * width + cx] || cursor_offset == ch_addr ||
                 (blink_changed && (ch_attr & 0x8000))) {
                 s->last_ch_attr[cy * width + cx] = ch_attr;
+                if (cursor_offset != ch_addr || full_update)
+                    vga_drew = 1;
 #endif
                 cx_min = cx_min > cx ? cx : cx_min;
                 cx_max = cx_max < cx ? cx : cx_max;
@@ -1430,6 +1438,7 @@ static void vga_graphic_refresh(VGAState *s,
                     if (trust && seen[c] == pl)
                         continue;
                     seen[c] = pl;
+                    vga_drew = 1;
                     int n = w - 8 * c;
                     if (n > 8)
                         n = 8;
@@ -1452,6 +1461,7 @@ static void vga_graphic_refresh(VGAState *s,
                     if (trust && seen[c] == pl)
                         continue;
                     seen[c] = pl;
+                    vga_drew = 1;
                     int n = w - 16 * c;
                     if (n > 16)
                         n = 16;
@@ -1468,6 +1478,43 @@ static void vga_graphic_refresh(VGAState *s,
             x0 = w;     /* this line is done */
         } else {
             fast = false;       /* not every line went this way */
+        }
+#endif
+
+#if defined(VGA_STORE_CHANGED) && BPP == 16 && !defined(SWAPXY) && !defined(SCALE_3_2) && !defined(SCALE_2_1)
+        /* P4OS: the 256-colour modes and the 16-bit ones, a line at a time */
+        if (x0 == 0 && shift_control >= 2 && (bpp == 8 || (bpp == 16 && !(addr & 1)))) {
+            uint16_t *d = (uint16_t *) (fb_dev->fb_data +
+                                        (BPP / 8) * (y * fb_dev->width) + i0);
+            int drew = 0;
+            if (bpp == 16) {
+                const uint16_t *p = (const uint16_t *) (vram + addr);
+                for (int x = 0; x < w; x++)
+                    if (d[x] != p[x]) {
+                        d[x] = p[x];
+                        drew = 1;
+                    }
+            } else if (xdiv == 1) {
+                const uint8_t *p = vram + addr;
+                for (int x = 0; x < w; x++) {
+                    uint16_t c = palette[p[x]];
+                    if (d[x] != c) {
+                        d[x] = c;
+                        drew = 1;
+                    }
+                }
+            } else {
+                const uint8_t *p = vram + addr + pan;
+                for (int x = 0; x + 1 < w; x += 2, p++) {
+                    uint16_t c = palette[*p];
+                    if (d[x] != c || d[x + 1] != c) {
+                        d[x] = d[x + 1] = c;
+                        drew = 1;
+                    }
+                }
+            }
+            vga_drew |= drew;
+            x0 = w;
         }
 #endif
 
@@ -1594,8 +1641,10 @@ static void vga_graphic_refresh(VGAState *s,
                colour already; i is even, and so is the frame buffer (on a
                big-endian host the two bytes below keep their order) */
             uint16_t *d = (uint16_t *) (fb_dev->fb_data + i);
-            if (*d != (uint16_t) color)
+            if (*d != (uint16_t) color) {
                 *d = color;
+                vga_drew = 1;
+            }
 #else
             fb_dev->fb_data[i + 0] = color;
             fb_dev->fb_data[i + 1] = color >> 8;

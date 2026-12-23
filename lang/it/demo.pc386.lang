@@ -1,0 +1,249 @@
+# amoledos-lang 1   es -> it
+# demo.pc386.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/pc386/main/p3_game.c:363
+Menú	Menu
+
+#: apps/pc386/main/p3_game.c:364
+Teclado	Tastiera
+
+#: apps/pc386/main/p3_game.c:365
+#: apps/pc386/main/p3_menu.c:382
+Mouse	Mouse
+
+#: apps/pc386/main/p3_game.c:366
+#: apps/pc386/main/p3_game.c:919
+#: apps/pc386/main/p3_menu.c:529
+Discos	Dischi
+
+#: apps/pc386/main/p3_game.c:371
+Deslizá para mover el mouse	Scorri per muovere il mouse
+
+#: apps/pc386/main/p3_game.c:372
+Izquierdo	Sinistro
+
+#: apps/pc386/main/p3_game.c:373
+Derecho	Destro
+
+#: apps/pc386/main/p3_game.c:919
+Guardando	Salvataggio
+
+#: apps/pc386/main/p3_game.c:944
+#: apps/pc386/main/p3_game.c:1048
+Tocá para abrir el menú	Tocca per aprire il menu
+
+#: apps/pc386/main/p3_game.c:961
+La PC se apagó sola. En el menú se la vuelve a prender.	Il PC si è spento da solo. Dal menu si riaccende.
+
+#: apps/pc386/main/p3_game.c:1044
+#: apps/pc386/main/p3_game.c:1117
+Encendiendo la PC...	Accensione del PC...
+
+#: apps/pc386/main/p3_menu.c:256
+No	No
+
+#: apps/pc386/main/p3_menu.c:256
+Sí	Sì
+
+#: apps/pc386/main/p3_menu.c:275
+%.1f millones de instrucciones por segundo, %.0f%% del procesador	%.1f milioni di istruzioni al secondo, %.0f%% del processore
+
+#: apps/pc386/main/p3_menu.c:281
+La placa no tenía más memoria seguida: la PC prendió con %.1f MB.	La scheda non aveva un blocco di memoria più grande: il PC è partito con %.1f MB.
+
+#: apps/pc386/main/p3_menu.c:287
+Seguir	Continua
+
+#: apps/pc386/main/p3_menu.c:288
+Reiniciar	Riavvia
+
+#: apps/pc386/main/p3_menu.c:289
+Apagar y prender	Spegni e riaccendi
+
+#: apps/pc386/main/p3_menu.c:290
+Salir	Esci
+
+#: apps/pc386/main/p3_menu.c:291
+Antes de apagarla o de salir, cerrá Windows desde su menú, como en una PC.	Prima di spegnerlo o di uscire, chiudi Windows dal suo menu, come su un PC.
+
+#: apps/pc386/main/p3_menu.c:293
+Mudo	Muto
+
+#: apps/pc386/main/p3_menu.c:294
+Volumen	Volume
+
+#: apps/pc386/main/p3_menu.c:297
+Los cambios de abajo valen al apagar y prender la PC.	Le modifiche qui sotto valgono dopo aver spento e riacceso il PC.
+
+#: apps/pc386/main/p3_menu.c:300
+Procesador	Processore
+
+#: apps/pc386/main/p3_menu.c:303
+Memoria	Memoria
+
+#: apps/pc386/main/p3_menu.c:304
+Es memoria de la placa y va en un solo bloque: si no hay tanta, la PC prende con la que hay. Windows 95 pide 4 MB y anda mejor con 8.	È la memoria della scheda, in un solo blocco: se non ce n'è abbastanza, il PC parte con quella che c'è. Windows 95 chiede 4 MB e va meglio con 8.
+
+#: apps/pc386/main/p3_menu.c:306
+Coprocesador matemático	Coprocessore matematico
+
+#: apps/pc386/main/p3_menu.c:308
+La Sound Blaster 16 está siempre (220h, IRQ 5, DMA 1 y 5). El sintetizador de la AdLib le saca tiempo a la PC mientras suena.	La Sound Blaster 16 c'è sempre (220h, IRQ 5, DMA 1 e 5). Il sintetizzatore dell'AdLib toglie tempo al PC mentre suona.
+
+#: apps/pc386/main/p3_menu.c:313
+Probar la PC	Prova il PC
+
+#: apps/pc386/main/p3_menu.c:314
+Apaga la PC y corre un programa propio de 32 bits que revisa el procesador y mide cuánto rinde. No usa los discos.	Spegne il PC e avvia un programma a 32 bit dell'app, che controlla il processore e ne misura la velocità. Non usa i dischi.
+
+#: apps/pc386/main/p3_menu.c:326
+#: apps/pc386/main/p3_menu.c:354
+Disquete	Floppy
+
+#: apps/pc386/main/p3_menu.c:326
+Disco 1	Disco 1
+
+#: apps/pc386/main/p3_menu.c:326
+Disco 2	Disco 2
+
+#: apps/pc386/main/p3_menu.c:327
+Unidad	Unità
+
+#: apps/pc386/main/p3_menu.c:329
+(vacía)	(vuota)
+
+#: apps/pc386/main/p3_menu.c:336
+Ninguno	Nessuno
+
+#: apps/pc386/main/p3_menu.c:345
+No hay disquetes en la carpeta pc386 de la tarjeta: imágenes .img de 1,44 MB y las demás medidas.	Non ci sono floppy nella cartella pc386 della microSD: immagini .img da 1,44 MB e delle altre misure.
+
+#: apps/pc386/main/p3_menu.c:347
+No hay CD en la carpeta pc386 de la tarjeta: imágenes .iso.	Non ci sono CD nella cartella pc386 della microSD: immagini .iso.
+
+#: apps/pc386/main/p3_menu.c:348
+No hay discos rígidos en la carpeta pc386 de la tarjeta: imágenes .img, de hasta 2 GB.	Non ci sono dischi rigidi nella cartella pc386 della microSD: immagini .img, fino a 2 GB.
+
+#: apps/pc386/main/p3_menu.c:350
+El disco rígido cambia al apagar y prender la PC.	Il disco rigido cambia spegnendo e riaccendendo il PC.
+
+#: apps/pc386/main/p3_menu.c:351
+El CD cambia en el momento, si la PC prendió con uno puesto.	Il CD cambia subito, se il PC si è acceso con uno inserito.
+
+#: apps/pc386/main/p3_menu.c:352
+El disquete cambia en el momento.	Il floppy cambia subito.
+
+#: apps/pc386/main/p3_menu.c:354
+Disco	Disco
+
+#: apps/pc386/main/p3_menu.c:355
+Arrancar primero de	Avvia prima da
+
+#: apps/pc386/main/p3_menu.c:357
+Crear un disco vacío	Crea un disco vuoto
+
+#: apps/pc386/main/p3_menu.c:362
+Creando el disco...	Creazione del disco...
+
+#: apps/pc386/main/p3_menu.c:363
+Queda puesto en su unidad. Hay que darle formato desde la PC (FDISK y FORMAT, o el instalador de Windows).	Resta inserito nella sua unità. Va formattato dal PC (FDISK e FORMAT, o l'installatore di Windows).
+
+#: apps/pc386/main/p3_menu.c:370
+Siempre	Sempre
+
+#: apps/pc386/main/p3_menu.c:370
+Nunca	Mai
+
+#: apps/pc386/main/p3_menu.c:370
+Sin teclado físico	Senza tastiera fisica
+
+#: apps/pc386/main/p3_menu.c:371
+Teclado en pantalla	Tastiera su schermo
+
+#: apps/pc386/main/p3_menu.c:372
+Con \"Sin teclado físico\", se oculta solo cuando hay un teclado conectado. La tecla Teclado de la barra lo muestra y lo oculta igual. Shift, Ctrl y Alt tocados solos esperan la tecla siguiente.	Con \"Senza tastiera fisica\", si nasconde da sola quando c'è una tastiera collegata. Il tasto Tastiera della barra la mostra e la nasconde comunque. Shift, Ctrl e Alt toccati da soli aspettano il tasto successivo.
+
+#: apps/pc386/main/p3_menu.c:375
+Lento	Lento
+
+#: apps/pc386/main/p3_menu.c:375
+Normal	Normale
+
+#: apps/pc386/main/p3_menu.c:375
+Rápido	Veloce
+
+#: apps/pc386/main/p3_menu.c:375
+Muy rápido	Molto veloce
+
+#: apps/pc386/main/p3_menu.c:377
+Mouse con el dedo	Mouse con il dito
+
+#: apps/pc386/main/p3_menu.c:378
+El dedo sobre la imagen mueve el mouse como un touchpad: tocar es hacer clic, tocar con dos dedos es el botón derecho, y dejar el dedo quieto un momento aprieta el izquierdo para arrastrar. Un mouse USB o Bluetooth anda solo. La PC lo ve como PS/2.	Il dito sull'immagine muove il mouse come un touchpad: un tocco è un clic, un tocco con due dita è il tasto destro, e tenere fermo il dito un momento preme il sinistro per trascinare. Un mouse USB o Bluetooth funziona da solo. Il PC lo vede come PS/2.
+
+#: apps/pc386/main/p3_menu.c:382
+Teclas	Tasti
+
+#: apps/pc386/main/p3_menu.c:383
+El joystick de la placa	Il controller della scheda
+
+#: apps/pc386/main/p3_menu.c:385
+La cruz y la palanca mueven el mouse; A es el botón izquierdo y B el derecho. L y R, las teclas de abajo.	La croce e la levetta muovono il mouse; A è il tasto sinistro e B il destro. L e R, i tasti qui sotto.
+
+#: apps/pc386/main/p3_menu.c:387
+La cruz son las flechas; A, B, L y R, las teclas de abajo.	La croce sono le frecce; A, B, L e R, i tasti qui sotto.
+
+#: apps/pc386/main/p3_menu.c:389
+Botón A	Pulsante A
+
+#: apps/pc386/main/p3_menu.c:389
+Botón B	Pulsante B
+
+#: apps/pc386/main/p3_menu.c:389
+Botón L	Pulsante L
+
+#: apps/pc386/main/p3_menu.c:389
+Botón R	Pulsante R
+
+#: apps/pc386/main/p3_menu.c:390
+Teclas en los botones	Tasti sui pulsanti
+
+#: apps/pc386/main/p3_menu.c:397
+START abre este menú.	START apre questo menu.
+
+#: apps/pc386/main/p3_menu.c:398
+4:3, como el monitor	4:3, come il monitor
+
+#: apps/pc386/main/p3_menu.c:398
+Llenar	Riempi
+
+#: apps/pc386/main/p3_menu.c:399
+Forma de la imagen	Forma dell'immagine
+
+#: apps/pc386/main/p3_menu.c:529
+Controles	Controlli
+
+#: apps/pc386/main/p3_menu.c:671
+No se pudo crear el disco:	Impossibile creare il disco:
+
+#: apps/pc386/main/p3_run.c:113
+Falta el BIOS: bios.bin y vgabios.bin en la carpeta pc386 de la tarjeta.	Manca il BIOS: bios.bin e vgabios.bin nella cartella pc386 della microSD.
+
+#: apps/pc386/main/p3_run.c:114
+No hay discos: poné una imagen en la carpeta pc386 de la tarjeta (.img o .iso) y elegila en el menú.	Non ci sono dischi: metti un'immagine nella cartella pc386 della microSD (.img o .iso) e sceglila nel menu.
+
+#: apps/pc386/main/p3_run.c:132
+Falta memoria: cerrá otras apps y probá de nuevo.	Memoria insufficiente: chiudi altre app e riprova.
+
+#: apps/pc386/main/p3_run.c:133
+La PC no arrancó.	Il PC non è partito.
+
+#: apps/pc386/main/p3_run.c:307
+La PC se colgó:	Il PC si è bloccato:
+
+#: apps/pc386/main/p3_run.c:336
+Otra app está usando el procesador	Un'altra app sta usando il processore

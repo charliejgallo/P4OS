@@ -1,15 +1,16 @@
 /*
  * P4OS - PC 386: the PC in the Mac, to try it and measure it without the
- * app. tools/pchost.sh builds it (three CPUs: -DUSE_FAST, -DFAST_PD, or
- * neither).
+ * app: port/ and core/ as the app has them. tools/Makefile builds it.
  *
  *   pchost [options] <commands>
  *
- * Options: -g <guest32.bin> (our own 32-bit guest instead of a BIOS; it
+ * Options: -g (our own 32-bit guest instead of a BIOS; it
  * runs to its "done" and the measured parts are printed), -B <dir> (where
  * bios.bin and vgabios.bin are), -a <img> (A:), -c <img> (the first hard
  * disk), -d <img> (the second), -C <iso> (the CD, on the second channel),
- * -m <MB>, -p 3|4|5 (386, 486, 586), -f (with an x87), -r <M> (the clock
+ * -b hd|fd|cd (what it boots), -m <MB>, -v <KB> (the video memory), -k <KB>
+ * (the decoded blocks'), -p 3|4|5 (386, 486, 586), -f (with an x87), -A
+ * (with the AdLib), -w <wav> (the sound, into a file), -r <M> (the clock
  * runs with the instructions, M million a second, as on a board that
  * fast: the same every time; 0, the default, is the Mac's own clock).
  *
@@ -17,7 +18,8 @@
  * a key (Linux codes, as ps2_put_keycode); K<hex>+<hex> together; s<bmp>
  * the screen; v the text screen as text; m<dx>,<dy>,<buttons> the mouse;
  * w<text> run until the text is on the screen (60 s of the PC at most);
- * A<img> another floppy; i the instructions so far and their rate.
+ * A<img> another floppy; D<iso> another CD; R the reset button; o off and on
+ * again; i the instructions so far, their rate and the disks' bytes.
  */
 #include <fcntl.h>
 #include <stdio.h>
@@ -25,139 +27,93 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
-#include "pc.h"
+#include "../port/p3c.h"
 
 static double s_rate;                   /* M instructions a second; 0: the Mac's clock */
 static uint64_t s_idle_us;              /* time given to a halted CPU */
-static PC *s_pc;
-static uint64_t s_instr;
-static long s_last;
+static bool s_test;
+static FILE *s_wav;
+static uint32_t s_wav_n;
 
-static double mono(void)
-{
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (double)ts.tv_sec + ts.tv_nsec * 1e-9;
-}
+static uint64_t instr(void) { p3c_stats_t s; p3c_get_stats(&s); return s.instr; }
 static double cpu_s(void) { return (double)clock() / CLOCKS_PER_SEC; }
 
-static uint64_t now_us(void)
+/* ---- the port's hooks */
+void *p3c_hook_alloc(size_t n) { return malloc(n); }
+void  p3c_hook_free(void *p) { free(p); }
+uint64_t p3c_hook_us(void)
 {
-    if (s_rate <= 0) return (uint64_t)(mono() * 1e6);
-    return (uint64_t)((double)s_instr / s_rate) + s_idle_us;
+    if (s_rate > 0) return (uint64_t)((double)instr() / s_rate) + s_idle_us;
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000 + (uint64_t)ts.tv_nsec / 1000;
 }
-uint32_t get_uticks(void) { return (uint32_t)now_us(); }
+void p3c_hook_log(const char *l) { fprintf(stderr, "[pc] %s\n", l); }
 
-void *bigmalloc(size_t n) { return calloc(1, n); }
-
-int load_rom(void *phys_mem, const char *file, uword addr, int backward)
+void p3c_hook_debug(int c)
 {
-    FILE *f = fopen(file, "rb");
-    if (!f) { fprintf(stderr, "cannot open %s\n", file); exit(1); }
-    fseek(f, 0, SEEK_END);
-    int len = (int)ftell(f);
-    rewind(f);
-    if (fread((char *)phys_mem + addr - (backward ? len : 0), 1, (size_t)len, f) != (size_t)len) exit(1);
-    fclose(f);
-    return len;
+    char l[160];
+    if (s_test && p3c_test_line(c, l, sizeof l)) printf("%s\n", l);
 }
 
-/* ---- guest32's port 402h: pc.c's putchar */
-static char s_part[32];
-static uint64_t s_pi0;
-static double s_pt0;
-static bool s_done, s_guest;
-int host_putchar(int c)
+static bool step(void)
 {
-    static char line[128];
-    static int n;
-    if (!s_guest) return c;             /* SeaBIOS's debug output */
-    if (c != '\n') {
-        if (n < 127) line[n++] = (char)c;
-        return c;
+    static uint64_t snd;
+    if (!p3c_step()) return false;
+    if (p3c_idle()) s_idle_us += 50;
+    uint64_t t = p3c_hook_us();
+    if (t - snd >= 10000) {
+        int16_t b[441];
+        snd = t - snd > 100000 ? t : snd + 10000;
+        p3c_sound(b, 441);
+        if (s_wav) { fwrite(b, 2, 441, s_wav); s_wav_n += 882; }
+        p3c_flush_idle(500);
     }
-    line[n] = 0;
-    n = 0;
-    /* the count moves at the end of a slice: near enough for parts of millions */
-    uint64_t i = s_instr + (uint64_t)(cpui386_get_cycle(s_pc->cpu) - s_last);
-    if (line[0] == '@') {
-        snprintf(s_part, sizeof s_part, "%s", line + 1);
-        s_pi0 = i;
-        s_pt0 = cpu_s();
-    } else if (line[0] == '=') {
-        double dt = cpu_s() - s_pt0;
-        printf("%-10s %7.2f M instructions %7.1f ms %7.1f M/s   %s\n", s_part, (i - s_pi0) / 1e6, dt * 1e3,
-               (i - s_pi0) / dt / 1e6, line + 1);
-    } else {
-        printf("%s\n", line);
-        if (!strcmp(line, "done")) s_done = true;
-    }
-    fflush(stdout);
-    return c;
+    return true;
 }
 
-static void step(void)
+static bool run_us(uint64_t us)
 {
-    pc_step(s_pc);
-    long c = cpui386_get_cycle(s_pc->cpu);
-    if (c == s_last) s_idle_us += 20;   /* halted */
-    s_instr += (uint64_t)(c - s_last);
-    s_last = c;
+    uint64_t t = p3c_hook_us() + us;
+    while (p3c_hook_us() < t)
+        if (!step()) {
+            printf("the PC stopped: %s\n", p3c_was_shut() ? "it switched itself off" : p3c_error());
+            return false;
+        }
+    return true;
 }
 
-static int s_w, s_h;
-static uint8_t *s_fb;
-static void redraw(void *o, int x, int y, int w, int h) { (void)o; (void)x; (void)y; (void)w; (void)h; }
-
-static void run_us(uint64_t us)
-{
-    uint64_t t = now_us() + us;
-    while (now_us() < t && s_pc->shutdown_state != 8) step();
-}
-
+static uint16_t s_fb[P3C_MAX_W * P3C_MAX_H];
 static void shot(const char *path)
 {
-    s_pc->full_update = 1;
-    for (int i = 0; i < 3; i++) vga_refresh(s_pc->vga, redraw, NULL, 1);
+    int w, h;
+    p3c_draw_size(&w, &h);
+    p3c_draw(s_fb, w, h, true);
     FILE *f = fopen(path, "wb");
     if (!f) return;
-    int row = s_w * 3;
-    uint32_t size = 54 + (uint32_t)(row * s_h), v;
-    uint8_t hd[54] = { 'B', 'M' };
-    memcpy(hd + 2, &size, 4);
-    v = 54; memcpy(hd + 10, &v, 4);
-    v = 40; memcpy(hd + 14, &v, 4);
-    v = (uint32_t)s_w; memcpy(hd + 18, &v, 4);
-    v = (uint32_t)-s_h; memcpy(hd + 22, &v, 4);
-    hd[26] = 1; hd[28] = 24;
-    fwrite(hd, 1, 54, f);
-    for (int i = 0; i < s_w * s_h; i++) fwrite((uint32_t *)s_fb + i, 1, 3, f);
-    fclose(f);
-}
-
-static void text_screen(char *out, bool print)
-{
-    /* text modes keep a character in plane 0 and its attribute in plane 1 */
-    const uint8_t *m = (uint8_t *)s_pc->vga_mem;
-    char *o = out;
-    for (int y = 0; y < 25; y++) {
-        char *l = o;
-        for (int x = 0; x < 80; x++) {
-            uint8_t c = m[(y * 80 + x) * 4 * 1];
-            *o++ = c >= 32 && c < 127 ? (char)c : ' ';
+    int row = (w * 3 + 3) & ~3;
+    uint32_t v[13] = { (uint32_t)(54 + row * h), 0, 54, 40, (uint32_t)w, (uint32_t)-h, 1 | 24 << 16 };
+    fwrite("BM", 1, 2, f);
+    fwrite(v, 4, 13, f);
+    for (int y = 0; y < h; y++) {
+        uint8_t l[P3C_MAX_W * 3 + 4] = { 0 };
+        for (int x = 0; x < w; x++) {
+            uint16_t p = s_fb[y * w + x];
+            l[x * 3] = (uint8_t)((p & 31) * 255 / 31);
+            l[x * 3 + 1] = (uint8_t)((p >> 5 & 63) * 255 / 63);
+            l[x * 3 + 2] = (uint8_t)((p >> 11) * 255 / 31);
         }
-        while (o > l && o[-1] == ' ') o--;
-        if (print) printf("|%.*s\n", (int)(o - l), l);
-        *o++ = '\n';
+        fwrite(l, 1, (size_t)row, f);
     }
-    *o = 0;
+    fclose(f);
+    printf("%s: %d x %d\n", path, w, h);
 }
 
-/* a US keyboard, as Linux key codes */
+/* a US keyboard, as set 1's scancodes */
 static int key_of(char c, bool *sh)
 {
-    static const char *N = "\x1b" "1234567890-=\b\tqwertyuiop[]\n\0asdfghjkl;'`\0\\zxcvbnm,./";
-    static const char *S = "\x1b" "!@#$%^&*()_+\b\tQWERTYUIOP{}\n\0ASDFGHJKL:\"~\0|ZXCVBNM<>?";
+    static const char N[] = "\x1b" "1234567890-=\b\tqwertyuiop[]\n\1asdfghjkl;'`\1\\zxcvbnm,./";
+    static const char S[] = "\x1b" "!@#$%^&*()_+\b\tQWERTYUIOP{}\n\1ASDFGHJKL:\"~\1|ZXCVBNM<>?";
     *sh = false;
     if (c == ' ') return 57;
     for (int i = 0; i < 53; i++) {
@@ -166,54 +122,77 @@ static int key_of(char c, bool *sh)
     }
     return 0;
 }
-static void key(int k, bool down) { ps2_put_keycode(s_pc->kbd, down, k); run_us(15000); }
+static void key(int k, bool down) { p3c_key((uint16_t)k, down); run_us(15000); }
+
+static uint8_t *load(const char *dir, const char *name, size_t *n)
+{
+    char p[600];
+    snprintf(p, sizeof p, "%s/%s", dir, name);
+    FILE *f = fopen(p, "rb");
+    if (!f) { fprintf(stderr, "cannot open %s\n", p); exit(1); }
+    fseek(f, 0, SEEK_END);
+    *n = (size_t)ftell(f);
+    rewind(f);
+    uint8_t *b = malloc(*n);
+    if (fread(b, 1, *n, f) != *n) exit(1);
+    fclose(f);
+    return b;
+}
+
+static void wav_end(void)
+{
+    if (!s_wav) return;
+    uint32_t h[11] = { 0x46464952, 36 + s_wav_n, 0x45564157, 0x20746d66, 16, 1 | 1 << 16, P3C_RATE, P3C_RATE * 2, 2 | 16 << 16, 0x61746164, s_wav_n };
+    fseek(s_wav, 0, SEEK_SET);
+    fwrite(h, 4, 11, s_wav);
+    fclose(s_wav);
+}
 
 int main(int argc, char **argv)
 {
-    static PCConfig cf;
-    const char *guest = NULL, *bdir = ".";
-    char b1[512], b2[512];
+    static p3c_config_t cf = { .ram_kb = 8192, .vram_kb = 1024, .gen = 4 };
+    const char *bdir = ".";
     setvbuf(stdout, NULL, _IOLBF, 0);
-    cf.mem_size = 8 << 20;
-    cf.vga_mem_size = 1 << 20;
-    cf.cpu_gen = 4;
-    cf.fill_cmos = 1;
-    cf.width = s_w = 800;
-    cf.height = s_h = 600;
     int i = 1;
     for (; i < argc && argv[i][0] == '-'; i++) {
         switch (argv[i][1]) {
-        case 'g': guest = argv[++i]; break;
+        case 'g': cf.test = true; break;
         case 'B': bdir = argv[++i]; break;
-        case 'a': cf.fdd[0] = argv[++i]; break;
-        case 'c': cf.disks[0] = argv[++i]; break;
-        case 'd': cf.disks[1] = argv[++i]; break;
-        case 'C': cf.disks[2] = argv[++i]; cf.iscd[2] = 1; break;
-        case 'm': cf.mem_size = atoi(argv[++i]) << 20; break;
-        case 'p': cf.cpu_gen = atoi(argv[++i]); break;
-        case 'f': cf.fpu = 1; break;
+        case 'a': cf.floppy[0] = argv[++i]; break;
+        case 'c': cf.hd[0] = argv[++i]; break;
+        case 'd': cf.hd[1] = argv[++i]; break;
+        case 'C': cf.cd = argv[++i]; break;
+        case 'b': i++; cf.boot = argv[i][0] == 'f' ? P3C_BOOT_FLOPPY : argv[i][0] == 'c' ? P3C_BOOT_CD : P3C_BOOT_HD; break;
+        case 'm': cf.ram_kb = (uint32_t)atoi(argv[++i]) * 1024; break;
+        case 'v': cf.vram_kb = (uint32_t)atoi(argv[++i]); break;
+        case 'k': cf.blocks_kb = (uint32_t)atoi(argv[++i]); break;
+        case 'p': cf.gen = (uint8_t)atoi(argv[++i]); break;
+        case 'f': cf.fpu = true; break;
+        case 'A': cf.adlib = true; break;
+        case 'w': s_wav = fopen(argv[++i], "wb"); if (s_wav) fseek(s_wav, 44, SEEK_SET); break;
         case 'r': s_rate = atof(argv[++i]); break;
         default: fprintf(stderr, "?%s\n", argv[i]); return 1;
         }
     }
-    snprintf(b1, sizeof b1, "%s/bios.bin", bdir);
-    snprintf(b2, sizeof b2, "%s/vgabios.bin", bdir);
-    cf.bios = guest ? "" : b1;
-    cf.vga_bios = guest ? "" : b2;
-    s_fb = calloc((size_t)(s_w * s_h), 4);
-    s_pc = pc_new(redraw, NULL, s_fb, &cf);
-    load_bios_and_reset(s_pc);
-    if (guest) {
-        s_guest = true;
-        load_rom(s_pc->phys_mem, guest, 0x10000, 0);
-        cpui386_reset_pm(s_pc->cpu, 0x10000);
-        double t0 = cpu_s();
-        while (!s_done) step();
-        printf("all: %.2f M instructions, %.1f M/s\n", s_instr / 1e6, s_instr / 1e6 / (cpu_s() - t0));
-        return 0;
+    s_test = cf.test;
+    if (!s_test) {
+        cf.bios = load(bdir, "bios.bin", &cf.bios_n);
+        cf.vgabios = load(bdir, "vgabios.bin", &cf.vgabios_n);
+    }
+    if (!p3c_on(&cf)) { printf("it doesn't go on: %s\n", p3c_error()); return 1; }
+    double t0 = cpu_s();
+    p3c_stats_t st;
+    if (s_test) {
+        while (!p3c_test_done() && step()) {}
+        p3c_get_stats(&st);
+        printf("all: %.2f M instructions, %.1f M/s; %u KB of memory\n", (double)st.instr / 1e6,
+               (double)st.instr / 1e6 / (cpu_s() - t0), (unsigned)(st.mem / 1024));
+        p3c_off();
+        p3c_get_stats(&st);
+        return p3c_test_done() && !st.mem ? 0 : 1;
     }
     static char scr[4096];
-    double t0 = cpu_s();
+    int ret = 0;
     for (; i < argc; i++) {
         const char *s = argv[i];
         switch (s[0]) {
@@ -240,32 +219,41 @@ int main(int argc, char **argv)
             break;
         }
         case 's': shot(s + 1); break;
-        case 'v': text_screen(scr, true); break;
+        case 'v': p3c_text(scr, sizeof scr); printf("%s", scr); break;
         case 'm': {
             int x = 0, y = 0, b = 0;
             sscanf(s + 1, "%d,%d,%d", &x, &y, &b);
-            ps2_mouse_event(s_pc->mouse, x, y, 0, b);
+            p3c_mouse(x, y, 0, b);
             run_us(30000);
             break;
         }
+        case 'A': printf("floppy: %d\n", p3c_floppy(0, s[1] ? s + 1 : NULL)); break;
+        case 'D': p3c_cd(s + 1); break;
+        case 'R': p3c_reset(); break;
+        case 'o': p3c_off(); p3c_get_stats(&st); printf("off: %u bytes still held\n", (unsigned)st.mem); s_idle_us = 0; p3c_on(&cf); break;
         case 'w': {
-            uint64_t e = now_us() + 60000000;
+            uint64_t e = p3c_hook_us() + 60000000;
             bool ok = false;
-            while (!ok && now_us() < e) {
-                run_us(20000);
-                text_screen(scr, false);
+            while (!ok && p3c_hook_us() < e && run_us(20000)) {
+                p3c_text(scr, sizeof scr);
                 ok = strstr(scr, s + 1) != NULL;
             }
-            printf("%s \"%s\" at %.2f s of the PC, %.1f M instructions\n", ok ? "saw" : "NOT SEEN:", s + 1,
-                   now_us() / 1e6 - (s_rate > 0 ? 0 : s_pc->boot_start_time / 1e6), s_instr / 1e6);
+            printf("%s \"%s\" at %.1f M instructions\n", ok ? "saw" : "NOT SEEN:", s + 1, (double)instr() / 1e6);
+            if (!ok) ret = 1;
             break;
         }
         case 'i':
-            printf("%.1f M instructions, %.1f M/s of the Mac, %.2f s of the PC's clock\n", s_instr / 1e6,
-                   s_instr / 1e6 / (cpu_s() - t0), now_us() / 1e6);
+            p3c_get_stats(&st);
+            printf("%.1f M instructions, %.1f M/s of the Mac; read %llu KB, wrote %llu KB; %u KB of memory\n",
+                   (double)st.instr / 1e6, (double)st.instr / 1e6 / (cpu_s() - t0), (unsigned long long)(st.disk_rd / 1024),
+                   (unsigned long long)(st.disk_wr / 1024), (unsigned)(st.mem / 1024));
             break;
         default: break;
         }
     }
-    return 0;
+    wav_end();
+    p3c_off();
+    p3c_get_stats(&st);
+    if (st.mem) { printf("%u bytes not given back\n", (unsigned)st.mem); ret = 1; }
+    return ret;
 }

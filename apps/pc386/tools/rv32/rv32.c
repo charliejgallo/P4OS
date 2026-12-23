@@ -1,6 +1,6 @@
 /*
  * P4OS - PC 386: how much an interpreter costs on the board's kind of CPU,
- * without the board. Runs a static RV32IMAFC program (tools/rv32/build.sh
+ * without the board. Runs a static RV32IMAFC program (tools/Makefile
  * makes it with ESP-IDF's own compiler and flags), counts its instructions
  * and follows the ESP32-P4's caches: 16 KB of L1 for code, 64 KB for data,
  * both of 64-byte lines, and 256 KB of L2 of 128-byte lines before the

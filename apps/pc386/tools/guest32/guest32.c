@@ -24,8 +24,20 @@ static inline u8 inb(u16 p) { u8 v; __asm__ volatile("inb %1,%0" : "=a"(v) : "Nd
 
 /* printing works in ring 3 too: IOPL is 3 there, but for the test that
  * lowers it */
-static void puts_(const char *s) { while (*s) outb(0x402, (u8)*s++); }
-static void hex(u32 v) { for (int i = 28; i >= 0; i -= 4) outb(0x402, "0123456789abcdef"[v >> i & 15]); }
+/* to port 402h, and on the text screen the VGA has before any BIOS (the
+ * lines of the measures only go to the port, but for their names) */
+static void putc_(char c)
+{
+    static int x, y;
+    static char first;
+    outb(0x402, (u8)c);
+    if (!x) first = c;
+    if (c == '\n' || y > 24) { x = 0; if (first != '=') y++; first = 0; return; }
+    if (first != '=' && x < 80) ((volatile u16 *)0xb8000)[y * 80 + x] = (u16)((first == '@' ? 0x0e00 : 0x0700) | (u8)c);
+    x++;
+}
+static void puts_(const char *s) { while (*s) putc_(*s++); }
+static void hex(u32 v) { for (int i = 28; i >= 0; i -= 4) putc_("0123456789abcdef"[v >> i & 15]); }
 static int fails;
 static void check(const char *n, int ok) { puts_(ok ? "ok " : "FAIL "); puts_(n); puts_("\n"); if (!ok) fails++; }
 static void begin(const char *n) { puts_("@"); puts_(n); puts_("\n"); }
@@ -68,6 +80,10 @@ static void gate(int n, void (*f)(void), u32 dpl)
 
 struct frame { u32 edi, esi, ebp, esp, ebx, edx, ecx, eax, no, err, eip, cs, fl, uesp, uss, es, ds, fs, gs; };
 
+/* IRQ 7 with nobody asking: what the 8259 gives when a request goes away
+ * before the CPU takes it. No EOI for it. */
+extern void t_spur(void);
+__asm__(".globl _t_spur\n_t_spur: iret\n");
 extern void t_de(void), t_gp(void), t_pf(void), t_ud(void), t_irq(void), t_sys(void);
 extern void go_user(u32 eip, u32 esp, u32 fl), user_back(void);
 extern void go_v86(void), v86_code(void), v86_end(void);
@@ -381,7 +397,7 @@ void kmain(void)
     struct __attribute__((packed)) { u16 l; u32 b; } gr = { sizeof gdt - 1, (u32)gdt }, ir = { sizeof idt - 1, (u32)idt };
     __asm__ volatile("lgdt %0; ljmp $8,$1f; 1: movl $0x10,%%eax; movl %%eax,%%ds; movl %%eax,%%es; movl %%eax,%%ss" : : "m"(gr) : "eax");
     for (int i = 0; i < 32; i++) gate(i, t_ud, 0);
-    gate(0, t_de, 0); gate(13, t_gp, 0); gate(14, t_pf, 0); gate(32, t_irq, 0); gate(0x80, t_sys, 3);
+    gate(0, t_de, 0); gate(13, t_gp, 0); gate(14, t_pf, 0); gate(32, t_irq, 0); gate(39, t_spur, 0); gate(0x80, t_sys, 3);
     __asm__ volatile("lidt %0; movw $0x28,%%ax; ltr %%ax" : : "m"(ir) : "eax");
     outb(0x20, 0x11); outb(0xa0, 0x11); outb(0x21, 32); outb(0xa1, 40); outb(0x21, 4); outb(0xa1, 2);
     outb(0x21, 1); outb(0xa1, 1); outb(0x21, 0xfe); outb(0xa1, 0xff);

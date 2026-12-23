@@ -123,22 +123,22 @@ static void *pd_alloc(size_t n)
 
 /* blocks are for one CPU and its RAM at a time: another empties them (the tables are sized by the first RAM;
  * a larger one runs without blocks) */
+static bool pd_failed;             /* P4OS: out of pd_init(), to be forgotten with the PC (port/p3c_cpu.c) */
 static bool pd_init(CPUI386 *cpu)
 {
-	static bool failed;
 	static CPUI386 *owner;
 	static const void *mem;
 	static uword cap;
 	const uword ram = ((uword) cpu->phys_mem_last + 1) & ~0xfff;
 	if (!pd_arena) {
-		if (failed) return false;
+		if (pd_failed) return false;
 		cap = ram;
 		pd_hash = pd_alloc(sizeof(*pd_hash) * PD_HASH);
 		pd_codeln = pd_alloc((cap >> 12) * sizeof(*pd_codeln));
 		pd_lnblk = pd_alloc((cap >> 7) * sizeof(*pd_lnblk));
 		pd_arena = pd_alloc(FAST_PD_SIZE);
 		if (!pd_hash || !pd_codeln || !pd_lnblk || !pd_arena) {
-			failed = true;
+			pd_failed = true;
 			pd_arena = NULL;
 			return false;
 		}
