@@ -69,7 +69,7 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
 - [ ] **Agenda** (rama `claude/app-agenda-b2ae96`, `b240458a`, sin mergear;
       2026-12-23): importa un `.ics`; avisa puntual y con sonido con la app
       cerrada, y también después de reiniciar sin abrirla, con la placa
-      bloqueada. Falta: una suscripción grande y una por HTTPS, la semana y
+      bloqueada, y el que vence durante un reinicio. Falta: una suscripción grande y una por HTTPS, la semana y
       el mes con muchos eventos.
 - [ ] **PWM**: un patrón parejo mientras se abre otra app; un servo en el
       PCA9685 con la app atrás; «Prender con la placa» después de
