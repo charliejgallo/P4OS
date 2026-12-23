@@ -82,14 +82,14 @@ the PC: the 8 MB in one block, 2 MB of decoded blocks (made at the first
 step), 288 KB of tables of them, the video memory, and the picture.
 Without a big enough block the PC starts with less and the app says how
 much. On the Mac the PC with the test takes 12,066 KB and gives it all
-back. In the simulator the app opened and closed three times goes back to
-the same free memory each time.
+back. In the simulator, opened and closed four times with the PC running
+the test, the free memory after closing is the same each time within 6 KB.
 
 ## The disks
 
 `port/p3c_plat.c` reads ahead 32 KB when the PC reads in order and gathers
 writes up to 64 KB. They go to the card when the PC has written nothing
-for a moment, with the menu, with the screen off and when the app closes.
+for a moment, with the menu or the lock screen up, and when the app closes.
 Windows still has to be shut down from its menu: what it keeps in its own
 memory is not on any disk.
 
