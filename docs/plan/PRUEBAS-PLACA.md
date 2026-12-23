@@ -34,6 +34,27 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
 - [ ] Ese mouse, que vuelva después de dormirse con la placa prendida; y con
       el iPhone conectado además (son los tres enlaces del C6).
 - [ ] Un teclado o mouse USB, igual que antes (el lector es el mismo).
+- [ ] **Una caída en el arranque, sin explicar** (2026-12-22, 23:43, el
+      primer arranque después de instalar PC 386; firmware
+      v0.41.0-60-g3fa1c668): a los 3,35 s, `assert failed: block_trim_free
+      ... "block must be free"` en `eh_rpc_tx`, al pedir 24 B de RAM interna.
+      Es la lista de bloques libres de la RAM interna ya pisada; la tarea es
+      la que se la encontró, no la culpable. La placa se reinició sola y
+      arrancó bien. En ese momento el C6 terminaba de conectar, `bot_out`
+      mandaba el primer mensaje de Zigbee (`aos_154_rcp_start`, que no espera
+      a `aos_hal_c6_link_wait`) y se registraban las apps de la tarjeta.
+      Puede venir del arranque más rápido (6701be45), sin probar. Volcado en
+      la flash y `/crash/0c8606743922c327-42180.log`; el ELF, en
+      `build/elf/`. Sigue: repetir arranques y revisar la RAM interna en cada
+      etapa (`heap_caps_check_integrity_all`).
+- [ ] **PC 386** (rama `claude/app-pc386-84bd81`, `25dec17a`, sin mergear;
+      instalada el 2026-12-22): todas las comprobaciones del emulador bien;
+      6,49 / 8,78 / 6,96 / 3,48 / 6,09 / 1,64 / 2,01 / 0,51 M instr/s (sort,
+      crc, calls, blit, walk, syscalls, seg16, switches); FreeDOS llega a
+      `A:\\>` en menos de 7 s, EDIT, cuatro modos gráficos y la Sound Blaster
+      detectada; seis veces abierta y cerrada, con la PSRAM devuelta. Restos
+      de color en el borde derecho al cambiar de modo. Falta: acostada, el
+      sonido de oído y el mouse Bluetooth.
 - [ ] **PWM**: un patrón parejo mientras se abre otra app; un servo en el
       PCA9685 con la app atrás; «Prender con la placa» después de
       reiniciar. Abre bien; no se prendió ninguna salida sin saber qué tiene
