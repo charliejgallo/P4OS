@@ -8,8 +8,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define PER_PAGE 30
+#define PER_PAGE  30
+#define PER_REL   3             /* a release brings all its files, hundreds in some repositories */
 #define PAGES_MAX 20
+#define REL_PAGES 100
 
 typedef struct {
     char q[200];                /* a SEARCH's words */
@@ -17,6 +19,7 @@ typedef struct {
     char names[24][60];         /* the labels seen in what came, to choose from */
     int  nnames;
     int  acting;                /* NOTIFS: the row a write is for, -1 all of them */
+    int  per, page;             /* how many it asks for at a time, and the last page that came of those */
 } list_t;
 
 static const gh_ops_t OPS;
@@ -91,13 +94,14 @@ static void address(gh_scr_t *s, int page, gh_buf_t *b)
     case GH_LS_RELEASES: gh_buf_printf(b, "/repos/%s/releases?", s->repo); break;
     case GH_LS_BRANCHES: gh_buf_printf(b, "/repos/%s/branches?", s->repo); break;
     }
-    gh_buf_printf(b, "per_page=%d&page=%d", PER_PAGE, page);
+    gh_buf_printf(b, "per_page=%d&page=%d", l->per, page);
 }
 
 static void ask(gh_scr_t *s, int page, int flags)
 {
     gh_buf_t b = { 0 };
     address(s, page, &b);
+    if (s->kind == GH_LS_RELEASES && ((list_t *)s->x)->per > 1) flags |= GH_F_SMALL;
     if (b.p && !b.oom) gh_ask(s->id, page, GH_J_GET, b.p, flags);
     gh_buf_free(&b);
 }
@@ -107,6 +111,7 @@ static void drop_pages(gh_scr_t *s)
     for (int i = 0; i < s->npg; i++) gj_free(s->pg[i]);
     s->npg = 0;
     s->next = 0;
+    ((list_t *)s->x)->page = 0;
 }
 
 static void load(gh_scr_t *s, int flags)
@@ -144,6 +149,32 @@ static void note_labels(gh_scr_t *s, const gj_t *a)
     }
 }
 
+/* What a row shows of each release: the list of its files is most of a
+ * megabyte, and only how many they are is wanted here */
+static gj_doc_t *slim(const gj_t *a)
+{
+    static const char *const S[] = { "tag_name", "name", "published_at" }, *const B[] = { "prerelease", "draft" };
+    gh_buf_t b = { 0 };
+    gh_buf_str(&b, "[");
+    for (const gj_t *it = gj_first(a); it; it = gj_next(a, it)) {
+        gh_buf_str(&b, it == gj_first(a) ? "{" : ",{");
+        for (int i = 0; i < 3; i++) {
+            gh_buf_printf(&b, "\"%s\":", S[i]);
+            gh_buf_json(&b, gj_s(it, S[i]));
+            gh_buf_str(&b, ",");
+        }
+        for (int i = 0; i < 2; i++) gh_buf_printf(&b, "\"%s\":%s,", B[i], gj_b(it, B[i]) ? "true" : "false");
+        gh_buf_printf(&b, "\"files\":%u}", (unsigned)gj_len(gj_get(it, "assets")));
+    }
+    gh_buf_str(&b, "]");
+    size_t n = b.n;
+    bool ok = !b.oom;
+    char *t = gh_buf_take(&b);
+    if (ok && t) return gj_parse(t, n);
+    gh_free(t);
+    return NULL;
+}
+
 static void job(gh_scr_t *s, gh_job_t *j)
 {
     list_t *l = s->x;
@@ -153,17 +184,27 @@ static void job(gh_scr_t *s, gh_job_t *j)
         l->acting = -1;
         return;
     }
+    int page = j->slot;
+    if (s->kind == GH_LS_RELEASES && l->per > 1 && (j->err == GH_E_BIG || j->err == GH_E_MEM)) {
+        /* they do not fit together: from the same one on, one at a time */
+        page = (page - 1) * l->per + 1;
+        l->per = 1;
+        l->page = page - 1;
+        ask(s, page, 0);
+        return;
+    }
     ghu_took(s, j);
     ghu_dirty(s);
     if (!j->doc) return;
-    int page = j->slot;
     if (page == 1) drop_pages(s);
-    else if (page != s->npg + 1) return;
+    else if (page != l->page + 1) return;
+    l->page = page;
     gj_doc_t **v = gh_realloc(s->pg, (size_t)(s->npg + 1) * sizeof *v);
     if (!v) return;
     s->pg = v;
-    s->pg[s->npg++] = j->doc;
-    j->doc = NULL;
+    gj_doc_t *d = s->kind == GH_LS_RELEASES ? slim(gj_root(j->doc)) : NULL;
+    s->pg[s->npg++] = d ? d : j->doc;
+    if (!d) j->doc = NULL;                      /* else it goes with the job */
     s->next = j->next;
     if (s->kind == GH_LS_ISSUES) note_labels(s, items_of(s, s->npg - 1));
 }
@@ -279,7 +320,7 @@ static void row(gh_scr_t *s, lv_obj_t *p, int i, const gj_t *it, lv_event_cb_t c
         if (gj_b(it, "prerelease")) ghu_tag(r, _("previa"), "B45309");
         if (gj_b(it, "draft")) ghu_tag(r, _("borrador"), "48484C");
         ghu_ago(a, sizeof a, gh_time_parse(gj_s(it, "published_at")));
-        int k = (int)gj_len(gj_get(it, "assets"));
+        int k = gj_get(it, "files") ? (int)gj_i(it, "files") : (int)gj_len(gj_get(it, "assets"));
         snprintf(t, sizeof t, k == 1 ? _("%.60s  \xC2\xB7  %s  \xC2\xB7  %d archivo") : _("%.60s  \xC2\xB7  %s  \xC2\xB7  %d archivos"), gj_s(it, "tag_name"), a, k);
         ghu_text(m, t, aos_font_caption, AOS_C_DIM);
         break;
@@ -390,7 +431,7 @@ static void row_cb(lv_event_t *e)
 static void more_cb(lv_event_t *e)
 {
     gh_scr_t *s = ghu_ev(e);
-    if (s->next && !gh_jobs_busy(s->id)) ask(s, s->npg + 1, 0);
+    if (s->next && !gh_jobs_busy(s->id)) ask(s, ((list_t *)s->x)->page + 1, 0);
     ghu_dirty(s);
 }
 
@@ -511,7 +552,7 @@ static void build(gh_scr_t *s)
                                aos_font_small, AOS_C_DIM);
         lv_obj_set_style_text_align(t, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_set_style_pad_top(t, 50, 0);
-    } else if (s->next && s->npg < PAGES_MAX) {
+    } else if (s->next && s->npg < (s->kind == GH_LS_RELEASES ? REL_PAGES : PAGES_MAX)) {
         lv_obj_t *o = ghu_item(s, c, 100000, more_cb);
         lv_obj_t *t = ghu_label(o, _("Traer más"), aos_font_small, AOS_C_ACCENT);
         lv_obj_center(t);
@@ -546,6 +587,7 @@ void gh_open_list(gh_scr_t *from, int kind, const char *repo, const char *ref, c
         return;
     }
     l->acting = -1;
+    l->per = kind == GH_LS_RELEASES ? PER_REL : PER_PAGE;
     s->kind = kind;
     gh_copy(s->ref, sizeof s->ref, ref);
     if (kind == GH_LS_SEARCH) gh_copy(l->q, sizeof l->q, arg);

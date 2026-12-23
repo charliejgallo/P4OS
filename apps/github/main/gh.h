@@ -31,6 +31,7 @@
 /* ---- memory and text (gh_util.c) ------------------------------------------------------------- */
 
 void *gh_alloc(size_t n);                       /* zeroed, in PSRAM on the board */
+void *gh_try(size_t n);                         /* the same without writing in it: is there a block that large? */
 void *gh_realloc(void *p, size_t n);
 void  gh_free(void *p);
 char *gh_strndup(const char *s, size_t n);

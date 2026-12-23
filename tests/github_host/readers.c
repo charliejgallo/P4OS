@@ -104,6 +104,43 @@ static void md(const char *what, const char *in, const char *want)
     gh_free(g);
 }
 
+/* The README of this repository, which has some of everything: what is
+ * centred there is a picture, or the words under one in italics, and what
+ * was written in Markdown never is. */
+static void t_our_readme(void)
+{
+    FILE *f = fopen("../../README.md", "rb");
+    if (!f) {
+        same("this repository's README", "not found", "read");
+        return;
+    }
+    static char t[1 << 20];
+    size_t n = fread(t, 1, sizeof t, f);
+    fclose(f);
+    mdr_doc_t *d = mdr_read(t, n, true);
+    int centred = 0, tags = 0;
+    char bad[400] = "", start[40] = "no such heading";
+    for (const char *p = t; (p = strstr(p, "<p align=\"center\">")); p++) tags++;
+    for (int i = 0; d && i < d->n; i++) {
+        const mdr_block_t *b = &d->b[i];
+        const mdr_span_t *s = b->t.n ? b->t.sp : NULL;
+        if (b->type == MDR_H && s && !strcmp(s->text, "Getting started")) {
+            snprintf(start, sizeof start, "%d%d%d", b->center, i + 1 < d->n && b[1].center, i + 2 < d->n && b[2].center);
+        }
+        if (!b->center) continue;
+        centred++;
+        bool pics = b->type == MDR_P && s;
+        for (int k = 0; pics && k < b->t.n; k++) {
+            if (!(s[k].style & (MDR_IMAGE | MDR_ITAL)) && strspn(s[k].text, " \n") != s[k].len) pics = false;
+        }
+        if (!pics && !bad[0]) snprintf(bad, sizeof bad, "block %d: %.300s", i, s ? s->text : "");
+    }
+    same("our README: only pictures and their words are centred", bad, "");
+    same("our README: \"Getting started\" and what follows are not", start, "000");
+    same("our README: and every centred block still is", centred >= tags && tags > 20 ? "yes" : "no", "yes");
+    mdr_free(d);
+}
+
 static void t_markdown(void)
 {
     md("headings", "# One\n## Two ##\n###### Six\n####### seven\n#nospace\n\nSet\n===\nSub\n---\n",
@@ -135,6 +172,12 @@ static void t_markdown(void)
     md("table", "| A | B |\n|:--|--:|\n| 1 | `a|b` |\n| 2 \\| 3 |\nout\n", "T3x2 lr / {b:A}|{b:B} / 1|{m:a|b} / 2 | 3|\nP out");
     md("not a table", "a | b\nc | d\n", "P a | b c | d");
     md("table without bars at the ends", "A | B\n--|:-:\n1 | 2\n", "T2x2 lc / {b:A}|{b:B} / 1|2");
+    md("a centred text of several lines ends at its tag", "<p align=\"center\"><em>one\ntwo.</em></p>\n\n## T\n\nx\n\n- y\n", "PC {i:one two.}\nH2 T\nP x\nL1 y");
+    md("centred and never closed", "<p align=\"center\">\na\n\n# T\nb\n", "PC a\nH1 T\nP b");
+    md("centred, with a blank line before the picture", "<p align=center>\n\n<img src=i alt=I>\n\n</p>\n\nb\n", "PC {!<i>:I}\nP b");
+    md("a centred div reaches the Markdown in it", "<div align=\"center\">\n\n# T\n\n<p>a</p>\n<div>b\n</div>\nc\n\n</div>\n\nd\n",
+       "H1C T\nPC a\nPC b\nPC c\nP d");
+    md("two closed at once", "<div align=center><p align=center>a</p></div>\n<center>b\nc</center></div></p>\nd\n", "PC a\nPC b c\nP d");
     md("html", "<h1 align=\"center\">T &amp; U</h1>\n<p align=\"center\">\n<a href=\"http://a\"><img src=\"i.png\" alt=\"I\" width=20></a>\n</p>\n\nx<br>y <kbd>K</kbd> <unknown z='>'>t</unknown> 1 < 2 <!-- gone -->!\n",
        "H1C T & U\nPC {!<i.png><<http://a>>:I}\nP x\\ny {m:K} t 1 < 2 !");
     md("html comment over lines", "<!-- a\n\n# b\n-->\nc\n", "P c");
@@ -490,6 +533,7 @@ int main(int argc, char **argv)
 {
     if (argc > 1) rnd_s = (uint32_t)atoi(argv[1]);
     t_markdown();
+    t_our_readme();
     t_json();
     t_rules();
     t_lines();

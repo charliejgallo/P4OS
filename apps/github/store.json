@@ -10,9 +10,9 @@
  },
  "shots": [
   "app-github.png",
-  "app-github-issue.png",
+  "app-github-readme.png",
   "land-github.png",
-  "app-github-run.png"
+  "app-github-diff.png"
  ],
  "fw_min": "0.37.0"
 }

@@ -18,6 +18,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -27,6 +28,7 @@
 #define TEXT_MAX     (2u << 20)
 #define JSON_MAX     (3u << 20)
 #define IMG_MAX      (4u << 20)
+#define ROOM_LEFT    (700u << 10)       /* for the rest of the system while a picture is decoded */
 #define STACK        (24 * 1024)        /* the check of a certificate takes 7 KB */
 
 static struct {
@@ -34,6 +36,7 @@ static struct {
     volatile bool quit;
     volatile int  alive;
     volatile bool wstop;        /* the watch's own */
+    volatile bool quiet;
     uint64_t last_write;
 } A;
 
@@ -133,7 +136,7 @@ static void run_get(gh_conn_t *cc, gh_job_t *j)
     }
     gh_req_t rq = { .method = "GET", .url = j->url, .token = tok, .etag = have ? e.etag : NULL,
                     .accept = j->flags & GH_F_RAW ? "application/vnd.github.raw+json" : NULL,
-                    .max_body = j->max ? j->max : j->kind == GH_J_TEXT ? TEXT_MAX : JSON_MAX, .tail = tail,
+                    .max_body = j->max ? j->max : j->kind == GH_J_TEXT ? TEXT_MAX : j->flags & GH_F_SMALL ? JSON_MAX / 2 : JSON_MAX, .tail = tail,
                     .stop = &j->stop, .got = &j->got };
     gh_res_t rs;
     bool ok = gh_http(cc, &rq, &rs);
@@ -205,6 +208,90 @@ static bool looks(const char *b, size_t n)
     return n > 16 && (!memcmp(b, "\xFF\xD8\xFF", 3) || !memcmp(b, "\x89PNG", 4) || !memcmp(b, "BM", 2));
 }
 
+uint32_t gh_room(void)
+{
+#ifdef AOS_SIM
+    const char *e = getenv("GH_SIM_ROOM_KB");       /* a board with that much, for the tests */
+    if (e) return (uint32_t)atoi(e) * 1024u;
+#endif
+    uint32_t in = 0, ps = 0;
+    aos_hal_heap_info(&in, &ps);
+    return ps;
+}
+
+void gh_api_quiet(bool on)
+{
+    A.quiet = on;
+}
+
+/* The size in the header of a JPEG or a PNG; prog: a progressive JPEG */
+static bool measure(const char *path, int *w, int *h, bool *prog, bool *png, size_t *len)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f) return false;
+    uint8_t b[26];
+    bool ok = false;
+    size_t n = fread(b, 1, sizeof b, f);
+    *prog = false;
+    *png = n == sizeof b && !memcmp(b, "\x89PNG", 4);
+    if (*png) {
+        *w = (int)((uint32_t)b[16] << 24 | b[17] << 16 | b[18] << 8 | b[19]);
+        *h = (int)((uint32_t)b[20] << 24 | b[21] << 16 | b[22] << 8 | b[23]);
+        ok = true;
+    } else if (n == sizeof b && b[0] == 0xFF && b[1] == 0xD8) {
+        long at = 2;
+        for (int i = 0; i < 200 && !ok; i++) {
+            if (fseek(f, at, SEEK_SET) || fread(b, 1, 9, f) != 9 || b[0] != 0xFF) break;
+            if (b[1] == 0xFF) {
+                at++;
+                continue;
+            }
+            if (b[1] >= 0xC0 && b[1] <= 0xCF && b[1] != 0xC4 && b[1] != 0xC8 && b[1] != 0xCC) {
+                *h = b[5] << 8 | b[6];
+                *w = b[7] << 8 | b[8];
+                *prog = b[1] == 0xC2;
+                ok = true;
+            }
+            at += 2 + (b[2] << 8 | b[3]);
+        }
+    }
+    fseek(f, 0, SEEK_END);
+    long l = ftell(f);
+    *len = l > 0 ? (size_t)l : 0;
+    fclose(f);
+    return ok && *w > 0 && *h > 0 && *w < 32768 && *h < 32768;
+}
+
+/* Is there a block that large, with some more left for everybody else? */
+static bool fits(size_t block, size_t others)
+{
+    if (gh_room() < block + others + ROOM_LEFT) return false;
+    void *p = gh_try(block);
+    gh_free(p);
+    return p != NULL;
+}
+
+/* Is there room to decode it? The board's JPEG engine wants the whole
+ * picture in one block, and complains in the log when there is none before
+ * it turns to the slow way, which shrinks as it goes. Here it is known
+ * beforehand. What each way takes is in aos_image_p4.c. */
+static bool room_for(const char *path, const gh_job_t *j)
+{
+    int w, h;
+    bool prog, png;
+    size_t len;
+    if (!measure(path, &w, &h, &prog, &png, &len)) return true;     /* the decoder will say */
+    int ow = w, oh = h;
+    if (ow > j->w) oh = (int)((int64_t)oh * j->w / ow), ow = j->w;
+    if (oh > j->h) ow = (int)((int64_t)ow * j->h / oh), oh = j->h;
+    size_t px = (size_t)w * (size_t)h, out = (size_t)ow * (size_t)oh * 2;
+    if (png) return fits(px * 3, out + len);
+    if (prog) return px > 2500000 || fits(px * 3, px * 3 + out + len);
+    size_t whole = (size_t)((w + 15) & ~15) * (size_t)((h + 15) & ~15) * 2;
+    if (px <= 4u << 20 && fits(whole, out + 2 * len)) return true;
+    return (j->last_try || px > 4u << 20) && fits(out + out / 4, out + len + 65536);
+}
+
 /* The decoder reads from a file, so every picture passes by the card. One
  * got with the token leaves it as soon as it is decoded. */
 static void run_image(gh_conn_t *cc, gh_job_t *j)
@@ -215,7 +302,7 @@ static void run_image(gh_conn_t *cc, gh_job_t *j)
     gh_mkdirs(path);
     snprintf(path, sizeof path, "%.120s/cache/%s%08lx.img", gh_dir(), auth ? "t" : "", (unsigned long)gh_hash(j->url));
     struct stat st;
-    if (auth || stat(path, &st) || !st.st_size) {
+    if (stat(path, &st) || !st.st_size) {
         gh_req_t rq = { .method = "GET", .url = j->url, .token = tok, .accept = "application/vnd.github.raw+json", .max_body = IMG_MAX, .stop = &j->stop };
         gh_res_t rs;
         bool ok = gh_http(cc, &rq, &rs);
@@ -226,11 +313,31 @@ static void run_image(gh_conn_t *cc, gh_job_t *j)
         gh_res_free(&rs);
     }
     memset(tok, 0, sizeof tok);
+    /* decoding fights with the screen for the memory: not under a finger */
+    for (int i = 0; i < 100 && A.quiet && !j->stop; i++) aos_hal_sleep_ms(50);
+    if (!j->err && !j->stop && !room_for(path, j)) j->err = GH_E_MEM;
     if (!j->err && !j->stop) {
         j->px = aos_hal_image_decode(path, 0, 0, j->w, j->h, false, &j->pw, &j->ph, NULL, NULL);
         if (!j->px) j->err = GH_E_INVALID;
     }
-    if (auth) unlink(path);
+    if (auth && (j->err != GH_E_MEM || j->stop)) unlink(path);
+}
+
+/* The pictures got with the token that waited for a room that never came */
+static void sweep(void)
+{
+    char d[140], p[200];
+    snprintf(d, sizeof d, "%.120s/cache", gh_dir());
+    DIR *dir = opendir(d);
+    if (!dir) return;
+    struct dirent *e;
+    while ((e = readdir(dir))) {
+        size_t n = strlen(e->d_name);
+        if (n != 13 || e->d_name[0] != 't' || strcmp(e->d_name + 9, ".img")) continue;
+        snprintf(p, sizeof p, "%.140s/%.40s", d, e->d_name);
+        unlink(p);
+    }
+    closedir(dir);
 }
 
 static gh_job_t *take(int lane)
@@ -250,7 +357,7 @@ static void thread(void *arg)
 {
     int lane = (int)(intptr_t)arg;
     gh_conn_t c[2] = { { 0 }, { 0 } };          /* one to the API, one to the other hosts */
-    if (lane == 1) gh_cache_trim(CACHE_CARD);
+    if (lane == 1) sweep(), gh_cache_trim(CACHE_CARD);
     while (!A.quit) {
         gh_job_t *j = take(lane);
         if (!j) {
@@ -278,6 +385,7 @@ static void thread(void *arg)
     }
     gh_http_close(&c[0]);
     gh_http_close(&c[1]);
+    if (lane == 1) sweep();
     gh_lock();
     A.alive--;
     gh_unlock();
@@ -290,7 +398,7 @@ void gh_api_start(void)
     memset(&A, 0, sizeof A);
     for (int i = 0; i < 2; i++) {
         A.alive++;
-        if (!aos_hal_thread_start(i ? "github-img" : "github", thread, (void *)(intptr_t)i, STACK, 3)) A.alive--;
+        if (!aos_hal_thread_start(i ? "github-img" : "github", thread, (void *)(intptr_t)i, STACK, 3 - i)) A.alive--;
     }
 }
 
@@ -347,7 +455,7 @@ gh_job_t *gh_ask(uint32_t owner, int slot, gh_kind_t kind, const char *url, int 
     return j;
 }
 
-gh_job_t *gh_ask_image(uint32_t owner, int slot, int idx, uint32_t tag, const char *url, int w, int h)
+gh_job_t *gh_ask_image(uint32_t owner, int slot, int idx, uint32_t tag, const char *url, int w, int h, bool last)
 {
     gh_job_t *j = make(owner, slot, GH_J_IMAGE, url);
     if (!j) return NULL;
@@ -355,6 +463,7 @@ gh_job_t *gh_ask_image(uint32_t owner, int slot, int idx, uint32_t tag, const ch
     j->tag = tag;
     j->w = w;
     j->h = h;
+    j->last_try = last;
     put_job(j);
     return j;
 }
@@ -394,16 +503,17 @@ int gh_jobs_busy(uint32_t owner)
     return n;
 }
 
-void gh_jobs_tick(void (*done)(gh_job_t *j))
+void gh_jobs_tick(void (*done)(gh_job_t *j), bool pics)
 {
     for (;;) {
         gh_lock();
         gh_job_t **p = &A.head;
-        while (*p && (*p)->state != 2) p = &(*p)->nx;
+        while (*p && ((*p)->state != 2 || ((*p)->kind == GH_J_IMAGE && (*p)->owner && !pics))) p = &(*p)->nx;
         gh_job_t *j = *p;
         if (j) *p = j->nx;
         gh_unlock();
         if (!j) return;
+        if (j->kind == GH_J_IMAGE && j->owner) pics = false;
         if (j->owner) done(j);
         gh_job_free(j);
     }

@@ -23,9 +23,16 @@ POST /_fake?k=v&...     limit=N (left of the hour), slow=MS, fail=STATUS,
                         fails=N, live=1 (the run that is going starts again),
                         redirect=evil|down|loop|expired (what the logs and the
                         files answer), secondary=1 (the next one), cut=1 (the
-                        next body stops half way), reset=1
+                        next body stops half way), reset=1, gzip=N (1 the
+                        answers go compressed to who takes it, as GitHub's,
+                        0 never, 2 with all the optional parts of the header,
+                        3 broken half way, 4 one that opens into 64 MB)
+
+--local owner/name=FOLDER adds a repository with the README of a folder of
+this computer and the files its README shows: how a real one looks and what
+its pictures take, without asking anybody.
 """
-import argparse, base64, hashlib, json, math, os, random, ssl, struct, subprocess, sys, threading, time, zlib
+import argparse, base64, gzip, hashlib, json, math, os, random, re, ssl, struct, subprocess, sys, threading, time, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
@@ -296,6 +303,7 @@ REPOS = {r["full_name"].lower(): r for r in [
     repo("nordlys/paper-maps", "Maps drawn to be printed", "TypeScript", 15230, pushed_at=iso(7200)),
     repo("nordlys/empty-one", None, None, 0, pushed_at=iso(86400 * 300), open_issues_count=0),
     repo("old-harbour/tidecalc", "Tide tables for DOS, kept for history", "Pascal", 42, archived=True, has_issues=False, pushed_at=iso(86400 * 3000)),
+    repo("tide-works/atlas", "A chart for every port, each release with all of them", "C", 57, pushed_at=iso(3600)),
     repo("tide-works/harbor", "What is not ready to be seen", "C", 0, private=True, pushed_at=iso(1800)),
 ]}
 
@@ -524,6 +532,24 @@ RELEASES = [release(0, "v2.4.0-beta1", "2.4.0 beta 1", "Local time without the C
             release(1, "v2.3.0", "2.3.0 - The week", NOTES_24, 86400 * 9, [("lighthouse-pebble2.bin", FIRMWARE[:600000]), ("lighthouse-slate4.bin", FIRMWARE), ("ports.csv", b"a,b\n" * 900)])]
 RELEASES += [release(2 + i, "v2.2.%d" % (9 - i) if i < 10 else "v1.%d.0" % (45 - i), None, "", 86400 * (30 + 20 * i), []) for i in range(43)]
 RELEASES.append(release(60, "v1.0.0", "The first one", "It tells the tide.", 86400 * 900, []))
+
+
+def heavy(i):
+    """a release as those of a store of apps: hundreds of files, and in each
+    the whole of who uploaded it, as GitHub sends it"""
+    r = release(200 + i, "v0.%d.0" % (60 - i), "Charts %d" % (60 - i), NOTES_24, 86400 * (3 + 9 * i), [])
+    u = {k: "https://api.github.com/users/mira-ok/" + k for k in ("followers_url", "following_url", "gists_url", "starred_url", "subscriptions_url",
+         "organizations_url", "repos_url", "events_url", "received_events_url")}
+    r["assets"] = [{"url": "https://api.github.com/repos/tide-works/atlas/releases/assets/%d" % (800000 + i * 2000 + k), "id": 800000 + i * 2000 + k,
+                    "node_id": "RA_" + sha(k, "n")[:24], "name": "port-%04d.chart" % k, "label": "", "uploader": dict(user("mira-ok"), **u, type="User", site_admin=False),
+                    "content_type": "application/octet-stream", "state": "uploaded", "size": 9000 + 13 * k, "digest": "sha256:" + hashlib.sha256(b"%d" % k).hexdigest(),
+                    "download_count": k % 7, "created_at": iso(9000), "updated_at": iso(9000),
+                    "browser_download_url": "https://github.com/tide-works/atlas/releases/download/v0.%d.0/port-%04d.chart" % (60 - i, k)} for k in range(1400 if i == 7 else 250)]
+    return r
+
+
+ATLAS = []
+LOCAL = {}
 for _r in RELEASES:
     for _a in _r["assets"]:
         ASSETS[_a["id"]] = FIRMWARE[:_a["size"]] if _a["name"].endswith(".bin") else (b"a,b\n" * 900)
@@ -552,7 +578,7 @@ S = {}
 
 
 def reset():
-    S.update(limit=60, used=0, slow=0, fail=0, fails=0, redirect="", secondary=0, cut=0, log=[], leaks=[], writes=[], starred=set(), left_forced=None)
+    S.update(gzip=1, limit=60, used=0, slow=0, fail=0, fails=0, redirect="", secondary=0, cut=0, log=[], leaks=[], writes=[], starred=set(), left_forced=None)
 
 
 reset()
@@ -575,6 +601,25 @@ class H(BaseHTTPRequestHandler):
         self.send_response(status)
         for k, v in (headers or {}).items():
             self.send_header(k, v)
+        mode = S["gzip"] if len(body) > 600 and "gzip" in self.headers.get("Accept-Encoding", "") and self.command != "HEAD" else 0
+        if mode:                    # compressed, and in pieces: nobody knows how long it will be
+            z = gzip.compress(bytes(64 << 20) if mode == 4 else body)
+            if mode == 2: z = z[:3] + b"\x1f" + z[4:10] + b"\x05\x00extra" + b"a name\0" + b"a comment\0" + b"\x12\x34" + z[10:]
+            if mode == 3: z = z[:len(z) // 2] + bytes(200) + z[len(z) // 2 + 200:]
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            n = len(z)
+            if S["cut"]:
+                S["cut"] -= 1
+                n, self.close_connection = n // 2, True
+            for i in range(0, n, 3001):
+                p = z[i:min(n, i + 3001)]
+                self.wfile.write(b"%x\r\n" % len(p) + p + b"\r\n")
+            if n == len(z): self.wfile.write(b"0\r\n\r\n")
+            self.wfile.flush()
+            return
         if status not in (204, 205, 304):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
@@ -691,6 +736,7 @@ class Other(H):
 def files_of(r):
     if not r or r["name"] == "empty-one": return {}
     if r["name"] == "lighthouse": return FILES
+    if r["full_name"].lower() in LOCAL: return LOCAL[r["full_name"].lower()]
     return {"README.md": ("# %s\n\n%s.\n\nThere is nothing else here yet.\n" % (r["name"], r["description"])).encode(), "src/main.txt": b"nothing\n"}
 
 
@@ -788,6 +834,11 @@ class Api(H):
             fs = CHANGED[:3] if c is not COMMITS[4] else CHANGED
             return self.out(dict(c, stats={"additions": sum(f["additions"] for f in fs), "deletions": sum(f["deletions"] for f in fs)}, files=fs))
         if p[0] == "releases":
+            if r["name"] == "atlas":
+                if not ATLAS: ATLAS.extend(heavy(i) for i in range(12))
+                if len(p) == 1: return self.page(ATLAS)
+                x = next((x for x in ATLAS if p[1] == "latest" or x["tag_name"] == p[-1]), None)
+                return self.out(x) if x else self.err(404, "Not Found")
             if len(p) == 1: return self.page(RELEASES if lh else [])
             if p[1] == "latest": return self.out(RELEASES[1]) if lh else self.err(404, "Not Found")
             if p[1] == "tags":
@@ -924,7 +975,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=18443)
     ap.add_argument("--certs", required=True, help="folder for the throwaway certificates")
+    ap.add_argument("--local", action="append", default=[], metavar="owner/name=FOLDER")
     a = ap.parse_args()
+    for l in a.local:
+        full, d = l.split("=", 1)
+        md = open(os.path.join(d, "README.md"), "rb").read()
+        REPOS[full.lower()] = repo(full, "From this computer", "C", 0)
+        LOCAL[full.lower()] = {"README.md": md}
+        for f in re.findall(rb"[\w./-]+\.(?:png|jpe?g|gif|svg)", md):
+            f = f.decode()
+            if ".." not in f and os.path.isfile(os.path.join(d, f)): LOCAL[full.lower()][f] = open(os.path.join(d, f), "rb").read()
     pictures()
     build_issues()
     cert, key = make_certs(a.certs)

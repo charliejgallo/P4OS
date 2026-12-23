@@ -91,6 +91,7 @@ enum {
     GH_F_LIVE  = 2,             /* something that is changing: the same, and it is not kept */
     GH_F_RAW   = 4,             /* the file itself, not its JSON */
     GH_F_TAIL  = 8,             /* the end when it does not fit */
+    GH_F_SMALL = 16,            /* half of what is taken at most: there is a shorter way to ask */
 };
 
 typedef struct gh_job {
@@ -105,6 +106,7 @@ typedef struct gh_job {
     char     *body;
     size_t    max;
     int       w, h;             /* a picture: the most it may measure */
+    bool      last_try;
     volatile uint32_t got;
 
     /* the answer */
@@ -130,11 +132,16 @@ typedef struct gh_job {
 void gh_api_start(void);
 void gh_api_stop(void);
 gh_job_t *gh_ask(uint32_t owner, int slot, gh_kind_t kind, const char *url_or_path, int flags);     /* queued already; may be NULL */
-gh_job_t *gh_ask_image(uint32_t owner, int slot, int idx, uint32_t tag, const char *url, int w, int h);
+/* 'last': even when the fast way of decoding it does not fit, if the slow one does.
+ * GH_E_MEM: there was no room now, and it is left on the card for the next time */
+gh_job_t *gh_ask_image(uint32_t owner, int slot, int idx, uint32_t tag, const char *url, int w, int h, bool last);
+uint32_t gh_room(void);                                     /* PSRAM free */
+void gh_api_quiet(bool on);                                 /* a finger is down: no picture is decoded meanwhile */
 gh_job_t *gh_send(uint32_t owner, int slot, const char *method, const char *path, const char *json);
 void gh_jobs_drop(uint32_t owner);                          /* the screen goes: its jobs with it */
 int  gh_jobs_busy(uint32_t owner);                          /* how many it waits for */
-void gh_jobs_tick(void (*done)(gh_job_t *j));               /* hands the finished ones over */
+/* Hands the finished ones over; of the pictures one at a time, and none without 'pics' */
+void gh_jobs_tick(void (*done)(gh_job_t *j), bool pics);
 void gh_job_free(gh_job_t *j);
 
 /* ---- what the app remembers (gh_store.c) ------------------------------------------------------------- */

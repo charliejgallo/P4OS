@@ -12,15 +12,20 @@
 #define GH_ON_BOARD 1
 #endif
 
-void *gh_alloc(size_t n)
+void *gh_try(size_t n)
 {
     if (!n) n = 1;
 #ifdef GH_ON_BOARD
-    void *p = heap_caps_malloc(n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    return heap_caps_malloc(n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
 #else
-    void *p = malloc(n);
+    return malloc(n);
 #endif
-    if (p) memset(p, 0, n);
+}
+
+void *gh_alloc(size_t n)
+{
+    void *p = gh_try(n);
+    if (p) memset(p, 0, n ? n : 1);
     return p;
 }
 

@@ -285,7 +285,7 @@ void gh_watch_step(gh_conn_t *c, volatile bool *stop)
         char p[GH_REPO_MAX + 60];
         for (int k = 0; k < 2 && !*stop; k++) {
             if (!(o & (k ? GH_W_RELEASE : GH_W_FAIL | GH_W_DONE))) continue;
-            snprintf(p, sizeof p, k ? "/repos/%s/releases?per_page=5" : "/repos/%s/actions/runs?per_page=20", repo);
+            snprintf(p, sizeof p, k ? "/repos/%s/releases?per_page=2" : "/repos/%s/actions/runs?per_page=20", repo);
             gj_doc_t *d = ask(c, p, stop, &err);
             if (d) k ? look_releases(repo, d) : look_runs(repo, d);
             gj_free(d);

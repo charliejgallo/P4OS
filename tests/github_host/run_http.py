@@ -74,6 +74,32 @@ try:
     r = call(R, tok="ghp_wrong0wrong0wrong0wrong0")
     check("a token that is not good: 401", r["err"] == AUTH, r)
 
+    # compressed on the way
+    B = A + "/repos/tide-works/atlas/releases?per_page=3&page="
+    state("reset=1&gzip=0")
+    p = call(B + "1", max=3 << 20)
+    check("without compressing, as it was", p["ok"] and p["len"] > 900000, p)
+    state("gzip=1")
+    r = call(B + "1", R + "/readme", B + "1", max=3 << 20)
+    check("compressed: the same, and the connection goes on", all(x["ok"] for x in r) and r[0]["len"] == r[2]["len"] == p["len"] and
+          r[0]["end"] == p["end"] and r[2]["kept"], (p, r))
+    state("gzip=2")
+    r = call(B + "1", max=3 << 20)
+    check("with a name, a comment and the rest in its header", r["ok"] and r["len"] == p["len"], r)
+    r = call(B + "3", max=3 << 19)
+    check("too long once open, however little it was: too long", r["err"] == BIG, r)
+    r = call(A + "/repos/tide-works/atlas/releases?per_page=1&page=8", max=3 << 20)
+    check("and one of those alone fits", r["ok"] and r["len"] > 1500000, r)
+    state("gzip=3")
+    r = call(B + "1", max=3 << 20)
+    check("broken half way: an error, not half an answer", not r["ok"] and r["err"] not in (0, BIG), r)
+    state("gzip=4")
+    r = call(B + "1", max=3 << 20)
+    check("one that opens into 64 MB: too long", r["err"] == BIG, r)
+    state("gzip=1&cut=1")
+    r = call(B + "1", max=3 << 20)
+    check("compressed and cut", r["err"] == NET, r)
+
     # the redirects: the token stays home
     J = R + "/actions/jobs/44001000010/logs"
     state("reset=1")

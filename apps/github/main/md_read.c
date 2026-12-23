@@ -99,7 +99,11 @@ typedef struct {
     int         pdepth;         /* its list */
     int         plevel;         /* a heading made of HTML */
     int         quote;
-    bool        center;
+    /* what is centred: a <p> or an <h1> until it closes, by its tag or by the
+     * next block, as in a browser; a <div> until its own closing one */
+    bool        center, center_p;
+    uint32_t    divs;           /* a bit for each open <div>, the lowest the innermost */
+    int         ndiv;
     struct { int indent, content; bool ordered; } list[LISTS];
     int         nlist;
 
@@ -816,7 +820,7 @@ static mdr_block_t *block(rd_t *r, int type)
     b->depth = (uint8_t)r->nlist;
     b->task = -1;
     b->number = -1;
-    b->center = r->center;
+    b->center = r->center || (r->divs & 1);
     return b;
 }
 
@@ -1109,6 +1113,67 @@ static const char *table(rd_t *r, const char *line, const char *p, const char *e
     return t < r->end ? t + 1 : t;
 }
 
+static const char *const BLOCKS[] = { "p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "table", "tr", "tbody",
+                                      "thead", "details", "summary", "ul", "ol", "li", "center", "picture",
+                                      "source", "hr", "blockquote", "section", "header", "footer" };
+
+static bool is_block(const char *tag)
+{
+    for (size_t i = 0; i < sizeof BLOCKS / sizeof BLOCKS[0]; i++) if (tag_is(tag, BLOCKS[i])) return true;
+    return false;
+}
+
+/* A block's tag [s, te) and what it does to the centring */
+static void centring(rd_t *r, const char *s, const char *te)
+{
+    const char *v;
+    size_t vn;
+    bool shut = s[1] == '/', c = tag_is(s, "center");
+    if (c || tag_is(s, "div")) {
+        if (shut) {
+            if (r->ndiv) r->ndiv--, r->divs >>= 1;
+            r->center = false;
+            return;
+        }
+        /* one inside another is centred with it unless it says where it goes */
+        bool said = attr(s, te - 1, "align", &v, &vn);
+        r->divs = r->divs << 1 | (c || (said ? vn == 6 && is_word(v, v + vn, "center") : (r->divs & 1) != 0));
+        if (r->ndiv < 32) r->ndiv++;
+        return;
+    }
+    if (tag_is(s, "source") || tag_is(s, "picture") || tag_is(s, "hr")) return;
+    if (shut) {
+        r->center = false;
+    } else if (attr(s, te - 1, "align", &v, &vn)) {
+        r->center = vn == 6 && is_word(v, v + vn, "center");
+        r->center_p = tag_is(s, "p");
+    } else if (tag_is(s, "p")) {
+        r->center = false;
+    }
+}
+
+/* Where a line [a, z) ends without the closing tags of blocks at its end:
+ * 'z' when it has none */
+static const char *closes(const char *a, const char *z)
+{
+    const char *cut = z;
+    for (;;) {
+        while (z > a && space((unsigned char)z[-1])) z--;
+        if (z == a || z[-1] != '>') return cut;
+        const char *q = z - 1;
+        while (q > a && *q != '<') q--;
+        if (*q != '<' || q[1] != '/' || !is_block(q)) return cut;
+        cut = z = q;
+    }
+}
+
+/* After closes(): the block ends with the line, and those tags do their part */
+static void close_all(rd_t *r, const char *q, const char *e)
+{
+    flush(r);
+    for (; q < e; q++) if (*q == '<') centring(r, q, e);
+}
+
 static void lines(rd_t *r)
 {
     const char *p = r->s;
@@ -1146,6 +1211,8 @@ static void lines(rd_t *r)
             p = next;
             continue;
         }
+        /* Markdown after a blank line is a new block: the <p> does not reach it */
+        if (blank && r->center && r->center_p && *s != '<') r->center = false;
         bool ordered = false;
         int number = -1;
         int mk = is_hr(s, e) ? 0 : marker(s, e, &ordered, &number);
@@ -1324,20 +1391,11 @@ static void lines(rd_t *r)
             }
             const char *te = tag_end(s, e);
             if (te) {
-                static const char *const B[] = { "p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "table", "tr", "tbody",
-                                                 "thead", "details", "summary", "ul", "ol", "li", "center", "picture",
-                                                 "source", "hr", "blockquote", "section", "header", "footer" };
-                bool known = false;
-                for (size_t i = 0; i < sizeof B / sizeof B[0]; i++) if (tag_is(s, B[i])) known = true;
-                if (known) {
+                if (is_block(s)) {
                     bool shut = s[1] == '/';
                     int h = (s[1] == 'h' || s[1] == 'H') && s[2] >= '1' && s[2] <= '6' ? s[2] - '0' : 0;
                     flush(r);
-                    const char *v;
-                    size_t vn;
-                    if (tag_is(s, "center")) r->center = !shut;
-                    else if (shut && !tag_is(s, "source") && !tag_is(s, "picture")) r->center = false;
-                    else if (attr(s, te - 1, "align", &v, &vn) && vn == 6 && is_word(v, v + vn, "center")) r->center = true;
+                    centring(r, s, te);
                     if (tag_is(s, "hr")) block(r, MDR_HR);
                     if (tag_is(s, "li") && !shut) {
                         r->nlist = 1;
@@ -1350,30 +1408,13 @@ static void lines(rd_t *r)
                         r->plevel = h;
                     }
                     /* what follows on the line, with a closing tag at its end left out */
-                    const char *z = e;
-                    while (z > te && space((unsigned char)z[-1])) z--;
-                    bool ends = false;
-                    if (z > te && z[-1] == '>') {
-                        const char *q = z - 1;
-                        while (q > te && *q != '<') q--;
-                        if (*q == '<' && q + 1 < z && q[1] == '/') {
-                            for (size_t i = 0; i < sizeof B / sizeof B[0]; i++) {
-                                if (tag_is(q, B[i])) {
-                                    ends = true;
-                                    z = q;
-                                    break;
-                                }
-                            }
-                        }
-                    }
+                    const char *z = closes(te, e);
+                    bool ends = z < e;
                     bool bold = tag_is(s, "summary") && !shut;
                     if (bold) str_put(&r->para, "<b>", 3);
                     if (z > te) para_add(r, te, (size_t)(z - te));
                     if (bold && ends) str_put(&r->para, "</b>", 4);
-                    if (ends) {
-                        flush(r);
-                        r->center = false;
-                    }
+                    if (ends) close_all(r, z, e);
                     if (tag_is(s, "li")) r->nlist = 0;
                     p = next;
                     continue;
@@ -1381,7 +1422,10 @@ static void lines(rd_t *r)
             }
         }
         if (r->ptype < 0) para_open(r, MDR_P);
-        para_add(r, s, (size_t)(e - s));
+        /* the </p> of a text of several lines comes at the end of the last one */
+        const char *z = closes(s, e);
+        if (z > s) para_add(r, s, (size_t)(z - s));
+        if (z < e) close_all(r, z, e);
         p = next;
     }
     flush(r);

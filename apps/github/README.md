@@ -9,9 +9,13 @@ public REST API and none of its logos. GitHub is a trademark of GitHub, Inc.
 "Ramas" is Spanish for branches, and stays the same in every language.
 
 ![A repository and its README](../../docs/img/app-github.png)
-![An issue](../../docs/img/app-github-issue.png)
-![A run that failed](../../docs/img/app-github-run.png)
+![The photos of a README](../../docs/img/app-github-readme.png)
+![A commit's change](../../docs/img/app-github-diff.png)
+![The runs of Actions](../../docs/img/app-github-actions.png)
 ![Landscape: the list beside what is open](../../docs/img/land-github.png)
+
+Taken on the board, reading the public repositories of P4OS and AmoledOS
+without a token.
 
 ## Using it
 
@@ -72,7 +76,9 @@ What is done with it:
 - It is never in the log, in an address, on the screen or in an answer of
   the portal, which can only write it. The portal's page warns when it is
   open over plain `http`.
-- What was read with it is not kept on the card.
+- What was read with it is not kept on the card. A picture passes by it to be
+  decoded and is deleted at once, or when the app closes if there was no
+  memory for it.
 
 TLS always verifies the certificate; there is no switch for it. A board that
 does not know the time yet says so and sends nothing.
@@ -103,14 +109,29 @@ be GitHub: Settings can turn them off.
 GitHub does not count a 304 only when the request carries a token, so without
 one the app also avoids asking again for what it has just read.
 
+**Compressed answers.** The API is asked for gzip (`third/tinfl.c`, miniz's,
+MIT). The list of releases repeats the whole of who uploaded each file; those
+of a store of apps, with hundreds of files each, took 38 s to pass the limit
+of 3 MB on the board. They are now asked for three at a time, and one at a
+time when three pass 1.5 MB. The limit counts what comes out, not what
+travels, so a small answer cannot open into a huge one.
+
+**Pictures.** A README with fifty photos does not fit in the PSRAM. They are
+asked for one at a time as they come near the screen, and freed when they are
+far, keeping their place so that nothing moves. Before decoding, the size in
+the file's header says how large a block the decoder will want: without it
+the picture waits, what does not show is freed, and it is tried again a few
+times. Nothing is decoded nor put on the screen while a finger is down.
+
 ## Testing
 
     tests/github_host/run.sh
 
 builds the readers and the HTTP client with ASan and UBSan and runs them
 against broken, random and huge input and against `tools/fake_github_api.py`:
-paging, 304, both limits, 404, redirects, and that the token reaches no host
-but the API's.
+paging, 304, both limits, 404, redirects, compressed answers (cut, broken, one
+that opens into 64 MB), and that the token reaches no host but the API's. The
+Markdown reader also goes over this repository's own README.
 
 `tools/fake_github_api.py` is a made-up GitHub on this computer (its help has
 the tokens it knows and how to make it fail). The simulator talks to it with:
@@ -119,13 +140,24 @@ the tokens it knows and how to make it fail). The simulator talks to it with:
     GH_SIM_API=https://localhost:18443 GH_SIM_RAW=https://127.0.0.1:18444/raw \
         P4_SIM_EXTRA_CA=<scratch>/ghcerts/ca.pem sim/build-github/p4os_sim
 
-Those two variables only exist in the simulator's build.
+Those two variables only exist in the simulator's build, and so does
+`GH_SIM_ROOM_KB`, the free memory it makes believe it has for the pictures.
+`--local owner/name=FOLDER` adds to the made-up GitHub the README of a folder
+of this computer with its pictures.
 
 Tried there on 2026-12-22, upright and landscape, with ASan and UBSan: every
 screen above, writing, downloads that end, break and redirect badly, the
 hour's limit, following a run, notices, the keyboard and the portal's page.
-The `.so` builds for the board. **Not tried on the board, nor against the
-real GitHub.**
+
+On the board, on 2026-12-23, against the real GitHub and without a token: the
+READMEs of P4OS and AmoledOS with their pictures, files, commits, a commit's
+diff, the runs of Actions, and landscape. It found four faults: the releases
+of P4OS did not open, what followed a centred caption was centred too, the
+JPEG decoder ran out of memory with many photos, and a short swipe on a link
+opened it while pictures were loading. **The repairs were tried only in the
+simulator.** Nothing that takes a token (logs, writing, notifications,
+private repositories), nor a download, has been tried on the board or against
+the real GitHub.
 
 ## What it does not do
 

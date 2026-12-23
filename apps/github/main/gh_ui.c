@@ -413,7 +413,7 @@ static void md_link(void *ctx, const char *url)
 /* Where a picture is. One of the repository's comes from the raw files' host
  * without a token, which costs no request of the hour's; with one, from the
  * API, since the token goes nowhere else. */
-static bool md_image(void *ctx, uint32_t view, int i, const char *url, int w, int h)
+static bool md_image(void *ctx, uint32_t view, int i, const char *url, int w, int h, int tries)
 {
     mdc_t *c = ctx;
     gh_scr_t *s = by_id(c->scr);
@@ -452,9 +452,9 @@ static bool md_image(void *ctx, uint32_t view, int i, const char *url, int w, in
     }
     size_t n = u.p ? strlen(u.p) : 0;
     bool svg = n > 4 && gh_istarts(u.p + n - 4, ".svg");
-    if (u.p && !u.oom && !svg) gh_ask_image(s->id, 900, i, view, u.p, w, h);
+    bool ok = u.p && !u.oom && !svg && gh_ask_image(s->id, 900, i, view, u.p, w, h, tries >= 2);
     gh_buf_free(&u);
-    return !svg;
+    return ok;
 }
 
 static lv_obj_t *md_code(void *ctx, lv_obj_t *p, const char *t, uint32_t n, const char *lang, int32_t w)
@@ -494,8 +494,8 @@ void ghu_md(gh_scr_t *s, lv_obj_t *p, const mdr_doc_t *d, int32_t w, const char 
     gh_copy(c->repo, sizeof c->repo, s->repo);
     gh_copy(c->ref, sizeof c->ref, s->ref);
     gh_copy(c->dir, sizeof c->dir, dir ? dir : "");
-    mdv_opt_t o = { .ctx = c, .link = md_link, .image = md_image, .free_px = aos_hal_image_free, .code = md_code, .w = w,
-                    .scroller = scroll ? s->body : NULL, .scroll = scroll ? s->scroll : 0 };
+    mdv_opt_t o = { .ctx = c, .link = md_link, .image = md_image, .free_px = aos_hal_image_free, .room = gh_room, .code = md_code, .w = w,
+                    .scroller = s->body, .scroll = scroll ? s->scroll : 0 };
     lv_obj_t *v = mdv_new(p, d, &o);
     if (v) lv_obj_add_event_cb(v, mdc_gone, LV_EVENT_DELETE, c);
     else gh_free(c);
@@ -1059,7 +1059,9 @@ void ghu_home(void)
 static void job_done(gh_job_t *j)
 {
     if (j->kind == GH_J_IMAGE) {
-        if (j->px) {
+        if (j->err == GH_E_MEM) {
+            mdv_image_later(j->tag, j->idx);
+        } else {
             mdv_image(j->tag, j->idx, j->px, j->pw, j->ph, aos_hal_image_free);
             j->px = NULL;
         }
@@ -1084,7 +1086,9 @@ static bool finger(void)
 void ghu_tick(void)
 {
     static uint32_t n;
-    gh_jobs_tick(job_done);
+    bool f = finger();
+    gh_api_quiet(f && !GU.hidden);
+    gh_jobs_tick(job_done, !f);
     gh_dl_tick();
     if (GU.hidden) return;
     bool slow = ++n % 5 == 0;

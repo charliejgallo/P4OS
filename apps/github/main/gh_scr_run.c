@@ -587,7 +587,11 @@ typedef struct {
     int       pick;
     uint32_t  ver;
     lv_obj_t *bar, *txt;
+    int       show;             /* how many of its files have a row */
 } rel_t;
+
+#define FILES_FEW   12          /* more than these go under the notes... */
+#define FILES_STEP  30          /* ...and so many at a time */
 
 static void rel_load(gh_scr_t *s, int flags)
 {
@@ -705,6 +709,41 @@ static void rel_tick(gh_scr_t *s)
     else if (gh_dl_busy()) rel_show(x);
 }
 
+static void files_cb(lv_event_t *e)
+{
+    gh_scr_t *s = ghu_ev(e);
+    ((rel_t *)s->x)->show += FILES_STEP;
+    ghu_dirty(s);
+}
+
+static void rel_files(gh_scr_t *s, lv_obj_t *c, const gj_t *as)
+{
+    rel_t *x = s->x;
+    int all = (int)gj_len(as), i = 0;
+    if (!all) return;
+    char t[300], a[40], n[24];
+    if (all > FILES_FEW) snprintf(t, sizeof t, "%s  \xC2\xB7  %d", _("Archivos"), all);
+    else gh_copy(t, sizeof t, _("Archivos"));
+    ghu_label(c, t, aos_font_small, AOS_C_DIM);
+    if (x->show < FILES_STEP) x->show = FILES_STEP;
+    for (const gj_t *f = gj_first(as); f && i < x->show; f = gj_next(as, f), i++) {
+        lv_obj_t *o = ghu_item(s, c, i, get_cb);
+        lv_obj_set_flex_flow(o, LV_FLEX_FLOW_ROW);
+        lv_obj_set_flex_align(o, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+        lv_obj_set_style_pad_column(o, 14, 0);
+        ghu_label(o, AOS_SYM_DOWNLOAD, &aos_sym_28, AOS_C_ACCENT);
+        lv_obj_t *m = ghu_box(o, 10, LV_SIZE_CONTENT);
+        lv_obj_set_flex_flow(m, LV_FLEX_FLOW_COLUMN);
+        lv_obj_set_flex_grow(m, 1);
+        ghu_text(m, gj_s(f, "name"), aos_font_small, AOS_C_TEXT);
+        ghu_size(a, sizeof a, (uint32_t)gj_i(f, "size"));
+        ghu_count(n, sizeof n, (int)gj_i(f, "download_count"));
+        snprintf(t, sizeof t, _("%s  \xC2\xB7  bajado %s veces"), a, n);
+        ghu_label(m, t, aos_font_caption, AOS_C_DIM);
+    }
+    if (i < all) lv_obj_center(ghu_label(ghu_item(s, c, 100000, files_cb), _("Ver más"), aos_font_small, AOS_C_ACCENT));
+}
+
 static void rel_build(gh_scr_t *s)
 {
     rel_t *x = s->x;
@@ -720,7 +759,7 @@ static void rel_build(gh_scr_t *s)
         return;
     }
     ghu_stale(s, c);
-    char t[300], a[40], n[24];
+    char t[300], a[40];
     ghu_ago(a, sizeof a, gh_time_parse(gj_s(d, "published_at")));
     snprintf(t, sizeof t, "%.100s  \xC2\xB7  %.60s  \xC2\xB7  %s", gj_s(d, "tag_name"), gj_s(d, "author.login"), a);
     lv_obj_t *r = ghu_row(c, lv_pct(100), 12);
@@ -745,24 +784,10 @@ static void rel_build(gh_scr_t *s)
         rel_show(x);
     }
     const gj_t *as = gj_get(d, "assets");
-    if (gj_len(as)) ghu_label(c, _("Archivos"), aos_font_small, AOS_C_DIM);
-    int i = 0;
-    for (const gj_t *f = gj_first(as); f; f = gj_next(as, f), i++) {
-        lv_obj_t *o = ghu_item(s, c, i, get_cb);
-        lv_obj_set_flex_flow(o, LV_FLEX_FLOW_ROW);
-        lv_obj_set_flex_align(o, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        lv_obj_set_style_pad_column(o, 14, 0);
-        ghu_label(o, AOS_SYM_DOWNLOAD, &aos_sym_28, AOS_C_ACCENT);
-        lv_obj_t *m = ghu_box(o, 10, LV_SIZE_CONTENT);
-        lv_obj_set_flex_flow(m, LV_FLEX_FLOW_COLUMN);
-        lv_obj_set_flex_grow(m, 1);
-        ghu_text(m, gj_s(f, "name"), aos_font_small, AOS_C_TEXT);
-        ghu_size(a, sizeof a, (uint32_t)gj_i(f, "size"));
-        ghu_count(n, sizeof n, (int)gj_i(f, "download_count"));
-        snprintf(t, sizeof t, _("%s  \xC2\xB7  bajado %s veces"), a, n);
-        ghu_label(m, t, aos_font_caption, AOS_C_DIM);
-    }
+    bool many = gj_len(as) > FILES_FEW;
+    if (!many) rel_files(s, c, as);
     if (s->md[0] && s->md[0]->n) ghu_md(s, c, s->md[0], s->w - 36, "", true);
+    if (many) rel_files(s, c, as);
     ghu_scroll_back(s);
 }
 

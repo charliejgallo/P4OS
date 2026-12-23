@@ -17,6 +17,8 @@
 #include "gh_net.h"
 
 #include "aos_hal.h"
+#define tinfl_decompress gh_tinfl_decompress
+#include "../third/tinfl.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -76,10 +78,24 @@ static bool fail(gh_res_t *rs, gh_err_t e, const char *why)
 
 /* ---- the body ----------------------------------------------------------------------------------- */
 
+/* An answer that comes compressed. GitHub's lists repeat themselves so much
+ * (the whole of who uploaded it, in each file of a release) that they take
+ * fifteen times less on the way; nothing is longer than 'max' once open. */
+typedef struct {
+    tinfl_decompressor d;
+    uint8_t dict[TINFL_LZ_DICT_SIZE];
+    size_t  at;
+    int     st;                 /* 0..9 gzip's fixed header, then its optional parts, GZ_BODY, GZ_DONE */
+    int     flg, left;
+} gz_t;
+
+enum { GZ_XLEN = 10, GZ_XLEN2, GZ_EXTRA, GZ_NAME, GZ_NOTE, GZ_CRC, GZ_BODY, GZ_DONE };
+
 typedef struct {
     char  *p;
     size_t len, cap, max;
-    bool   tail, cut, big, oom;
+    bool   tail, cut, big, oom, bad;
+    gz_t  *gz;
     /* chunked */
     bool   ck;
     int    st;                  /* 0 the size's line, 1 data, 2 the line after it, 3 done */
@@ -88,7 +104,7 @@ typedef struct {
     int    ll;
 } in_t;
 
-static void put(in_t *b, const char *s, size_t n)
+static void add(in_t *b, const char *s, size_t n)
 {
     if (b->big || b->oom || !n) return;
     if (b->len + n > b->max) {
@@ -112,7 +128,8 @@ static void put(in_t *b, const char *s, size_t n)
     }
     if (b->len + n + 1 > b->cap) {
         size_t c = b->cap ? b->cap : 16384;
-        while (c < b->len + n + 1) c *= 2;
+        /* past half a mega not by doubling: there may be no block that large */
+        while (c < b->len + n + 1) c += c < 512 * 1024 ? c : 256 * 1024;
         if (c > b->max + 1) c = b->max + 1;
         char *p = gh_realloc(b->p, c);
         if (!p) {
@@ -124,6 +141,57 @@ static void put(in_t *b, const char *s, size_t n)
     }
     memcpy(b->p + b->len, s, n);
     b->len += n;
+}
+
+/* The next part of the header there is, after the one numbered 'k' */
+static void gz_next(gz_t *z, int k)
+{
+    z->left = 2;
+    z->st = k < GZ_XLEN && (z->flg & 4) ? GZ_XLEN : k < GZ_NAME && (z->flg & 8) ? GZ_NAME :
+            k < GZ_NOTE && (z->flg & 16) ? GZ_NOTE : k < GZ_CRC && (z->flg & 2) ? GZ_CRC : GZ_BODY;
+}
+
+static void put(in_t *b, const char *s, size_t n)
+{
+    gz_t *z = b->gz;
+    if (!z) {
+        add(b, s, n);
+        return;
+    }
+    for (; n && z->st < GZ_BODY && !b->bad; s++, n--) {
+        static const uint8_t M[] = { 0x1F, 0x8B, 8 };
+        uint8_t c = (uint8_t)*s;
+        if (z->st < 3 && c != M[z->st]) b->bad = true;
+        if (z->st == 3) z->flg = c;
+        switch (z->st) {
+        default: z->st++; break;
+        case 9: gz_next(z, 9); break;
+        case GZ_XLEN:
+            z->left = c;
+            z->st = GZ_XLEN2;
+            break;
+        case GZ_XLEN2:
+            z->left |= c << 8;
+            z->st = GZ_EXTRA;
+            if (!z->left) gz_next(z, GZ_EXTRA);
+            break;
+        case GZ_EXTRA:
+        case GZ_CRC: if (!--z->left) gz_next(z, z->st); break;
+        case GZ_NAME:
+        case GZ_NOTE: if (!c) gz_next(z, z->st); break;
+        }
+    }
+    while (z->st == GZ_BODY && !b->bad && !b->big && !b->oom) {
+        size_t in = n, out = TINFL_LZ_DICT_SIZE - z->at;
+        tinfl_status r = tinfl_decompress(&z->d, (const mz_uint8 *)s, &in, z->dict, z->dict + z->at, &out, TINFL_FLAG_HAS_MORE_INPUT);
+        s += in;
+        n -= in;
+        add(b, (const char *)z->dict + z->at, out);
+        z->at = (z->at + out) & (TINFL_LZ_DICT_SIZE - 1);
+        if (r == TINFL_STATUS_DONE) z->st = GZ_DONE;        /* its check is left: TLS has done that */
+        else if (r < 0) b->bad = true;
+        else if (r == TINFL_STATUS_NEEDS_MORE_INPUT && !n) break;
+    }
 }
 
 static int hex(char c)
@@ -220,7 +288,9 @@ static int request(gh_conn_t *cc, const gh_req_t *rq, const char *url, const gh_
     gh_buf_str(&q, " HTTP/1.1\r\nHost: ");
     gh_buf_str(&q, u->host);
     if (u->port != (u->tls ? 443 : 80)) gh_buf_printf(&q, ":%d", u->port);
-    gh_buf_str(&q, "\r\nUser-Agent: P4OS-app\r\nAccept-Encoding: identity\r\nConnection: keep-alive\r\nAccept: ");
+    gh_buf_str(&q, "\r\nUser-Agent: P4OS-app\r\nConnection: keep-alive\r\nAccept-Encoding: ");
+    gh_buf_str(&q, api && !rq->tail ? "gzip" : "identity");
+    gh_buf_str(&q, "\r\nAccept: ");
     gh_buf_str(&q, api ? rq->accept ? rq->accept : "application/vnd.github+json" : "*/*");
     gh_buf_str(&q, "\r\n");
     if (api) gh_buf_str(&q, "X-GitHub-Api-Version: " GH_API_VERSION "\r\n");
@@ -344,16 +414,22 @@ static int request(gh_conn_t *cc, const gh_req_t *rq, const char *url, const gh_
     if (!b.ck && clen < 0) keep = false;
     if (*loc) b.max = 65536, b.tail = true;     /* a redirect's own page is not wanted */
     if (!b.tail && clen > 0 && (size_t)clen > b.max) b.big = true;
+    v = header(h, "Content-Encoding", &n);
+    if (v && n && !none && !b.tail && !b.big) {
+        if (n != 4 || strncasecmp(v, "gzip", 4)) b.bad = true;
+        else if (!(b.gz = gh_alloc(sizeof *b.gz))) b.oom = true;
+        else tinfl_init(&b.gz->d);
+    }
 
     size_t got = 0;
-    bool more = !b.big;
+    bool more = !b.big && !b.bad && !b.oom;
     if (more && extra > 0) {
         got = (size_t)extra;
         if (!none) more = feed(&b, ex, (size_t)extra);
     }
     gh_free(ex);
     uint64_t last = aos_hal_uptime_ms();
-    while (more && !b.big && !b.oom && !(!b.ck && clen >= 0 && got >= (size_t)clen)) {
+    while (more && !b.big && !b.oom && !b.bad && !(!b.ck && clen >= 0 && got >= (size_t)clen)) {
         if (rq->stop && *rq->stop) {
             keep = false;
             fail(rs, GH_E_STOPPED, "stopped");
@@ -380,7 +456,8 @@ static int request(gh_conn_t *cc, const gh_req_t *rq, const char *url, const gh_
         if (rq->got) *rq->got = (uint32_t)got;
         more = feed(&b, blk, (size_t)r);
     }
-    if (b.oom || b.big || b.st < 0) {
+    if (b.gz && b.gz->st && b.gz->st != GZ_DONE && !b.big && !b.oom) b.bad = true;
+    if (b.oom || b.big || b.bad || b.st < 0) {
         keep = false;
         fail(rs, b.oom ? GH_E_MEM : b.big ? GH_E_BIG : GH_E_PROTO,
              b.oom ? "no memory for the answer" : b.big ? "the answer is too long" : "the answer makes no sense");
@@ -400,6 +477,7 @@ static int request(gh_conn_t *cc, const gh_req_t *rq, const char *url, const gh_
     rc = 1;
 out:
     gh_free(b.p);
+    gh_free(b.gz);
     gh_free(h);
     gh_free(blk);
     if (keep && rc == 1) cc->at = aos_hal_uptime_ms();

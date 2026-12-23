@@ -20,7 +20,7 @@ CF="-std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Werror -DGH_HOST_TEST
 cc $CF -I"$A" -o "$out/readers" readers.c "$A"/{gh_util,gh_json,gh_rules,gh_hl,gh_lines,md_read}.c &
 B1=$!
 cc $CF -I"$A" -I"$P4/components/aos_hal/include" -I"$P4/components/aos_hal" -I"$MB/include" -o "$out/http" \
-   http.c ../fetch_host/fakes.c "$A"/{gh_http,gh_rules,gh_util}.c "$P4"/components/aos_hal/{aos_tls,aos_crypto}.c \
+   http.c ../fetch_host/fakes.c "$A"/{gh_http,gh_tinfl,gh_rules,gh_util}.c "$P4"/components/aos_hal/{aos_tls,aos_crypto}.c \
    -L"$MB/lib" -lmbedtls -lmbedx509 -lmbedcrypto -lpthread
 wait $B1
 
