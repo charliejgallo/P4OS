@@ -59,7 +59,7 @@ static size_t cfg_line(char *b, size_t n, const pw_ch_t *h, bool extra)
     if (extra && k > 0 && (size_t)k < n) {
         k += snprintf(b + k, n - (size_t)k, " rfreq=%u bits=%d live=%.4f err=%s",
                       (unsigned)pw_hw_freq(h), pw_hw_bits(h),
-                      (double)h->live, h->err);
+                      (double)h->live, pw_err(h));
     }
     if (k > 0 && (size_t)k + 1 < n) { b[k++] = '\n'; b[k] = 0; }
     return k > 0 && (size_t)k < n ? (size_t)k : 0;
@@ -204,6 +204,7 @@ int pw_store_load(const char *path, pw_cfg_t *out, int max, uint32_t *seq)
 void pw_store_changed(void)
 {
     pw_g->save_due = (lv_tick_get() + 400) | 1;
+    pw_working();
 }
 
 static void state_path(char *out, size_t n, const char *file)
@@ -224,7 +225,7 @@ static void write_state(bool run)
     if (!write_file(p, true, run)) aos_hal_log("pwm", "could not write %s", p);
 }
 
-void pw_store_restore(void)
+void pw_store_restore(bool on)
 {
     char p[200];
     state_path(p, sizeof p, "_estado.txt");
@@ -232,8 +233,9 @@ void pw_store_restore(void)
     pw_cfg_t cfg[PW_CH_MAX];
     int n = pw_store_load(p, cfg, PW_CH_MAX, NULL);
     if (n <= 0) return;
-    /* the outputs stopped when the app closed: they come back off */
-    for (int i = 0; i < n; i++) cfg[i].on = false;
+    /* the outputs stopped when the app closed: they come back off, but for
+     * the ones that were on when the board stopped, if it starts with them */
+    if (!on) for (int i = 0; i < n; i++) cfg[i].on = false;
     pw_apply(cfg, n);
     pw_g->save_due = 0;
 }

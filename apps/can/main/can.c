@@ -16,7 +16,11 @@
  * It opens in "solo escucha" every time: on a bus that is not ours (a car)
  * the board must not acknowledge nor send anything until the user says so.
  * The bus stays open with the app in the background (the spy keeps
- * counting, a recording keeps going); closing the app closes it.
+ * counting, a recording keeps going, with a glyph in the status bar);
+ * closing the app closes it. While it records it asks to start with the
+ * board (aos_ui_boot_start_set): after a power cut or an update it opens
+ * the bus again, hidden and always in "solo escucha", and goes on in a new
+ * file. Stopping the recording, or closing the app, takes that back.
  *
  * The BOOT button pauses and resumes the views.
  */
@@ -366,6 +370,20 @@ void cn_ui_set_tab(int tab)
     }
 }
 
+static struct { lv_timer_t *t; bool hidden, reload, boot; int shown; } B;
+
+/* the portal rewrote the saved frames, a .dbc or the choice of one */
+static void reload_files(void)
+{
+    cn_lock();
+    CB.want_reload = false;
+    cn_unlock();
+    cn_periodic_stop_all();
+    cn_saved_load();
+    cn_sig_reload();
+    B.reload = true;            /* the screen shows the old ones until it is seen */
+}
+
 static void timer_cb(lv_timer_t *t)
 {
     (void)t;
@@ -377,13 +395,8 @@ static void timer_cb(lv_timer_t *t)
     }
     cn_sig_sample();
     if (CB.want_reload) {
-        /* the portal rewrote the saved frames, a .dbc or the choice of one */
-        cn_lock();
-        CB.want_reload = false;
-        cn_unlock();
-        cn_periodic_stop_all();
-        cn_saved_load();
-        cn_sig_reload();
+        reload_files();
+        B.reload = false;
         if ((U.tab == CN_TAB_SEND || U.tab == CN_TAB_SIG) && !U.sheet) cn_ui_set_tab(U.tab);
     }
     if (ticks % 3 == 0) cn_ui_status();
@@ -505,6 +518,34 @@ void cn_ui_rebuild(void)
 
 /* ---- the app ---- */
 
+/* What the shell has to know of the work that goes on without the screen,
+ * twice a second, hidden or not. A recording can end by itself (the card
+ * came out, it is full), and the portal starts and stops them too. */
+static void work_cb(lv_timer_t *t)
+{
+    (void)t;
+    int now = CB.rec ? 2 : CB.open ? 1 : 0;
+    if (now != B.shown) {
+        aos_ui_set_busy(CN_APP_ID, now != 0);
+        aos_ui_status_icon_set(CN_APP_ID, now == 2 ? AOS_SYM_RECORD : now ? AOS_SYM_LAN : NULL, now == 2 ? 0xFF453A : 0x1B9C8F);
+        B.shown = now;
+    }
+    if ((now == 2) != B.boot) {
+        B.boot = now == 2;
+        aos_ui_boot_start_set(CN_APP_ID, B.boot);
+    }
+    if (B.hidden && CB.want_reload) reload_files();
+}
+
+/* With the board: the recording a restart cut goes on. */
+static void go_on(void)
+{
+    const char *why = cn_bus_open(&CN_CFG);
+    if (!why && !cn_rec_start()) why = "the recording did not start";
+    aos_hal_log("can", "started with the board: %s", why ? why : "recording again, listening only");
+    if (why) aos_ui_boot_start_set(CN_APP_ID, false);
+}
+
 static void *create(aos_app_t *self, lv_obj_t *root)
 {
     (void)self;
@@ -524,6 +565,10 @@ static void *create(aos_app_t *self, lv_obj_t *root)
     U.nhidden = 0;
     cn_ui_rebuild();
     U.timer = lv_timer_create(timer_cb, 100, NULL);
+    B.boot = aos_ui_boot_start_get(CN_APP_ID);
+    if (lv_obj_has_flag(root, LV_OBJ_FLAG_HIDDEN)) go_on();
+    B.t = lv_timer_create(work_cb, 500, NULL);
+    work_cb(NULL);
     return &U;
 }
 
@@ -533,6 +578,9 @@ static void destroy(aos_app_t *self, void *inst)
     (void)inst;
     if (U.timer) lv_timer_delete(U.timer);
     U.timer = NULL;
+    if (B.t) lv_timer_delete(B.t);
+    if (B.boot) aos_ui_boot_start_set(CN_APP_ID, false);
+    memset(&B, 0, sizeof B);
     U.sheet = NULL;
     U.status = NULL;
     cn_bus_deinit();
@@ -554,6 +602,9 @@ static void show(aos_app_t *self, void *inst)
 {
     (void)self;
     (void)inst;
+    B.hidden = false;
+    if (B.reload && (U.tab == CN_TAB_SEND || U.tab == CN_TAB_SIG) && !U.sheet) cn_ui_set_tab(U.tab);
+    B.reload = false;
     if (U.timer) lv_timer_resume(U.timer);
 }
 
@@ -561,6 +612,8 @@ static void hide(aos_app_t *self, void *inst)
 {
     (void)self;
     (void)inst;
+    B.hidden = true;
+    work_cb(NULL);              /* before the shell decides whether to keep it */
     if (U.timer) lv_timer_pause(U.timer);
 }
 

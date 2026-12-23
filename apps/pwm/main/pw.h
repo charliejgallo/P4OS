@@ -26,6 +26,7 @@
 #include "aos_hal.h"
 #include "aos_i18n.h"
 #include "aos_io.h"
+#include "aos_sys_glyphs.h"
 #include "aos_theme.h"
 #include "aos_ui.h"
 
@@ -33,6 +34,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#define PW_APP_ID     "aos.pwm"
 #define PW_OWNER      "PWM"         /* who holds the pins, as other apps show it */
 #define PW_LEDC_MAX   7             /* header pins: the LEDC's channels (the eighth is the backlight) */
 #define PW_CH_MAX     23            /* those, and a PCA9685's sixteen outputs */
@@ -76,7 +78,9 @@ typedef struct {
     aos_io_pwm_t *pwm;
     aos_io_dac_t *dac;
     aos_io_pca_t *pca;          /* the chip of a PCA9685 output, shared (pw_t.pcas) */
-    char          err[96];
+    char          err[96];      /* what the channel's trouble is, for pw_err() */
+    uint8_t       ecode;        /* one the engine met, not put into words yet */
+    uint32_t      ehz;
     float         live;         /* 0..1 of the range, out now (patterns move it) */
     float         hw;           /* last duty or level written */
     bool          hw_valid;
@@ -109,8 +113,8 @@ typedef struct {
     int        sel;
     int        target;
 
-    lv_timer_t *engine, *io;
-    uint32_t    ticks;
+    lv_timer_t *live_t, *io;    /* the screen's live values; the card and the portal */
+    bool        working;        /* an output is on: what the system was told */
 
     /* the card */
     uint32_t    save_due;       /* 0: nothing to write */
@@ -168,8 +172,13 @@ void     pw_close_all(void);
 void     pw_apply(const pw_cfg_t *cfg, int n);      /* a preset, or the portal's request */
 int      pw_freqs_in_use(uint32_t out[3]);
 int      pw_gpio_user(int gpio, int except);         /* the channel with that pin, -1 */
+void     pw_engine_init(void);
 void     pw_engine_start(void);
-void     pw_engine_stop(void);
+bool     pw_engine_stop(void);                      /* false: stuck in a chip, its memory stays */
+void     pw_lock(void);                             /* the engine's thread is out while held */
+void     pw_unlock(void);
+const char *pw_err(const pw_ch_t *h);               /* "" none; from LVGL's thread */
+void     pw_working(void);                          /* tells the system whether an output is on */
 
 void     pw_fnum(char *b, size_t n, float v, int dec);    /* decimal comma */
 void     pw_fmt_freq(char *b, size_t n, float hz);
@@ -212,6 +221,6 @@ void     pw_store_dir(char *out, size_t n);         /* /sdcard/pwm, "" without a
 bool     pw_store_save(const char *path);
 int      pw_store_load(const char *path, pw_cfg_t *out, int max, uint32_t *seq);
 void     pw_store_changed(void);                    /* write the state soon */
-void     pw_store_restore(void);                    /* at start: the last state, outputs off */
+void     pw_store_restore(bool on);                    /* at start: the last state, outputs off */
 void     pw_store_poll(void);                       /* the io timer */
 void     pw_store_final(void);                      /* destroy: run=0 */

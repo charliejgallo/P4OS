@@ -29,6 +29,7 @@
 
 /* ---- a frame as the app keeps it ---- */
 
+#define CN_APP_ID "aos.can"
 #define CN_EXT 0x01             /* 29-bit id */
 #define CN_RTR 0x02             /* remote frame */
 #define CN_TX  0x04             /* sent by us */

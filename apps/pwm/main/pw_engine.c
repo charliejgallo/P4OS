@@ -1,9 +1,16 @@
 /*
  * P4OS - PWM generator: the hardware, the patterns, the numbers.
  *
- * Every write to a channel happens here, from one LVGL timer every 20 ms:
- * the screen and the portal only change the config and mark it dirty. That
- * matters because of the LEDC's hardware fades. In the IDF, a duty change
+ * Every write to a channel happens here, from one thread every 20 ms: the
+ * screen and the portal only change the config and mark it dirty. The
+ * thread is not LVGL's because a pattern goes on with the app hidden, and
+ * another app opening, or a game's frame, would hold it. Whatever opens,
+ * closes or moves channels does it under pw_lock(); a plain value (a duty,
+ * a period) is one word, written without it. The engine does not translate:
+ * the app's language is only loaded while it is in front, so it leaves a
+ * code and pw_err() words it.
+ *
+ * The one writer matters because of the LEDC's hardware fades. In the IDF, a duty change
  * on a channel whose fade is still running blocks until the fade is over,
  * so a pattern that fades in hardware owns its channel until the segment
  * ends (busy_until), and nothing else touches it before (esp_driver_ledc,
@@ -30,6 +37,14 @@
 #include <string.h>
 
 pw_t *pw_g;
+
+enum { E_NONE, E_PCA_SERVO, E_PCA_FREQ, E_PCA_RANGE, E_LEDC_FREQ };
+
+static void *s_mx;
+static volatile bool s_stop, s_done = true;
+
+void pw_lock(void) { aos_hal_mutex_lock(s_mx); }
+void pw_unlock(void) { aos_hal_mutex_unlock(s_mx); }
 
 #define PI_F 3.14159265f
 #define E_F  2.71828183f
@@ -242,18 +257,40 @@ static void pca_freq(pw_ch_t *h, uint32_t hz)
     }
     uint32_t now = aos_io_pca_freq(h->pca);
     if (servo && h->c.mode != PW_M_SERVO && hz != now) {
-        snprintf(h->err, sizeof h->err, "%s", _("Un servo tiene este PCA9685 a 50 Hz: sus 16 salidas comparten la frecuencia"));
+        h->ecode = E_PCA_SERVO;
         h->asked = now;
         return;
     }
     uint32_t got = aos_io_pca_set_freq(h->pca, hz < 24 ? 24 : hz > 1526 ? 1526 : hz);
-    if (!got) { snprintf(h->err, sizeof h->err, "%s", _("El PCA9685 no tomó la frecuencia")); return; }
+    if (!got) { h->ecode = E_PCA_FREQ; return; }
     h->asked = hz;
-    if (hz < 24 || hz > 1526)
-        snprintf(h->err, sizeof h->err, "%s", _("Un PCA9685 va de 24 Hz a 1526 Hz"));
-    else
-        h->err[0] = 0;
+    h->err[0] = 0;
+    h->ecode = hz < 24 || hz > 1526 ? E_PCA_RANGE : E_NONE;
     for (int i = 0; i < pw_g->n; i++) if (pw_g->ch[i].pca == h->pca) pw_g->ch[i].hw_valid = false;
+}
+
+const char *pw_err(const pw_ch_t *ch)
+{
+    pw_ch_t *h = (pw_ch_t *)ch;
+    pw_lock();
+    int code = h->ecode;
+    uint32_t hz = h->ehz;
+    h->ecode = E_NONE;
+    pw_unlock();
+    char f[24];
+    switch (code) {
+    case E_PCA_SERVO:
+        snprintf(h->err, sizeof h->err, "%s", _("Un servo tiene este PCA9685 a 50 Hz: sus 16 salidas comparten la frecuencia"));
+        break;
+    case E_PCA_FREQ: snprintf(h->err, sizeof h->err, "%s", _("El PCA9685 no tomó la frecuencia")); break;
+    case E_PCA_RANGE: snprintf(h->err, sizeof h->err, "%s", _("Un PCA9685 va de 24 Hz a 1526 Hz")); break;
+    case E_LEDC_FREQ:
+        pw_fmt_freq(f, sizeof f, (float)hz);
+        snprintf(h->err, sizeof h->err, _("%s no entra: el LEDC da tres frecuencias a la vez como máximo"), f);
+        break;
+    default: break;
+    }
+    return h->err;
 }
 
 static void explain(pw_ch_t *h, uint32_t hz)
@@ -285,6 +322,7 @@ static bool hw_open(pw_ch_t *h)
 {
     uint32_t now = lv_tick_get();
     h->err[0] = 0;
+    h->ecode = E_NONE;
     if (pw_on_pca(&h->c)) {
         if (h->c.mode == PW_M_DAC) {
             snprintf(h->err, sizeof h->err, "%s", _("Un PCA9685 no da un nivel analógico: PWM, servo o LED"));
@@ -366,56 +404,69 @@ static void hw_write(pw_ch_t *h, float o)
 int pw_add(int mode)
 {
     if (pw_g->n >= PW_CH_MAX) return -1;
+    pw_lock();
     pw_ch_t *h = &pw_g->ch[pw_g->n];
     memset(h, 0, sizeof *h);
     pw_cfg_default(&h->c, mode);
     h->live = pw_val(&h->c);
+    int at = pw_g->n++;
+    pw_unlock();
     pw_store_changed();
-    return pw_g->n++;
+    return at;
 }
 
 void pw_remove(int i)
 {
     if (i < 0 || i >= pw_g->n) return;
+    pw_lock();
     hw_close(&pw_g->ch[i]);
     memmove(&pw_g->ch[i], &pw_g->ch[i + 1], (size_t)(pw_g->n - i - 1) * sizeof(pw_ch_t));
     pw_g->n--;
     if (pw_g->sel >= pw_g->n) pw_g->sel = pw_g->n ? pw_g->n - 1 : 0;
+    pw_unlock();
     pw_store_changed();
 }
 
 bool pw_set_on(pw_ch_t *h, bool on)
 {
+    pw_lock();
     bool is = pw_hw_on(h);
     if (on != is) {
         if (on) on = hw_open(h);
-        else { hw_close(h); h->err[0] = 0; }
+        else { hw_close(h); h->err[0] = 0; h->ecode = E_NONE; }
     }
     h->c.on = on;
+    pw_unlock();
     pw_store_changed();
     return on;
 }
 
 void pw_set_gpio(pw_ch_t *h, int gpio)
 {
+    pw_lock();
     bool was = pw_hw_on(h);
     hw_close(h);
     h->c.gpio = (int8_t)gpio;
     h->c.pch = -1;
     h->err[0] = 0;
+    h->ecode = E_NONE;
     h->c.on = was ? hw_open(h) : false;
+    pw_unlock();
     pw_store_changed();
 }
 
 void pw_set_pca(pw_ch_t *h, const char *module, int ch)
 {
+    pw_lock();
     bool was = pw_hw_on(h);
     hw_close(h);
     snprintf(h->c.pca, sizeof h->c.pca, "%s", module);
     h->c.pch = (int8_t)ch;
     if (h->c.mode == PW_M_DAC) h->c.mode = PW_M_PWM;
     h->err[0] = 0;
+    h->ecode = E_NONE;
     h->c.on = was ? hw_open(h) : false;
+    pw_unlock();
     pw_store_changed();
 }
 
@@ -426,6 +477,7 @@ void pw_set_mode(pw_ch_t *h, int mode)
         aos_ui_toast(_("Un PCA9685 no da un nivel analógico: PWM, servo o LED"), 2200);
         return;
     }
+    pw_lock();
     bool kind = (h->c.mode == PW_M_DAC) != (mode == PW_M_DAC);
     bool was = pw_hw_on(h);
     if (kind) hw_close(h);
@@ -438,6 +490,7 @@ void pw_set_mode(pw_ch_t *h, int mode)
         if (pw_freq_of(&h->c) != h->asked) h->freq_dirty = true;
         h->dirty = true;
     }
+    pw_unlock();
     pw_store_changed();
 }
 
@@ -450,6 +503,7 @@ void pw_set_freq(pw_ch_t *h, uint32_t hz)
 
 void pw_set_pattern(pw_ch_t *h, int pat)
 {
+    pw_lock();
     h->c.pat = (uint8_t)pat;
     if (pat == PW_P_STEPS && h->c.nsteps < 2) {
         h->c.nsteps = 4;
@@ -457,6 +511,7 @@ void pw_set_pattern(pw_ch_t *h, int pat)
     }
     h->t0 = lv_tick_get();
     h->dirty = true;
+    pw_unlock();
     pw_store_changed();
 }
 
@@ -468,11 +523,14 @@ void pw_touch(pw_ch_t *h)
 
 void pw_all_off(void)
 {
+    pw_lock();
     for (int i = 0; i < pw_g->n; i++) {
         hw_close(&pw_g->ch[i]);
         pw_g->ch[i].c.on = false;
         pw_g->ch[i].err[0] = 0;
+        pw_g->ch[i].ecode = E_NONE;
     }
+    pw_unlock();
     pw_store_changed();
 }
 
@@ -501,6 +559,7 @@ void pw_apply(const pw_cfg_t *cfg, int n)
         }
     }
     bool reopen[PW_CH_MAX] = { 0 };
+    pw_lock();
     int had = pw_g->n;
     for (int i = 0; i < had; i++) {
         pw_ch_t *h = &pw_g->ch[i];
@@ -523,6 +582,7 @@ void pw_apply(const pw_cfg_t *cfg, int n)
         h->c = in[i];
         if (reopen[i]) {
             h->err[0] = 0;
+            h->ecode = E_NONE;
             h->c.on = in[i].on ? hw_open(h) : false;
         } else if (h->pwm || h->pca) {
             if (pw_freq_of(&h->c) != h->asked) h->freq_dirty = true;
@@ -533,6 +593,7 @@ void pw_apply(const pw_cfg_t *cfg, int n)
         h->live = pw_val(&h->c);
     }
     if (pw_g->sel >= n) pw_g->sel = n ? n - 1 : 0;
+    pw_unlock();
     pw_store_changed();
 }
 
@@ -591,10 +652,10 @@ static void run_channel(pw_ch_t *h, uint32_t now)
         if (aos_io_pwm_set_freq(h->pwm, hz)) {
             h->asked = hz;
             h->err[0] = 0;
+            h->ecode = E_NONE;
         } else {
-            char f[24];
-            pw_fmt_freq(f, sizeof f, (float)hz);
-            snprintf(h->err, sizeof h->err, _("%s no entra: el LEDC da tres frecuencias a la vez como máximo"), f);
+            h->ehz = hz;
+            h->ecode = E_LEDC_FREQ;
         }
         h->hw_valid = false;
     }
@@ -641,12 +702,23 @@ static void run_channel(pw_ch_t *h, uint32_t now)
     h->dirty = false;
 }
 
-static void engine_cb(lv_timer_t *t)
+static void engine_main(void *arg)
+{
+    (void)arg;
+    while (!s_stop) {
+        pw_lock();
+        uint32_t now = lv_tick_get();
+        for (int i = 0; i < pw_g->n; i++) run_channel(&pw_g->ch[i], now);
+        pw_unlock();
+        aos_hal_sleep_ms(PW_TICK_MS);
+    }
+    s_done = true;
+}
+
+static void live_cb(lv_timer_t *t)
 {
     (void)t;
-    uint32_t now = lv_tick_get();
-    for (int i = 0; i < pw_g->n; i++) run_channel(&pw_g->ch[i], now);
-    if (++pw_g->ticks % 3 == 0) pw_ui_live();
+    pw_ui_live();
 }
 
 static void io_cb(lv_timer_t *t)
@@ -655,17 +727,47 @@ static void io_cb(lv_timer_t *t)
     pw_store_poll();
 }
 
-void pw_engine_start(void)
+/* An output on is work that goes on with the app hidden: the system keeps it
+ * and shows its glyph in the bar. Header pins say so by themselves; a
+ * PCA9685's outputs take no pin, and the app was closed on leaving it, with
+ * the servos it was holding (until 2026-12-22). */
+void pw_working(void)
 {
-    if (!pw_g->engine) pw_g->engine = lv_timer_create(engine_cb, PW_TICK_MS, NULL);
-    if (!pw_g->io) pw_g->io = lv_timer_create(io_cb, 300, NULL);
+    bool any = false;
+    for (int i = 0; i < pw_g->n; i++) any |= pw_hw_on(&pw_g->ch[i]);
+    if (any == pw_g->working) return;
+    pw_g->working = any;
+    aos_ui_set_busy(PW_APP_ID, any);
+    aos_ui_status_icon_set(PW_APP_ID, any ? AOS_SYM_SQUARE_WAVE : NULL, 0xFF9F0A);
 }
 
-void pw_engine_stop(void)
+/* Before the first channel is made: they take the lock. */
+void pw_engine_init(void)
 {
-    if (pw_g->engine) lv_timer_delete(pw_g->engine);
+    if (!s_mx) s_mx = aos_hal_mutex_create();
+}
+
+void pw_engine_start(void)
+{
+    if (!pw_g->live_t) pw_g->live_t = lv_timer_create(live_cb, 60, NULL);
+    if (!pw_g->io) pw_g->io = lv_timer_create(io_cb, 300, NULL);
+    s_stop = false;
+    if (!s_done) return;            /* the last one never got to stop: it goes on */
+    s_done = false;
+    if (!aos_hal_thread_start("pwm", engine_main, NULL, 4096, 5)) {
+        s_done = true;
+        aos_hal_log("pwm", "no thread for the engine: nothing will move");
+    }
+}
+
+bool pw_engine_stop(void)
+{
+    if (pw_g->live_t) lv_timer_delete(pw_g->live_t);
     if (pw_g->io) lv_timer_delete(pw_g->io);
-    pw_g->engine = pw_g->io = NULL;
+    pw_g->live_t = pw_g->io = NULL;
+    s_stop = true;
+    for (int w = 0; !s_done && w < 400; w++) aos_hal_sleep_ms(5);
+    return s_done;
 }
 
 /* ---------------------------------------------------------------- numbers */

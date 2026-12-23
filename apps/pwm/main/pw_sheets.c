@@ -169,7 +169,7 @@ static void pin_pick_cb(lv_event_t *e)
     pw_set_gpio(h, gpio);
     pw_sheet_close();
     pw_ui_refresh();
-    if (h->err[0]) aos_ui_toast(h->err, 2500);
+    if (pw_err(h)[0]) aos_ui_toast(h->err, 2500);
 }
 
 /* The PCA9685s of modules.txt while the sheet is open: an output's user data
@@ -191,7 +191,7 @@ static void pca_pick_cb(lv_event_t *e)
     pw_set_pca(h, s_pca_names[k], ch);
     pw_sheet_close();
     pw_ui_refresh();
-    if (h->err[0]) aos_ui_toast(h->err, 2500);
+    if (pw_err(h)[0]) aos_ui_toast(h->err, 2500);
 }
 
 /* A PCA9685's sixteen outputs, as small tiles after the header's pins */
@@ -693,6 +693,12 @@ static void ta_cb(lv_event_t *e)
     else if (c == LV_EVENT_CANCEL) kb_show(false);
 }
 
+static void boot_cb(lv_event_t *e)
+{
+    bool on = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+    if (!aos_ui_boot_start_set(PW_APP_ID, on) && on) aos_ui_toast(_("No entran más apps que arranquen con la placa"), 2500);
+}
+
 void pw_sheet_presets(void)
 {
     lv_obj_t *b = pw_sheet_open(_("Presets"));
@@ -721,6 +727,17 @@ void pw_sheet_presets(void)
     lv_obj_set_flex_flow(s_list, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_gap(s_list, 10, 0);
     presets_list();
+
+    lv_obj_t *br = row(b, 76);
+    lv_obj_t *bl = aos_label(br, _("Prender con la placa"), aos_font_small, AOS_C_TEXT);
+    lv_obj_set_flex_grow(bl, 1);
+    lv_obj_t *sw = lv_switch_create(br);
+    lv_obj_set_size(sw, 96, 54);
+    lv_obj_set_style_bg_color(sw, AOS_C_CARD2, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(sw, AOS_C_GREEN, LV_PART_INDICATOR | LV_STATE_CHECKED);
+    if (aos_ui_boot_start_get(PW_APP_ID)) lv_obj_add_state(sw, LV_STATE_CHECKED);
+    lv_obj_add_event_cb(sw, boot_cb, LV_EVENT_VALUE_CHANGED, NULL);
+    note(b, _("Después de un corte o de una actualización, las salidas que estaban encendidas vuelven solas, sin abrir la app. Ojo con lo que tengan conectado."));
 
     lv_obj_t *kb = lv_keyboard_create(pw_g->sheet);
     lv_obj_set_size(kb, pw_g->W, pw_g->land ? pw_g->H * 45 / 100 : 380);
