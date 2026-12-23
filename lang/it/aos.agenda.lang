@@ -1,0 +1,1101 @@
+# amoledos-lang 1   es -> it
+# aos.agenda.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/agenda/main/agd_portal.c:385
+#: apps/agenda/main/agd_portal.c:593
+No se pudo leer lo que mandó la página	Impossibile leggere quello che ha inviato la pagina
+
+#: apps/agenda/main/agd_portal.c:404
+#: apps/agenda/main/agd_portal.c:538
+#: apps/agenda/main/agd_portal.c:544
+Ese evento ya no está	Quell'evento non c'è più
+
+#: apps/agenda/main/agd_portal.c:408
+#: apps/agenda/main/agd_portal.c:545
+#: apps/agenda/main/agd_portal.c:558
+Es de sólo lectura	È in sola lettura
+
+#: apps/agenda/main/agd_portal.c:427
+Esa fecha no se entiende	Quella data non si capisce
+
+#: apps/agenda/main/agd_portal.c:431
+#: apps/agenda/main/agd_ui_edit.c:596
+#: apps/agenda/main/agd_ui_edit.c:600
+Termina antes de empezar	Finisce prima di iniziare
+
+#: apps/agenda/main/agd_portal.c:435
+#: apps/agenda/main/agd_portal.c:571
+#: apps/agenda/main/agd_ui_edit.c:1186
+#: apps/agenda/main/agd_ui_set.c:365
+Falta el nombre	Manca il nome
+
+#: apps/agenda/main/agd_portal.c:462
+Esa repetición no se entiende	Quella ripetizione non si capisce
+
+#: apps/agenda/main/agd_portal.c:467
+#: apps/agenda/main/agd_ui_edit.c:577
+No hay memoria para guardarlo	Memoria insufficiente per salvarlo
+
+#: apps/agenda/main/agd_portal.c:492
+#: apps/agenda/main/agd_portal.c:579
+Ese calendario ya no está	Quel calendario non c'è più
+
+#: apps/agenda/main/agd_portal.c:523
+Agenda está abriendo los archivos	Agenda sta aprendo i file
+
+#: apps/agenda/main/agd_portal.c:557
+Esa tarea ya no está	Quell'attività non c'è più
+
+#: apps/agenda/main/agd_portal.c:572
+#: apps/agenda/main/agd_store.c:658
+#: apps/agenda/main/agd_ui_set.c:368
+No entran más calendarios.	Non c'è posto per altri calendari.
+
+#: apps/agenda/main/agd_portal.c:608
+#: apps/agenda/main/agd_ui_set.c:725
+Nuevos: %d. Actualizados: %d. Ya estaban: %d.	Nuovi: %d. Aggiornati: %d. Già presenti: %d.
+
+#: apps/agenda/main/agd_portal.c:614
+#: apps/agenda/main/agd_ui_set.c:188
+#: apps/agenda/main/agd_ui_set.c:823
+No se pudo exportar	Impossibile esportare
+
+#: apps/agenda/main/agd_remind.c:310
+#: apps/agenda/main/agd_ui_edit.c:1109
+Tarea	Attività
+
+#: apps/agenda/main/agd_remind.c:314
+#: apps/agenda/main/agd_ui.c:1118
+#: apps/agenda/main/agd_ui_edit.c:189
+#: apps/agenda/main/agd_ui_edit.c:307
+Sin título	Senza titolo
+
+#: apps/agenda/main/agd_remind.c:356
+Pasaron mientras la Agenda no estaba abierta: %d	Passati mentre Agenda non era aperta: %d
+
+#: apps/agenda/main/agd_remind.c:357
+#: apps/agenda/main/agd_ui_views.c:212
+Recordatorios perdidos	Promemoria persi
+
+#: apps/agenda/main/agd_remind.c:527
+No va a avisar hasta que la abras o reinicies la placa. Lo próximo: %s, %s	Non avviserà finché non la apri o riavvii la scheda. Prossimo: %s, %s
+
+#: apps/agenda/main/agd_remind.c:528
+La Agenda se cerró	Agenda è stata chiusa
+
+#: apps/agenda/main/agd_store.c:480
+#: apps/agenda/main/agd_store.c:580
+Personal	Personale
+
+#: apps/agenda/main/agd_store.c:480
+#: apps/agenda/main/agd_store.c:580
+#: apps/agenda/main/agd_ui.c:892
+#: apps/agenda/main/agd_ui_set.c:314
+Tareas	Attività
+
+#: apps/agenda/main/agd_store.c:480
+#: apps/agenda/main/agd_store.c:580
+#: apps/agenda/main/agd_ui_edit.c:1213
+#: apps/agenda/main/agd_ui_set.c:315
+Cumpleaños	Compleanni
+
+#: apps/agenda/main/agd_store.c:640
+Esa dirección es demasiado larga.	Quell'indirizzo è troppo lungo.
+
+#: apps/agenda/main/agd_store.c:643
+La dirección tiene que empezar con https:// o webcal://	L'indirizzo deve iniziare con https:// o webcal://
+
+#: apps/agenda/main/agd_store.c:646
+Una dirección con usuario y contraseña no se puede usar.	Un indirizzo con utente e password non si può usare.
+
+#: apps/agenda/main/agd_store.c:648
+A esa dirección le falta el servidor.	In quell'indirizzo manca il server.
+
+#: apps/agenda/main/agd_store.c:669
+No se pudo guardar la dirección.	Impossibile salvare l'indirizzo.
+
+#: apps/agenda/main/agd_ui.c:643
+letra\x04L	L
+
+#: apps/agenda/main/agd_ui.c:643
+letra\x04Ma	M
+
+#: apps/agenda/main/agd_ui.c:643
+letra\x04Mi	M
+
+#: apps/agenda/main/agd_ui.c:643
+letra\x04J	G
+
+#: apps/agenda/main/agd_ui.c:643
+letra\x04V	V
+
+#: apps/agenda/main/agd_ui.c:643
+letra\x04S	S
+
+#: apps/agenda/main/agd_ui.c:643
+letra\x04D	D
+
+#: apps/agenda/main/agd_ui.c:656
+mes\x04ene	gen
+
+#: apps/agenda/main/agd_ui.c:656
+mes\x04feb	feb
+
+#: apps/agenda/main/agd_ui.c:656
+mes\x04mar	mar
+
+#: apps/agenda/main/agd_ui.c:656
+mes\x04abr	apr
+
+#: apps/agenda/main/agd_ui.c:656
+mes\x04may	mag
+
+#: apps/agenda/main/agd_ui.c:656
+mes\x04jun	giu
+
+#: apps/agenda/main/agd_ui.c:657
+mes\x04jul	lug
+
+#: apps/agenda/main/agd_ui.c:657
+mes\x04ago	ago
+
+#: apps/agenda/main/agd_ui.c:657
+mes\x04sep	set
+
+#: apps/agenda/main/agd_ui.c:657
+mes\x04oct	ott
+
+#: apps/agenda/main/agd_ui.c:657
+mes\x04nov	nov
+
+#: apps/agenda/main/agd_ui.c:657
+mes\x04dic	dic
+
+#: apps/agenda/main/agd_ui.c:473
+#: apps/agenda/main/agd_ui_edit.c:839
+Cancelar	Annulla
+
+#: apps/agenda/main/agd_ui.c:513
+#: apps/agenda/main/agd_ui_views.c:49
+{m} de {y}	{m} {y}
+
+#: apps/agenda/main/agd_ui.c:623
+#: apps/agenda/main/agd_ui.c:1119
+#: apps/agenda/main/agd_ui_edit.c:983
+Listo	Fatto
+
+#: apps/agenda/main/agd_ui.c:631
+lunes	lunedì
+
+#: apps/agenda/main/agd_ui.c:631
+martes	martedì
+
+#: apps/agenda/main/agd_ui.c:631
+miércoles	mercoledì
+
+#: apps/agenda/main/agd_ui.c:631
+jueves	giovedì
+
+#: apps/agenda/main/agd_ui.c:631
+viernes	venerdì
+
+#: apps/agenda/main/agd_ui.c:631
+sábado	sabato
+
+#: apps/agenda/main/agd_ui.c:631
+domingo	domenica
+
+#: apps/agenda/main/agd_ui.c:637
+lun	lun
+
+#: apps/agenda/main/agd_ui.c:637
+mar	mar
+
+#: apps/agenda/main/agd_ui.c:637
+mié	mer
+
+#: apps/agenda/main/agd_ui.c:637
+jue	gio
+
+#: apps/agenda/main/agd_ui.c:637
+vie	ven
+
+#: apps/agenda/main/agd_ui.c:637
+sáb	sab
+
+#: apps/agenda/main/agd_ui.c:637
+dom	dom
+
+#: apps/agenda/main/agd_ui.c:649
+enero	gennaio
+
+#: apps/agenda/main/agd_ui.c:649
+febrero	febbraio
+
+#: apps/agenda/main/agd_ui.c:649
+marzo	marzo
+
+#: apps/agenda/main/agd_ui.c:649
+abril	aprile
+
+#: apps/agenda/main/agd_ui.c:649
+mayo	maggio
+
+#: apps/agenda/main/agd_ui.c:649
+junio	giugno
+
+#: apps/agenda/main/agd_ui.c:649
+julio	luglio
+
+#: apps/agenda/main/agd_ui.c:649
+agosto	agosto
+
+#: apps/agenda/main/agd_ui.c:650
+septiembre	settembre
+
+#: apps/agenda/main/agd_ui.c:650
+octubre	ottobre
+
+#: apps/agenda/main/agd_ui.c:650
+noviembre	novembre
+
+#: apps/agenda/main/agd_ui.c:650
+diciembre	dicembre
+
+#: apps/agenda/main/agd_ui.c:698
+hoy	oggi
+
+#: apps/agenda/main/agd_ui.c:699
+mañana	domani
+
+#: apps/agenda/main/agd_ui.c:700
+ayer	ieri
+
+#: apps/agenda/main/agd_ui.c:704
+#: apps/agenda/main/agd_ui_views.c:55
+{D} {d} de {m}	{D} {d} {m}
+
+#: apps/agenda/main/agd_ui.c:704
+{D} {d} de {m} de {y}	{D} {d} {m} {y}
+
+#: apps/agenda/main/agd_ui.c:733
+el último %s	%s, l'ultimo del mese
+
+#: apps/agenda/main/agd_ui.c:733
+el primer %s	%s, il 1° del mese
+
+#: apps/agenda/main/agd_ui.c:733
+el segundo %s	%s, il 2° del mese
+
+#: apps/agenda/main/agd_ui.c:733
+el tercer %s	%s, il 3° del mese
+
+#: apps/agenda/main/agd_ui.c:733
+el cuarto %s	%s, il 4° del mese
+
+#: apps/agenda/main/agd_ui.c:733
+el quinto %s	%s, il 5° del mese
+
+#: apps/agenda/main/agd_ui.c:736
+repetición especial	ripetizione speciale
+
+#: apps/agenda/main/agd_ui.c:739
+cada %d días	ogni %d giorni
+
+#: apps/agenda/main/agd_ui.c:739
+todos los días	ogni giorno
+
+#: apps/agenda/main/agd_ui.c:740
+cada %d semanas	ogni %d settimane
+
+#: apps/agenda/main/agd_ui.c:740
+todas las semanas	ogni settimana
+
+#: apps/agenda/main/agd_ui.c:741
+cada %d meses	ogni %d mesi
+
+#: apps/agenda/main/agd_ui.c:741
+todos los meses	ogni mese
+
+#: apps/agenda/main/agd_ui.c:742
+cada %d años	ogni %d anni
+
+#: apps/agenda/main/agd_ui.c:742
+todos los años	ogni anno
+
+#: apps/agenda/main/agd_ui.c:748
+de lunes a viernes	da lunedì a venerdì
+
+#: apps/agenda/main/agd_ui.c:759
+el último día	l'ultimo giorno
+
+#: apps/agenda/main/agd_ui.c:763
+el día %d	il giorno %d
+
+#: apps/agenda/main/agd_ui.c:771
+hasta el {d}/{n}/{y}	fino al {d}/{n}/{y}
+
+#: apps/agenda/main/agd_ui.c:774
+#: apps/agenda/main/agd_ui_edit.c:1033
+%d veces	%d volte
+
+#: apps/agenda/main/agd_ui.c:785
+#: apps/agenda/main/agd_ui_edit.c:709
+{S} {d} de {s}	{S} {d} {s}
+
+#: apps/agenda/main/agd_ui.c:792
+El mismo día, %s	Lo stesso giorno, %s
+
+#: apps/agenda/main/agd_ui.c:793
+El día anterior, %s	Il giorno prima, %s
+
+#: apps/agenda/main/agd_ui.c:794
+Una semana antes, %s	Una settimana prima, %s
+
+#: apps/agenda/main/agd_ui.c:795
+%d días antes, %s	%d giorni prima, %s
+
+#: apps/agenda/main/agd_ui.c:799
+Al terminar	Alla fine
+
+#: apps/agenda/main/agd_ui.c:799
+Según el final	Rispetto alla fine
+
+#: apps/agenda/main/agd_ui.c:800
+A la hora	All'ora esatta
+
+#: apps/agenda/main/agd_ui.c:801
+%d minutos después	%d minuti dopo
+
+#: apps/agenda/main/agd_ui.c:802
+1 día antes	1 giorno prima
+
+#: apps/agenda/main/agd_ui.c:802
+%d días antes	%d giorni prima
+
+#: apps/agenda/main/agd_ui.c:803
+1 hora antes	1 ora prima
+
+#: apps/agenda/main/agd_ui.c:803
+%d horas antes	%d ore prima
+
+#: apps/agenda/main/agd_ui.c:804
+%d minutos antes	%d minuti prima
+
+#: apps/agenda/main/agd_ui.c:811
+Actualizando...	Aggiornamento...
+
+#: apps/agenda/main/agd_ui.c:811
+Esperando la red	In attesa della rete
+
+#: apps/agenda/main/agd_ui.c:816
+No se pudo llegar al servidor	Impossibile raggiungere il server
+
+#: apps/agenda/main/agd_ui.c:819
+El servidor ya no da esa dirección (%d). Puede que la hayan cambiado.	Il server non ha più quell'indirizzo (%d). Forse è stato cambiato.
+
+#: apps/agenda/main/agd_ui.c:820
+El servidor contestó con un error (%d)	Il server ha risposto con un errore (%d)
+
+#: apps/agenda/main/agd_ui.c:822
+Lo que hay en esa dirección no es un calendario	A quell'indirizzo non c'è un calendario
+
+#: apps/agenda/main/agd_ui.c:823
+El calendario llegó cortado: quedó el anterior	Il calendario è arrivato tronco: resta il precedente
+
+#: apps/agenda/main/agd_ui.c:824
+Es demasiado grande (más de 8 MB)	È troppo grande (più di 8 MB)
+
+#: apps/agenda/main/agd_ui.c:825
+Falta la dirección: volvé a agregarlo	Manca l'indirizzo: aggiungilo di nuovo
+
+#: apps/agenda/main/agd_ui.c:826
+No se pudo guardar en la tarjeta	Impossibile salvare sulla microSD
+
+#: apps/agenda/main/agd_ui.c:829
+Todavía no se actualizó	Non ancora aggiornato
+
+#: apps/agenda/main/agd_ui.c:835
+Actualizado %s, %s	Aggiornato %s, %s
+
+#: apps/agenda/main/agd_ui.c:892
+#: apps/agenda/main/agd_ui_tasks.c:222
+Hoy	Oggi
+
+#: apps/agenda/main/agd_ui.c:892
+#: apps/agenda/main/agd_ui_edit.c:993
+Semana	Settimana
+
+#: apps/agenda/main/agd_ui.c:892
+#: apps/agenda/main/agd_ui_edit.c:993
+Mes	Mese
+
+#: apps/agenda/main/agd_ui.c:892
+Cumples	Compl.
+
+#: apps/agenda/main/agd_ui.c:921
+Abriendo...	Apertura...
+
+#: apps/agenda/main/agd_ui.c:1091
+#: apps/agenda/main/agd_ui_edit.c:115
+Pospuesto	Posticipato
+
+#: apps/agenda/main/agd_ui.c:1119
+Posponer 5 minutos	Posticipa di 5 minuti
+
+#: apps/agenda/main/agd_ui.c:1119
+Posponer 15 minutos	Posticipa di 15 minuti
+
+#: apps/agenda/main/agd_ui.c:1119
+Posponer 1 hora	Posticipa di 1 ora
+
+#: apps/agenda/main/agd_ui.c:1119
+Posponer hasta mañana	Posticipa a domani
+
+#: apps/agenda/main/agd_ui.c:1119
+Ver	Vedi
+
+#: apps/agenda/main/agd_ui_edit.c:131
+Vuelve a avisar %s, %s	Avvisa di nuovo %s, %s
+
+#: apps/agenda/main/agd_ui_edit.c:133
+No avisar más	Non avvisare più
+
+#: apps/agenda/main/agd_ui_edit.c:136
+Avisar de nuevo en	Avvisa di nuovo tra
+
+#: apps/agenda/main/agd_ui_edit.c:139
+5 min	5 min
+
+#: apps/agenda/main/agd_ui_edit.c:139
+15 min	15 min
+
+#: apps/agenda/main/agd_ui_edit.c:139
+30 min	30 min
+
+#: apps/agenda/main/agd_ui_edit.c:139
+1 hora	1 ora
+
+#: apps/agenda/main/agd_ui_edit.c:139
+#: apps/agenda/main/agd_ui_tasks.c:314
+Mañana	Domani
+
+#: apps/agenda/main/agd_ui_edit.c:170
+#: apps/agenda/main/agd_ui_edit.c:1109
+#: apps/agenda/main/agd_ui_edit.c:1213
+#: apps/agenda/main/agd_ui_set.c:202
+Atrás	Indietro
+
+#: apps/agenda/main/agd_ui_edit.c:170
+Evento	Evento
+
+#: apps/agenda/main/agd_ui_edit.c:172
+Este evento ya no está.	Questo evento non c'è più.
+
+#: apps/agenda/main/agd_ui_edit.c:198
+%s, todo el día	%s, tutto il giorno
+
+#: apps/agenda/main/agd_ui_edit.c:199
+del %s al %s	da %s a %s
+
+#: apps/agenda/main/agd_ui_edit.c:208
+%s, %s hasta %s, %s	%s, %s fino a %s, %s
+
+#: apps/agenda/main/agd_ui_edit.c:223
+Cambiado sólo este día de una serie	Modificato solo questo giorno di una serie
+
+#: apps/agenda/main/agd_ui_edit.c:226
+sólo lectura	sola lettura
+
+#: apps/agenda/main/agd_ui_edit.c:237
+Los avisos de este calendario están apagados	Gli avvisi di questo calendario sono disattivati
+
+#: apps/agenda/main/agd_ui_edit.c:249
+#: apps/agenda/main/agd_ui_edit.c:813
+%s (el de su calendario)	%s (quello del calendario)
+
+#: apps/agenda/main/agd_ui_edit.c:253
+Sin recordatorio	Nessun promemoria
+
+#: apps/agenda/main/agd_ui_edit.c:302
+!Sólo este	!Solo questo
+
+#: apps/agenda/main/agd_ui_edit.c:302
+!Este y los siguientes	!Questo e i successivi
+
+#: apps/agenda/main/agd_ui_edit.c:302
+!Todos	!Tutti
+
+#: apps/agenda/main/agd_ui_edit.c:303
+Se repite. ¿Cuáles borrar?	Si ripete. Quali eliminare?
+
+#: apps/agenda/main/agd_ui_edit.c:307
+¿Borrar \"%.80s\"?	Eliminare \"%.80s\"?
+
+#: apps/agenda/main/agd_ui_edit.c:308
+#: apps/agenda/main/agd_ui_edit.c:856
+#: apps/agenda/main/agd_ui_edit.c:1137
+#: apps/agenda/main/agd_ui_edit.c:1244
+Borrar	Elimina
+
+#: apps/agenda/main/agd_ui_edit.c:615
+Sólo este	Solo questo
+
+#: apps/agenda/main/agd_ui_edit.c:615
+Este y los siguientes	Questo e i successivi
+
+#: apps/agenda/main/agd_ui_edit.c:615
+Todos	Tutti
+
+#: apps/agenda/main/agd_ui_edit.c:618
+Se repite. ¿Cuáles cambiar?	Si ripete. Quali modificare?
+
+#: apps/agenda/main/agd_ui_edit.c:634
+¿Salir sin guardar los cambios?	Uscire senza salvare le modifiche?
+
+#: apps/agenda/main/agd_ui_edit.c:634
+Salir sin guardar	Esci senza salvare
+
+#: apps/agenda/main/agd_ui_edit.c:690
+#: apps/agenda/main/agd_ui_edit.c:1123
+Vence	Scade
+
+#: apps/agenda/main/agd_ui_edit.c:690
+#: apps/agenda/main/agd_ui_edit.c:846
+Empieza	Inizio
+
+#: apps/agenda/main/agd_ui_edit.c:690
+#: apps/agenda/main/agd_ui_edit.c:847
+#: apps/agenda/main/agd_ui_edit.c:1023
+Termina	Fine
+
+#: apps/agenda/main/agd_ui_edit.c:709
+{S} {d} de {s} {y}	{S} {d} {s} {y}
+
+#: apps/agenda/main/agd_ui_edit.c:794
+#: apps/agenda/main/agd_ui_set.c:140
+Recordatorio	Promemoria
+
+#: apps/agenda/main/agd_ui_edit.c:800
+#: apps/agenda/main/agd_ui_set.c:210
+Recordatorios	Promemoria
+
+#: apps/agenda/main/agd_ui_edit.c:816
+#: apps/agenda/main/agd_ui_set.c:560
+Agregar	Aggiungi
+
+#: apps/agenda/main/agd_ui_edit.c:824
+#: apps/agenda/main/agd_ui_edit.c:833
+Se repite	Si ripete
+
+#: apps/agenda/main/agd_ui_edit.c:824
+Cambiado sólo este día	Modificato solo questo giorno
+
+#: apps/agenda/main/agd_ui_edit.c:832
+#: apps/agenda/main/agd_ui_edit.c:993
+No	No
+
+#: apps/agenda/main/agd_ui_edit.c:839
+#: apps/agenda/main/agd_ui_views.c:227
+Nuevo evento	Nuovo evento
+
+#: apps/agenda/main/agd_ui_edit.c:839
+Editar	Modifica
+
+#: apps/agenda/main/agd_ui_edit.c:840
+#: apps/agenda/main/agd_ui_edit.c:1110
+#: apps/agenda/main/agd_ui_edit.c:1214
+Guardar	Salva
+
+#: apps/agenda/main/agd_ui_edit.c:842
+Título	Titolo
+
+#: apps/agenda/main/agd_ui_edit.c:843
+Lugar	Luogo
+
+#: apps/agenda/main/agd_ui_edit.c:845
+Todo el día	Tutto il giorno
+
+#: apps/agenda/main/agd_ui_edit.c:849
+#: apps/agenda/main/agd_ui_set.c:318
+#: apps/agenda/main/agd_ui_set.c:477
+#: apps/agenda/main/agd_ui_set.c:480
+Calendario	Calendario
+
+#: apps/agenda/main/agd_ui_edit.c:851
+#: apps/agenda/main/agd_ui_edit.c:1134
+#: apps/agenda/main/agd_ui_edit.c:1241
+Notas	Note
+
+#: apps/agenda/main/agd_ui_edit.c:853
+Color	Colore
+
+#: apps/agenda/main/agd_ui_edit.c:969
+#: apps/agenda/main/agd_ui_edit.c:1031
+Hasta	Fino a
+
+#: apps/agenda/main/agd_ui_edit.c:983
+Repetición	Ripetizione
+
+#: apps/agenda/main/agd_ui_edit.c:990
+Vino de otro calendario y acá no se puede editar: se conserva, salvo que elijas otra.	Viene da un altro calendario e qui non si può modificare: resta com'è, a meno che tu ne scelga un'altra.
+
+#: apps/agenda/main/agd_ui_edit.c:993
+Día	Giorno
+
+#: apps/agenda/main/agd_ui_edit.c:993
+Año	Anno
+
+#: apps/agenda/main/agd_ui_edit.c:998
+Cada día	Ogni giorno
+
+#: apps/agenda/main/agd_ui_edit.c:998
+Cada semana	Ogni settimana
+
+#: apps/agenda/main/agd_ui_edit.c:998
+Cada mes	Ogni mese
+
+#: apps/agenda/main/agd_ui_edit.c:998
+Cada año	Ogni anno
+
+#: apps/agenda/main/agd_ui_edit.c:999
+Cada %d días	Ogni %d giorni
+
+#: apps/agenda/main/agd_ui_edit.c:999
+Cada %d semanas	Ogni %d settimane
+
+#: apps/agenda/main/agd_ui_edit.c:999
+Cada %d meses	Ogni %d mesi
+
+#: apps/agenda/main/agd_ui_edit.c:999
+Cada %d años	Ogni %d anni
+
+#: apps/agenda/main/agd_ui_edit.c:1013
+El día %d	Il giorno %d
+
+#: apps/agenda/main/agd_ui_edit.c:1017
+#: apps/agenda/main/agd_ui_edit.c:1017
+El último %s	%s, l'ultimo del mese
+
+#: apps/agenda/main/agd_ui_edit.c:1017
+El primer %s	%s, il 1° del mese
+
+#: apps/agenda/main/agd_ui_edit.c:1017
+El segundo %s	%s, il 2° del mese
+
+#: apps/agenda/main/agd_ui_edit.c:1017
+El tercer %s	%s, il 3° del mese
+
+#: apps/agenda/main/agd_ui_edit.c:1017
+El cuarto %s	%s, il 4° del mese
+
+#: apps/agenda/main/agd_ui_edit.c:1020
+El último día	L'ultimo giorno
+
+#: apps/agenda/main/agd_ui_edit.c:1021
+Los meses que no tienen ese día se saltean.	I mesi senza quel giorno vengono saltati.
+
+#: apps/agenda/main/agd_ui_edit.c:1026
+Nunca	Mai
+
+#: apps/agenda/main/agd_ui_edit.c:1027
+Un día	Un giorno
+
+#: apps/agenda/main/agd_ui_edit.c:1028
+Después de unas veces	Dopo alcune volte
+
+#: apps/agenda/main/agd_ui_edit.c:1030
+{d} de {m} de {y}	{d} {m} {y}
+
+#: apps/agenda/main/agd_ui_edit.c:1109
+Nueva tarea	Nuova attività
+
+#: apps/agenda/main/agd_ui_edit.c:1112
+Es de un calendario suscripto: sólo se puede ver.	È di un calendario sottoscritto: si può solo vedere.
+
+#: apps/agenda/main/agd_ui_edit.c:1114
+Qué hay que hacer	Che cosa c'è da fare
+
+#: apps/agenda/main/agd_ui_edit.c:1116
+Marcar como pendiente	Segna come da fare
+
+#: apps/agenda/main/agd_ui_edit.c:1116
+Marcar como hecha	Segna come fatta
+
+#: apps/agenda/main/agd_ui_edit.c:1120
+Con fecha	Con una data
+
+#: apps/agenda/main/agd_ui_edit.c:1122
+Con hora	Con un'ora
+
+#: apps/agenda/main/agd_ui_edit.c:1126
+Prioridad	Priorità
+
+#: apps/agenda/main/agd_ui_edit.c:1128
+Ninguna	Nessuna
+
+#: apps/agenda/main/agd_ui_edit.c:1128
+Baja	Bassa
+
+#: apps/agenda/main/agd_ui_edit.c:1128
+Media	Media
+
+#: apps/agenda/main/agd_ui_edit.c:1128
+Alta	Alta
+
+#: apps/agenda/main/agd_ui_edit.c:1132
+Lista	Elenco
+
+#: apps/agenda/main/agd_ui_edit.c:1213
+Nuevo cumpleaños	Nuovo compleanno
+
+#: apps/agenda/main/agd_ui_edit.c:1216
+#: apps/agenda/main/agd_ui_set.c:483
+#: apps/agenda/main/agd_ui_set.c:569
+Nombre	Nome
+
+#: apps/agenda/main/agd_ui_edit.c:1235
+Sin año	Senza anno
+
+#: apps/agenda/main/agd_ui_edit.c:1239
+Los años sin 29 de febrero se festeja el 1 de marzo.	Negli anni senza 29 febbraio si festeggia il 1° marzo.
+
+#: apps/agenda/main/agd_ui_edit.c:1239
+Los años sin 29 de febrero se festeja el 28.	Negli anni senza 29 febbraio si festeggia il 28.
+
+#: apps/agenda/main/agd_ui_edit.c:1242
+Ideas de regalo, el teléfono...	Idee regalo, il telefono...
+
+#: apps/agenda/main/agd_ui_set.c:27
+La placa no sabe la hora: ningún recordatorio puede sonar hasta que se conecte a Internet o la pongas en Ajustes.	La scheda non sa l'ora: nessun promemoria può suonare finché non si connette a Internet o non la imposti in Impostazioni.
+
+#: apps/agenda/main/agd_ui_set.c:28
+Los avisos de Calendario están apagados en Ajustes, Notificaciones: los recordatorios no salen.	Le notifiche di Calendario sono disattivate in Impostazioni, Notifiche: i promemoria non appaiono.
+
+#: apps/agenda/main/agd_ui_set.c:29
+Con la app cerrada los recordatorios no suenan.	Con l'app chiusa i promemoria non suonano.
+
+#: apps/agenda/main/agd_ui_set.c:30
+No molestar está activado: los recordatorios quedan en el centro de avisos, sin sonar.	Non disturbare è attivo: i promemoria restano nel centro notifiche, senza suonare.
+
+#: apps/agenda/main/agd_ui_set.c:31
+Los avisos están en silencio en Ajustes: se ven, pero no suenan.	Gli avvisi sono silenziati in Impostazioni: si vedono, ma non suonano.
+
+#: apps/agenda/main/agd_ui_set.c:32
+El volumen está en 0: se ven, pero no se escuchan.	Il volume è a 0: si vedono, ma non si sentono.
+
+#: apps/agenda/main/agd_ui_set.c:51
+Que suenen siempre	Falli suonare sempre
+
+#: apps/agenda/main/agd_ui_set.c:115
+#: apps/agenda/main/agd_ui_set.c:218
+Los de todo el día	Quelli di tutto il giorno
+
+#: apps/agenda/main/agd_ui_set.c:122
+Ninguno	Nessuno
+
+#: apps/agenda/main/agd_ui_set.c:170
+#: apps/agenda/main/agd_ui_set.c:788
+No hay tarjeta	Nessuna microSD
+
+#: apps/agenda/main/agd_ui_set.c:192
+Exportado en la tarjeta: %s	Esportato sulla microSD: %s
+
+#: apps/agenda/main/agd_ui_set.c:202
+Ajustes	Impostazioni
+
+#: apps/agenda/main/agd_ui_set.c:205
+Calendarios y listas	Calendari ed elenchi
+
+#: apps/agenda/main/agd_ui_set.c:206
+Suscribirse a un calendario	Iscriviti a un calendario
+
+#: apps/agenda/main/agd_ui_set.c:207
+Traer un archivo (.ics, .vcf)	Importa un file (.ics, .vcf)
+
+#: apps/agenda/main/agd_ui_set.c:208
+Exportar todo (.ics)	Esporta tutto (.ics)
+
+#: apps/agenda/main/agd_ui_set.c:212
+Avisar con la app cerrada	Avvisa con l'app chiusa
+
+#: apps/agenda/main/agd_ui_set.c:213
+Agenda arranca con la placa y queda esperando sin mostrarse. Si la cerrás desde las apps abiertas, no avisa hasta que la vuelvas a abrir.	Agenda parte con la scheda e resta in attesa senza mostrarsi. Se la chiudi dalle app aperte, non avvisa finché non la riapri.
+
+#: apps/agenda/main/agd_ui_set.c:214
+Insistir hasta que lo vea	Insisti finché non lo vedo
+
+#: apps/agenda/main/agd_ui_set.c:216
+En los eventos nuevos	Nei nuovi eventi
+
+#: apps/agenda/main/agd_ui_set.c:219
+Próximos avisos	Prossimi avvisi
+
+#: apps/agenda/main/agd_ui_set.c:221
+La semana empieza el	La settimana inizia di
+
+#: apps/agenda/main/agd_ui_set.c:229
+Cumpleaños del 29 de febrero, los demás años	Compleanni del 29 febbraio, negli altri anni
+
+#: apps/agenda/main/agd_ui_set.c:231
+El 28 de febrero	Il 28 febbraio
+
+#: apps/agenda/main/agd_ui_set.c:232
+El 1 de marzo	Il 1° marzo
+
+#: apps/agenda/main/agd_ui_set.c:311
+#: apps/agenda/main/agd_ui_set.c:313
+Calendarios	Calendari
+
+#: apps/agenda/main/agd_ui_set.c:316
+De afuera, sólo lectura	Da fuori, sola lettura
+
+#: apps/agenda/main/agd_ui_set.c:319
+Lista de tareas	Elenco di attività
+
+#: apps/agenda/main/agd_ui_set.c:320
+#: apps/agenda/main/agd_ui_set.c:559
+Suscribirse	Iscriviti
+
+#: apps/agenda/main/agd_ui_set.c:403
+Cada %d minutos	Ogni %d minuti
+
+#: apps/agenda/main/agd_ui_set.c:404
+Cada hora	Ogni ora
+
+#: apps/agenda/main/agd_ui_set.c:405
+Cada %d horas	Ogni %d ore
+
+#: apps/agenda/main/agd_ui_set.c:406
+Una vez por día	Una volta al giorno
+
+#: apps/agenda/main/agd_ui_set.c:432
+#: apps/agenda/main/agd_ui_set.c:496
+Actualizar	Aggiorna
+
+#: apps/agenda/main/agd_ui_set.c:467
+¿Dejar de seguir \"%s\"? No cambia nada en el calendario de afuera.	Smettere di seguire \"%s\"? Nel calendario esterno non cambia nulla.
+
+#: apps/agenda/main/agd_ui_set.c:468
+¿Borrar \"%s\" con todo lo que tiene (%d)?	Eliminare \"%s\" con tutto il contenuto (%d)?
+
+#: apps/agenda/main/agd_ui_set.c:469
+#: apps/agenda/main/agd_ui_set.c:505
+Dejar de seguir	Smetti di seguire
+
+#: apps/agenda/main/agd_ui_set.c:480
+Lista nueva	Nuovo elenco
+
+#: apps/agenda/main/agd_ui_set.c:480
+Calendario nuevo	Nuovo calendario
+
+#: apps/agenda/main/agd_ui_set.c:481
+Crear	Crea
+
+#: apps/agenda/main/agd_ui_set.c:490
+Servidor	Server
+
+#: apps/agenda/main/agd_ui_set.c:493
+%d eventos y tareas	%d eventi e attività
+
+#: apps/agenda/main/agd_ui_set.c:497
+Actualizar ahora	Aggiorna ora
+
+#: apps/agenda/main/agd_ui_set.c:500
+Sus recordatorios suenan	I suoi promemoria suonano
+
+#: apps/agenda/main/agd_ui_set.c:502
+Si el evento no trae recordatorio	Se l'evento non ha un promemoria
+
+#: apps/agenda/main/agd_ui_set.c:504
+Exportar (.ics)	Esporta (.ics)
+
+#: apps/agenda/main/agd_ui_set.c:527
+No hay nada copiado	Non c'è nulla di copiato
+
+#: apps/agenda/main/agd_ui_set.c:563
+Google, iCloud y Outlook dan una dirección que termina en .ics para ver un calendario desde otro lado. Acá se ve y se actualiza solo; no se puede cambiar.	Google, iCloud e Outlook danno un indirizzo che finisce in .ics per vedere un calendario altrove. Qui si vede e si aggiorna da solo; non si può modificare.
+
+#: apps/agenda/main/agd_ui_set.c:566
+Dirección	Indirizzo
+
+#: apps/agenda/main/agd_ui_set.c:568
+Pegar	Incolla
+
+#: apps/agenda/main/agd_ui_set.c:569
+El del calendario	Quello del calendario
+
+#: apps/agenda/main/agd_ui_set.c:572
+Quien tenga la dirección puede leer tu calendario: se guarda en la placa, no en la tarjeta, y no se vuelve a mostrar. Más cómodo desde la computadora: el portal, en la página Agenda.	Chi ha l'indirizzo può leggere il tuo calendario: resta nella scheda, non sulla microSD, e non viene più mostrato. Più comodo dal computer: il portale, alla pagina Agenda.
+
+#: apps/agenda/main/agd_ui_set.c:600
+pospuesto	posticipato
+
+#: apps/agenda/main/agd_ui_set.c:612
+Avisos	Avvisi
+
+#: apps/agenda/main/agd_ui_set.c:618
+Pasaron con la placa apagada o la app cerrada	Passati con la scheda spenta o l'app chiusa
+
+#: apps/agenda/main/agd_ui_set.c:622
+En las próximas 24 horas	Nelle prossime 24 ore
+
+#: apps/agenda/main/agd_ui_set.c:627
+Ningún recordatorio.	Nessun promemoria.
+
+#: apps/agenda/main/agd_ui_set.c:628
+Con la placa apagada no puede sonar nada: al prenderla, Agenda cuenta qué pasó mientras.	Con la scheda spenta non può suonare nulla: quando la accendi, Agenda dice che cosa è passato.
+
+#: apps/agenda/main/agd_ui_set.c:742
+Traer un archivo	Importa un file
+
+#: apps/agenda/main/agd_ui_set.c:747
+Traer otro	Importa un altro
+
+#: apps/agenda/main/agd_ui_set.c:756
+Leyendo...	Lettura...
+
+#: apps/agenda/main/agd_ui_set.c:760
+No se pudo leer: no es un calendario (.ics) ni contactos (.vcf), o está dañado.	Impossibile leggerlo: non è un calendario (.ics) né contatti (.vcf), oppure è danneggiato.
+
+#: apps/agenda/main/agd_ui_set.c:761
+#: apps/agenda/main/agd_ui_set.c:771
+Elegir otro	Scegli un altro
+
+#: apps/agenda/main/agd_ui_set.c:766
+%d cumpleaños en %d contactos	%d compleanni in %d contatti
+
+#: apps/agenda/main/agd_ui_set.c:767
+%d eventos y %d tareas	%d eventi e %d attività
+
+#: apps/agenda/main/agd_ui_set.c:769
+El archivo está cortado: se trae lo que se pudo leer.	Il file è tronco: si importa ciò che è stato letto.
+
+#: apps/agenda/main/agd_ui_set.c:775
+Agregar a Cumpleaños	Aggiungi ai compleanni
+
+#: apps/agenda/main/agd_ui_set.c:775
+Agregar a las tareas	Aggiungi alle attività
+
+#: apps/agenda/main/agd_ui_set.c:778
+¿A qué calendario?	In quale calendario?
+
+#: apps/agenda/main/agd_ui_set.c:779
+A uno nuevo	In uno nuovo
+
+#: apps/agenda/main/agd_ui_set.c:796
+La tarjeta	La microSD
+
+#: apps/agenda/main/agd_ui_set.c:815
+No hay archivos .ics ni .vcf en esta carpeta.	In questa cartella non ci sono file .ics o .vcf.
+
+#: apps/agenda/main/agd_ui_tasks.c:29
+Hecha. La próxima ya está anotada.	Fatta. La prossima è già segnata.
+
+#: apps/agenda/main/agd_ui_tasks.c:172
+¿Borrar las tareas hechas? No se pueden recuperar.	Eliminare le attività fatte? Non si possono recuperare.
+
+#: apps/agenda/main/agd_ui_tasks.c:189
+Todas	Tutte
+
+#: apps/agenda/main/agd_ui_tasks.c:197
+Agregar una tarea	Aggiungi un'attività
+
+#: apps/agenda/main/agd_ui_tasks.c:222
+Atrasadas	In ritardo
+
+#: apps/agenda/main/agd_ui_tasks.c:222
+Esta semana	Questa settimana
+
+#: apps/agenda/main/agd_ui_tasks.c:222
+Más adelante	Più avanti
+
+#: apps/agenda/main/agd_ui_tasks.c:222
+Sin fecha	Senza data
+
+#: apps/agenda/main/agd_ui_tasks.c:227
+Está todo hecho.	È tutto fatto.
+
+#: apps/agenda/main/agd_ui_tasks.c:227
+No hay tareas.	Nessuna attività.
+
+#: apps/agenda/main/agd_ui_tasks.c:231
+Hechas (%d)	Fatte (%d)
+
+#: apps/agenda/main/agd_ui_tasks.c:233
+Borrar hechas	Elimina le fatte
+
+#: apps/agenda/main/agd_ui_tasks.c:308
+%s: cumple %d	%s: compie %d anni
+
+#: apps/agenda/main/agd_ui_tasks.c:313
+¡Hoy!	Oggi!
+
+#: apps/agenda/main/agd_ui_tasks.c:315
+en %d días	tra %d giorni
+
+#: apps/agenda/main/agd_ui_tasks.c:319
+Agregá los cumpleaños de a uno, o traelos de un archivo de contactos (.vcf) exportado del teléfono.	Aggiungi i compleanni uno a uno, o importali da un file di contatti (.vcf) esportato dal telefono.
+
+#: apps/agenda/main/agd_ui_tasks.c:320
+Traer de un archivo	Importa da un file
+
+#: apps/agenda/main/agd_ui_views.c:43
+#: apps/agenda/main/agd_ui_views.c:44
+{d} de {s}	{d} {s}
+
+#: apps/agenda/main/agd_ui_views.c:55
+{S} {d} de {m}	{S} {d} {m}
+
+#: apps/agenda/main/agd_ui_views.c:121
+todo el	tutto il
+
+#: apps/agenda/main/agd_ui_views.c:122
+#: apps/agenda/main/agd_ui_views.c:125
+sigue	continua
+
+#: apps/agenda/main/agd_ui_views.c:124
+día	giorno
+
+#: apps/agenda/main/agd_ui_views.c:129
+%.120s (%d años)	%.120s (%d anni)
+
+#: apps/agenda/main/agd_ui_views.c:161
+{D} {d}	{D} {d}
+
+#: apps/agenda/main/agd_ui_views.c:180
+Tareas para hoy	Attività di oggi
+
+#: apps/agenda/main/agd_ui_views.c:205
+No hay tarjeta: lo que agregues se pierde al cerrar.	Nessuna microSD: ciò che aggiungi si perde alla chiusura.
+
+#: apps/agenda/main/agd_ui_views.c:206
+No se pudo escribir en la tarjeta. Se vuelve a probar en unos segundos.	Impossibile scrivere sulla microSD. Si riprova tra qualche secondo.
+
+#: apps/agenda/main/agd_ui_views.c:226
+No hay eventos para hoy.	Nessun evento per oggi.
+
+#: apps/agenda/main/agd_ui_views.c:226
+No hay nada para hoy.	Niente per oggi.
+
+#: apps/agenda/main/agd_ui_views.c:240
+Nada más en los próximos días.	Nient'altro nei prossimi giorni.
+
+#: apps/agenda/main/agd_ui_views.c:624
+y %d más	e altri %d
+
+#: apps/agenda/main/agd_ui_views.c:627
+Nada. Tocá el día otra vez para agregar algo.	Niente. Tocca di nuovo il giorno per aggiungere qualcosa.
+
+#: apps/agenda/main/agd_ui_views.c:670
+Nada con ese texto.	Niente con quel testo.
+
+#: apps/agenda/main/agd_ui_views.c:682
+Buscar	Cerca
+
+#: apps/agenda/main/agd_ui_views.c:685
+Título, lugar o notas	Titolo, luogo o note

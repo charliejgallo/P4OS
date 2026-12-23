@@ -1,0 +1,551 @@
+# amoledos-lang 1   es -> fr
+# web.agenda.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/agenda/web/agenda.js:84
+lun	lun
+
+#: apps/agenda/web/agenda.js:84
+mar	mar
+
+#: apps/agenda/web/agenda.js:84
+mié	mer
+
+#: apps/agenda/web/agenda.js:84
+jue	jeu
+
+#: apps/agenda/web/agenda.js:84
+vie	ven
+
+#: apps/agenda/web/agenda.js:84
+sáb	sam
+
+#: apps/agenda/web/agenda.js:84
+dom	dim
+
+#: apps/agenda/web/agenda.js:85
+lunes	lundi
+
+#: apps/agenda/web/agenda.js:85
+martes	mardi
+
+#: apps/agenda/web/agenda.js:85
+miércoles	mercredi
+
+#: apps/agenda/web/agenda.js:85
+jueves	jeudi
+
+#: apps/agenda/web/agenda.js:85
+viernes	vendredi
+
+#: apps/agenda/web/agenda.js:85
+sábado	samedi
+
+#: apps/agenda/web/agenda.js:85
+domingo	dimanche
+
+#: apps/agenda/web/agenda.js:86
+enero	janvier
+
+#: apps/agenda/web/agenda.js:86
+febrero	février
+
+#: apps/agenda/web/agenda.js:86
+marzo	mars
+
+#: apps/agenda/web/agenda.js:86
+abril	avril
+
+#: apps/agenda/web/agenda.js:86
+mayo	mai
+
+#: apps/agenda/web/agenda.js:86
+junio	juin
+
+#: apps/agenda/web/agenda.js:86
+julio	juillet
+
+#: apps/agenda/web/agenda.js:86
+agosto	août
+
+#: apps/agenda/web/agenda.js:86
+septiembre	septembre
+
+#: apps/agenda/web/agenda.js:86
+octubre	octobre
+
+#: apps/agenda/web/agenda.js:86
+noviembre	novembre
+
+#: apps/agenda/web/agenda.js:86
+diciembre	décembre
+
+#: apps/agenda/web/agenda.js:120
+No se pudo	Impossible
+
+#: apps/agenda/web/agenda.js:130
+La placa no contestó	La carte n'a pas répondu
+
+#: apps/agenda/web/agenda.js:139
+#: apps/agenda/web/agenda.js:146
+Agenda	Agenda
+
+#: apps/agenda/web/agenda.js:159
+Semana	Semaine
+
+#: apps/agenda/web/agenda.js:159
+Mes	Mois
+
+#: apps/agenda/web/agenda.js:159
+#: apps/agenda/web/agenda.js:192
+Tareas	Tâches
+
+#: apps/agenda/web/agenda.js:159
+#: apps/agenda/web/agenda.js:193
+#: apps/agenda/web/agenda.js:507
+Cumpleaños	Anniversaires
+
+#: apps/agenda/web/agenda.js:164
+{a} - {d} de {m} de {y}	{a} - {d} {m} {y}
+
+#: apps/agenda/web/agenda.js:164
+{d} de {m}	{d} {m}
+
+#: apps/agenda/web/agenda.js:164
+{d} de {m} de {y}	{d} {m} {y}
+
+#: apps/agenda/web/agenda.js:165
+{m} de {y}	{m} {y}
+
+#: apps/agenda/web/agenda.js:166
+#: apps/agenda/web/agenda.js:173
+Buscar	Rechercher
+
+#: apps/agenda/web/agenda.js:178
+#: apps/agenda/web/agenda.js:272
+#: apps/agenda/web/agenda.js:297
+Hoy	Aujourd'hui
+
+#: apps/agenda/web/agenda.js:181
+Nuevo	Nouveau
+
+#: apps/agenda/web/agenda.js:182
+No hay tarjeta: lo que agregues se pierde al cerrar.	Pas de carte SD : ce que tu ajoutes sera perdu à la fermeture.
+
+#: apps/agenda/web/agenda.js:189
+#: apps/agenda/web/agenda.js:430
+Cambiar	Modifier
+
+#: apps/agenda/web/agenda.js:191
+Calendarios	Calendriers
+
+#: apps/agenda/web/agenda.js:194
+De afuera, sólo lectura	De l'extérieur, lecture seule
+
+#: apps/agenda/web/agenda.js:198
+#: apps/agenda/web/agenda.js:550
+Calendario o lista	Calendrier ou liste
+
+#: apps/agenda/web/agenda.js:199
+#: apps/agenda/web/agenda.js:568
+Suscribirse	S'abonner
+
+#: apps/agenda/web/agenda.js:200
+Importar (.ics, .vcf)	Importer (.ics, .vcf)
+
+#: apps/agenda/web/agenda.js:201
+Exportar todo (.ics)	Tout exporter (.ics)
+
+#: apps/agenda/web/agenda.js:223
+#: apps/agenda/web/agenda.js:294
+#: apps/agenda/web/agenda.js:363
+Sin título	Sans titre
+
+#: apps/agenda/web/agenda.js:265
+%d más	%d de plus
+
+#: apps/agenda/web/agenda.js:267
+Hay demasiados eventos: no entran todos.	Trop d'événements : tous ne rentrent pas.
+
+#: apps/agenda/web/agenda.js:272
+#: apps/agenda/web/agenda.js:315
+Mañana	Demain
+
+#: apps/agenda/web/agenda.js:272
+Ayer	Hier
+
+#: apps/agenda/web/agenda.js:272
+{D} {d} de {m}	{D} {d} {m}
+
+#: apps/agenda/web/agenda.js:272
+{D} {d} de {m} de {y}	{D} {d} {m} {y}
+
+#: apps/agenda/web/agenda.js:281
+Agregar una tarea	Ajouter une tâche
+
+#: apps/agenda/web/agenda.js:297
+Atrasadas	En retard
+
+#: apps/agenda/web/agenda.js:297
+Esta semana	Cette semaine
+
+#: apps/agenda/web/agenda.js:297
+Más adelante	Plus tard
+
+#: apps/agenda/web/agenda.js:297
+Sin fecha	Sans date
+
+#: apps/agenda/web/agenda.js:305
+Está todo hecho.	Tout est fait.
+
+#: apps/agenda/web/agenda.js:305
+No hay tareas.	Aucune tâche.
+
+#: apps/agenda/web/agenda.js:306
+Hechas (%d)	Faites (%d)
+
+#: apps/agenda/web/agenda.js:314
+%s: cumple %d	%s : fête ses %d ans
+
+#: apps/agenda/web/agenda.js:315
+¡Hoy!	Aujourd'hui !
+
+#: apps/agenda/web/agenda.js:315
+en %d días	dans %d jours
+
+#: apps/agenda/web/agenda.js:316
+Agregá los cumpleaños de a uno, o importá un archivo de contactos (.vcf) exportado del teléfono.	Ajoute les anniversaires un par un, ou importe un fichier de contacts (.vcf) exporté du téléphone.
+
+#: apps/agenda/web/agenda.js:325
+Ya pasaron	Déjà passés
+
+#: apps/agenda/web/agenda.js:325
+Nada con ese texto.	Rien avec ce texte.
+
+#: apps/agenda/web/agenda.js:334
+Cancelar	Annuler
+
+#: apps/agenda/web/agenda.js:365
+%s, sólo lectura	%s, lecture seule
+
+#: apps/agenda/web/agenda.js:370
+#: apps/agenda/web/agenda.js:561
+El del calendario	Celui du calendrier
+
+#: apps/agenda/web/agenda.js:389
+Qué hay que hacer	Ce qu'il faut faire
+
+#: apps/agenda/web/agenda.js:389
+#: apps/agenda/web/agenda.js:523
+#: apps/agenda/web/agenda.js:564
+Nombre	Nom
+
+#: apps/agenda/web/agenda.js:389
+Título	Titre
+
+#: apps/agenda/web/agenda.js:390
+Lugar	Lieu
+
+#: apps/agenda/web/agenda.js:396
+Ninguna	Aucune
+
+#: apps/agenda/web/agenda.js:396
+Baja	Basse
+
+#: apps/agenda/web/agenda.js:396
+Media	Moyenne
+
+#: apps/agenda/web/agenda.js:396
+Alta	Haute
+
+#: apps/agenda/web/agenda.js:412
+El mismo día, %s	Le jour même, %s
+
+#: apps/agenda/web/agenda.js:412
+El día anterior, %s	La veille, %s
+
+#: apps/agenda/web/agenda.js:412
+%d días antes, %s	%d jours avant, %s
+
+#: apps/agenda/web/agenda.js:414
+A la hora	À l'heure
+
+#: apps/agenda/web/agenda.js:414
+%d minutos antes	%d minutes avant
+
+#: apps/agenda/web/agenda.js:414
+1 hora antes	1 heure avant
+
+#: apps/agenda/web/agenda.js:414
+%d horas antes	%d heures avant
+
+#: apps/agenda/web/agenda.js:414
+1 día antes	1 jour avant
+
+#: apps/agenda/web/agenda.js:414
+%d días antes	%d jours avant
+
+#: apps/agenda/web/agenda.js:419
+Agregar...	Ajouter...
+
+#: apps/agenda/web/agenda.js:428
+Cambiado sólo este día de una serie	Modifié seulement ce jour d'une série
+
+#: apps/agenda/web/agenda.js:430
+Vino de otro calendario y acá no se puede editar: se conserva, salvo que elijas otra.	Elle vient d'un autre calendrier et ne peut pas être modifiée ici : elle est gardée, sauf si tu en choisis une autre.
+
+#: apps/agenda/web/agenda.js:433
+No se repite	Ne se répète pas
+
+#: apps/agenda/web/agenda.js:433
+Por día	Par jour
+
+#: apps/agenda/web/agenda.js:433
+Por semana	Par semaine
+
+#: apps/agenda/web/agenda.js:433
+Por mes	Par mois
+
+#: apps/agenda/web/agenda.js:433
+Por año	Par an
+
+#: apps/agenda/web/agenda.js:440
+días	jours
+
+#: apps/agenda/web/agenda.js:440
+semanas	semaines
+
+#: apps/agenda/web/agenda.js:440
+meses	mois
+
+#: apps/agenda/web/agenda.js:440
+años	ans
+
+#: apps/agenda/web/agenda.js:441
+cada	tous les
+
+#: apps/agenda/web/agenda.js:444
+El primer %s	Le premier %s
+
+#: apps/agenda/web/agenda.js:444
+El segundo %s	Le deuxième %s
+
+#: apps/agenda/web/agenda.js:444
+El tercer %s	Le troisième %s
+
+#: apps/agenda/web/agenda.js:444
+El cuarto %s	Le quatrième %s
+
+#: apps/agenda/web/agenda.js:444
+El último %s	Le dernier %s
+
+#: apps/agenda/web/agenda.js:445
+El día %d	Le %d
+
+#: apps/agenda/web/agenda.js:445
+El último día	Le dernier jour
+
+#: apps/agenda/web/agenda.js:449
+Sin fin	Sans fin
+
+#: apps/agenda/web/agenda.js:449
+Hasta el	Jusqu'au
+
+#: apps/agenda/web/agenda.js:449
+Esta cantidad de veces:	Ce nombre de fois :
+
+#: apps/agenda/web/agenda.js:468
+sin año	sans année
+
+#: apps/agenda/web/agenda.js:475
+Fecha	Date
+
+#: apps/agenda/web/agenda.js:478
+Con fecha	Avec une date
+
+#: apps/agenda/web/agenda.js:479
+Con hora	Avec une heure
+
+#: apps/agenda/web/agenda.js:480
+Vence	Échéance
+
+#: apps/agenda/web/agenda.js:481
+#: apps/agenda/web/agenda.js:486
+Repetición	Répétition
+
+#: apps/agenda/web/agenda.js:481
+#: apps/agenda/web/agenda.js:511
+Recordatorios	Rappels
+
+#: apps/agenda/web/agenda.js:484
+Todo el día	Toute la journée
+
+#: apps/agenda/web/agenda.js:485
+Empieza	Début
+
+#: apps/agenda/web/agenda.js:485
+Termina	Fin
+
+#: apps/agenda/web/agenda.js:490
+Falta la fecha	Il manque la date
+
+#: apps/agenda/web/agenda.js:495
+Ese mes no tiene ese día	Ce mois n'a pas ce jour
+
+#: apps/agenda/web/agenda.js:500
+Guardado	Enregistré
+
+#: apps/agenda/web/agenda.js:502
+Sólo este	Seulement celui-ci
+
+#: apps/agenda/web/agenda.js:502
+Este y los siguientes	Celui-ci et les suivants
+
+#: apps/agenda/web/agenda.js:502
+Todos	Tous
+
+#: apps/agenda/web/agenda.js:504
+Borrado	Supprimé
+
+#: apps/agenda/web/agenda.js:507
+Nueva tarea	Nouvelle tâche
+
+#: apps/agenda/web/agenda.js:507
+Nuevo cumpleaños	Nouvel anniversaire
+
+#: apps/agenda/web/agenda.js:507
+Nuevo evento	Nouvel événement
+
+#: apps/agenda/web/agenda.js:507
+Tarea	Tâche
+
+#: apps/agenda/web/agenda.js:507
+Evento	Événement
+
+#: apps/agenda/web/agenda.js:509
+Prioridad	Priorité
+
+#: apps/agenda/web/agenda.js:510
+Lista	Liste
+
+#: apps/agenda/web/agenda.js:510
+#: apps/agenda/web/agenda.js:524
+Calendario	Calendrier
+
+#: apps/agenda/web/agenda.js:512
+Notas	Notes
+
+#: apps/agenda/web/agenda.js:512
+#: apps/agenda/web/agenda.js:525
+#: apps/agenda/web/agenda.js:564
+Color	Couleur
+
+#: apps/agenda/web/agenda.js:514
+Se repite. ¿Cuáles cambiar?	Il se répète. Lesquels modifier ?
+
+#: apps/agenda/web/agenda.js:514
+#: apps/agenda/web/agenda.js:551
+Guardar	Enregistrer
+
+#: apps/agenda/web/agenda.js:515
+Se repite. ¿Cuáles borrar?	Il se répète. Lesquels supprimer ?
+
+#: apps/agenda/web/agenda.js:515
+¿Borrar "%s"?	Supprimer « %s » ?
+
+#: apps/agenda/web/agenda.js:515
+#: apps/agenda/web/agenda.js:554
+Borrar	Supprimer
+
+#: apps/agenda/web/agenda.js:524
+Lista de tareas	Liste de tâches
+
+#: apps/agenda/web/agenda.js:525
+Tipo	Type
+
+#: apps/agenda/web/agenda.js:529
+Sus recordatorios suenan	Ses rappels sonnent
+
+#: apps/agenda/web/agenda.js:532
+Cada %d minutos	Toutes les %d minutes
+
+#: apps/agenda/web/agenda.js:532
+Cada hora	Toutes les heures
+
+#: apps/agenda/web/agenda.js:532
+#: apps/agenda/web/agenda.js:532
+#: apps/agenda/web/agenda.js:532
+Cada %d horas	Toutes les %d heures
+
+#: apps/agenda/web/agenda.js:532
+Una vez por día	Une fois par jour
+
+#: apps/agenda/web/agenda.js:533
+Actualizar	Mettre à jour
+
+#: apps/agenda/web/agenda.js:537
+Falta el nombre	Il manque le nom
+
+#: apps/agenda/web/agenda.js:552
+Actualizando...	Mise à jour...
+
+#: apps/agenda/web/agenda.js:552
+Actualizar ahora	Mettre à jour
+
+#: apps/agenda/web/agenda.js:553
+Exportar	Exporter
+
+#: apps/agenda/web/agenda.js:554
+¿Dejar de seguir "%s"? No cambia nada en el calendario de afuera.	Ne plus suivre « %s » ? Rien ne change dans le calendrier extérieur.
+
+#: apps/agenda/web/agenda.js:554
+¿Borrar "%s" con todo lo que tiene (%d)?	Supprimer « %s » avec tout son contenu (%d) ?
+
+#: apps/agenda/web/agenda.js:554
+Dejar de seguir	Ne plus suivre
+
+#: apps/agenda/web/agenda.js:562
+Suscribirse a un calendario	S'abonner à un calendrier
+
+#: apps/agenda/web/agenda.js:563
+Google, iCloud y Outlook dan una dirección que termina en .ics para ver un calendario desde otro lado. La placa lo muestra y lo actualiza sola; no se puede cambiar desde acá.	Google, iCloud et Outlook donnent une adresse finissant par .ics pour voir un calendrier ailleurs. La carte l'affiche et le met à jour toute seule ; il ne peut pas être modifié d'ici.
+
+#: apps/agenda/web/agenda.js:564
+Dirección	Adresse
+
+#: apps/agenda/web/agenda.js:565
+Quien tenga la dirección puede leer tu calendario: queda guardada en la placa, no en la tarjeta, y esta página no la vuelve a mostrar.	Quiconque a l'adresse peut lire ton calendrier : elle reste dans la carte, pas sur la carte SD, et cette page ne l'affiche plus.
+
+#: apps/agenda/web/agenda.js:580
+No es un calendario (.ics) ni contactos (.vcf), o no tiene nada.	Ce n'est ni un calendrier (.ics) ni des contacts (.vcf), ou il est vide.
+
+#: apps/agenda/web/agenda.js:583
+Uno nuevo: %s	Un nouveau : %s
+
+#: apps/agenda/web/agenda.js:584
+#: apps/agenda/web/agenda.js:586
+Importar	Importer
+
+#: apps/agenda/web/agenda.js:584
+Contactos: %d. Con cumpleaños: %d.	Contacts : %d. Avec anniversaire : %d.
+
+#: apps/agenda/web/agenda.js:584
+Eventos: %d. Tareas: %d.	Événements : %d. Tâches : %d.
+
+#: apps/agenda/web/agenda.js:585
+El archivo está cortado: se trae lo que se pudo leer.	Le fichier est coupé : ce qui a pu être lu est importé.
+
+#: apps/agenda/web/agenda.js:585
+¿A qué calendario?	Dans quel calendrier ?
+
+#: apps/agenda/web/agenda.js:593
+No se pudo exportar	Impossible d'exporter
+
+#: apps/agenda/web/agenda.js:617
+Agenda no está abierta en la placa.	Agenda n'est pas ouverte sur la carte.
+
+#: apps/agenda/web/agenda.js:617
+Abrirla	L'ouvrir
