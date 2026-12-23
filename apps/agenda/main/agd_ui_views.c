@@ -39,11 +39,8 @@ const char *agd_view_title(int tab, char *out, size_t n)
     switch (tab) {
     case AGT_WEEK: {
         int32_t a = AU.day - (agd_wday(AU.day) - AG.wkst + 7) % 7;
-        int m0, m1;
         char x[40], y[48];
-        agd_civil(a, NULL, &m0, NULL);
-        agd_civil(a + 6, NULL, &m1, NULL);
-        agd_ui_fmt(x, sizeof x, m0 == m1 ? "{d}" : _("{d} de {s}"), a);
+        agd_ui_fmt(x, sizeof x, _("{d} de {s}"), a);
         agd_ui_fmt(y, sizeof y, _("{d} de {s}"), a + 6);
         snprintf(out, n, "%s - %s", x, y);
         break;

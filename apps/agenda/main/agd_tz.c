@@ -260,7 +260,7 @@ static int by_offset(const char *id)
     for (k = 0; digit(*s) && k < 2; k++) m = m * 10 + *s++ - '0';
     if (h > 15 || m > 59) return -1;
     char r[24];
-    snprintf(r, sizeof r, "<x>%s%d:%02d", sign > 0 ? "-" : "", h, m);
+    snprintf(r, sizeof r, "<x>%s%d:%02u", sign > 0 ? "-" : "", h, (unsigned)m % 60);
     return agd_tz_posix(id, r);
 }
 

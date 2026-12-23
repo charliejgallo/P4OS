@@ -295,3 +295,10 @@ int32_t agd_day_of(int64_t wall)
 }
 
 int32_t agd_sec_of(int64_t wall) { return (int32_t)(wall - (int64_t)agd_day_of(wall) * AGD_DAY); }
+
+/* atoll(): the firmware does not give it to the apps */
+long long agd_ll(const char *s)
+{
+    long long v = 0;
+    return sscanf(s, "%lld", &v) == 1 ? v : 0;
+}

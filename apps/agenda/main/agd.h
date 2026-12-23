@@ -50,6 +50,7 @@ bool  agd_ieq(const char *a, const char *b);
 bool  agd_istarts(const char *s, const char *head);
 bool  agd_ihas(const char *s, const char *what);        /* contains, ASCII case and accents folded */
 char *agd_trim(char *s);
+long long agd_ll(const char *s);
 bool  agd_utf8_ok(const char *s);
 char *agd_to_utf8(const char *s);       /* a copy: as it is if it is UTF-8, else read as Latin-1 */
 uint32_t agd_hash(const char *s);

@@ -398,7 +398,7 @@ static const char *take_form(const char *path)
         field(j, "from", r.file, sizeof r.file);
         field(j, "u", r.uid, sizeof r.uid);
         field(j, "w", t, sizeof t);
-        r.wall = atoll(t);
+        r.wall = agd_ll(t);
         r.exc = num(j, "x", 0);
         if (!agd_ref_find(&r, &c, &e)) {
             why = _("Ese evento ya no está");

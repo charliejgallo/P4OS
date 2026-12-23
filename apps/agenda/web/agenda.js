@@ -27,8 +27,8 @@ if (!document.getElementById('css-agenda')) {
   st.textContent = `
 .agout { container-type: inline-size; }
 .agwrap { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 14px; align-items: start; }
-.agtop { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
-.agtop h2 { margin: 0 8px; font-size: 18px; flex: 1; min-width: 210px; text-transform: none; color: inherit; letter-spacing: 0; }
+.agtop { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; }
+.agtop h2 { margin: 0 8px; font-size: 18px; flex: 1; min-width: 200px; text-transform: none; color: inherit; letter-spacing: 0; }
 .agform h2 { font-size: 20px; text-transform: none; color: inherit; letter-spacing: 0; }
 .agtabs { display: flex; gap: 4px; background: var(--card2); border-radius: 12px; padding: 3px; }
 .agtabs button { border: 0; background: none; color: inherit; font: inherit; padding: 6px 12px; border-radius: 9px; cursor: pointer; }
@@ -136,7 +136,7 @@ let turn = Promise.resolve();
 const say = (...a) => { const r = turn.then(() => ask(...a)); turn = r.catch(() => {}); return r; };
 
 P.registerPage({
-  id: 'agenda', name: tr('Agenda'), icon: '▦', render(main) {
+  id: 'agenda', name: tr('Agenda'), icon: '▤', render(main) {
     let S = null, tab = 'week', day = 0, alive = true, drawn = '', scrolled = null, q = '', modal = null;
     const side = h('div', { class: 'card pad agside' });
     const body = h('div', { class: 'card pad' });
@@ -161,7 +161,7 @@ P.registerPage({
       let title = '';
       if (tab === 'week') {
         const a = day - (wday(day) - S.wkst + 7) % 7;
-        title = (civil(a)[1] === civil(a + 6)[1] ? civil(a)[2] : fill(tr('{d} de {m}'), a)) + ' - ' + fill(tr('{d} de {m} de {y}'), a + 6);
+        title = civil(a)[1] === civil(a + 6)[1] ? fill(tr('{a} - {d} de {m} de {y}').replace('{a}', civil(a)[2]), a + 6) : fill(tr('{d} de {m}'), a) + ' - ' + fill(tr('{d} de {m} de {y}'), a + 6);
       } else if (tab === 'month') title = cap(fill(tr('{m} de {y}'), day));
       else if (tab === 'find') title = tr('Buscar');
       else title = T.find(t => t[0] === tab)[1];
@@ -170,7 +170,7 @@ P.registerPage({
         else { let [y, m] = civil(day); m += n; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } day = days(y, m, 1); }
         reload();
       };
-      const search = h('input', { type: 'search', class: 'agquick', placeholder: tr('Buscar'), value: q, style: 'width:170px' });
+      const search = h('input', { type: 'search', class: 'agquick', placeholder: tr('Buscar'), value: q, style: 'width:120px' });
       search.addEventListener('change', () => { q = search.value.trim(); tab = q.length > 1 ? 'find' : 'week'; reload(); });
       put(top,
         h('div', { class: 'agtabs' }, ...T.map(([k, n]) => h('button', { class: k === tab ? 'on' : '', onclick: () => { tab = k; q = ''; reload(); } }, n))),
