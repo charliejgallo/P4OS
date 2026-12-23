@@ -81,23 +81,20 @@ static void log_to_card(const char *why, unsigned n)
 
 static void tick_thread(void *arg)
 {
-    (void)arg;
     bool trial = aos_hal_ota_pending_verify();
     bool net_checked = false;
     if (trial) ESP_LOGW(TAG, "this firmware is on trial: confirmed after %d s up", OTA_TRIAL_MS / 1000);
     bool up = false;
     /* a core dump nobody has read yet: its time is filled in once the clock
      * is set, and the check stops when it is read or erased */
-    aos_coredump_info_t cd;
-    bool cd_wait = aos_hal_coredump_info(&cd) && cd.present && cd.unread && !cd.seen;
+    bool cd_wait = arg != NULL;
     uint32_t ticks = 0;
     aos_hal_boot_stage("up");
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(200));
         aos_hal_alive();                /* the hang watchdog's beat (aos_hal_p4.c) */
         if (cd_wait && ++ticks % 150 == 0) {        /* every 30 s */
-            aos_hal_coredump_boot_check();
-            cd_wait = aos_hal_coredump_info(&cd) && cd.present && cd.unread && !cd.seen;
+            aos_hal_coredump_boot_check(NULL, &cd_wait);
         }
         if (trial && aos_hal_uptime_ms() > OTA_TRIAL_MS) {
             trial = false;
@@ -229,14 +226,15 @@ void app_main(void)
     if (safe) aos_ui_request_toast(_("Modo seguro: sin las apps de la tarjeta. Reiniciá para volver a la normalidad."));
     /* the last crash's dump, if nobody has read it: said in the log, and once
      * on screen when it is new */
-    aos_coredump_info_t cd0;
-    bool cd_new = aos_hal_coredump_info(&cd0) && cd0.present && !cd0.unread;
-    if (aos_hal_coredump_boot_check() && cd_new) {
+    bool cd_new, cd_undated;
+    aos_hal_coredump_boot_check(&cd_new, &cd_undated);
+    if (cd_new) {
         aos_ui_request_toast(_("La placa se cayó la vez anterior: el volcado está en el portal, en Registro."));
     }
     else aos_hal_usb_restore();     /* the USB port as it was before the restart; after the scan: never the disk */
     /* 16 KB, in PSRAM: the apps' service ticks run here, and 8 KB had 404
      * bytes left on the board with the music app open (2026-09-29). */
-    if (!aos_hal_thread_start("tick", tick_thread, NULL, 16384, 1)) tick_thread(NULL);
+    void *undated = cd_undated ? (void *)1 : NULL;
+    if (!aos_hal_thread_start("tick", tick_thread, undated, 16384, 1)) tick_thread(undated);
     ESP_LOGI(TAG, "P4OS up");
 }

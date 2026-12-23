@@ -1011,8 +1011,12 @@ __attribute__((weak)) size_t aos_hal_coredump_read(size_t off, void *buf, size_t
 __attribute__((weak)) bool aos_hal_coredump_erase(void)
 { bool v; memset(&v, 0, sizeof v); return v; }
 
-__attribute__((weak)) bool aos_hal_coredump_boot_check(void)
-{ bool v; memset(&v, 0, sizeof v); return v; }
+__attribute__((weak)) bool aos_hal_coredump_boot_check(bool *is_new, bool *undated)
+{
+    if (is_new) *is_new = false;
+    if (undated) *undated = false;
+    return false;
+}
 
 __attribute__((weak)) void aos_hal_coredump_mark_read(void)
 { }
@@ -1706,3 +1710,21 @@ __attribute__((weak)) bool aos_hal_net_mac(uint8_t mac[6])
 
 __attribute__((weak)) int aos_hal_mdns_browse(const char *const *types, int ntypes, uint32_t timeout_ms, aos_mdns_svc_t *out, int max)
 { int v; memset(&v, 0, sizeof v); return v; }
+
+__attribute__((weak)) bool aos_hal_bt_input_scan(bool on)
+{ return false; }
+
+__attribute__((weak)) bool aos_hal_bt_input_scanning(void)
+{ return false; }
+
+__attribute__((weak)) int aos_hal_bt_input_found(aos_bt_input_found_t *out, int max)
+{ return 0; }
+
+__attribute__((weak)) bool aos_hal_bt_input_add(const aos_bt_input_found_t *who)
+{ return false; }
+
+__attribute__((weak)) int aos_hal_bt_input_list(aos_bt_input_t *out, int max)
+{ return 0; }
+
+__attribute__((weak)) bool aos_hal_bt_input_forget(const uint8_t addr[6], uint8_t addr_type)
+{ return false; }

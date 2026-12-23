@@ -1217,7 +1217,7 @@ static bool register_one(const char *filename, uint16_t index, const aos_app_des
     stub.button  = dyn_button;
     stub.resize  = dyn_resize;
     stub.tick    = dyn_tick;
-    if (aic && aic_len) aos_icon_set_ops(&stub, aic, aic_len);
+    if (aic && aic_len) aos_icon_set_ops_quiet(&stub, aic, aic_len);
 
     slot->in_use = true;
     if (at == s_count) s_count++;
@@ -1251,6 +1251,20 @@ static bool register_one(const char *filename, uint16_t index, const aos_app_des
     return true;
 }
 
+/* A module with several apps stays open between the scan's two passes
+ * (aos_dynapp_scan), so that Lua and Python are read, relocated and asked
+ * for their scripts once and not twice. */
+#define DEFERRED_MAX 8
+static struct { char file[64]; void *handle; uint32_t n; } s_kept[DEFERRED_MAX];
+
+static void kept_close(void)
+{
+    for (int i = 0; i < DEFERRED_MAX; i++) {
+        if (s_kept[i].handle) module_release(s_kept[i].handle, NULL);
+        s_kept[i].handle = NULL;
+    }
+}
+
 static int register_apps(const char *filename, bool first_only, uint32_t *total)
 {
     *total = 0;
@@ -1263,8 +1277,16 @@ static int register_apps(const char *filename, bool first_only, uint32_t *total)
 
     int64_t t = esp_timer_get_time();
     void *handle = NULL;
+    uint32_t kept_n = 0;
     aos_app_t probe;
-    if (!module_open(filename, 0, &handle, &probe)) {
+    for (int i = 0; !first_only && i < DEFERRED_MAX; i++) {
+        if (s_kept[i].handle && !strcmp(s_kept[i].file, filename)) {
+            handle = s_kept[i].handle;
+            kept_n = s_kept[i].n;
+            s_kept[i].handle = NULL;
+        }
+    }
+    if (!handle && !module_open(filename, 0, &handle, &probe)) {
         return 0;
     }
     s_scan_cost.open_us += esp_timer_get_time() - t;
@@ -1276,7 +1298,7 @@ static int register_apps(const char *filename, bool first_only, uint32_t *total)
     uint32_t (*count_fn)(void) = dlsym(handle, "aos_app_count");
     bool (*init_at_fn)(aos_app_t *app, uint32_t index) =
         dlsym(handle, "aos_app_init_at");
-    uint32_t n = (count_fn && init_at_fn) ? count_fn() : 1;
+    uint32_t n = kept_n ? kept_n : (count_fn && init_at_fn) ? count_fn() : 1;
     if (n < 1) {
         n = 1;
     }
@@ -1315,6 +1337,13 @@ static int register_apps(const char *filename, bool first_only, uint32_t *total)
 
     /* descriptors read, the code goes away: it comes back in when it is opened
      * (unless one of its apps is open: a later scan of lua.so, say) */
+    for (int i = 0; first_only && n > 1 && i < DEFERRED_MAX; i++) {
+        if (s_kept[i].handle) continue;
+        snprintf(s_kept[i].file, sizeof s_kept[i].file, "%s", filename);
+        s_kept[i].handle = handle;
+        s_kept[i].n = n;
+        return registered;          /* the second pass closes it, or kept_close() */
+    }
     module_release(handle, NULL);
     return registered;
 }
@@ -1341,6 +1370,7 @@ bool aos_dynapp_load(const char *filename)
     if (total > 1) {
         register_apps(filename, false, &total);
     }
+    kept_close();
     return true;
 }
 
@@ -1966,7 +1996,7 @@ int aos_dynapp_scan(void)
     s_resolve_us = 0;
     s_resolve_calls = 0;
     int64_t t0 = esp_timer_get_time();
-    enum { DEFERRED_MAX = 8, OOM_MAX = 8 };
+    enum { OOM_MAX = 8 };
     char deferred[DEFERRED_MAX][64];
     int n_deferred = 0;
     /* modules that could not be opened for lack of memory: once more at the
@@ -2039,6 +2069,7 @@ int aos_dynapp_scan(void)
      * screen's is asked for again after them (the lock screen's comes back
      * when the screen locks) */
     bool room = false;
+    if (n_oom) kept_close();
     if (n_oom && aos_hal_lock(1000)) {
         room = aos_ui_make_room() > 0;
         aos_hal_unlock();
@@ -2101,6 +2132,7 @@ int aos_dynapp_scan(void)
         uint32_t total = 0;
         register_apps(deferred[i], false, &total);
     }
+    kept_close();
     /* the home screen once, with every app in it */
     if (aos_hal_lock(2000)) {
         aos_ui_boot_progress(files, files + 1);

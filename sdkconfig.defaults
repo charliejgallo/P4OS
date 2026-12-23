@@ -21,6 +21,9 @@ CONFIG_SPIRAM=y
 # at boot and lost the C6 every time (docs/MEMORY.md, 2026-12-08).
 CONFIG_SPIRAM_XIP_FROM_PSRAM=y
 CONFIG_SPIRAM_USE_MALLOC=y
+# Not every byte of the 32 MB written and read back at each boot: it takes a
+# good part of the first second, and the PSRAM is found and trained without it
+CONFIG_SPIRAM_MEMTEST=n
 # AOS_BSS_PSRAM (aos_hal.h) puts big statics in PSRAM; without this it did nothing
 CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
 CONFIG_CACHE_L2_CACHE_256KB=y
@@ -137,11 +140,11 @@ CONFIG_BT_NIMBLE_NVS_PERSIST=y
 # three connections: the phone, in keyboard mode a computer, and the one an
 # app opens as a GATT client (aos_ble_scan.c). The C6's controller allows 3.
 CONFIG_BT_NIMBLE_MAX_CONNECTIONS=3
-# six bonds: the phone, a computer and the devices an app pairs through the
-# GATT client (a Meshtastic node...). NimBLE's store keeps them in internal
+# nine bonds: the phone, a computer, the devices an app pairs through the
+# GATT client (a Meshtastic node...) and three keyboards or mice. NimBLE's store keeps them in internal
 # RAM, ~170 bytes each (its own static arrays, not ours to move); with three,
 # a fourth bond pushed out the oldest, which could be the phone's.
-CONFIG_BT_NIMBLE_MAX_BONDS=6
+CONFIG_BT_NIMBLE_MAX_BONDS=9
 CONFIG_BT_NIMBLE_GATT_MAX_PROCS=8
 CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_INTERNAL=n
 CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y

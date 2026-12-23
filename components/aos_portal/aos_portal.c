@@ -729,7 +729,17 @@ static void api_usb(aos_httpd_req_t *r)
  * {"forget": true} wipes the phone's keys, {"music": bool} the iPhone's music
  * (AMS) and {"media": "play"|"next"|"prev"} commands it. {"key": "volup"}
  * and {"type": "text"} send through the keyboard (the cable's, or the
- * Bluetooth one) and answer whether it went. */
+ * Bluetooth one) and answer whether it went.
+ *
+ * The keyboards and mice the board uses: {"input_scan": bool} looks for them
+ * ("found", for a minute), {"input_add": "aa:bb:..."} adds one of those and
+ * {"input_forget": "aa:bb:..."} lets one of "inputs" go. */
+static const char *bt_addr(const uint8_t a[6], char out[20])
+{
+    snprintf(out, 20, "%02x:%02x:%02x:%02x:%02x:%02x", a[0], a[1], a[2], a[3], a[4], a[5]);
+    return out;
+}
+
 static void api_bt(aos_httpd_req_t *r)
 {
     if (!strcmp(aos_httpd_method(r), "POST")) {
@@ -739,6 +749,26 @@ static void api_bt(aos_httpd_req_t *r)
         bool forget = b && cJSON_IsTrue(cJSON_GetObjectItem(b, "forget"));
         cJSON *music = b ? cJSON_GetObjectItem(b, "music") : NULL;
         const char *key = jstr(b, "key"), *text = jstr(b, "type"), *media = jstr(b, "media");
+        cJSON *look = b ? cJSON_GetObjectItem(b, "input_scan") : NULL;
+        const char *add = jstr(b, "input_add"), *gone = jstr(b, "input_forget");
+        if (cJSON_IsBool(look) || add || gone) {
+            bool ok = cJSON_IsBool(look) && aos_hal_bt_input_scan(cJSON_IsTrue(look));
+            char a[20];
+            if (add) {
+                aos_bt_input_found_t f[16];
+                int n = aos_hal_bt_input_found(f, 16);
+                for (int i = 0; i < n && !ok; i++) if (!strcasecmp(bt_addr(f[i].addr, a), add)) ok = aos_hal_bt_input_add(&f[i]);
+            }
+            if (gone) {
+                aos_bt_input_t d[AOS_BT_INPUT_MAX];
+                int n = aos_hal_bt_input_list(d, AOS_BT_INPUT_MAX);
+                for (int i = 0; i < n && !ok; i++)
+                    if (!strcasecmp(bt_addr(d[i].addr, a), gone)) ok = aos_hal_bt_input_forget(d[i].addr, d[i].addr_type);
+            }
+            cJSON_Delete(b);
+            aos_httpd_send_json(r, ok ? 200 : 404, ok ? "{\"ok\":true}" : "{\"ok\":false}");
+            return;
+        }
         if (media) {
             int cmd = !strcmp(media, "play") ? AOS_MEDIA_PLAY_PAUSE : !strcmp(media, "next") ? AOS_MEDIA_NEXT
                     : !strcmp(media, "prev") ? AOS_MEDIA_PREV : -1;
@@ -774,6 +804,32 @@ static void api_bt(aos_httpd_req_t *r)
     cJSON_AddStringToObject(o, "computer", aos_hal_bt_keyboard_host());
     cJSON_AddBoolToObject(o, "keyboard_ready", aos_hal_bt_keyboard_ready());
     cJSON_AddBoolToObject(o, "music", aos_hal_media_enabled());
+    static const char *const IN_ST[] = { "away", "connecting", "pin", "setup", "ready", "failed" };
+    aos_bt_input_t in[AOS_BT_INPUT_MAX];
+    char addr[20];
+    cJSON *l = cJSON_AddArrayToObject(o, "inputs");
+    for (int i = 0, n = aos_hal_bt_input_list(in, AOS_BT_INPUT_MAX); i < n; i++) {
+        cJSON *d = cJSON_CreateObject();
+        cJSON_AddStringToObject(d, "addr", bt_addr(in[i].addr, addr));
+        cJSON_AddStringToObject(d, "name", in[i].name);
+        cJSON_AddNumberToObject(d, "appearance", in[i].appearance);
+        cJSON_AddStringToObject(d, "state", in[i].state <= AOS_BT_INPUT_FAILED ? IN_ST[in[i].state] : "?");
+        if (in[i].battery >= 0) cJSON_AddNumberToObject(d, "battery", in[i].battery);
+        if (in[i].lost) cJSON_AddBoolToObject(d, "lost", true);
+        cJSON_AddItemToArray(l, d);
+    }
+    if (aos_hal_bt_input_scanning()) {
+        aos_bt_input_found_t f[16];
+        l = cJSON_AddArrayToObject(o, "found");
+        for (int i = 0, n = aos_hal_bt_input_found(f, 16); i < n; i++) {
+            cJSON *d = cJSON_CreateObject();
+            cJSON_AddStringToObject(d, "addr", bt_addr(f[i].addr, addr));
+            cJSON_AddStringToObject(d, "name", f[i].name);
+            cJSON_AddNumberToObject(d, "appearance", f[i].appearance);
+            cJSON_AddNumberToObject(d, "rssi", f[i].rssi);
+            cJSON_AddItemToArray(l, d);
+        }
+    }
     aos_media_info_t mi;
     if (aos_hal_media_link() == AOS_MEDIA_CONNECTED && aos_hal_media_info(&mi)) {
         cJSON *m = cJSON_AddObjectToObject(o, "media");

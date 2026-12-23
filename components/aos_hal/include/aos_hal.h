@@ -1378,6 +1378,44 @@ bool        aos_hal_bt_keyboard_enabled(void);
 const char *aos_hal_bt_keyboard_host(void);        /* the connected computer's name, "" when none */
 bool        aos_hal_bt_keyboard_ready(void);       /* a computer listens to the keyboard */
 
+/* P4OS: Bluetooth keyboards, mice and gamepads for the board itself
+ * (components/aos_ble/aos_ble_input.c). Bluetooth LE only (HID over GATT):
+ * the C6 has no classic radio. Once added, a device comes back by itself and
+ * is one more of the USB calls' (aos_hal_usb_kbd_*, aos_hal_hid_*). Needs
+ * Bluetooth on (aos_hal_bt_enable). */
+#define AOS_BT_INPUT_MAX 3
+typedef struct {
+    uint8_t  addr[6];           /* most significant byte first */
+    uint8_t  addr_type;         /* 0 public, 1 random */
+    int8_t   rssi;
+    uint16_t appearance;        /* 0x03C1 keyboard, 0x03C2 mouse, 0x03C3/4 joystick, gamepad; 0 not said */
+    char     name[32];          /* "" not said yet */
+} aos_bt_input_found_t;
+typedef enum {
+    AOS_BT_INPUT_AWAY = 0,      /* asleep or far: it is waited for */
+    AOS_BT_INPUT_CONNECTING,
+    AOS_BT_INPUT_PIN,           /* 'pin' has to be typed on it, and Enter */
+    AOS_BT_INPUT_SETUP,         /* its table being read */
+    AOS_BT_INPUT_READY,
+    AOS_BT_INPUT_FAILED,        /* it could not be added; or 'lost' */
+} aos_bt_input_state_t;
+typedef struct {
+    uint8_t  addr[6];
+    uint8_t  addr_type;
+    int8_t   battery;           /* 0..100, -1 unknown */
+    bool     lost;              /* it no longer has our keys: it has to be added again */
+    uint16_t appearance;
+    char     name[32];
+    aos_bt_input_state_t state;
+    uint32_t pin;
+} aos_bt_input_t;
+bool aos_hal_bt_input_scan(bool on);            /* looks for devices ready to pair, a minute at most */
+bool aos_hal_bt_input_scanning(void);
+int  aos_hal_bt_input_found(aos_bt_input_found_t *out, int max);
+bool aos_hal_bt_input_add(const aos_bt_input_found_t *who);     /* does not wait: the list tells how it goes */
+int  aos_hal_bt_input_list(aos_bt_input_t *out, int max);       /* the ones added, and the one on its way */
+bool aos_hal_bt_input_forget(const uint8_t addr[6], uint8_t addr_type);
+
 /* P4OS: Bluetooth LE for apps (components/aos_ble/aos_ble_scan.c): what the
  * devices around advertise, raw, and a GATT client for one device at a time.
  * The parsing is the app's: the HAL hands over the bytes as they came.
@@ -2144,9 +2182,10 @@ bool   aos_hal_coredump_info(aos_coredump_info_t *out);
 size_t aos_hal_coredump_read(size_t off, void *buf, size_t len);
 bool   aos_hal_coredump_erase(void);
 /* At boot: a dump not seen before is noted as unread (and logged); true if
- * there is one unread. Later calls only fill in its time once the clock is
- * set. */
-bool   aos_hal_coredump_boot_check(void);
+ * there is one unread. *is_new: it is that one; *undated: it still lacks the
+ * time it was seen, which a later call fills in once the clock is set.
+ * Either may be NULL. Its checksum is not looked at. */
+bool   aos_hal_coredump_boot_check(bool *is_new, bool *undated);
 void   aos_hal_coredump_mark_read(void);
 /* Where on the card (a path from its root) the log of the boot that made
  * this dump goes: the boot check copies it there when the dump is new, with
@@ -2626,6 +2665,18 @@ bool aos_hal_init(void);
 bool  aos_hal_thread_start(const char *name, void (*fn)(void *arg), void *arg,
                            uint32_t stack_bytes, int prio);
 void  aos_hal_sleep_ms(uint32_t ms);
+
+/* Memory an app may run code from, for a compiler of its own (Python's
+ * native functions; since 0.42.0). In PSRAM, where the apps' own code runs:
+ * written and run at the same address, in blocks of its own cache lines
+ * (128 bytes), so many small ones waste some. After writing, and before the
+ * first jump into it, exec_sync() the part written: the instruction caches
+ * do not see what the data cache holds. NULL when there is no room; free it
+ * when nothing can be running from it. */
+void *aos_hal_exec_alloc(size_t n);
+void  aos_hal_exec_free(void *p);
+void  aos_hal_exec_sync(const void *p, size_t n);
+
 void *aos_hal_mutex_create(void);
 void  aos_hal_mutex_lock(void *m);
 void  aos_hal_mutex_unlock(void *m);

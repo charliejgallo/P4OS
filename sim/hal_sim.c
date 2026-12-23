@@ -2028,6 +2028,72 @@ const char *aos_hal_bt_keyboard_host(void)
 
 bool aos_hal_bt_keyboard_ready(void) { return aos_hal_bt_keyboard_host()[0] != 0; }
 
+/* Keyboards and mice for the board: two that are heard one after the other,
+ * a mouse that pairs at once and a keyboard that asks for a PIN, and one
+ * that never answers. They send nothing. */
+static const aos_bt_input_found_t SIM_IN[] = {
+    { { 0xC1, 2, 3, 4, 5, 6 }, 1, -48, 0x03C2, "MX Anywhere 3S" },
+    { { 0xC2, 2, 3, 4, 5, 6 }, 1, -61, 0x03C1, "Keychron K3 Pro" },
+    { { 0xC3, 2, 3, 4, 5, 6 }, 1, -80, 0x03C2, "" },
+};
+static struct { bool used; int who; int64_t since; } s_sim_in[AOS_BT_INPUT_MAX];
+static int64_t s_sim_in_scan;
+
+bool aos_hal_bt_input_scan(bool on)
+{
+    s_sim_in_scan = on && s_bt_enabled ? (int64_t)aos_hal_uptime_ms() : 0;
+    return s_sim_in_scan || !on;
+}
+bool aos_hal_bt_input_scanning(void) { return s_sim_in_scan && aos_hal_uptime_ms() - s_sim_in_scan < 60000; }
+int aos_hal_bt_input_found(aos_bt_input_found_t *out, int max)
+{
+    int n = s_sim_in_scan ? (int)((aos_hal_uptime_ms() - s_sim_in_scan) / 800) : 0;
+    if (n > 3) n = 3;
+    if (n > max) n = max;
+    memcpy(out, SIM_IN, (size_t)n * sizeof *out);
+    return n;
+}
+bool aos_hal_bt_input_add(const aos_bt_input_found_t *who)
+{
+    s_sim_in_scan = 0;
+    for (int i = 0; i < AOS_BT_INPUT_MAX; i++)
+        if (!s_sim_in[i].used) {
+            s_sim_in[i].used = true;
+            s_sim_in[i].who = who->addr[0] - 0xC1;
+            s_sim_in[i].since = (int64_t)aos_hal_uptime_ms();
+            return true;
+        }
+    return false;
+}
+int aos_hal_bt_input_list(aos_bt_input_t *out, int max)
+{
+    int n = 0;
+    for (int i = 0; i < AOS_BT_INPUT_MAX && n < max; i++) {
+        if (!s_sim_in[i].used) continue;
+        const aos_bt_input_found_t *f = &SIM_IN[s_sim_in[i].who];
+        int64_t t = (int64_t)aos_hal_uptime_ms() - s_sim_in[i].since;
+        aos_bt_input_t *o = &out[n++];
+        memset(o, 0, sizeof *o);
+        memcpy(o->addr, f->addr, 6);
+        o->addr_type = f->addr_type;
+        o->appearance = f->appearance;
+        snprintf(o->name, sizeof o->name, "%s", f->name[0] ? f->name : "Bluetooth");
+        int pin = s_sim_in[i].who == 1 ? 6000 : 0;
+        o->state = t < 1000 ? AOS_BT_INPUT_CONNECTING : s_sim_in[i].who == 2 ? AOS_BT_INPUT_FAILED
+                 : t < 1000 + pin ? AOS_BT_INPUT_PIN : t < 1600 + pin ? AOS_BT_INPUT_SETUP : AOS_BT_INPUT_READY;
+        o->pin = o->state == AOS_BT_INPUT_PIN ? 481516 : 0;
+        o->battery = o->state == AOS_BT_INPUT_READY ? 85 : -1;
+    }
+    return n;
+}
+bool aos_hal_bt_input_forget(const uint8_t addr[6], uint8_t addr_type)
+{
+    (void)addr_type;
+    for (int i = 0; i < AOS_BT_INPUT_MAX; i++)
+        if (s_sim_in[i].used && !memcmp(SIM_IN[s_sim_in[i].who].addr, addr, 6)) { s_sim_in[i].used = false; return true; }
+    return false;
+}
+
 void aos_hal_bt_pair_begin(void)
 {
     if (!s_bt_enabled) {
@@ -3130,7 +3196,12 @@ bool aos_hal_coredump_info(aos_coredump_info_t *out)
 }
 bool aos_hal_coredump_erase(void) { s_sim_dump_erased = true; return true; }
 void aos_hal_coredump_mark_read(void) { s_sim_dump_read = true; }
-bool aos_hal_coredump_boot_check(void) { return getenv("P4_SIM_COREDUMP") && !s_sim_dump_erased && !s_sim_dump_read; }
+bool aos_hal_coredump_boot_check(bool *is_new, bool *undated)
+{
+    if (is_new) *is_new = false;
+    if (undated) *undated = false;
+    return getenv("P4_SIM_COREDUMP") && !s_sim_dump_erased && !s_sim_dump_read;
+}
 void aos_hal_coredump_test_panic(uint32_t delay_ms) { printf("[hal] a panic on purpose in %u ms (not in the simulator)\n", (unsigned)delay_ms); }
 int aos_hal_hang_restarts(void) { return getenv("P4_SIM_HANG") ? atoi(getenv("P4_SIM_HANG")) : 0; }
 /* On the board this comes from the app descriptor, which CMakeLists fills with
@@ -3740,6 +3811,11 @@ bool aos_hal_thread_start(const char *name, void (*fn)(void *arg), void *arg, ui
 }
 
 void aos_hal_sleep_ms(uint32_t ms) { usleep(ms * 1000); }
+
+/* code made for the board's RISC-V has nowhere to run here */
+void *aos_hal_exec_alloc(size_t n) { (void)n; return NULL; }
+void aos_hal_exec_free(void *p) { free(p); }
+void aos_hal_exec_sync(const void *p, size_t n) { (void)p; (void)n; }
 
 void *aos_hal_mutex_create(void)
 {

@@ -170,6 +170,9 @@ extern "C" {
  * an older firmware fails loudly at load instead of silently losing its icon
  * (docs/ICONS.md, 4.1). */
 bool aos_icon_set_ops(const aos_app_t *app, const uint8_t *ops, size_t len);
+/* The same without its line in the log: the scan's, for the hundred apps it
+ * lists from its cache. */
+bool aos_icon_set_ops_quiet(const aos_app_t *app, const uint8_t *ops, size_t len);
 
 /* Forgets the icon of an app that is being unregistered. */
 void aos_icon_clear_ops(const char *id);

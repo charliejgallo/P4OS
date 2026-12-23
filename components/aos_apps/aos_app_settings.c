@@ -63,14 +63,14 @@ static void *big_calloc(size_t n)
 #endif
 
 enum { PG_ROOT = 0, PG_WIFI, PG_DISPLAY, PG_SOUND, PG_WALL, PG_EXP, PG_LANG, PG_TIME, PG_ABOUT, PG_USB,
-       PG_STORAGE, PG_UPDATE, PG_DIAG, PG_LOCK, PG_BT, PG_DEV, PG_PORTAL, PG_NETS, PG_ETH, PG_BACKUP, PG_A11Y, PG_COUNT };
+       PG_STORAGE, PG_UPDATE, PG_DIAG, PG_LOCK, PG_BT, PG_DEV, PG_PORTAL, PG_NETS, PG_ETH, PG_BACKUP, PG_A11Y, PG_BTIN, PG_COUNT };
 
 static const char *const PG_TITLE[PG_COUNT] = { N_("Ajustes"), N_("Wi-Fi"), N_("Pantalla"), N_("Sonido"), N_("Fondo"),
                                                 N_("Expansión"), N_("Idioma"), N_("Fecha y hora"), N_("Acerca de"),
                                                 "USB", N_("Almacenamiento"), N_("Actualización"), N_("Diagnóstico"),
                                                 N_("Pantalla de bloqueo"), "Bluetooth", N_("Desarrollador"),
                                                 N_("Portal web"), N_("Redes"), "Ethernet", N_("Respaldo"),
-                                                N_("Accesibilidad") };
+                                                N_("Accesibilidad"), N_("Teclados y mouse") };
 
 static struct {
     lv_obj_t *root, *page, *kb, *ta, *overlay;
@@ -93,6 +93,7 @@ static struct {
     int st_shown;
     int ap_shown;                   /* Wi-Fi: the access point's state the page shows */
     int bt_shown;                   /* Bluetooth: the state the page shows */
+    int bi_shown;                   /* its keyboards and mice: the same */
     int pt_shown;                   /* Portal web: the network the page shows */
     int nets_shown;                 /* Redes and Ethernet: the state the page shows */
     lv_obj_t *dg_temp, *dg_cpu, *dg_int, *dg_psram, *dg_up;
@@ -344,6 +345,15 @@ static void build_bt(lv_obj_t *p)
         note(p, _("En el iPhone: Ajustes, Bluetooth, tocá el nombre de la placa y confirmá el número en los dos."));
     note(p, _("Con la música del iPhone, el centro de control y la pantalla de bloqueo muestran lo que suena en el teléfono y lo manejan, cuando la placa no está reproduciendo nada. Usa un poco más la radio."));
 
+    g = group(p, _("PARA USAR EN LA PLACA"));
+    aos_bt_input_t in[AOS_BT_INPUT_MAX];
+    int nin = aos_hal_bt_input_list(in, AOS_BT_INPUT_MAX), here = 0;
+    for (int i = 0; i < nin; i++) here += in[i].state == AOS_BT_INPUT_READY;
+    char in_s[64] = "";
+    if (nin == 1) bt_safe(in_s, sizeof in_s, in[0].name);
+    else if (nin) snprintf(in_s, sizeof in_s, _("%d de %d"), here, nin);
+    row(g, AOS_SYM_KEYBOARD, 0x30B0C7, _("Teclados y mouse"), in_s, true, open_cb, (void *)PG_BTIN);
+
     g = group(p, _("TECLADO BLUETOOTH"));
     row_switch(g, AOS_SYM_KEYBOARD, 0x5E5CE6, _("Teclado Bluetooth"), aos_hal_bt_keyboard_enabled(), bt_kbd_cb);
     if (aos_hal_bt_keyboard_enabled()) {
@@ -353,6 +363,105 @@ static void build_bt(lv_obj_t *p)
     }
     note(p, _("La placa como teclado, mouse y teclas de medios de una computadora: se empareja desde los ajustes de Bluetooth de la Mac o la PC, y el Macro pad y las apps mandan las teclas por ahí cuando no hay un cable USB. El teléfono sigue conectado."));
 }
+
+/* ---- Bluetooth keyboards and mice for the board ---- */
+
+static aos_bt_input_found_t s_bi_found[12];
+static aos_bt_input_t s_bi[AOS_BT_INPUT_MAX];
+static bool s_bi_looking;           /* this page asked for the scan */
+
+static int bi_key(void)
+{
+    aos_bt_input_found_t f[12];
+    aos_bt_input_t in[AOS_BT_INPUT_MAX];
+    int nf = aos_hal_bt_input_found(f, 12), n = aos_hal_bt_input_list(in, AOS_BT_INPUT_MAX);
+    int k = nf * 7 + n + aos_hal_bt_input_scanning() * 101 + aos_hal_bt_enabled() * 211;
+    for (int i = 0; i < nf; i++) for (const char *p = f[i].name; *p; p++) k = k * 31 + *p;
+    for (int i = 0; i < n; i++) k = k * 31 + (int)in[i].state * 131 + in[i].battery + (int)in[i].pin;
+    return k;
+}
+
+/* left without choosing: the radio is not kept listening */
+static void bi_leave(void)
+{
+    if (!s_bi_looking) return;
+    s_bi_looking = false;
+    aos_hal_bt_input_scan(false);
+}
+
+static void bi_scan_cb(lv_event_t *e) { (void)e; s_bi_looking = aos_hal_bt_input_scan(true); }
+static void bi_on_cb(lv_event_t *e) { (void)e; aos_hal_bt_enable(true); }
+static void bi_add_cb(lv_event_t *e)
+{
+    const aos_bt_input_found_t *f = &s_bi_found[(intptr_t)lv_event_get_user_data(e)];
+    s_bi_looking = false;
+    aos_hal_bt_input_add(f);        /* it ends the scan too */
+}
+static void bi_dev_cb(lv_event_t *e)
+{
+    const aos_bt_input_t *d = &s_bi[(intptr_t)lv_event_get_user_data(e)];
+    if (!second_tap(e, _("Tocá otra vez para olvidarlo"))) return;
+    aos_hal_bt_input_forget(d->addr, d->addr_type);
+}
+
+static const char *bi_kind(uint16_t looks)
+{
+    return looks == 0x03C1 ? _("teclado") : looks == 0x03C2 ? _("mouse") : looks == 0x03C3 || looks == 0x03C4 ? _("joystick") : "";
+}
+
+static void build_btin(lv_obj_t *p)
+{
+    char v[64], name[64];
+    U.bi_shown = bi_key();
+    if (!aos_hal_bt_enabled()) {
+        action_row(group(p, NULL), _("Prender el Bluetooth"), AOS_C_ACCENT, bi_on_cb);
+        note(p, _("Los teclados y mouse Bluetooth necesitan el Bluetooth de la placa prendido."));
+        return;
+    }
+    int n = aos_hal_bt_input_list(s_bi, AOS_BT_INPUT_MAX);
+    bool failed = false, lost = false;
+    if (n) {
+        lv_obj_t *g = group(p, _("AGREGADOS"));
+        for (int i = 0; i < n; i++) {
+            const aos_bt_input_t *d = &s_bi[i];
+            if (d->state == AOS_BT_INPUT_READY && d->battery >= 0) snprintf(v, sizeof v, "%d %%", d->battery);
+            else snprintf(v, sizeof v, "%s", d->state == AOS_BT_INPUT_READY ? _("conectado")
+                          : d->state == AOS_BT_INPUT_AWAY ? _("dormido") : d->state == AOS_BT_INPUT_FAILED ? _("no se pudo")
+                          : d->state == AOS_BT_INPUT_PIN ? _("esperando el código") : _("conectando"));
+            failed |= d->state == AOS_BT_INPUT_FAILED && !d->lost;
+            lost |= d->lost;
+            row(g, NULL, 0, bt_safe(name, sizeof name, d->name), v, false, bi_dev_cb, (void *)(intptr_t)i);
+        }
+        for (int i = 0; i < n; i++)
+            if (s_bi[i].state == AOS_BT_INPUT_PIN) {
+                lv_obj_t *c = group(p, NULL);
+                lv_obj_set_style_pad_all(c, 24, 0);
+                lv_obj_set_flex_align(c, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+                aos_label(c, _("Escribí en el teclado"), aos_font_body, AOS_C_DIM);
+                snprintf(v, sizeof v, "%06u", (unsigned)s_bi[i].pin);
+                aos_label(c, v, aos_font_large, AOS_C_TEXT);
+                aos_label(c, _("y después Enter"), aos_font_body, AOS_C_DIM);
+            }
+        if (failed) note(p, _("No se pudo conectar: ponelo otra vez en modo de emparejar y buscalo de nuevo."));
+        if (lost) note(p, _("Ya no tiene la clave de esta placa, porque se emparejó con otro equipo. Hay que agregarlo de nuevo."));
+        if (!failed && !lost) note(p, _("Uno dormido vuelve solo al moverlo o tocar una tecla. Tocá su nombre para olvidarlo."));
+    }
+    if (!aos_hal_bt_input_scanning()) {
+        action_row(group(p, NULL), n ? _("Buscar otro") : _("Buscar"), AOS_C_ACCENT, bi_scan_cb);
+        note(p, _("Ponelo en modo de emparejar: casi siempre es un botón que se deja apretado hasta que la luz parpadea rápido. Sirven los que son Bluetooth LE (4.0 o más nuevo); los más viejos no aparecen."));
+        return;
+    }
+    int nf = aos_hal_bt_input_found(s_bi_found, 12);
+    lv_obj_t *g = group(p, _("BUSCANDO"));
+    for (int i = 0; i < nf; i++) {
+        const char *k = bi_kind(s_bi_found[i].appearance);
+        row(g, NULL, 0, s_bi_found[i].name[0] ? bt_safe(name, sizeof name, s_bi_found[i].name) : _("Sin nombre"), k, true, bi_add_cb,
+            (void *)(intptr_t)i);
+    }
+    if (!nf) row(g, NULL, 0, _("Todavía ninguno"), NULL, false, NULL, NULL);
+    note(p, _("Tocá el tuyo para agregarlo."));
+}
+
 static void wifi_sw_cb(lv_event_t *e) { aos_hal_net_enable(lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED)); }
 static void edit_home_cb(lv_event_t *e) { aos_ui_edit_home(); }
 
@@ -3547,6 +3656,7 @@ static void fill(lv_obj_t *col, int pg, bool back)
     case PG_ABOUT: build_about(col); break;
     case PG_USB: build_usb(col); break;
     case PG_BT: build_bt(col); break;
+    case PG_BTIN: build_btin(col); break;
     case PG_STORAGE: build_storage(col); break;
     case PG_UPDATE: build_update(col); break;
     case PG_BACKUP: build_backup(col); break;
@@ -3640,6 +3750,8 @@ static void timer_cb(lv_timer_t *t)
     int pg = U.land ? U.selected : U.depth ? U.stack[U.depth - 1] : PG_ROOT;
     if (pg == PG_WIFI && U.ap_shown != ap_key() && !U.overlay && !U.armed) build(pg);   /* the access point came up or down */
     if (pg == PG_BT && U.bt_shown != bt_key() && !U.overlay && !U.armed) build(pg);     /* a phone or a computer came or went */
+    if (pg == PG_BTIN && U.bi_shown != bi_key() && !U.overlay && !U.armed) build(pg);   /* a device heard, added, gone */
+    if (pg != PG_BTIN) bi_leave();
     if (pg == PG_PORTAL && U.pt_shown != portal_key() && !U.overlay && !U.armed) build(pg);   /* another network */
     if ((pg == PG_NETS || pg == PG_ETH) && U.nets_shown != nets_key() && !U.overlay && !U.armed) build(pg);   /* a cable, a link */
     if (pg == PG_STORAGE && U.st_shown != S.gen && !U.overlay) build(pg);   /* the count moved on */
@@ -3692,7 +3804,7 @@ static void settings_show(aos_app_t *self, void *inst)
         { "network", PG_NETS }, { "ethernet", PG_ETH }, { "wifi", PG_WIFI }, { "display", PG_DISPLAY }, { "sound", PG_SOUND }, { "wallpaper", PG_WALL },
         { "expansion", PG_EXP }, { "language", PG_LANG }, { "time", PG_TIME }, { "about", PG_ABOUT },
         { "usb", PG_USB }, { "storage", PG_STORAGE }, { "update", PG_UPDATE }, { "backup", PG_BACKUP }, { "diag", PG_DIAG },
-        { "lock", PG_LOCK }, { "bluetooth", PG_BT }, { "developer", PG_DEV }, { "portal", PG_PORTAL },
+        { "lock", PG_LOCK }, { "bluetooth", PG_BT }, { "bt_input", PG_BTIN }, { "developer", PG_DEV }, { "portal", PG_PORTAL },
         { "accessibility", PG_A11Y },
     };
     for (size_t i = 0; i < sizeof K / sizeof K[0]; i++) {

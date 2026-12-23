@@ -396,7 +396,7 @@ static icon_reg_t *reg_find(const char *id)
     return NULL;
 }
 
-bool aos_icon_set_ops(const aos_app_t *app, const uint8_t *ops, size_t len)
+static bool set_ops(const aos_app_t *app, const uint8_t *ops, size_t len, bool say)
 {
     const char *id = app ? app->desc.id : NULL;
     if (!id || !id[0]) {
@@ -435,9 +435,12 @@ bool aos_icon_set_ops(const aos_app_t *app, const uint8_t *ops, size_t len)
     snprintf(e->id, sizeof(e->id), "%s", id);
     memcpy(e->ops, ops, len);
     e->len = (uint16_t)len;
-    aos_hal_log("icon", "%s brought its icon: %u bytes, %d shapes", id, (unsigned)len, shapes);
+    if (say) aos_hal_log("icon", "%s brought its icon: %u bytes, %d shapes", id, (unsigned)len, shapes);
     return true;
 }
+
+bool aos_icon_set_ops(const aos_app_t *app, const uint8_t *ops, size_t len) { return set_ops(app, ops, len, true); }
+bool aos_icon_set_ops_quiet(const aos_app_t *app, const uint8_t *ops, size_t len) { return set_ops(app, ops, len, false); }
 
 void aos_icon_clear_ops(const char *id)
 {
