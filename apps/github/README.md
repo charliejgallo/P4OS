@@ -6,8 +6,7 @@ public and with a token of yours for the rest.
 
 **It is not GitHub's app** and has no relation with that company: it uses its
 public REST API and none of its logos. GitHub is a trademark of GitHub, Inc.
-"Ramas" (branches) is a working name: it is `GH_NAME` in `main/gh_ui.h` and
-the name in `web/github.js`.
+"Ramas" is Spanish for branches, and stays the same in every language.
 
 ![A repository and its README](../../docs/img/app-github.png)
 ![An issue](../../docs/img/app-github-issue.png)
