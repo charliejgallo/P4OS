@@ -1,0 +1,207 @@
+# amoledos-lang 1   es -> fr
+# web.github.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/github/web/github.js:52
+recién	à l'instant
+
+#: apps/github/web/github.js:53
+hace %d min	il y a %d min
+
+#: apps/github/web/github.js:54
+hace %d h	il y a %d h
+
+#: apps/github/web/github.js:55
+hace %d d	il y a %d j
+
+#: apps/github/web/github.js:65
+La aplicación no está abierta en la placa, y es ella la que contesta.	L'app n'est pas ouverte sur la carte, et c'est elle qui répond.
+
+#: apps/github/web/github.js:66
+Abrirla	L'ouvrir
+
+#: apps/github/web/github.js:67
+Repositorios de GitHub en la placa. No es una aplicación de GitHub.	Les dépôts de GitHub sur la carte. Ce n'est pas une app de GitHub.
+
+#: apps/github/web/github.js:75
+dueño/nombre, o su dirección	propriétaire/nom, ou son adresse
+
+#: apps/github/web/github.js:78
+Falta el dueño y el nombre, como en su dirección	Il manque le propriétaire et le nom, comme dans l'adresse
+
+#: apps/github/web/github.js:84
+Favoritos	Favoris
+
+#: apps/github/web/github.js:84
+Agregar	Ajouter
+
+#: apps/github/web/github.js:90
+Falta el token	Il manque le token
+
+#: apps/github/web/github.js:91
+#: apps/github/web/github.js:101
+Eso no es un token de GitHub	Ce n'est pas un token GitHub
+
+#: apps/github/web/github.js:101
+Guardado en la placa	Enregistré sur la carte
+
+#: apps/github/web/github.js:105
+La placa no contestó	La carte n'a pas répondu
+
+#: apps/github/web/github.js:112
+Token	Token
+
+#: apps/github/web/github.js:113
+Esta página no va cifrada: el token pasaría a la vista por tu red. Conviene cargarlo entrando al portal por https.	Cette page n'est pas chiffrée : le token passerait en clair sur ton réseau. Mieux vaut le saisir en entrant dans le portail par https.
+
+#: apps/github/web/github.js:114
+Guardar	Enregistrer
+
+#: apps/github/web/github.js:115
+Se guarda en la placa y no vuelve a salir de ella más que hacia api.github.com. Esta página no puede leerlo.	Il reste sur la carte et n'en sort que vers api.github.com. Cette page ne peut pas le lire.
+
+#: apps/github/web/github.js:116
+Qué permisos darle	Quelles permissions lui donner
+
+#: apps/github/web/github.js:117
+Uno de grano fino, sólo con los repositorios que quieras ver en la placa. Con todo en «Read-only» alcanza para leer; para escribir, «Read and write» en lo que dice al lado.	Un token à granularité fine, avec seulement les dépôts que tu veux voir sur la carte. Tout en « Read-only » suffit pour lire ; pour écrire, « Read and write » là où c'est indiqué.
+
+#: apps/github/web/github.js:119
+lo pone GitHub solo	GitHub le met tout seul
+
+#: apps/github/web/github.js:119
+código, commits, ramas y releases; sólo lectura	code, commits, branches et releases ; lecture seule
+
+#: apps/github/web/github.js:120
+leer; escribir para comentar, abrir y cerrar	lire ; écrire pour commenter, ouvrir et fermer
+
+#: apps/github/web/github.js:120
+leer; escribir para comentar y cerrar	lire ; écrire pour commenter et fermer
+
+#: apps/github/web/github.js:121
+corridas y registros; escribir para relanzar	exécutions et journaux ; écrire pour relancer
+
+#: apps/github/web/github.js:122
+Las notificaciones de la cuenta no se pueden leer con uno de grano fino: piden uno clásico, con «notifications» solamente.	Les notifications du compte ne se lisent pas avec un token à granularité fine : il en faut un classique, avec seulement « notifications ».
+
+#: apps/github/web/github.js:123
+Crear uno en GitHub	En créer un sur GitHub
+
+#: apps/github/web/github.js:126
+Preguntar cómo están	Demander où ils en sont
+
+#: apps/github/web/github.js:127
+Resumen	Résumé
+
+#: apps/github/web/github.js:131
+La última corrida y la última release de cada favorito. Cada pregunta gasta consultas de la hora.	La dernière exécution et la dernière release de chaque favori. Chaque demande consomme des requêtes de l'heure.
+
+#: apps/github/web/github.js:138
+%d abiertos	%d ouvertes
+
+#: apps/github/web/github.js:141
+En curso	En cours
+
+#: apps/github/web/github.js:141
+Bien	Réussie
+
+#: apps/github/web/github.js:141
+Falló	Échouée
+
+#: apps/github/web/github.js:141
+Sin resultado	Sans résultat
+
+#: apps/github/web/github.js:142
+Release %s	Release %s
+
+#: apps/github/web/github.js:143
+Preguntando...	Demande en cours...
+
+#: apps/github/web/github.js:144
+Sin token se preguntan sólo los primeros %d, para no gastar la hora entera.	Sans token, seuls les %d premiers sont demandés, pour ne pas user toute l'heure.
+
+#: apps/github/web/github.js:152
+Con token: 5000 consultas por hora	Avec un token : 5000 requêtes par heure
+
+#: apps/github/web/github.js:152
+Sin cuenta: 60 consultas por hora	Sans compte : 60 requêtes par heure
+
+#: apps/github/web/github.js:153
+Quedan %d de %d consultas hasta las %s	Reste %d requêtes sur %d jusqu'à %s
+
+#: apps/github/web/github.js:156
+#: apps/github/web/github.js:156
+Avisar de este	Avertir pour celui-ci
+
+#: apps/github/web/github.js:157
+#: apps/github/web/github.js:157
+Subir	Monter
+
+#: apps/github/web/github.js:158
+#: apps/github/web/github.js:158
+Abrir en la placa	Ouvrir sur la carte
+
+#: apps/github/web/github.js:159
+#: apps/github/web/github.js:159
+#: apps/github/web/github.js:165
+Quitar	Retirer
+
+#: apps/github/web/github.js:160
+Todavía no hay ninguno.	Il n'y en a pas encore.
+
+#: apps/github/web/github.js:162
+de grano fino	à granularité fine
+
+#: apps/github/web/github.js:162
+clásico	classique
+
+#: apps/github/web/github.js:162
+de otro tipo	d'un autre type
+
+#: apps/github/web/github.js:163
+No hay ninguno: se ve todo lo público. Hace falta para lo privado, los registros de Actions y para escribir.	Il n'y en a pas : on voit tout ce qui est public. Il en faut un pour le privé, les journaux d'Actions et pour écrire.
+
+#: apps/github/web/github.js:164
+Hay uno cargado, %s, de %s.	Il y en a un, %s, de %s.
+
+#: apps/github/web/github.js:164
+Hay uno cargado, %s.	Il y en a un, %s.
+
+#: apps/github/web/github.js:165
+¿Quitar el token de la placa?	Retirer le token de la carte ?
+
+#: apps/github/web/github.js:166
+GitHub no lo acepta: puede estar vencido.	GitHub ne l'accepte pas : il a peut-être expiré.
+
+#: apps/github/web/github.js:174
+cada %d min	toutes les %d min
+
+#: apps/github/web/github.js:177
+Avisos	Avis
+
+#: apps/github/web/github.js:177
+De los favoritos con la campana encendida, aunque la aplicación esté cerrada.	Pour les favoris dont la cloche est allumée, même avec l'app fermée.
+
+#: apps/github/web/github.js:178
+Una corrida falló	Une exécution a échoué
+
+#: apps/github/web/github.js:178
+Una corrida terminó bien	Une exécution a réussi
+
+#: apps/github/web/github.js:178
+Salió una release	Une release est sortie
+
+#: apps/github/web/github.js:179
+Una notificación de tu cuenta	Une notification de ton compte
+
+#: apps/github/web/github.js:180
+Mirar	Regarder
+
+#: apps/github/web/github.js:181
+Está mirando cada %d min.	Regarde toutes les %d min.
+
+#: apps/github/web/github.js:181
+Última vez: %s.	Dernière fois : %s.

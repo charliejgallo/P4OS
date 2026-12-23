@@ -1,0 +1,832 @@
+# amoledos-lang 1   es -> en
+# aos.github.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/github/main/gh_scr_conf.c:51
+Falta escribir el token	The token is missing
+
+#: apps/github/main/gh_scr_conf.c:56
+Eso no es un token de GitHub: empiezan con github_pat_ o ghp_	That is not a GitHub token: they start with github_pat_ or ghp_
+
+#: apps/github/main/gh_scr_conf.c:80
+Quitar el token	Remove the token
+
+#: apps/github/main/gh_scr_conf.c:80
+Se borra de la placa. En GitHub sigue existiendo: si no lo vas a usar más, conviene revocarlo allá.	It is erased from the board. It still exists on GitHub: if you will not use it again, revoke it there.
+
+#: apps/github/main/gh_scr_conf.c:80
+#: apps/github/main/gh_scr_conf.c:171
+Quitar	Remove
+
+#: apps/github/main/gh_scr_conf.c:123
+Se borró lo guardado	What was kept is gone
+
+#: apps/github/main/gh_scr_conf.c:143
+Ajustes	Settings
+
+#: apps/github/main/gh_scr_conf.c:146
+Token de tu cuenta	Your account's token
+
+#: apps/github/main/gh_scr_conf.c:150
+Sin token se ve todo lo público. Hace falta uno para lo privado, los registros de Actions, las notificaciones y para escribir.	Everything public shows without a token. You need one for private repositories, Actions logs, notifications and writing.
+
+#: apps/github/main/gh_scr_conf.c:152
+de grano fino	fine-grained
+
+#: apps/github/main/gh_scr_conf.c:152
+clásico	classic
+
+#: apps/github/main/gh_scr_conf.c:152
+de otro tipo	of another kind
+
+#: apps/github/main/gh_scr_conf.c:153
+Hay uno cargado, %s, de %s.	There is one, %s, of %s.
+
+#: apps/github/main/gh_scr_conf.c:154
+Hay uno cargado, %s.	There is one, %s.
+
+#: apps/github/main/gh_scr_conf.c:159
+Los clásicos valen para todos tus repositorios. Uno de grano fino se puede limitar a unos pocos.	Classic ones work on all your repositories. A fine-grained one can be limited to a few.
+
+#: apps/github/main/gh_scr_conf.c:161
+Otro token, en lugar de ese	Another token, instead of that one
+
+#: apps/github/main/gh_scr_conf.c:161
+github_pat_...	github_pat_...
+
+#: apps/github/main/gh_scr_conf.c:170
+Guardar	Save
+
+#: apps/github/main/gh_scr_conf.c:172
+Crear uno	Create one
+
+#: apps/github/main/gh_scr_conf.c:173
+Es largo para escribirlo acá: en la página del portal se puede pegar. Queda en la placa, no se vuelve a mostrar, y sólo viaja a api.github.com.	It is long to type here: on the portal's page you can paste it. It stays on the board, is never shown again, and only travels to api.github.com.
+
+#: apps/github/main/gh_scr_conf.c:180
+Qué permisos darle	Which permissions to give it
+
+#: apps/github/main/gh_scr_conf.c:183
+Uno de grano fino, sólo con los repositorios que quieras ver acá. Con todo en «Read-only» alcanza para leer, y la aplicación no puede cambiar nada aunque quiera.	A fine-grained one, with only the repositories you want to see here. «Read-only» on everything is enough to read, and then the app cannot change anything even if it wanted to.
+
+#: apps/github/main/gh_scr_conf.c:185
+Lo pone GitHub solo: ver que el repositorio existe.	GitHub adds it by itself: seeing that the repository exists.
+
+#: apps/github/main/gh_scr_conf.c:186
+El código, los commits, las ramas y las releases.	The code, commits, branches and releases.
+
+#: apps/github/main/gh_scr_conf.c:187
+Leerlos. Con «Read and write» se puede comentar, abrir, cerrar y reabrir.	Reading them. With «Read and write» you can comment, open, close and reopen.
+
+#: apps/github/main/gh_scr_conf.c:188
+Leerlos. Con «Read and write» se puede comentar y cerrar.	Reading them. With «Read and write» you can comment and close.
+
+#: apps/github/main/gh_scr_conf.c:189
+Las corridas y sus registros. Con «Read and write» se puede relanzar.	The runs and their logs. With «Read and write» you can rerun them.
+
+#: apps/github/main/gh_scr_conf.c:190
+#: apps/github/main/gh_scr_home.c:166
+#: apps/github/main/gh_scr_list.c:461
+Notificaciones	Notifications
+
+#: apps/github/main/gh_scr_conf.c:190
+GitHub no las da con los de grano fino: piden uno clásico, con «notifications» solamente.	GitHub does not give them to fine-grained tokens: they need a classic one, with just «notifications».
+
+#: apps/github/main/gh_scr_conf.c:193
+Avisos con la aplicación cerrada	Notices with the app closed
+
+#: apps/github/main/gh_scr_conf.c:195
+Sólo de los favoritos que elijas, desde sus tres puntos en la pantalla de inicio.	Only for the favourites you choose, from their three dots on the home screen.
+
+#: apps/github/main/gh_scr_conf.c:196
+Una corrida falló	A run failed
+
+#: apps/github/main/gh_scr_conf.c:197
+Una corrida terminó bien	A run went well
+
+#: apps/github/main/gh_scr_conf.c:198
+Salió una release	A release came out
+
+#: apps/github/main/gh_scr_conf.c:199
+Una notificación de tu cuenta	A notification of your account
+
+#: apps/github/main/gh_scr_conf.c:203
+Cada %d min	Every %d min
+
+#: apps/github/main/gh_scr_conf.c:211
+Mira %d favoritos cada %d min: más seguido se comería las consultas de la hora. Última vez: %s.	Watching %d favourites every %d min: more often would eat the hour's requests. Last time: %s.
+
+#: apps/github/main/gh_scr_conf.c:212
+Mira %d favoritos cada %d min. Última vez: %s.	Watching %d favourites every %d min. Last time: %s.
+
+#: apps/github/main/gh_scr_conf.c:216
+Empezar a mirar al prender la placa	Start watching when the board turns on
+
+#: apps/github/main/gh_scr_conf.c:218
+Lo demás	The rest
+
+#: apps/github/main/gh_scr_conf.c:220
+Mostrar las imágenes de los textos	Show the pictures in texts
+
+#: apps/github/main/gh_scr_conf.c:221
+Se piden al servidor donde estén, que puede no ser GitHub y ve tu dirección de internet.	They are asked from whatever server has them, which may not be GitHub and sees your internet address.
+
+#: apps/github/main/gh_scr_conf.c:222
+Borrar lo guardado	Erase what is kept
+
+#: apps/github/main/gh_scr_conf.c:223
+Las páginas públicas ya vistas, para no pedirlas de nuevo. Lo que se lee con el token no se guarda en la tarjeta.	The public pages already seen, so as not to ask for them again. What is read with the token is not kept on the card.
+
+#: apps/github/main/gh_scr_conf.c:226
+Esta aplicación no es de GitHub ni tiene relación con esa empresa: usa su API pública. GitHub es una marca de GitHub, Inc.	This app is not GitHub's and has no relation with that company: it uses its public API. GitHub is a trademark of GitHub, Inc.
+
+#: apps/github/main/gh_scr_home.c:63
+Falta elegir de qué avisar, en Ajustes	Choose what to be told about, in Settings
+
+#: apps/github/main/gh_scr_home.c:80
+No avisar más de este	No more notices about this one
+
+#: apps/github/main/gh_scr_home.c:80
+Avisar de este	Tell me about this one
+
+#: apps/github/main/gh_scr_home.c:80
+Subir	Move up
+
+#: apps/github/main/gh_scr_home.c:80
+#: apps/github/main/gh_scr_run.c:677
+Bajar	Move down
+
+#: apps/github/main/gh_scr_home.c:80
+!Quitar de favoritos	!Remove from favourites
+
+#: apps/github/main/gh_scr_home.c:100
+Con token: 5000 consultas por hora	With a token: 5000 requests an hour
+
+#: apps/github/main/gh_scr_home.c:100
+Sin cuenta: 60 consultas por hora	No account: 60 requests an hour
+
+#: apps/github/main/gh_scr_home.c:103
+Quedan %d de %d consultas hasta las %s	%d of %d requests left until %s
+
+#: apps/github/main/gh_scr_home.c:104
+Quedan %d de %d consultas	%d of %d requests left
+
+#: apps/github/main/gh_scr_home.c:144
+dueño/nombre, o qué buscar	owner/name, or search
+
+#: apps/github/main/gh_scr_home.c:162
+GitHub no acepta el token cargado: puede estar vencido. Se cambia en Ajustes.	GitHub does not accept the token: it may have expired. Change it in Settings.
+
+#: apps/github/main/gh_scr_home.c:163
+Mis repositorios (%s)	My repositories (%s)
+
+#: apps/github/main/gh_scr_home.c:164
+#: apps/github/main/gh_scr_list.c:459
+Mis repositorios	My repositories
+
+#: apps/github/main/gh_scr_home.c:169
+Favoritos	Favourites
+
+#: apps/github/main/gh_scr_home.c:175
+Abiertos hace poco	Opened recently
+
+#: apps/github/main/gh_scr_home.c:181
+Repositorios de GitHub, en la placa	GitHub repositories, on the board
+
+#: apps/github/main/gh_scr_home.c:182
+Escribí arriba el dueño y el nombre de un repositorio público, como están en su dirección, o palabras para buscarlo. No hace falta una cuenta. Los que marques con la estrella quedan en esta pantalla.	Type above the owner and the name of a public repository, as they are in its address, or words to search for it. No account needed. The ones you mark with the star stay on this screen.
+
+#: apps/github/main/gh_scr_home.c:184
+Esta aplicación no es de GitHub ni tiene relación con esa empresa.	This app is not GitHub's and has no relation with that company.
+
+#: apps/github/main/gh_scr_item.c:102
+Hecho	Done
+
+#: apps/github/main/gh_scr_item.c:184
+cerrarlo	close it
+
+#: apps/github/main/gh_scr_item.c:184
+reabrirlo	reopen it
+
+#: apps/github/main/gh_scr_item.c:188
+Cerrar el pull request #%d sin incorporarlo	Close pull request #%d without merging it
+
+#: apps/github/main/gh_scr_item.c:188
+Cerrar el issue #%d	Close issue #%d
+
+#: apps/github/main/gh_scr_item.c:188
+Reabrir #%d	Reopen #%d
+
+#: apps/github/main/gh_scr_item.c:196
+comentar	comment
+
+#: apps/github/main/gh_scr_item.c:213
+dueño	owner
+
+#: apps/github/main/gh_scr_item.c:213
+del proyecto	project member
+
+#: apps/github/main/gh_scr_item.c:261
+Sin descripción.	No description.
+
+#: apps/github/main/gh_scr_item.c:269
+#: apps/github/main/gh_scr_list.c:516
+Traer más	Load more
+
+#: apps/github/main/gh_scr_item.c:270
+La conversación está cerrada con llave: sólo comentan los del proyecto.	The conversation is locked: only the project's members can comment.
+
+#: apps/github/main/gh_scr_item.c:276
+#: apps/github/main/gh_scr_item.c:561
+#: apps/github/main/gh_scr_run.c:227
+Mandando...	Sending...
+
+#: apps/github/main/gh_scr_item.c:280
+#: apps/github/main/gh_scr_item.c:544
+Comentar	Comment
+
+#: apps/github/main/gh_scr_item.c:281
+#: apps/github/main/gh_ui.c:759
+Cerrar	Close
+
+#: apps/github/main/gh_scr_item.c:281
+Reabrir	Reopen
+
+#: apps/github/main/gh_scr_item.c:296
+Lo aprobó	Approved it
+
+#: apps/github/main/gh_scr_item.c:296
+Pidió cambios	Asked for changes
+
+#: apps/github/main/gh_scr_item.c:297
+Revisión descartada	Review dismissed
+
+#: apps/github/main/gh_scr_item.c:297
+Sin mandar	Not sent
+
+#: apps/github/main/gh_scr_item.c:297
+Comentó	Commented
+
+#: apps/github/main/gh_scr_item.c:304
+Nadie lo revisó todavía.	Nobody has reviewed it yet.
+
+#: apps/github/main/gh_scr_item.c:307
+Sobre el código	On the code
+
+#: apps/github/main/gh_scr_item.c:313
+%.390s, línea %d	%.390s, line %d
+
+#: apps/github/main/gh_scr_item.c:349
+incorporado	merged
+
+#: apps/github/main/gh_scr_item.c:349
+cerrado	closed
+
+#: apps/github/main/gh_scr_item.c:349
+#: apps/github/main/gh_scr_list.c:280
+borrador	draft
+
+#: apps/github/main/gh_scr_item.c:349
+abierto	open
+
+#: apps/github/main/gh_scr_item.c:358
+A cargo de %.200s	Assigned to %.200s
+
+#: apps/github/main/gh_scr_item.c:363
+Hito: %.200s	Milestone: %.200s
+
+#: apps/github/main/gh_scr_item.c:370
+De %.120s a %.120s	From %.120s to %.120s
+
+#: apps/github/main/gh_scr_item.c:377
+choca con la rama de destino	conflicts with the target branch
+
+#: apps/github/main/gh_scr_item.c:380
+Conversación	Conversation
+
+#: apps/github/main/gh_scr_item.c:382
+Cambios (%s)	Changes (%s)
+
+#: apps/github/main/gh_scr_item.c:382
+Cambios	Changes
+
+#: apps/github/main/gh_scr_item.c:384
+Revisiones	Reviews
+
+#: apps/github/main/gh_scr_item.c:390
+Son los primeros 100: el resto se ve en la página de GitHub.	These are the first 100: the rest is on GitHub's page.
+
+#: apps/github/main/gh_scr_item.c:495
+Falta escribir el comentario	The comment is missing
+
+#: apps/github/main/gh_scr_item.c:495
+Falta el título	The title is missing
+
+#: apps/github/main/gh_scr_item.c:500
+Comentar en %s #%d	Comment on %s #%d
+
+#: apps/github/main/gh_scr_item.c:501
+Abrir un issue en %s	Open an issue in %s
+
+#: apps/github/main/gh_scr_item.c:516
+Comentario mandado	Comment sent
+
+#: apps/github/main/gh_scr_item.c:516
+Issue abierto	Issue opened
+
+#: apps/github/main/gh_scr_item.c:537
+Se está mandando. Si salís ahora no vas a ver si llegó.	It is being sent. If you leave now you will not see whether it arrived.
+
+#: apps/github/main/gh_scr_item.c:537
+Lo que escribiste no se mandó y se pierde.	What you wrote was not sent and will be lost.
+
+#: apps/github/main/gh_scr_item.c:537
+Salir igual	Leave anyway
+
+#: apps/github/main/gh_scr_item.c:544
+Issue nuevo	New issue
+
+#: apps/github/main/gh_scr_item.c:553
+Título	Title
+
+#: apps/github/main/gh_scr_item.c:557
+El comentario, en Markdown	The comment, in Markdown
+
+#: apps/github/main/gh_scr_item.c:557
+Qué pasa, en Markdown	What is going on, in Markdown
+
+#: apps/github/main/gh_scr_item.c:562
+#: apps/github/main/gh_ui.c:738
+Mandar	Send
+
+#: apps/github/main/gh_scr_item.c:563
+Antes de mandarlo se muestra qué sale y a dónde.	Before it is sent you see what goes out and where to.
+
+#: apps/github/main/gh_scr_list.c:279
+#: apps/github/main/gh_scr_run.c:728
+previa	pre-release
+
+#: apps/github/main/gh_scr_list.c:283
+%.60s  \xC2\xB7  %s  \xC2\xB7  %d archivo	%.60s  \xC2\xB7  %s  \xC2\xB7  %d file
+
+#: apps/github/main/gh_scr_list.c:283
+%.60s  \xC2\xB7  %s  \xC2\xB7  %d archivos	%.60s  \xC2\xB7  %s  \xC2\xB7  %d files
+
+#: apps/github/main/gh_scr_list.c:304
+piden tu revisión	your review is asked for
+
+#: apps/github/main/gh_scr_list.c:304
+te mencionaron	you were mentioned
+
+#: apps/github/main/gh_scr_list.c:305
+te lo asignaron	assigned to you
+
+#: apps/github/main/gh_scr_list.c:305
+#: apps/github/main/gh_scr_list.c:460
+#: apps/github/main/gh_scr_repo.c:165
+Actions	Actions
+
+#: apps/github/main/gh_scr_list.c:306
+es tuyo	it is yours
+
+#: apps/github/main/gh_scr_list.c:306
+comentaste	you commented
+
+#: apps/github/main/gh_scr_list.c:340
+#: apps/github/main/gh_scr_list.c:383
+Marcar como leída	Mark as read
+
+#: apps/github/main/gh_scr_list.c:383
+Abrir	Open
+
+#: apps/github/main/gh_scr_list.c:418
+Todas las etiquetas	All the labels
+
+#: apps/github/main/gh_scr_list.c:420
+Sólo con la etiqueta	Only with the label
+
+#: apps/github/main/gh_scr_list.c:437
+abrir un issue	open an issue
+
+#: apps/github/main/gh_scr_list.c:444
+Marcar todas como leídas	Mark all as read
+
+#: apps/github/main/gh_scr_list.c:453
+Etiqueta	Label
+
+#: apps/github/main/gh_scr_list.c:459
+Repositorios	Repositories
+
+#: apps/github/main/gh_scr_list.c:459
+#: apps/github/main/gh_scr_repo.c:163
+#: apps/github/main/gh_scr_run.c:748
+Archivos	Files
+
+#: apps/github/main/gh_scr_list.c:459
+#: apps/github/main/gh_scr_repo.c:163
+Commits	Commits
+
+#: apps/github/main/gh_scr_list.c:460
+#: apps/github/main/gh_scr_repo.c:164
+Issues	Issues
+
+#: apps/github/main/gh_scr_list.c:460
+#: apps/github/main/gh_scr_repo.c:164
+Pull requests	Pull requests
+
+#: apps/github/main/gh_scr_list.c:460
+#: apps/github/main/gh_scr_repo.c:165
+Releases	Releases
+
+#: apps/github/main/gh_scr_list.c:461
+Elegir rama	Choose a branch
+
+#: apps/github/main/gh_scr_list.c:479
+Abiertos	Open
+
+#: apps/github/main/gh_scr_list.c:479
+Cerrados	Closed
+
+#: apps/github/main/gh_scr_list.c:479
+Todos	All
+
+#: apps/github/main/gh_scr_list.c:480
+#: apps/github/main/gh_scr_list.c:481
+Todas	All
+
+#: apps/github/main/gh_scr_list.c:480
+Fallidas	Failed
+
+#: apps/github/main/gh_scr_list.c:480
+En curso	Running
+
+#: apps/github/main/gh_scr_list.c:480
+Buenas	Passed
+
+#: apps/github/main/gh_scr_list.c:481
+Sin leer	Unread
+
+#: apps/github/main/gh_scr_list.c:484
+Rama: %.100s	Branch: %.100s
+
+#: apps/github/main/gh_scr_list.c:484
+la principal	the default
+
+#: apps/github/main/gh_scr_list.c:503
+GitHub no deja leer las notificaciones con un token de grano fino. Hace falta uno clásico con el permiso «notifications».	GitHub does not let a fine-grained token read notifications. It takes a classic one with the «notifications» permission.
+
+#: apps/github/main/gh_scr_list.c:509
+No hay nada sin leer.	Nothing unread.
+
+#: apps/github/main/gh_scr_list.c:509
+Ningún repositorio con esas palabras.	No repository with those words.
+
+#: apps/github/main/gh_scr_list.c:510
+No hay corridas así.	No runs like that.
+
+#: apps/github/main/gh_scr_list.c:510
+No publicó ninguna.	It has published none.
+
+#: apps/github/main/gh_scr_list.c:510
+No hay nada.	There is nothing.
+
+#: apps/github/main/gh_scr_list.c:519
+Hay más, pero la lista ya es muy larga: conviene filtrarla.	There is more, but the list is very long already: better filter it.
+
+#: apps/github/main/gh_scr_repo.c:69
+No entran más favoritos	No room for more favourites
+
+#: apps/github/main/gh_scr_repo.c:70
+En favoritos, sólo en esta placa	In favourites, only on this board
+
+#: apps/github/main/gh_scr_repo.c:70
+Fuera de favoritos	Out of favourites
+
+#: apps/github/main/gh_scr_repo.c:128
+privado	private
+
+#: apps/github/main/gh_scr_repo.c:132
+%s copias	%s forks
+
+#: apps/github/main/gh_scr_repo.c:145
+Archivado por su dueño: ya no recibe cambios.	Archived by its owner: it takes no more changes.
+
+#: apps/github/main/gh_scr_repo.c:190
+No tiene README.	It has no README.
+
+#: apps/github/main/gh_scr_repo.c:303
+%s  \xC2\xB7  %s  \xC2\xB7  %d líneas	%s  \xC2\xB7  %s  \xC2\xB7  %d lines
+
+#: apps/github/main/gh_scr_repo.c:323
+No es texto	It is not text
+
+#: apps/github/main/gh_scr_repo.c:324
+Es un archivo binario de %s: acá no hay cómo mostrarlo.	It is a binary file of %s: there is no way to show it here.
+
+#: apps/github/main/gh_scr_repo.c:380
+antes %.390s	was %.390s
+
+#: apps/github/main/gh_scr_repo.c:383
+nuevo	new
+
+#: apps/github/main/gh_scr_repo.c:385
+borrado	deleted
+
+#: apps/github/main/gh_scr_repo.c:387
+sin texto que comparar	no text to compare
+
+#: apps/github/main/gh_scr_repo.c:458
+%d archivo	%d file
+
+#: apps/github/main/gh_scr_repo.c:458
+%d archivos	%d files
+
+#: apps/github/main/gh_scr_repo.c:464
+El anterior	The previous one
+
+#: apps/github/main/gh_scr_repo.c:466
+GitHub manda hasta 300 archivos por vez: puede haber más.	GitHub sends up to 300 files at a time: there may be more.
+
+#: apps/github/main/gh_scr_repo.c:503
+GitHub no manda el detalle de este archivo: es binario, sólo cambió de nombre, o el cambio es demasiado grande.	GitHub does not send this file's detail: it is binary, only its name changed, or the change is too large.
+
+#: apps/github/main/gh_scr_run.c:78
+Relanzada	Rerunning
+
+#: apps/github/main/gh_scr_run.c:138
+relanzar una corrida	rerun it
+
+#: apps/github/main/gh_scr_run.c:142
+Relanzar los trabajos que fallaron	Rerun the failed jobs
+
+#: apps/github/main/gh_scr_run.c:142
+Relanzar la corrida entera	Rerun the whole run
+
+#: apps/github/main/gh_scr_run.c:165
+GitHub da el registro cuando el trabajo termina	GitHub gives the log when the job ends
+
+#: apps/github/main/gh_scr_run.c:193
+Corrida	Run
+
+#: apps/github/main/gh_scr_run.c:213
+Intento %d	Attempt %d
+
+#: apps/github/main/gh_scr_run.c:218
+En curso. Quedan pocas consultas: se actualiza sólo a pedido.	Running. Few requests left: it refreshes only when you ask.
+
+#: apps/github/main/gh_scr_run.c:219
+En curso. Sin token se mira cada dos minutos, para no gastar las consultas de la hora.	Running. Without a token it is checked every two minutes, to spare the hour's requests.
+
+#: apps/github/main/gh_scr_run.c:219
+En curso: se actualiza sola.	Running: it refreshes by itself.
+
+#: apps/github/main/gh_scr_run.c:225
+Ver el commit	See the commit
+
+#: apps/github/main/gh_scr_run.c:229
+Relanzar	Rerun
+
+#: apps/github/main/gh_scr_run.c:230
+Relanzar lo que falló	Rerun what failed
+
+#: apps/github/main/gh_scr_run.c:272
+El registro entero	The whole log
+
+#: apps/github/main/gh_scr_run.c:275
+Todavía no tiene trabajos.	It has no jobs yet.
+
+#: apps/github/main/gh_scr_run.c:400
+1 línea	1 line
+
+#: apps/github/main/gh_scr_run.c:401
+El registro entero: el paso no dejó nada  \xC2\xB7  %d líneas	The whole log: the step left nothing  \xC2\xB7  %d lines
+
+#: apps/github/main/gh_scr_run.c:401
+%d líneas, las últimas	%d lines, the last ones
+
+#: apps/github/main/gh_scr_run.c:401
+%d líneas	%d lines
+
+#: apps/github/main/gh_scr_run.c:406
+El paso	The step
+
+#: apps/github/main/gh_scr_run.c:406
+Todo	All
+
+#: apps/github/main/gh_scr_run.c:422
+El registro viene entero, con lo de todos los pasos: puede tardar.	The log comes whole, with every step's lines: it may take a while.
+
+#: apps/github/main/gh_scr_run.c:426
+GitHub no da los registros sin una cuenta, ni siquiera los de un repositorio público. Alcanza un token de sólo lectura.	GitHub does not give logs without an account, not even a public repository's. A read-only token is enough.
+
+#: apps/github/main/gh_scr_run.c:427
+GitHub borra los registros con el tiempo: a los 90 días, si el dueño no puso otro plazo.	GitHub erases logs in time: after 90 days, unless the owner set another term.
+
+#: apps/github/main/gh_scr_run.c:493
+Cancelada. Lo que llegó queda en la tarjeta: si la pedís de nuevo, sigue desde ahí.	Cancelled. What arrived stays on the card: ask for it again and it goes on from there.
+
+#: apps/github/main/gh_scr_run.c:500
+La dirección no sirve.	The address is no good.
+
+#: apps/github/main/gh_scr_run.c:500
+No se pudo empezar: puede haber otras descargas en marcha.	It could not start: there may be other downloads under way.
+
+#: apps/github/main/gh_scr_run.c:550
+%s ya está en la tarjeta	%s is on the card
+
+#: apps/github/main/gh_scr_run.c:558
+No se pudo escribir en la tarjeta: puede estar llena.	The card could not be written: it may be full.
+
+#: apps/github/main/gh_scr_run.c:560
+Lo que llegó no es lo que GitHub publicó: se borró.	What arrived is not what GitHub published: it was deleted.
+
+#: apps/github/main/gh_scr_run.c:561
+La descarga manda a una dirección que no se sigue: no se bajó nada.	The download leads to an address that is not followed: nothing was downloaded.
+
+#: apps/github/main/gh_scr_run.c:562
+El archivo ya no está donde GitHub dice (404).	The file is no longer where GitHub says (404).
+
+#: apps/github/main/gh_scr_run.c:564
+La dirección de la descarga venció: pedila de nuevo y sigue desde donde quedó.	The download's address expired: ask for it again and it goes on from where it was.
+
+#: apps/github/main/gh_scr_run.c:565
+Se cortó (%d). Pedila de nuevo y sigue desde donde quedó.	It was cut off (%d). Ask for it again and it goes on from where it was.
+
+#: apps/github/main/gh_scr_run.c:663
+Hay otra descarga en marcha	Another download is under way
+
+#: apps/github/main/gh_scr_run.c:674
+Archivo: %s\nTamaño: %s\nDe: GitHub, %s\nA la tarjeta: descargas/%s\n%s%s	File: %s\nSize: %s\nFrom: GitHub, %s\nTo the card: descargas/%s\n%s%s
+
+#: apps/github/main/gh_scr_run.c:675
+Al terminar se compara con la huella que publicó GitHub.	When it ends it is compared with the digest GitHub published.
+
+#: apps/github/main/gh_scr_run.c:675
+GitHub no publicó su huella: sólo se compara el tamaño.	GitHub published no digest: only the size is compared.
+
+#: apps/github/main/gh_scr_run.c:676
+\nYa hay uno con ese nombre: se reemplaza.	\nThere is one with that name already: it is replaced.
+
+#: apps/github/main/gh_scr_run.c:677
+Bajar a la tarjeta	Download to the card
+
+#: apps/github/main/gh_scr_run.c:692
+Preguntando dónde está...	Asking where it is...
+
+#: apps/github/main/gh_scr_run.c:693
+Comprobando que llegó bien...	Checking it arrived well...
+
+#: apps/github/main/gh_scr_run.c:694
+%s de %s  \xC2\xB7  %d KB/s	%s of %s  \xC2\xB7  %d KB/s
+
+#: apps/github/main/gh_scr_run.c:695
+En la tarjeta: descargas/%s	On the card: descargas/%s
+
+#: apps/github/main/gh_scr_run.c:736
+#: apps/github/main/gh_ui.c:711
+#: apps/github/main/gh_ui.c:739
+Cancelar	Cancel
+
+#: apps/github/main/gh_scr_run.c:762
+%s  \xC2\xB7  bajado %s veces	%s  \xC2\xB7  downloaded %s times
+
+#: apps/github/main/gh_ui.c:305
+Pidiendo...	Loading...
+
+#: apps/github/main/gh_ui.c:331
+Se renuevan a las %s.	They renew at %s.
+
+#: apps/github/main/gh_ui.c:334
+GitHub deja hacer 5000 consultas por hora con un token.	GitHub allows 5000 requests an hour with a token.
+
+#: apps/github/main/gh_ui.c:335
+Sin cuenta, GitHub deja hacer 60 consultas por hora desde cada conexión a internet, compartidas entre todos los que la usan. Lo que ya abriste se puede seguir leyendo. Con un token son 5000.	Without an account, GitHub allows 60 requests an hour from each internet connection, shared by everyone who uses it. What you already opened can still be read. With a token it is 5000.
+
+#: apps/github/main/gh_ui.c:339
+GitHub pide esperar %d s.	GitHub asks to wait %d s.
+
+#: apps/github/main/gh_ui.c:342
+Si es privado, GitHub contesta lo mismo: para verlo hace falta un token con permiso.	If it is private, GitHub answers the same: seeing it takes a token with permission.
+
+#: apps/github/main/gh_ui.c:352
+Reintentar	Try again
+
+#: apps/github/main/gh_ui.c:354
+Token	Token
+
+#: apps/github/main/gh_ui.c:362
+Esto es de %s. %s	This is from %s. %s
+
+#: apps/github/main/gh_ui.c:721
+Se manda a	It goes to
+
+#: apps/github/main/gh_ui.c:724
+con esto	with this
+
+#: apps/github/main/gh_ui.c:724
+sin nada más que eso.	with nothing else.
+
+#: apps/github/main/gh_ui.c:736
+Va a tu nombre: %s.	In your name: %s.
+
+#: apps/github/main/gh_ui.c:736
+Va a nombre del dueño del token.	In the name of the token's owner.
+
+#: apps/github/main/gh_ui.c:757
+Esta dirección no se abre en la placa: escaneala con el teléfono.	This address does not open on the board: scan it with your phone.
+
+#: apps/github/main/gh_ui.c:768
+No se pudo llegar a GitHub.	GitHub could not be reached.
+
+#: apps/github/main/gh_ui.c:768
+No hay red.	There is no network.
+
+#: apps/github/main/gh_ui.c:769
+El certificado del servidor no se pudo verificar: no se mandó nada.	The server's certificate could not be verified: nothing was sent.
+
+#: apps/github/main/gh_ui.c:770
+La placa todavía no tiene la hora, y sin ella no se puede verificar el certificado.	The board does not know the time yet, and without it the certificate cannot be verified.
+
+#: apps/github/main/gh_ui.c:771
+GitHub contestó algo que no se entiende.	GitHub answered something that makes no sense.
+
+#: apps/github/main/gh_ui.c:772
+No alcanzó la memoria.	Not enough memory.
+
+#: apps/github/main/gh_ui.c:773
+No quedan consultas en esta hora.	No requests left this hour.
+
+#: apps/github/main/gh_ui.c:774
+Demasiadas consultas seguidas.	Too many requests in a row.
+
+#: apps/github/main/gh_ui.c:775
+GitHub no aceptó el token: puede estar vencido o mal copiado.	GitHub did not accept the token: it may have expired or been copied wrong.
+
+#: apps/github/main/gh_ui.c:775
+Esto pide un token.	This takes a token.
+
+#: apps/github/main/gh_ui.c:776
+El token no tiene permiso para esto.	The token has no permission for this.
+
+#: apps/github/main/gh_ui.c:776
+Esto pide un token, aunque el repositorio sea público.	This takes a token, even though the repository is public.
+
+#: apps/github/main/gh_ui.c:777
+No existe, o no se puede ver.	It does not exist, or cannot be seen.
+
+#: apps/github/main/gh_ui.c:778
+Ya no está disponible.	It is no longer available.
+
+#: apps/github/main/gh_ui.c:779
+GitHub no aceptó el pedido.	GitHub did not accept the request.
+
+#: apps/github/main/gh_ui.c:780
+GitHub tiene un problema en este momento.	GitHub has a problem right now.
+
+#: apps/github/main/gh_ui.c:781
+Es demasiado grande para mostrarlo acá.	It is too large to show here.
+
+#: apps/github/main/gh_ui.c:782
+La respuesta manda a otra dirección que no se sigue.	The answer leads to another address that is not followed.
+
+#: apps/github/main/gh_ui.c:783
+Cancelado.	Cancelled.
+
+#: apps/github/main/gh_ui.c:796
+recién	just now
+
+#: apps/github/main/gh_ui.c:797
+hace %d min	%d min ago
+
+#: apps/github/main/gh_ui.c:798
+hace %d h	%d h ago
+
+#: apps/github/main/gh_ui.c:799
+hace %d d	%d d ago
+
+#: apps/github/main/gh_ui.c:911
+Para %s hace falta un token de tu cuenta. Se carga en Ajustes, acá o en la página del portal.	To %s you need a token of your account. It is entered in Settings, here or on the portal's page.
+
+#: apps/github/main/github.c:48
+Falló en %s	Failed in %s
+
+#: apps/github/main/github.c:48
+Terminó bien en %s	Went well in %s
+
+#: apps/github/main/github.c:48
+Release en %s	Release in %s
+
+#: apps/github/main/md_view.c:203
+imagen	picture
+
+#: apps/github/main/md_view.c:318
+y %d filas más	and %d more rows
+
+#: apps/github/main/md_view.c:431
+Ver más	See more
+
+#: apps/github/main/md_view.c:433
+El texto sigue, pero es demasiado largo para mostrarlo entero.	The text goes on, but it is too long to show whole.
