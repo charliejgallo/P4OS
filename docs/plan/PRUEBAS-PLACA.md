@@ -14,11 +14,18 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       nuevo 1,59. Las 125 apps con su ícono, Lua y Python incluidas. La
       caída de abajo dejó su volcado.
 - [ ] La consola serie entera, y las últimas líneas de un reinicio.
-- [ ] **Mouse Bluetooth** del usuario (tiene que ser BLE): emparejarlo,
-      puntero, rueda y botones; que vuelva después de dormirse y después de
-      reiniciar la placa; el Wi-Fi con él conectado; que el teléfono y el
-      escáner de las apps sigan andando. Hecho: la búsqueda anda en la placa
-      (vio un teclado cerca) y el portal contesta en 16-70 ms mientras busca.
+- [x] **Mouse Bluetooth** (el usuario, un Logitech MX Master: "funciona
+      bien"): conectado a los 1,7 s de elegirlo, cifrado en 0,36 y listo en
+      1 s más; 4 informes, mapa de 140 B, un paquete cada 11,25 ms con
+      latencia 44, batería leída. La computadora del modo teclado siguió
+      conectada a la vez. El primer intento no contestó en 15 s; olvidado y
+      agregado de nuevo, entró. Pilas: `bt_input` 1 792 B libres de 4 096
+      (PSRAM), `nimble_host` 1 588 de 5 120. Queda en el registro un `NVS
+      update operation failed for RPA_REC` de NimBLE: es su tabla de
+      direcciones que cambian, y este mouse tiene una fija.
+- [ ] Ese mouse, que vuelva solo después de dormirse y después de reiniciar
+      la placa; y con el iPhone conectado además (son los tres enlaces del
+      C6).
 - [ ] Un teclado o mouse USB, igual que antes (el lector es el mismo).
 - [ ] **PWM**: un patrón parejo mientras se abre otra app; un servo en el
       PCA9685 con la app atrás; «Prender con la placa» después de
