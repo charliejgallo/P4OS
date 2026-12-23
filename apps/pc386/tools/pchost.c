@@ -22,12 +22,15 @@
  * w<text> run until the text is on the screen (60 s of the PC at most);
  * A<img> another floppy; D<iso> another CD; R the reset button; o off and on
  * again; i the instructions so far, their rate and the disks' bytes;
- * L<fifo> commands from a FIFO, a line each, until a q.
+ * L<fifo> commands from a FIFO, a line each, until a q; P there keeps the
+ * PC as it is, disk included, to go back to: see picture().
  */
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/clonefile.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 #include "../port/p3c.h"
@@ -250,6 +253,47 @@ static void command(const char *s)
     }
 }
 
+/* The PC as it is now, to go back to as many times as wanted: this process
+ * stays behind with it and a copy of the first disk, and a child goes on.
+ * When the child ends (q, or killed) the disk is put back, and with the next
+ * line of the FIFO another child goes on from here; a q ends it all. With -r
+ * they all do the same, instruction by instruction, until told otherwise. */
+static bool picture(int fifo)
+{
+    char keep[1024];
+    p3c_flush();
+    if (s_cf.hd[0]) {
+        snprintf(keep, sizeof keep, "%s.keep", s_cf.hd[0]);
+        unlink(keep);
+        if (clonefile(s_cf.hd[0], keep, 0)) { printf("no copy of the disk: nothing kept\n"); return true; }
+    }
+    for (;;) {
+        fflush(stdout);
+        pid_t p = fork();
+        if (p < 0) { printf("no fork: nothing kept\n"); return true; }
+        if (!p) { printf("going on from the picture, pid %d\n", (int)getpid()); return true; }
+        int st;
+        waitpid(p, &st, 0);
+        if (s_cf.hd[0]) {
+            static uint8_t a[1 << 16], b[1 << 16];
+            int f = open(s_cf.hd[0], O_RDWR), k = open(keep, O_RDONLY);
+            ssize_t n;
+            for (off_t at = 0; (n = pread(k, a, sizeof a, at)) > 0; at += n)
+                if (pread(f, b, (size_t)n, at) != n || memcmp(a, b, (size_t)n)) pwrite(f, a, (size_t)n, at);
+            close(f);
+            close(k);
+        }
+        printf("back at the picture\n");
+        char c, first = 0;
+        for (;;) {
+            if (read(fifo, &c, 1) != 1) { usleep(50000); continue; }
+            if (c == '\n') break;
+            if (!first) first = c;
+        }
+        if (first == 'q') return false;
+    }
+}
+
 /* The commands of a FIFO, a line each, the PC running all the while: to use
  * a system by hand, or by a script that looks at each screen. 'q' ends it.
  * What is typed is never printed: it may be somebody's key. */
@@ -268,7 +312,7 @@ static void live(const char *fifo)
             }
             l[n] = 0;
             n = 0;
-            if (l[0] == 'q') { close(fd); return; }
+            if (l[0] == 'q' || (l[0] == 'P' && !picture(fd))) { close(fd); return; }
             command(l);
             memset(l, 0, sizeof l);
         }
