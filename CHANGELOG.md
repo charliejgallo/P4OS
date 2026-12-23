@@ -11,6 +11,9 @@
   pictures, code, commits and their diff, issues, pull requests, Actions
   and releases; with a token, the private ones, the logs of Actions and
   writing. It is not an official GitHub app.
+- **An app that fills a core no longer restarts the board**: the C6's
+  link and the main loop were taken for dead when their tasks were only
+  waiting for a turn.
 - **ESP-IDF v5.5.7**, pinned, the same for the CI and for builds at home
   (`tools/idf-patches/pin.sh`, docs/BUILDING.md): the releases had been
   built with the CI's rolling v5.5 image, and the board's own builds with

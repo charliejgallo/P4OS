@@ -174,6 +174,12 @@ And two things that restart the board on purpose:
   has not finished 60 s in or the beat stops for 30 s, after logging the
   stage and every task's state. Twice in a row at most. The next boot's
   `GET /api/log?prev=1` says where it hung.
+  Since 2026-12-23 an app that fills core 0 is not taken for a hang: the
+  beat comes from a task of priority 1 there, and PC 386 at 100 % silenced
+  it for 30 s. If that task could run, has run for less than a second since
+  its last beat and LVGL (core 1) was through its handler in the last 10 s,
+  the log says `the main loop has had no turn` once and the board goes on.
+  Blocked, spinning in itself, or with the screen dead too, it restarts.
   On 2026-09-30 it hung again after an OTA, and the watchdog did not fire:
   no network or USB for over 5 minutes, until RESET. Either the whole chip
   stopped, esp_timer included, or the boot did finish and the main loop

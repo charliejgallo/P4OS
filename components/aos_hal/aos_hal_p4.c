@@ -2081,6 +2081,10 @@ int aos_hal_lvgl_core(void) { return 1; }
 
 static uint32_t tick_cb(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
+/* when LVGL last got through its handler: the hang watchdog asks whether the
+ * screen is alive before it calls a silent main loop a hang */
+static volatile uint32_t s_ui_beat_ms;
+
 static void lvgl_task(void *arg)
 {
     for (;;) {
@@ -2088,6 +2092,7 @@ static void lvgl_task(void *arg)
         if (aos_hal_lock(0)) {
             wait = lv_timer_handler();
             aos_hal_unlock();
+            s_ui_beat_ms = tick_cb();
         }
         if (wait < 1) wait = 1;
         if (wait > 20) wait = 20;
@@ -2120,11 +2125,21 @@ static void *json_malloc(size_t n) { return heap_caps_malloc(n, MALLOC_CAP_SPIRA
  * board when the boot has not finished 60 s in or the beat has stopped for
  * 30 s, after writing where it was and what each task was doing. At most
  * twice in a row (a counter in noinit PSRAM), so a fault that is always
- * there leaves the board as it is rather than in a loop. */
+ * there leaves the board as it is rather than in a loop.
+ *
+ * The beat comes from a task of priority 1 on core 0, so an app that fills
+ * that core silences it with nothing wrong (PC 386 at 100 %, 2026-12-23:
+ * restarted at 171 s). A loop that waits for its turn is told apart from a
+ * hung one by its own time: it can run, and has hardly run since its last
+ * beat. That alone is not enough, since a runaway task that also takes the
+ * screen with it looks the same: LVGL must have been through its handler
+ * lately too, or the board restarts as before. */
 #define HANG_MAGIC     0x48414E47u          /* "HANG" */
 #define HANG_BOOT_MS   60000
 #define HANG_BEAT_MS   30000
 #define HANG_TRIES     2
+#define HANG_UI_MS     10000                /* LVGL's silence that counts as a dead screen */
+#define HANG_RAN_US    1000000              /* a loop that ran this much without a beat is stuck in itself */
 
 static EXT_RAM_NOINIT_ATTR struct { uint32_t magic, count; } s_hang;
 static char s_boot_stage[32] = "start";
@@ -2233,6 +2248,8 @@ bool aos_p4_boot_up(void)
 }
 static volatile uint32_t s_beat_ms;
 static volatile bool s_boot_up;
+static TaskHandle_t volatile s_beat_task;   /* the main loop, and what it had run at its last beat */
+static volatile uint32_t s_beat_run_us;
 static int s_hang_at_boot;              /* the count as this boot found it: a healthy run clears s_hang */
 int aos_hal_hang_restarts(void) { return s_hang_at_boot; }
 
@@ -2250,8 +2267,26 @@ void aos_hal_boot_stage(const char *stage)
 
 void aos_hal_alive(void)
 {
+    TaskHandle_t me = xTaskGetCurrentTaskHandle();
+    TaskStatus_t ts;
+    vTaskGetInfo(me, &ts, pdFALSE, eRunning);
+    s_beat_run_us = ts.ulRunTimeCounter;
+    s_beat_task = me;
     s_beat_ms = (uint32_t)(esp_timer_get_time() / 1000);
     s_boot_up = true;
+}
+
+/* The main loop is silent: is it only waiting for its turn, with the screen
+ * alive? (see the watchdog's comment above) */
+static bool beat_starved(uint32_t now)
+{
+    TaskHandle_t t = s_beat_task;
+    /* signed: LVGL beats from the other core, and may have since `now` was read */
+    if (!t || (int32_t)(now - s_ui_beat_ms) > HANG_UI_MS) return false;
+    TaskStatus_t ts;
+    vTaskGetInfo(t, &ts, pdFALSE, eInvalid);
+    if (ts.eCurrentState != eReady && ts.eCurrentState != eRunning) return false;
+    return (uint32_t)ts.ulRunTimeCounter - s_beat_run_us < HANG_RAN_US;
 }
 
 /* Every task and its state, to the log: what the watchdogs write before
@@ -2276,8 +2311,18 @@ static void hang_check(void *arg)
     if (s_hang.magic != HANG_MAGIC) { s_hang.magic = HANG_MAGIC; s_hang.count = 0; }
     const char *why = !s_boot_up && now > HANG_BOOT_MS ? "the boot did not finish"
                     : s_boot_up && now - s_beat_ms > HANG_BEAT_MS ? "the main loop stopped beating" : NULL;
+    static bool starved;                    /* said once each time, not every 5 s */
     if (!why) {
+        if (starved) ESP_LOGW(TAG, "hang watchdog: the main loop is back");
+        starved = false;
         if (s_boot_up && now > 3 * HANG_BOOT_MS) s_hang.count = 0;     /* a healthy run clears the tries */
+        return;
+    }
+    if (s_boot_up && beat_starved(now)) {
+        if (!starved)
+            ESP_LOGW(TAG, "hang watchdog: the main loop has had no turn for %u s: core 0 is full, not hung",
+                     (unsigned)((now - s_beat_ms) / 1000));
+        starved = true;
         return;
     }
     ESP_LOGE(TAG, "hang watchdog: %s, %u s after boot, at stage '%s'", why, (unsigned)(now / 1000), s_boot_stage);

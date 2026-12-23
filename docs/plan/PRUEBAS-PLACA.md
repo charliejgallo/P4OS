@@ -57,9 +57,12 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       prueba; visto después en el core dump): `hang watchdog: the main loop
       stopped beating` a los 171 s. El pulso lo da la tarea `tick` (`main.c`,
       prioridad 1), que estaba lista y sin turno; `lvgl` seguía sana. Con la
-      PC 386 que cede cada 50 ms no debería pasar. `hang_check` sigue sin
-      distinguir una tarea sin turno de un cuelgue, y no alcanza con ignorar
-      a `tick`: una app colgada que tape también a `lvgl` tiene que reiniciar.
+      PC 386 que cede cada 50 ms no debería pasar. Arreglado en
+      `hang_check` (docs/BUILDING.md): si `tick` sólo espera su turno y la
+      pantalla responde, avisa en el registro y sigue; bloqueada, girando
+      sobre sí misma o con `lvgl` también muda, reinicia como antes. Los
+      casos, probados en la Mac. **Falta instalarlo y repetir con la PC 386
+      vieja al 100 %**: tiene que pasar los 3 minutos sin reiniciar.
 - [ ] **DOS y Linux también ceden el núcleo 0 sólo 1 ms por segundo**
       (`ds_run.c`, `lnx_run.c`): con el invitado al 100 %, mDNS, MQTT y los
       avisos de otras apps esperan (la Agenda avisó unos 12 s tarde con la PC
