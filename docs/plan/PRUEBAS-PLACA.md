@@ -23,9 +23,12 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       (PSRAM), `nimble_host` 1 588 de 5 120. Queda en el registro un `NVS
       update operation failed for RPA_REC` de NimBLE: es su tabla de
       direcciones que cambian, y este mouse tiene una fija.
-- [ ] Ese mouse, que vuelva solo después de dormirse y después de reiniciar
-      la placa; y con el iPhone conectado además (son los tres enlaces del
-      C6).
+- [x] **Vuelve solo después de reiniciar la placa**: con la clave guardada,
+      sin emparejar de nuevo, y listo en 1,1 s desde que apareció. Apareció a
+      los 98,7 s de prendida (la placa lo esperaba desde los 4,8): dormido,
+      parece, hasta que lo movieron.
+- [ ] Ese mouse, que vuelva después de dormirse con la placa prendida; y con
+      el iPhone conectado además (son los tres enlaces del C6).
 - [ ] Un teclado o mouse USB, igual que antes (el lector es el mismo).
 - [ ] **PWM**: un patrón parejo mientras se abre otra app; un servo en el
       PCA9685 con la app atrás; «Prender con la placa» después de
