@@ -1386,6 +1386,7 @@ static void on_reset(int reason)
     ESP_LOGE(TAG, "the host restarted (%d)", reason);
     limpiar_conexion();
     aos_ble_scan_reset();
+    aos_ble_input_reset();
 }
 
 uint8_t aos_ble_own_addr_type(void) { return s_addr_type; }
@@ -1400,6 +1401,7 @@ static void on_sync(void)
     advertise();
     diag_scan();
     aos_ble_scan_synced();
+    aos_ble_input_synced();
 }
 
 static void host_task(void *param)
@@ -1432,6 +1434,7 @@ bool aos_ble_start(void)
 
     aos_ble_hid_register();        /* the keyboard mode's services, if it is on */
     aos_ble_scan_init();           /* the apps' scanner and GATT client (aos_ble_scan.c) */
+    aos_ble_input_init();          /* the board's own keyboards and mice (aos_ble_input.c) */
     s_sec_co_ok = ble_npl_callout_init(&s_sec_co, nimble_port_get_dflt_eventq(), sec_check, NULL) == 0;
 
     ble_hs_cfg.reset_cb = on_reset;
@@ -1482,6 +1485,7 @@ void aos_ble_stop(void)
         s_sec_co_ok = false;
     }
     aos_ble_scan_deinit();
+    aos_ble_input_deinit();
     int rc = nimble_port_stop();
     if (rc == 0) {
         esp_err_t e = nimble_port_deinit();
@@ -1668,6 +1672,12 @@ bool aos_ble_phone_battery(int *percent)
     return true;
 }
 
+/* a bond of the apps' devices or of the board's keyboards and mice */
+static bool device_bond(const ble_addr_t *a)
+{
+    return aos_ble_scan_is_device_bond(a->type, a->val) || aos_ble_input_is_bond(a->type, a->val);
+}
+
 bool aos_ble_bonded(void)
 {
     if (!s_running) {
@@ -1686,7 +1696,7 @@ bool aos_ble_bonded(void)
         return false;
     }
     for (int i = 0; i < n; i++) {
-        if (!aos_ble_scan_is_device_bond(peers[i].type, peers[i].val)) count++;
+        if (!device_bond(&peers[i])) count++;
     }
     aos_hal_pref_set_i32("bt_bond", count > 0 ? 1 : 0);
     return count > 0;
@@ -1707,7 +1717,7 @@ void aos_ble_forget(void)
     int n = 0;
     if (ble_store_util_bonded_peers(peers, &n, MYNEWT_VAL(BLE_STORE_MAX_BONDS)) == 0) {
         for (int i = 0; i < n; i++) {
-            if (!aos_ble_scan_is_device_bond(peers[i].type, peers[i].val)) ble_store_util_delete_peer(&peers[i]);
+            if (!device_bond(&peers[i])) ble_store_util_delete_peer(&peers[i]);
         }
     } else {
         ble_store_clear();

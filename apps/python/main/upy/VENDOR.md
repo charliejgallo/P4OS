@@ -16,5 +16,7 @@ filesystem, `main/mod_card.c`), without its `sys.stdin/stdout/stderr`
 (the app's console has them, `main/mod_p4.c`) and with `<sys/poll.h>`
 (the IDF has no `<poll.h>`); `port/mphalport.c` left
 out (the app has its own console); `lib/libm_dbl/thumb_vfp_sqrt.c` left
-out (ARM).
+out (ARM); `py/asmrv32.c`, `emitnative.c` and `nativeglue.c` call
+`p4py_native_poll()` now and then from a native loop
+(`tools/patch_native.py`).
 Do not edit by hand: run the script.

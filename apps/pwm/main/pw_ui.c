@@ -169,7 +169,7 @@ static void power_cb(lv_event_t *e)
     pw_ch_t *h = pw_cur();
     if (!h) return;
     bool on = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
-    if (!pw_set_on(h, on) && on && h->err[0]) aos_ui_toast(h->err, 2500);
+    if (!pw_set_on(h, on) && on && pw_err(h)[0]) aos_ui_toast(h->err, 2500);
     pw_ui_refresh();
 }
 
@@ -304,7 +304,7 @@ static void chip_fill(int i)
     lv_label_set_text(mode, h->c.pat != PW_P_NONE ? pw_pat_name(h->c.pat) : pw_mode_name(h->c.mode));
     lv_obj_set_style_text_color(mode, col, 0);
     bool on = pw_hw_on(h);
-    lv_obj_set_style_bg_color(lv_obj_get_child(c, 2), on ? AOS_C_GREEN : h->err[0] ? AOS_C_RED : AOS_C_CARD2, 0);
+    lv_obj_set_style_bg_color(lv_obj_get_child(c, 2), on ? AOS_C_GREEN : pw_err(h)[0] ? AOS_C_RED : AOS_C_CARD2, 0);
     pw_g->chip_txt[i][0] = 0;
     chip_value(i);
     lv_obj_t *pin = lv_obj_get_child(c, 4);
@@ -607,7 +607,7 @@ void pw_ui_refresh(void)
     enable(g->dec_dn, g->target == PW_T_FREQ);
     enable(g->dec_up, g->target == PW_T_FREQ);
 
-    lv_label_set_text(g->err_lbl, h->err);
+    lv_label_set_text(g->err_lbl, pw_err(h));
     if (h->err[0]) lv_obj_remove_flag(g->err_lbl, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(g->err_lbl, LV_OBJ_FLAG_HIDDEN);
 

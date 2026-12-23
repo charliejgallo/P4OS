@@ -219,10 +219,12 @@ static void scan_apply(void)
     if (!ble_hs_synced()) return;
     bool want = s_scan_want && !s_connecting;
     if (!want) {
-        if (ble_gap_disc_active()) ble_gap_disc_cancel();
+        if (s_scanning && ble_gap_disc_active()) ble_gap_disc_cancel();
         s_scanning = false;
+        aos_ble_input_resume();
         return;
     }
+    if (!s_scanning && aos_ble_input_yield()) return;   /* kicked again when the air is free */
     if (ble_gap_disc_active()) {
         if (!s_scan_restart) return;
         ble_gap_disc_cancel();
@@ -814,6 +816,10 @@ static void run(struct ble_npl_event *ev)
         bool next_is_gatt = any && s_cmd[s_cmd_r % CMD_RING].op >= CMD_READ;
         unlock();
         if (!any || (next_is_gatt && !gatt_free)) break;
+        lock();
+        bool next_connects = s_cmd[s_cmd_r % CMD_RING].op == CMD_CONNECT;
+        unlock();
+        if (next_connects && !s_connecting && aos_ble_input_yield()) return;
         if (!cmd_pop(&c)) break;
         switch (c.op) {
         case CMD_SCAN:
@@ -900,6 +906,18 @@ static void run(struct ble_npl_event *ev)
     }
     scan_apply();
 }
+
+bool aos_ble_scan_busy(void)
+{
+    if (s_scan_want || s_connecting) return true;
+    if (!s_mx || !s_cmd) return false;
+    lock();
+    bool connects = s_cmd_r != s_cmd_w && s_cmd[s_cmd_r % CMD_RING].op == CMD_CONNECT;
+    unlock();
+    return connects;
+}
+
+void aos_ble_scan_kick(void) { kick(); }
 
 static void kick(void)
 {

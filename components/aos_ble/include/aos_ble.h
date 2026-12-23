@@ -99,6 +99,18 @@ void aos_ble_scan_reset(void);
 /* a bond made by the apps' GATT client, not the phone's or the computer's */
 bool aos_ble_scan_is_device_bond(uint8_t type, const uint8_t val[6]);  /* NimBLE's order */
 void aos_ble_scan_bonds_cleared(void);  /* every bond erased at once */
+bool aos_ble_scan_busy(void);       /* an app is scanning or connecting: the air is its */
+void aos_ble_scan_kick(void);       /* its loop again: the air may be free now */
+
+/* the keyboards and mice the board uses (aos_ble_input.c): between it,
+ * aos_ble.c and aos_ble_scan.c, all on NimBLE's task */
+void aos_ble_input_init(void);
+void aos_ble_input_deinit(void);
+void aos_ble_input_synced(void);
+void aos_ble_input_reset(void);
+bool aos_ble_input_is_bond(uint8_t type, const uint8_t val[6]);
+bool aos_ble_input_yield(void);     /* an app needs the air; true: not yet, aos_ble_scan_kick() will say */
+void aos_ble_input_resume(void);
 
 
 #ifdef __cplusplus

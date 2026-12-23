@@ -188,6 +188,9 @@ EXTRA_SYMBOLS = [
     # of RAM)
     "strtoull", "lroundf", "heap_caps_calloc",
     "__ashldi3", "__lshrdi3", "__floatdisf", "__floatundisf",
+    # counting bits: this RISC-V has no instruction for them (MicroPython's
+    # native code, 2026-12-22)
+    "__popcountsi2", "__clzsi2", "__ctzsi2",
 ]
 
 # Symbols that are never exported: internals of the compiler, of the linker or

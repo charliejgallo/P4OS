@@ -392,3 +392,12 @@ Con fades del LEDC: el hardware va de un punto al siguiente.	Mit LEDC-Fades: die
 
 #: apps/pwm/main/pw_ui.c:648
 La app escribe el valor cada 20 ms.	Die App schreibt den Wert alle 20 ms.
+
+#: apps/pwm/main/pw_sheets.c
+No entran más apps que arranquen con la placa	Kein Platz für weitere Apps, die mit dem Board starten
+
+#: apps/pwm/main/pw_sheets.c
+Prender con la placa	Mit dem Board einschalten
+
+#: apps/pwm/main/pw_sheets.c
+Después de un corte o de una actualización, las salidas que estaban encendidas vuelven solas, sin abrir la app. Ojo con lo que tengan conectado.	Nach einem Stromausfall oder Update gehen die Ausgänge, die an waren, von selbst wieder an, ohne die App zu öffnen. Achte darauf, was angeschlossen ist.

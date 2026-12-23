@@ -235,10 +235,45 @@ it: 28 ms; `retro_hw` would put the PPA there), and `marquesina.py`, all of
 it through framebuf, ~16; 8 MB in one `bytearray` and a dict of
 50,000 strings with the heap growing to fit.
 
+## Machine code
+
+Since the 0.42.0 firmware, which lends memory to run it from
+(`aos_hal_exec_alloc`, PSRAM), a function can be compiled to RISC-V
+instead of bytecode:
+
+```python
+import micropython
+
+@micropython.native          # any function; the same Python, faster
+def total(n):
+    s = 0
+    for i in range(n):
+        s += i
+    return s
+
+@micropython.viper           # machine integers and pointers: 32 bits, that wrap
+def fill(buf: ptr8, n: int, v: int):
+    for i in range(n):
+        buf[i] = v
+```
+
+- On the board: `native` runs 1.3 to 2.4 times as fast as the bytecode
+  (`fib(22)` 115 ms, 199 before), `viper` 34 times in a loop of integers.
+- `viper`'s `ptr8`, `ptr16` and `ptr32` write where they are told: a wrong
+  one can crash the board, as in C.
+- A loop of these gives the core back and hears Stop, as the bytecode's do:
+  `tools/patch_native.py` adds the check to MicroPython's emitter.
+- The code of a function stays until the interpreter stops, 1 MB in all.
+- `.mpy` files made with `mpy-cross -march=rv32imc` load too, native ones
+  included. Those were compiled without that check, so a loop of theirs that
+  never ends cannot be stopped and ends in the board restarting. Modules
+  written in C that pass `float`s (not `double`s) to the interpreter do not
+  fit: the P4's calls take them in float registers.
+- The simulator is not a RISC-V: there both decorators are a SyntaxError.
+
 ## Waiting for the firmware
 
-In `docs/internal/HANDOFF-NUEVAS-APPS.md`: memory to run native code from
-(`@micropython.native`, `viper`, native `.mpy`), the connection's API made
+In `docs/internal/HANDOFF-NUEVAS-APPS.md`: the connection's API made
 public with STARTTLS, UDP and servers.
 
 Done in the 0.15.0 firmware: a module is no longer unloaded while another

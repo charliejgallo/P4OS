@@ -103,6 +103,14 @@ void IRAM_ATTR aos_p4_logring_panic_add(const char *text, size_t len)
     Cache_WriteBack_Addr(CACHE_MAP_L1_DCACHE, (uint32_t)&s_nr, sizeof s_nr);
     Cache_WriteBack_Addr(CACHE_MAP_L2_CACHE, (uint32_t)&s_nr, sizeof s_nr);
 }
+
+/* A byte of the ring, with no mutex, for the console's last words
+ * (aos_p4_console_flush); returns how many bytes there are in all. */
+size_t IRAM_ATTR aos_p4_logring_raw(size_t at, char *c)
+{
+    if (c) *c = s_nr.data[at % RING_BYTES];
+    return s_total;
+}
 #endif
 
 size_t aos_hal_log_total(void) { return s_total; }

@@ -819,9 +819,10 @@ bool aos_ui_start_hidden(const char *id)
         return false;
     }
     if (app->running) return true;
-    /* KEEP alone gets no ticks while hidden: nothing would run */
-    if (!(app->desc.flags & AOS_APP_FLAG_BACKGROUND)) {
-        aos_hal_log("ui", "%s does not run hidden (no AOS_APP_FLAG_BACKGROUND): not started", id);
+    /* KEEP alone gets no ticks while hidden: one that asked to start with
+     * the board has threads or timers of its own (PWM, CAN) */
+    if (!(app->desc.flags & (AOS_APP_FLAG_BACKGROUND | AOS_APP_FLAG_KEEP))) {
+        aos_hal_log("ui", "%s does not run hidden (no AOS_APP_FLAG_BACKGROUND nor KEEP): not started", id);
         return false;
     }
     /* what it claims and translates while it builds is its own, as in aos_ui_open() */

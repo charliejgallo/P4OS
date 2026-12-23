@@ -10,6 +10,13 @@
 /* Ctrl-C is the app's Stop button (p4py_interrupt), not a character */
 static inline void mp_hal_set_interrupt_char(int c) { (void)c; }
 
+/* code just written, about to run (py/emitglue.c asks) */
+#ifndef AOS_SIM
+#include <stddef.h>
+void aos_hal_exec_sync(const void *p, size_t n);
+#define MP_HAL_CLEAN_DCACHE(p, n) aos_hal_exec_sync((p), (n))
+#endif
+
 /* os.urandom(): the chip's generator */
 #include <stddef.h>
 void mp_hal_get_random(size_t n, void *buf);

@@ -151,9 +151,24 @@ void p4py_vm_hook(void);
 #define MICROPY_PY_OS_UNAME                 (1)
 #define MICROPY_PY_OS_URANDOM               (1)
 #define MICROPY_PY_OS_SEP                   (1)
-/* precompiled modules (.mpy, from mpy-cross): bytecode only for now, native
- * code needs memory the firmware can execute from */
+/* precompiled modules (.mpy, from mpy-cross) */
 #define MICROPY_PERSISTENT_CODE_LOAD        (1)
+
+/* machine code: @micropython.native, @micropython.viper and native .mpy
+ * (rv32imc). The memory it runs from is the firmware's to give, since
+ * 0.42.0 (aos_hal_exec_alloc), in PSRAM: p4py_rt.c keeps it and frees it
+ * with the interpreter. The simulator is not a RISC-V: none there. */
+#ifndef AOS_SIM
+#define MICROPY_EMIT_RV32                   (1)
+#define MP_STATE_PORT                       MP_STATE_VM     /* its root pointers, as every port has it */
+#define MP_PLAT_ALLOC_EXEC(min_size, ptr, size) p4py_exec_alloc((min_size), (ptr), (size))
+#define MP_PLAT_FREE_EXEC(ptr, size)        p4py_exec_free(ptr)
+#ifndef __ASSEMBLER__
+#include <stddef.h>
+void p4py_exec_alloc(size_t n, void **p, size_t *got);
+void p4py_exec_free(void *p);
+#endif
+#endif
 
 /* Python modules inside the app (frozen/: requests, mip, tls, ssl), found
  * under ".frozen" in sys.path */

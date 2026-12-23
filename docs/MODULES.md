@@ -670,6 +670,13 @@ module servos i2c.ext chip=pca9685 addr=0x40 [freq=50] [osc=25000000] [od=1] [in
 - **The PWM app** offers its outputs after the header's pins, in the pin
   sheet and on the portal's page: a channel can be a header pin or
   "servos 3". PWM, servo and LED modes; no analog level.
+- **With the PWM app hidden** its outputs go on, the patterns too, from a
+  thread of its own (since 0.42.0; before, a servo on a PCA9685 stopped
+  when the app was left, and a pattern stuttered while another app
+  opened), with a glyph in the status bar. In the presets' sheet, "Prender
+  con la placa" brings the outputs that were on back after a power cut or
+  an update: off until it is asked for, since what hangs from them moves by
+  itself. Closing the app from the switcher stops them all.
 - **It is not a sensor.** The sensor service tells it apart by its
   registers at power-on (SUBADR1..3 and ALLCALLADR read E2 E4 E8 E0), never
   offers it as a candidate, and Bus names it. Opened, it stops answering

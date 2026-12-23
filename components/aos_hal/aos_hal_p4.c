@@ -58,6 +58,8 @@
 #include "driver/sdmmc_host.h"
 #include "driver/ppa.h"
 #include "driver/gpio.h"
+#include "hal/uart_ll.h"
+#include "aos_p4_hid_ext.h"
 #include "soc/sdmmc_reg.h"
 #include "soc/sdmmc_struct.h"
 #include "sd_pwr_ctrl_by_on_chip_ldo.h"
@@ -93,9 +95,56 @@ void aos_hal_log(const char *tag, const char *fmt, ...)
     ESP_LOGI(tag ? tag : "aos", "%s", buf);     /* reaches the ring through the hook below */
 }
 
-/* Every ESP_LOG line also goes to the ring, for the portal's log page. The
- * colour codes are dropped there; the console keeps them. */
+/* Every ESP_LOG line goes to the ring, for the portal's log page, without
+ * its colour codes; and from the ring to the serial port, by a thread of its
+ * own.
+ *
+ * Until 2026-12-22 the line was printed on the spot, and at 115200 baud the
+ * console takes 87 us per character: whoever logged waited some 5 ms per
+ * line for a port that is hardly ever read. The boot writes 240 lines, 1.4 s
+ * of its 6.7, and in use it was the LVGL task that waited.
+ *
+ * The thread puts in the UART's FIFO only what fits and sleeps the rest, so
+ * it costs next to nothing. What it has not sent yet when the board restarts
+ * goes out in console_flush(), from esp_restart() and from the panic handler
+ * (aos_panic_p4.c): a board that dies at boot is read by the cable. */
 static vprintf_like_t s_log_prev;
+static TaskHandle_t s_console;
+static size_t s_console_at;                 /* sent so far, as the ring counts */
+#define CONSOLE_FIFO    100                 /* of its 128 bytes; at 115200, 8.7 ms */
+#define CONSOLE_FLUSH   4096                /* the most a restart waits for: 0.35 s */
+
+static void console_thread(void *arg)
+{
+    (void)arg;
+    char out[CONSOLE_FIFO + 1];
+    for (;;) {
+        size_t next = s_console_at, n = 0;
+        uint32_t room = uart_ll_get_txfifo_len(UART_LL_GET_HW(CONFIG_ESP_CONSOLE_UART_NUM));
+        if (room > CONSOLE_FIFO) room = CONSOLE_FIFO;
+        if (room > 16) n = aos_hal_log_read(s_console_at, out, room + 1, &next);
+        if (n) uart_ll_write_txfifo(UART_LL_GET_HW(CONFIG_ESP_CONSOLE_UART_NUM), (const uint8_t *)out, n);
+        s_console_at = next;
+        if (aos_hal_log_total() != s_console_at) vTaskDelay(pdMS_TO_TICKS(8));
+        else ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000));
+    }
+}
+
+/* What is left, waiting for the port. In IRAM and without the ring's mutex:
+ * the panic handler calls it too. */
+void IRAM_ATTR aos_p4_console_flush(void)
+{
+    extern size_t aos_p4_logring_raw(size_t at, char *c);
+    uart_dev_t *u = UART_LL_GET_HW(CONFIG_ESP_CONSOLE_UART_NUM);
+    size_t total = aos_p4_logring_raw(0, NULL);
+    if (total - s_console_at > CONSOLE_FLUSH) s_console_at = total - CONSOLE_FLUSH;
+    for (uint32_t spins = 0; s_console_at < total && spins < 40000000;) {
+        if (uart_ll_get_txfifo_len(u) < 8) { spins++; continue; }
+        char c;
+        aos_p4_logring_raw(s_console_at++, &c);
+        uart_ll_write_txfifo(u, (const uint8_t *)&c, 1);
+    }
+}
 
 static int log_hook(const char *fmt, va_list ap)
 {
@@ -112,7 +161,12 @@ static int log_hook(const char *fmt, va_list ap)
             if (buf[i] == 0x1B) { while (i < l && buf[i] != 'm') i++; continue; }
             clean[k++] = buf[i];
         }
+        if (n >= (int)sizeof buf && k) clean[k - 1] = '\n';      /* cut: still a line */
         aos_logring_add(clean, k);
+    }
+    if (s_console) {
+        xTaskNotifyGive(s_console);
+        return n;
     }
     return s_log_prev ? s_log_prev(fmt, ap) : vprintf(fmt, ap);
 }
@@ -2277,9 +2331,20 @@ static void button_start(void)
     aos_hal_thread_start("button", button_thread, NULL, 6144, 4);
 }
 
+static void console_start(void)
+{
+    s_console_at = aos_hal_log_total();     /* the lines before this were printed as they came */
+    /* above the boot's own priority, so that its output keeps up with it */
+    TaskHandle_t t = NULL;
+    if (xTaskCreatePinnedToCoreWithCaps(console_thread, "console", 3072, NULL, 5, &t, 0, MALLOC_CAP_SPIRAM) != pdPASS) return;
+    s_console = t;
+    esp_register_shutdown_handler(aos_p4_console_flush);
+}
+
 bool aos_hal_init(void)
 {
     s_log_prev = esp_log_set_vprintf(log_hook);
+    ESP_LOGI(TAG, "app_main");      /* its time is what the ROM, the bootloader and ESP-IDF took */
     cJSON_Hooks hooks = { .malloc_fn = json_malloc, .free_fn = heap_caps_free };
     cJSON_InitHooks(&hooks);
     esp_err_t e = nvs_flash_init();
@@ -2289,6 +2354,8 @@ bool aos_hal_init(void)
     }
     void aos_flashop_init(void);
     aos_flashop_init();             /* before the first thread with its stack in PSRAM */
+    console_start();
+    aos_p4_hid_init();              /* keyboards and mice, by USB or Bluetooth */
     hang_start();
     /* Safe boot. The tuning preferences (GET/POST /api/tune: lvbuf, lvrows,
      * fbs, blit_hw) are read at boot, and a wrong one can keep the board
@@ -2457,6 +2524,24 @@ bool aos_hal_thread_start(const char *name, void (*fn)(void *arg), void *arg, ui
 }
 
 void aos_hal_sleep_ms(uint32_t ms) { vTaskDelay(pdMS_TO_TICKS(ms ? ms : 1)); }
+/* As the loader places the apps' .text (aos_dynapp.c, __wrap_esp_elf_malloc)
+ * and makes it visible (esp_elf_adapter.c, esp_elf_arch_flush_code): whole L2
+ * lines of its own, so the invalidation touches nobody else's data. */
+#define EXEC_LINE 128u
+void *aos_hal_exec_alloc(size_t n)
+{
+    if (!n || n > 16u * 1024 * 1024) return NULL;
+    return heap_caps_aligned_alloc(EXEC_LINE, (n + EXEC_LINE - 1) & ~(EXEC_LINE - 1), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+}
+void aos_hal_exec_free(void *p) { heap_caps_free(p); }
+void aos_hal_exec_sync(const void *p, size_t n)
+{
+    if (!p || !n) return;
+    uintptr_t a = (uintptr_t)p & ~(uintptr_t)(EXEC_LINE - 1), e = ((uintptr_t)p + n + EXEC_LINE - 1) & ~(uintptr_t)(EXEC_LINE - 1);
+    esp_cache_msync((void *)a, e - a, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_TYPE_DATA);
+    esp_cache_msync((void *)a, e - a, ESP_CACHE_MSYNC_FLAG_DIR_M2C | ESP_CACHE_MSYNC_FLAG_TYPE_INST);
+}
+
 void *aos_hal_mutex_create(void) { return xSemaphoreCreateRecursiveMutex(); }
 void aos_hal_mutex_lock(void *m) { xSemaphoreTakeRecursive((SemaphoreHandle_t)m, portMAX_DELAY); }
 void aos_hal_mutex_unlock(void *m) { xSemaphoreGiveRecursive((SemaphoreHandle_t)m); }

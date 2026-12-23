@@ -5,6 +5,54 @@ simulador, contra servidores falsos en la Mac. Este archivo junta, en un solo
 lugar, lo que **sólo la placa puede confirmar**, para ir tachando a medida que
 se prueba.
 
+## Arranque, mouse Bluetooth, PWM y CAN atrás, Python nativo (2026-12-22)
+
+Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
+
+- [x] **Arranque**: "up" a los **4,27 s**, antes 6,75. `app_main` termina a
+      los 4,26 (6,68); la búsqueda de apps, 1,33 s (2,13), y con el juego
+      nuevo 1,59. Las 125 apps con su ícono, Lua y Python incluidas. La
+      caída de abajo dejó su volcado.
+- [ ] La consola serie entera, y las últimas líneas de un reinicio.
+- [x] **Mouse Bluetooth** (el usuario, un Logitech MX Master: "funciona
+      bien"): conectado a los 1,7 s de elegirlo, cifrado en 0,36 y listo en
+      1 s más; 4 informes, mapa de 140 B, un paquete cada 11,25 ms con
+      latencia 44, batería leída. La computadora del modo teclado siguió
+      conectada a la vez. El primer intento no contestó en 15 s; olvidado y
+      agregado de nuevo, entró. Pilas: `bt_input` 1 792 B libres de 4 096
+      (PSRAM), `nimble_host` 1 588 de 5 120. Queda en el registro un `NVS
+      update operation failed for RPA_REC` de NimBLE: es su tabla de
+      direcciones que cambian, y este mouse tiene una fija.
+- [x] **Vuelve solo después de reiniciar la placa**: con la clave guardada,
+      sin emparejar de nuevo, y listo en 1,1 s desde que apareció. Apareció a
+      los 98,7 s de prendida (la placa lo esperaba desde los 4,8): dormido,
+      parece, hasta que lo movieron.
+- [ ] Ese mouse, que vuelva después de dormirse con la placa prendida; y con
+      el iPhone conectado además (son los tres enlaces del C6).
+- [ ] Un teclado o mouse USB, igual que antes (el lector es el mismo).
+- [ ] **PWM**: un patrón parejo mientras se abre otra app; un servo en el
+      PCA9685 con la app atrás; «Prender con la placa» después de
+      reiniciar. Abre bien; no se prendió ninguna salida sin saber qué tiene
+      conectado.
+- [ ] **CAN**: grabar, reiniciar la placa y ver que siga en otro archivo.
+      Abre bien; no se conectó.
+- [x] **Python nativo**: la primera vez **reinició la placa** (`pc
+      0x20000000`): una función nativa con `try` no guardaba sus registros,
+      y la primera excepción saltaba a la nada. Arreglado (`0a904f5b`). Once
+      casos dan lo mismo que el bytecode (recursión, bucles, punto flotante,
+      excepciones anidadas, `with`, generadores). `native` va de 1,3 a 2,4
+      veces más rápido (`fib(22)` 115 ms contra 199); `viper`, 34 veces en un
+      bucle de enteros (13,7 ms contra 464). Un `while True` nativo o viper
+      de 8 s se corta con Parar y la placa sigue.
+- [ ] **Mila Kart** (rama `claude/app-karts-b14aca`, `1ad4634c`, sin
+      mergear): anda, sin caídas, y al cerrar vuelve toda la PSRAM (pico 9,2
+      MB). **Lento**: Bahía a 640x360, 11-16 cuadros por segundo (59-87 ms);
+      a 426x240, Óxido 23, Desguace 22, Jardín de a dos 16-18. En el banco
+      (Bahía): 63 ms a 640, 39 a 426, 87 y 56 en pantalla dividida; de los
+      63, 47 son las bandas y 15 la geometría. Pedir RAM interna para la
+      profundidad no paga (62,8). **Armar cada pista tarda 13-18 s**, y 8-12
+      son "what is seen". Falta oírlo y jugarlo a mano.
+
 ## Optimización del firmware (2026-12-21)
 
 - [x] **El reposo no dibuja lo tapado** (`ac7a55f0`): `swdraw` y `lvgl`
@@ -1749,7 +1797,7 @@ Hecho entre el 2026-10-04 y el 2026-10-05 (0.9.0):
       (280 mosaicos, 184 cosas en la lista); 9,1 MB de PSRAM con las cuatro
       torres del comienzo, 8,2 MB libres durante la batalla y 208 KB de RAM
       interna. La interfaz en inglés, el guardado y el paso de sector, bien.
-- [ ] Sin Wi-Fi después de un reinicio por software (visto otra vez el
+- [x] Sin Wi-Fi después de un reinicio por software (visto otra vez el
       2026-10-06, 1 vez en ~140 reinicios seguidos): la interfaz anda, el
       C6 no levanta la red, y no lo arreglan ni apagar y prender el Wi-Fi
       ni los dos reinicios del vigilante de red; el botón de reset (que
@@ -1757,6 +1805,13 @@ Hecho entre el 2026-10-04 y el 2026-10-05 (0.9.0):
       guarda en `/sdcard/logs/sin-red-N.txt` antes de reintentar: la
       próxima vez, leerlo de la tarjeta. **Hay tres, del 2026-10-09**
       (`sin-red-1.txt` a `-3.txt`, ~21 KB cada uno), sin leer todavía.
+      **Cerrado el 2026-12-22**: arreglado en cuatro pasos, y desde el
+      último no volvió a pasar (el usuario; tampoco hay más `sin-red` en la
+      tarjeta): la microSD se desmonta antes de reiniciar (`b5a57479`,
+      2026-11-24), la tarjeta a 20 MHz (`e701299d`), la interrupción del
+      SDIO del C6 esperada en tandas de 100 ms (`eda10a78`, 2026-12-08) y
+      el arranque del Wi-Fi que espera a que el sistema termine de levantar
+      (`6cadb019`, 2026-12-08).
 
 Hecho el 2026-10-04 (0.7.0):
 - [x] Bluetooth con el iPhone 15 Pro Max: aparece en Ajustes del iPhone

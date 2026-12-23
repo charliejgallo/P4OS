@@ -55,7 +55,7 @@ void aos_flash_call(void (*fn)(void *ctx), void *ctx);
 #define MAX_NOTES_BYTES     4096
 
 typedef struct {
-    int     op;                 /* 0 info, 1 read, 2 erase */
+    int     op;                 /* 0 info, 1 read, 2 erase, 3 info without the checksum */
     aos_coredump_info_t *info;
     size_t  off, len;
     void   *buf;
@@ -172,14 +172,16 @@ static void cd_do(void *ctx)
         return;
     }
     if (esp_core_dump_image_get(&addr, &size) != ESP_OK || !size) {
-        j->ok = j->op == 0;     /* none: info says so */
+        j->ok = j->op == 0 || j->op == 3;       /* none: info says so */
         return;
     }
-    if (j->op == 0) {
+    if (j->op == 0 || j->op == 3) {
         aos_coredump_info_t *o = j->info;
         o->present = true;
         o->size = size;
-        o->valid = esp_core_dump_image_check() == ESP_OK;     /* reads, does not map */
+        /* reads, does not map; all of the dump in small pieces, so the boot
+         * does without it */
+        o->valid = j->op == 0 && esp_core_dump_image_check() == ESP_OK;
         parse(addr, size, o);
         which_firmware(o);
         j->ok = true;
@@ -213,14 +215,16 @@ static void add_meta(aos_coredump_info_t *o)
     o->unread = aos_hal_pref_get_i32("cd_unread", &v) && v;
 }
 
-bool aos_hal_coredump_info(aos_coredump_info_t *out)
+static bool info(aos_coredump_info_t *out, int op)
 {
     memset(out, 0, sizeof *out);
-    cd_job_t j = { .op = 0, .info = out };
+    cd_job_t j = { .op = op, .info = out };
     aos_flash_call(cd_do, &j);
     if (j.ok) add_meta(out);
     return j.ok;
 }
+
+bool aos_hal_coredump_info(aos_coredump_info_t *out) { return info(out, 0); }
 
 size_t aos_hal_coredump_read(size_t off, void *buf, size_t len)
 {
@@ -286,10 +290,12 @@ static void keep_log(const aos_coredump_info_t *o)
     free(buf);
 }
 
-bool aos_hal_coredump_boot_check(void)
+bool aos_hal_coredump_boot_check(bool *is_new, bool *undated)
 {
     aos_coredump_info_t o;
-    if (!aos_hal_coredump_info(&o) || !o.present) return false;
+    if (is_new) *is_new = false;
+    if (undated) *undated = false;
+    if (!info(&o, 3) || !o.present) return false;
     char fp[40], seen_fp[40] = "";
     fingerprint(&o, fp, sizeof fp);
     aos_hal_pref_get_str("cd_fp", seen_fp, sizeof seen_fp);
@@ -299,6 +305,7 @@ bool aos_hal_coredump_boot_check(void)
         aos_hal_pref_set_i32("cd_unread", 1);
         o.unread = true;
         o.seen = 0;
+        if (is_new) *is_new = true;
         ESP_LOGW(TAG, "a new core dump: task %s, pc 0x%08lx, firmware %s%s%s", o.task[0] ? o.task : "?",
                  (unsigned long)o.pc, o.elf_sha[0] ? o.elf_sha : "?", o.version[0] ? " = " : " (not one of the two slots)",
                  o.version);
@@ -306,7 +313,11 @@ bool aos_hal_coredump_boot_check(void)
     }
     /* the time it was first seen, once the clock knows it */
     time_t now = time(NULL);
-    if (o.unread && !o.seen && now > 1700000000) aos_hal_pref_set_i32("cd_when", (int32_t)now);
+    if (o.unread && !o.seen && now > 1700000000) {
+        aos_hal_pref_set_i32("cd_when", (int32_t)now);
+        o.seen = (uint32_t)now;
+    }
+    if (undated) *undated = o.unread && !o.seen;
     if (o.unread) {
         ESP_LOGW(TAG, "an unread core dump waits (portal, Log; tools/coredump.sh)");
     }

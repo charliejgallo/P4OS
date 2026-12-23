@@ -24,7 +24,7 @@
 # pages goes up the board is not restarted.
 # And the modules an app loads itself, apps/<x>/build/modules/*.so, to the
 # card's apps/<x>/ (aos_hal_module_open: an emulator's cores).
-# And the app's catalogues, lang/<code>/aos.<x>.lang and web.<x>.lang, to the
+# And the app's catalogues, lang/<code>/aos.<x>.lang (or demo.<x>) and web.<x>.lang, to the
 # card's /lang/<code>/, for each language the card has (its _sistema.lang):
 # the card's catalogue beats the one the .so carries, so an older one there
 # left the app's new texts in Spanish (2026-12-07, the USB analyser). The
@@ -61,7 +61,7 @@ for d in $ROOT/apps/*(/); do
     webs+=($d/web/*.(js|mjs)(.N))
     # modules the app loads itself (aos_hal_module_open), for apps/<app>/
     for m in $d/build/modules/*.so(.N); do mods+=("$name/${m:t}:$m"); done
-    (( ${#so[@]} )) && langs+=($ROOT/lang/*/(aos|web).$name.lang(.N))
+    (( ${#so[@]} )) && langs+=($ROOT/lang/*/(aos|demo|web).$name.lang(.N))
 done
 (( ${#files[@]} + ${#webs[@]} + ${#mods[@]} )) || { echo "nothing built - run ./tools/build_apps.sh first"; exit 1; }
 

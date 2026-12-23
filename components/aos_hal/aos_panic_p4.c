@@ -32,6 +32,7 @@
 #include "freertos/task.h"
 
 void aos_p4_logring_panic_add(const char *text, size_t len);
+void aos_p4_console_flush(void);
 void __real_esp_panic_handler(panic_info_t *info);
 
 extern int _text_start, _text_end, _iram_text_start, _iram_text_end;
@@ -130,5 +131,6 @@ void IRAM_ATTR __wrap_esp_panic_handler(panic_info_t *info)
         put_s(&o, "\n");
         aos_p4_logring_panic_add(line, (size_t)(o.p - line));
     }
+    aos_p4_console_flush();         /* the lines the serial port had not got to yet */
     __real_esp_panic_handler(info);
 }

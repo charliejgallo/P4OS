@@ -37,8 +37,14 @@
  *     (aos_hal_hid_gamepad_get): buttons, axes scaled to +-32767, the hat.
  *
  * The devices list (aos_usb_devs_p4.c) learns what each device is used for.
+ *
+ * A Bluetooth keyboard or mouse (components/aos_ble/aos_ble_input.c) comes in
+ * by the same door: it is another way of getting a report descriptor and its
+ * reports, so it hands them over (aos_p4_hid_ext_*, at the end) and from
+ * there on nobody can tell it from one on the cable.
  */
 #include "aos_hal.h"
+#include "aos_p4_hid_ext.h"
 
 #include <string.h>
 #include <stdio.h>
@@ -53,12 +59,15 @@
 
 static const char *TAG = "usb";
 #define PREF_LAYOUT "usb_kbdlay"
-#define IF_MAX      6           /* HID interfaces at once */
+#define IF_MAX      6           /* USB HID interfaces at once */
+#define EXT_MAX     3           /* and Bluetooth devices, in the slots after them */
+#define H_MAX       (IF_MAX + EXT_MAX)
 #define FIELD_MAX   96          /* input fields of one interface */
 #define DESC_MAX    1024        /* the largest report descriptor read */
 #define KEYS_MAX    16          /* keys held at once that are tracked */
 
 void aos_p4_usb_dev_use(uint8_t addr, const char *what);
+void aos_p4_hid_init(void);
 
 /* the application collections the fields belong to */
 enum { APP_NONE = 0, APP_KEYBOARD, APP_MOUSE, APP_JOYSTICK, APP_CONSUMER, APP_SYSTEM };
@@ -97,31 +106,35 @@ typedef struct {
     /* gamepad slot, -1 none */
     int pad;
     char name[48];
+    bool ext;                   /* not on USB: dev is NULL, the slot is taken all the same */
+    void (*caps)(void *arg, bool on);   /* an ext keyboard's Caps Lock light */
+    void *caps_arg;
 } hid_t;
+#define TAKEN(h) ((h)->dev || (h)->ext)
 
 static struct {
     usb_host_client_handle_t client;
     volatile bool stop, done;
     QueueHandle_t q;
     SemaphoreHandle_t mx;
-    hid_t h[IF_MAX];
+    hid_t h[H_MAX];
     /* keyboard state shared by all keyboards */
     uint8_t held_code, held_mods;
     TickType_t held_next;
+    bool held_ext;              /* who repeats it: the USB task, or the ext devices' */
     uint32_t dead;
     bool caps;
     /* mouse: summed until read */
     aos_mouse_event_t mouse;
     bool mouse_new;
-    int mice;
     /* gamepads */
     aos_gamepad_t pad[AOS_GAMEPAD_MAX];
 } K;
 
 /* each interface's report descriptor, as read (aos_hal_usb_hid_report_desc),
  * by its slot in K.h: in PSRAM, made on the first use and kept */
-static uint8_t *s_rd[IF_MAX];
-static uint16_t s_rd_len[IF_MAX];
+static uint8_t *s_rd[H_MAX];
+static uint16_t s_rd_len[H_MAX];
 
 /* the input reports of one device, copied for an app (aos_hal_usb_hid_watch):
  * a queue in PSRAM, written by in_done in this driver's task */
@@ -490,9 +503,10 @@ static void report_keyboard(hid_t *h, const uint8_t *r, int len, uint8_t id)
         if (memchr(h->keys, now[i], h->nkeys)) continue;
         key_down(now[i], mods);
         K.held_code = now[i];
+        K.held_ext = h->ext;
         K.held_next = xTaskGetTickCount() + pdMS_TO_TICKS(500);
     }
-    if (K.held_code && !memchr(now, K.held_code, n)) K.held_code = 0;
+    if (K.held_code && K.held_ext == h->ext && !memchr(now, K.held_code, n)) K.held_code = 0;
     K.held_mods = mods;
     xSemaphoreTake(K.mx, portMAX_DELAY);       /* aos_hal_usb_kbd_held() reads them */
     memcpy(h->keys, now, n);
@@ -514,9 +528,9 @@ int aos_hal_usb_kbd_held(uint8_t *usages, int max, uint8_t *mods)
         return 0;
     }
     xSemaphoreTake(K.mx, portMAX_DELAY);
-    for (int i = 0; i < IF_MAX; i++) {
+    for (int i = 0; i < H_MAX; i++) {
         const hid_t *h = &K.h[i];
-        if (!h->dev || h->gone || !(h->apps & (1 << APP_KEYBOARD))) continue;
+        if (!TAKEN(h) || h->gone || !(h->apps & (1 << APP_KEYBOARD))) continue;
         m |= h->mods;
         for (int k = 0; k < h->nkeys; k++) {
             if (n >= max || !usages) break;
@@ -640,6 +654,14 @@ static void report_pad(hid_t *h, const uint8_t *r, int len, uint8_t id)
     xSemaphoreGive(K.mx);
 }
 
+static void report(hid_t *h, const uint8_t *r, int len, uint8_t id)
+{
+    if (h->apps & (1 << APP_KEYBOARD)) report_keyboard(h, r, len, id);
+    if (h->apps & (1 << APP_CONSUMER | 1 << APP_KEYBOARD)) report_consumer(h, r, len, id);
+    if (h->apps & (1 << APP_MOUSE)) report_mouse(h, r, len, id);
+    if (h->apps & (1 << APP_JOYSTICK)) report_pad(h, r, len, id);
+}
+
 static void in_done(usb_transfer_t *t)
 {
     hid_t *h = t->context;
@@ -661,10 +683,7 @@ static void in_done(usb_transfer_t *t)
             r++;
             len--;
         }
-        if (h->apps & (1 << APP_KEYBOARD)) report_keyboard(h, r, len, id);
-        if (h->apps & (1 << APP_CONSUMER | 1 << APP_KEYBOARD)) report_consumer(h, r, len, id);
-        if (h->apps & (1 << APP_MOUSE)) report_mouse(h, r, len, id);
-        if (h->apps & (1 << APP_JOYSTICK)) report_pad(h, r, len, id);
+        report(h, r, len, id);
     }
     bool again = t->status != USB_TRANSFER_STATUS_NO_DEVICE && t->status != USB_TRANSFER_STATUS_CANCELED &&
                  !h->gone && !K.stop;
@@ -702,9 +721,39 @@ static bool control(hid_t *h, usb_transfer_t *t, uint8_t type, uint8_t req, uint
 
 static const char *const APP_NAME[] = { "", "keyboard", "mouse", "gamepad", "media keys", "system keys" };
 
+static void take_pad(hid_t *h);
+static void what_it_is(const hid_t *h, char *what, size_t cap)
+{
+    size_t o = 0;
+    what[0] = 0;
+    for (int a = APP_KEYBOARD; a <= APP_SYSTEM; a++)
+        if (h->apps & (1 << a)) {
+            o += snprintf(what + o, cap - o, "%s%s", o ? ", " : "", APP_NAME[a]);
+            if (o >= cap) break;
+        }
+}
+
 static void start_reading(hid_t *h)
 {
     h->step = 2;
+    take_pad(h);
+    char what[48];
+    what_it_is(h, what, sizeof what);
+    aos_p4_usb_dev_use(h->addr, what[0] ? what : "HID");
+    h->in->num_bytes = h->mps;
+    h->in->device_handle = h->dev;
+    h->in->bEndpointAddress = h->ep;
+    h->in->callback = in_done;
+    h->in->context = h;
+    esp_err_t e = usb_host_transfer_submit(h->in);
+    h->in_busy = e == ESP_OK;
+    ESP_LOGI(TAG, "HID \"%s\" interface %u: %s%s, %d fields%s: %s", h->name, h->intf, what[0] ? what : "nothing known",
+             h->boot ? " (boot protocol)" : "", h->nf, h->ids ? ", report IDs" : "", e == ESP_OK ? "reading" : esp_err_to_name(e));
+}
+
+/* a gamepad's place in K.pad, if it is one */
+static void take_pad(hid_t *h)
+{
     if (h->apps & (1 << APP_JOYSTICK)) {
         xSemaphoreTake(K.mx, portMAX_DELAY);
         for (int i = 0; i < AOS_GAMEPAD_MAX && h->pad < 0; i++)
@@ -731,24 +780,6 @@ static void start_reading(hid_t *h)
             }
         xSemaphoreGive(K.mx);
     }
-    if (h->apps & (1 << APP_MOUSE)) K.mice++;
-    char what[48] = "";
-    size_t o = 0;
-    for (int a = APP_KEYBOARD; a <= APP_SYSTEM; a++)
-        if (h->apps & (1 << a)) {
-            o += snprintf(what + o, sizeof what - o, "%s%s", o ? ", " : "", APP_NAME[a]);
-            if (o >= sizeof what) break;
-        }
-    aos_p4_usb_dev_use(h->addr, what[0] ? what : "HID");
-    h->in->num_bytes = h->mps;
-    h->in->device_handle = h->dev;
-    h->in->bEndpointAddress = h->ep;
-    h->in->callback = in_done;
-    h->in->context = h;
-    esp_err_t e = usb_host_transfer_submit(h->in);
-    h->in_busy = e == ESP_OK;
-    ESP_LOGI(TAG, "HID \"%s\" interface %u: %s%s, %d fields%s: %s", h->name, h->intf, what[0] ? what : "nothing known",
-             h->boot ? " (boot protocol)" : "", h->nf, h->ids ? ", report IDs" : "", e == ESP_OK ? "reading" : esp_err_to_name(e));
 }
 
 static void ctrl_done(usb_transfer_t *t)
@@ -797,6 +828,8 @@ static void led_done(usb_transfer_t *t)
 
 static void caps_led(void)
 {
+    for (int i = IF_MAX; i < H_MAX; i++)
+        if (K.h[i].ext && !K.h[i].gone && K.h[i].caps) K.h[i].caps(K.h[i].caps_arg, K.caps);
     for (int i = 0; i < IF_MAX; i++) {
         hid_t *h = &K.h[i];
         if (!h->dev || h->gone || h->led_caps_bit < 0 || !h->led || h->led_busy || h->step != 2) continue;
@@ -842,7 +875,6 @@ static void hid_free(hid_t *h)
         for (int i = 0; i < IF_MAX; i++) other |= &K.h[i] != h && K.h[i].dev == h->dev;
         if (!other) usb_host_device_close(K.client, h->dev);
     }
-    if (h->apps & (1 << APP_MOUSE) && h->step == 2 && K.mice) K.mice--;
     field_t *f = h->f;
     xSemaphoreTake(K.mx, portMAX_DELAY);
     if (h->pad >= 0) K.pad[h->pad].connected = false;
@@ -938,7 +970,7 @@ static void client_event(const usb_host_client_event_msg_t *msg, void *arg)
                 K.h[i].gone = true;
                 K.h[i].nkeys = 0;               /* its keys are not held any more */
                 K.h[i].mods = 0;
-                K.held_code = 0;
+                if (!K.held_ext) K.held_code = 0;
             }
     }
 }
@@ -979,7 +1011,7 @@ static void hid_task(void *arg)
             if (h->dev && !h->gone && h->step == 2) h->in_busy = usb_host_transfer_submit(h->in) == ESP_OK;
         }
         /* the key held repeats */
-        if (K.held_code && (int32_t)(xTaskGetTickCount() - K.held_next) >= 0) {
+        if (K.held_code && !K.held_ext && (int32_t)(xTaskGetTickCount() - K.held_next) >= 0) {
             key_down(K.held_code, K.held_mods);
             K.held_next = xTaskGetTickCount() + pdMS_TO_TICKS(40);
         }
@@ -992,18 +1024,23 @@ static void hid_task(void *arg)
     vTaskDelete(NULL);
 }
 
-/* aos_usb_p4.c: with the host library up, and before it goes down */
-bool aos_p4_usb_hid_start(void)
+/* What the readers wait on, before the first device of either kind:
+ * aos_hal_init(), and the host for good measure. */
+void aos_p4_hid_init(void)
 {
     if (!K.q) K.q = xQueueCreate(32, sizeof(aos_kbd_event_t));
     if (!K.mx) K.mx = xSemaphoreCreateMutex();
+}
+
+/* aos_usb_p4.c: with the host library up, and before it goes down */
+bool aos_p4_usb_hid_start(void)
+{
+    aos_p4_hid_init();
     K.stop = K.done = false;
-    K.held_code = 0;
+    /* the slots after IF_MAX are the Bluetooth devices', which come and go
+     * by themselves; the pads of the USB ones were let go in hid_free() */
+    if (!K.held_ext) K.held_code = 0;
     K.dead = 0;
-    K.caps = false;
-    K.mice = 0;
-    memset(&K.mouse, 0, sizeof K.mouse);
-    memset(K.pad, 0, sizeof K.pad);
     for (int i = 0; i < IF_MAX; i++) {
         field_t *f = K.h[i].f;
         memset(&K.h[i], 0, sizeof K.h[i]);
@@ -1081,9 +1118,9 @@ int aos_hal_usb_kbd_list(char names[][48], int max)
     if (!K.mx) return 0;
     int n = 0;
     xSemaphoreTake(K.mx, portMAX_DELAY);
-    for (int i = 0; i < IF_MAX && n < max; i++) {
+    for (int i = 0; i < H_MAX && n < max; i++) {
         const hid_t *h = &K.h[i];
-        if (!h->dev || h->gone || h->step != 2 || !(h->apps & (1 << APP_KEYBOARD))) continue;
+        if (!TAKEN(h) || h->gone || h->step != 2 || !(h->apps & (1 << APP_KEYBOARD))) continue;
         bool dup = false;
         for (int k = 0; k < n; k++) dup |= strcmp(names[k], h->name) == 0;
         if (!dup) snprintf(names[n++], 48, "%s", h->name);
@@ -1092,7 +1129,14 @@ int aos_hal_usb_kbd_list(char names[][48], int max)
     return n;
 }
 
-bool aos_hal_hid_mouse_present(void) { return K.mice > 0; }
+bool aos_hal_hid_mouse_present(void)
+{
+    for (int i = 0; i < H_MAX; i++) {
+        const hid_t *h = &K.h[i];
+        if (TAKEN(h) && !h->gone && h->step == 2 && h->apps & (1 << APP_MOUSE)) return true;
+    }
+    return false;
+}
 
 bool aos_hal_hid_mouse_read(aos_mouse_event_t *ev)
 {
@@ -1184,4 +1228,69 @@ uint8_t aos_hal_hid_gamepad_dpad(const aos_gamepad_t *p)
         if (p->axis[1] > 16384) d |= AOS_DPAD_DOWN;
     }
     return d;
+}
+
+/* ---- devices that are not on USB (aos_p4_hid_ext.h): a Bluetooth keyboard,
+ * mouse or gamepad. All of these from one thread, theirs. ---- */
+
+int aos_p4_hid_ext_open(const char *name, const uint8_t *desc, int len, void (*caps)(void *arg, bool on), void *arg)
+{
+    aos_p4_hid_init();
+    hid_t *h = NULL;
+    for (int i = IF_MAX; i < H_MAX && !h; i++) if (!K.h[i].ext) h = &K.h[i];
+    if (!h || !desc || len <= 0) return -1;
+    field_t *f = h->f ? h->f : heap_caps_malloc(FIELD_MAX * sizeof(field_t), MALLOC_CAP_SPIRAM);
+    if (!f) return -1;
+    memset(h, 0, sizeof *h);
+    h->f = f;
+    h->pad = -1;
+    h->led_caps_bit = -1;
+    h->caps = caps;
+    h->caps_arg = arg;
+    snprintf(h->name, sizeof h->name, "%s", name && name[0] ? name : "Bluetooth");
+    parse(h, desc, len);
+    take_pad(h);
+    h->step = 2;
+    h->ext = true;              /* last: from here the readers see it */
+    char what[48];
+    what_it_is(h, what, sizeof what);
+    ESP_LOGI(TAG, "Bluetooth HID \"%s\": %s, %d fields%s", h->name, what[0] ? what : "nothing known", h->nf,
+             h->ids ? ", report IDs" : "");
+    if (h->apps & (1 << APP_KEYBOARD) && K.caps && caps) caps(arg, true);
+    return (int)(h - K.h);
+}
+
+void aos_p4_hid_ext_report(int slot, uint8_t id, const uint8_t *r, int len)
+{
+    if (slot < IF_MAX || slot >= H_MAX || !K.h[slot].ext || len <= 0) return;
+    report(&K.h[slot], r, len, id);
+}
+
+void aos_p4_hid_ext_close(int slot)
+{
+    if (slot < IF_MAX || slot >= H_MAX || !K.h[slot].ext) return;
+    hid_t *h = &K.h[slot];
+    if (h->nkeys && K.held_ext) K.held_code = 0;
+    xSemaphoreTake(K.mx, portMAX_DELAY);
+    if (h->pad >= 0) K.pad[h->pad].connected = false;
+    if (h->apps & (1 << APP_MOUSE)) {
+        K.mouse.buttons = 0;            /* a button held when it went is let go */
+        K.mouse_new = true;
+    }
+    field_t *f = h->f;
+    memset(h, 0, sizeof *h);
+    h->f = f;
+    h->pad = -1;
+    xSemaphoreGive(K.mx);
+}
+
+/* The key held on one of these repeats; true while there is one. */
+bool aos_p4_hid_ext_tick(void)
+{
+    if (!K.held_code || !K.held_ext) return false;
+    if ((int32_t)(xTaskGetTickCount() - K.held_next) >= 0) {
+        key_down(K.held_code, K.held_mods);
+        K.held_next = xTaskGetTickCount() + pdMS_TO_TICKS(40);
+    }
+    return true;
 }

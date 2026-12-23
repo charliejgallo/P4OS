@@ -179,7 +179,12 @@ typedef struct _mp_fun_table_t {
     const mp_obj_fun_builtin_var_t *stream_readinto_obj;
     const mp_obj_fun_builtin_var_t *stream_unbuffered_readline_obj;
     const mp_obj_fun_builtin_var_t *stream_write_obj;
+    uint32_t (*p4py_poll)(uint32_t keep);       // P4OS: a loop's turn to give the core back
 } mp_fun_table_t;
+
+// P4OS (p4py_rt.c): jumps left before the next one
+extern uint32_t p4py_native_left;
+uint32_t p4py_native_poll(uint32_t keep);
 
 #if (MICROPY_ENABLE_NATIVE_CODE && !MICROPY_DYNAMIC_COMPILER) || MICROPY_ENABLE_DYNRUNTIME
 extern const mp_fun_table_t mp_fun_table;
