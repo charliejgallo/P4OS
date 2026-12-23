@@ -1,5 +1,5 @@
 /*
- * KARTS - the island: the ground, the road, the bridges, the tunnel, what
+ * KARTS - the land: the ground, the road, the bridges, the tunnel, what
  * stands beside them, and what of it is seen from each stretch of the road.
  *
  * All of it is pieces: small meshes of at most 256 corners, already in the
@@ -22,6 +22,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#define KW_GATE    58.0f            /* metres along: the start */
 #define KW_CELL    4.0f             /* metres a cell of the ground */
 #define KW_CELLS   128              /* a side */
 #define KW_HALF    256.0f
@@ -37,7 +38,13 @@ typedef struct {
 } kw_piece_t;
 
 /* something that repeats */
-enum { KP_PALM = 0, KP_PALM2, KP_ROCK, KP_BUSH, KP_BOAT, KP_BARREL, KP_CRATE, KP_TORCH, KP_BUOY, KP_KINDS };
+enum {
+    KP_PALM = 0, KP_PALM2, KP_ROCK, KP_BUSH, KP_BOAT, KP_BARREL, KP_CRATE, KP_BUOY,
+    KP_SPIRE, KP_CRYSTAL, KP_DISH, KP_SAUCER,           /* the red desert's */
+    KP_TYRES, KP_HEAP, KP_LAMP,                         /* the scrapyard's */
+    KP_MUSH, KP_FLOWER, KP_BLADES, KP_LILY,             /* the garden's */
+    KP_KINDS
+};
 typedef struct {
     float x, y, z;
     float size, yaw;
@@ -45,11 +52,24 @@ typedef struct {
     float solid;                    /* the radius a kart cannot enter; 0 none */
 } kw_prop_t;
 
+/* what is built and stops a kart: upright, round */
+typedef struct {
+    float x, y, r, top;
+} kw_block_t;
+extern kw_block_t kw_block[];
+extern int kw_nblock;
+
+static inline bool kw_floats(int kind)      /* it bobs, and leaves no shadow */
+{
+    return kind == KP_BOAT || kind == KP_BUOY || kind == KP_LILY || kind == KP_SAUCER;
+}
+
 extern int kw_npiece, kw_nprop, kw_nstretch;
 extern kw_piece_t *kw_piece;
 extern kw_prop_t  *kw_prop;
 
 typedef void (*kw_step_fn)(void *arg, int percent);     /* how the making goes */
+/* the land of the present world (kt_theme.h), round its circuit, already made */
 bool kt_world_init(kt_split_fn split, kw_step_fn step, void *arg);
 void kt_world_free(void);
 

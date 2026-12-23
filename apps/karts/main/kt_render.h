@@ -236,6 +236,7 @@ static inline uint16_t ktr_blend(uint16_t d, uint16_t s, int a32)
 
 uint32_t ktr_now_us(void);          /* the app's */
 extern float ktr_time;              /* seconds, for the sea: the app sets it */
+extern float ktr_sea_speed;         /* 0: it is a plain of dust and stays */
 
 /* A sine from a table of 1024: no frame takes one from libm */
 extern float ktr_sin_tab[1024];
@@ -249,6 +250,10 @@ static inline float ktr_cos(float a)
     return ktr_sin(a + 1.5707963f);
 }
 
+static inline int kt_iclamp(int v, int a, int b)
+{
+    return v < a ? a : v > b ? b : v;
+}
 static inline float kt_clamp(float v, float a, float b)
 {
     return v < a ? a : v > b ? b : v;

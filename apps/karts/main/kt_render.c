@@ -87,6 +87,7 @@ static struct {
 } F;
 
 float ktr_time;                         /* seconds, for the sea (the app sets it) */
+float ktr_sea_speed = 1;
 
 bool ktr_init(int maxW, int maxH)
 {
@@ -760,7 +761,7 @@ static void fill_sea(const kt_view_t *v, uint16_t *out, int W, uint16_t *zb, int
     float cz = v->cz < 0.3f ? 0.3f : v->cz;
     int first = (int)(v->hor + 0.5f);
     if (first < y0) first = y0;
-    int t1 = (int)(ktr_time * 5.0f * 65536.0f) & 0x7FFFFF, t2 = (int)(ktr_time * 3.6f * 65536.0f) & 0x7FFFFF;
+    int t1 = (int)(ktr_time * ktr_sea_speed * 5.0f * 65536.0f) & 0x7FFFFF, t2 = (int)(ktr_time * ktr_sea_speed * 3.6f * 65536.0f) & 0x7FFFFF;
     for (int y = first; y < y1; y++) {
         float dy = (float)y + 0.5f - v->hor;
         if (dy < 0.25f) dy = 0.25f;

@@ -74,13 +74,13 @@ extern uint16_t *kx_sky;
 #define KX_SEAM 5
 extern uint8_t  *kx_sea[KX_SEAM];       /* its sizes: (KX_SEAW >> m) squared, 0..31 */
 extern uint16_t *kx_sea_tab;            /* [KX_FOGS][KX_SEAD][64] */
-extern const uint8_t kx_sea_alpha[KX_SEAD];
+extern uint8_t kx_sea_alpha[KX_SEAD];
 
-#define KT_HAZE  0xBFE6F2               /* the colour things go to, far away */
 #define KT_FOG0  60.0f                  /* metres where it begins */
 #define KT_FOG1  430.0f                 /* and where it is all there is */
 #define KT_FOGMAX 0.86f
 
+/* all of them with the colours of the present world (kt_theme.h) */
 bool kx_init(void);
 void kx_free(void);
 

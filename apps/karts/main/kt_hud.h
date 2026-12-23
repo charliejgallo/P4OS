@@ -22,8 +22,11 @@ typedef struct {
 #define KH_MAP 96
 typedef struct {
     int   x0, y0, w, h;         /* the view's rectangle */
-    int   place, lap, laps, item;
-    float time, heat;
+    int   place, karts, lap, laps;
+    int   item;                 /* KI_*; while it is being drawn, each in turn */
+    bool  drawing, trial;
+    float time, best, heat;
+    float box;                  /* seconds of it left */
     bool  sliding;
     int   count;                /* 3, 2, 1; 0 none */
     int   word;                 /* KTT_W_*, -1 none */
@@ -36,8 +39,10 @@ typedef struct {
     int   views;
     kth_view_t v[2];
     /* the map: the circuit and the four */
-    float mx[KG_KARTS], my[KG_KARTS];       /* 0..1 of its box */
+    int   karts;
+    float mx[KG_KARTS + 1], my[KG_KARTS + 1];       /* 0..1 of its box; the last, the ghost */
     uint16_t col[KG_KARTS];
+    bool  ghost;
     /* the controls */
     bool  touch;
     bool  st_on;

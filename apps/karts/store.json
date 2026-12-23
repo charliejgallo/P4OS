@@ -1,0 +1,20 @@
+{
+ "cat": "juegos",
+ "tags": [
+  "3d"
+ ],
+ "about": {
+  "es": "Carreras de karts con los personajes de P4OS, dibujadas en vivo en 3D por la placa. Cuatro pistas en los mundos de nuestros juegos, copa, contrarreloj contra tu mejor carrera y dos jugadores en pantalla dividida.",
+  "en": "Kart races with P4OS's own characters, drawn live in 3D by the board. Four tracks in the worlds of our games, a cup, a time trial against your best run and two players on a split screen."
+ },
+ "desc": {
+  "es": "Mila, el geco, Zyx el marciano, el robot Chatarra y Tommy, cada quien con su kart: hay más veloces, más ágiles, más pesados y mejores fuera de la pista.\n\nCuatro pistas: la Bahía de los piratas, con un puente, un túnel y un salto; Óxido, el desierto rojo con poca gravedad; el Desguace, montañas de chatarra al atardecer; y el Jardín de Mila de noche, entre hongos gigantes y un estanque.\n\nUn derrape largo calienta las gomas y al soltarlo empuja. Las cápsulas dan un ovillo que enreda a quien va adelante, una lata de atún que acelera, bolas de pelo para dejar en el camino y una caja de cartón que te cubre de un golpe.\n\nLa copa son cuatro carreras con puntos y podio, en tres dificultades. En el contrarreloj tu mejor carrera corre al lado tuyo. De a dos, la pantalla se divide. Se guardan los récords y las copas.\n\nSe juega acostada, con los dedos, con joystick o con teclado. El kart acelera solo.",
+  "en": "Mila, the gecko, Zyx the martian, Chatarra the robot and Tommy, each with their own kart: some are faster, some nimbler, some heavier and some better off the road.\n\nFour tracks: the pirates' Bay, with a bridge, a tunnel and a jump; Rust, the red desert with low gravity; the Scrapyard, mountains of scrap at sunset; and Mila's Garden at night, among giant mushrooms and a pond.\n\nA long drift heats the tyres and gives a push when you let go. The capsules hold a ball of yarn that tangles whoever is ahead, a tin of tuna that speeds you up, hairballs to leave on the road and a cardboard box that covers you from one blow.\n\nThe cup is four races with points and a podium, at three difficulties. In the time trial your best run races beside you. With two people the screen splits. Records and cups are kept.\n\nIt plays lying down, with fingers, a gamepad or a keyboard. The kart goes by itself."
+ },
+ "shots": [
+  "app-karts.jpg",
+  "app-karts-oxido.jpg",
+  "app-karts-jardin.jpg",
+  "app-karts-menu.jpg"
+ ]
+}

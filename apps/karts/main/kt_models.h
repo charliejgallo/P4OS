@@ -10,10 +10,16 @@
 
 #include "kt_render.h"
 
-enum { KC_MILA = 0, KC_GECKO, KC_MARTIAN, KC_ROBOT, KC_COUNT };
+enum { KC_MILA = 0, KC_GECKO, KC_MARTIAN, KC_ROBOT, KC_TOMMY, KC_COUNT };
 /* the names are proper ones: the same in every language */
 extern const char *const kc_name[KC_COUNT];
 extern const uint32_t    kc_color[KC_COUNT];
+
+/* how each one's kart rides, times the common one's; a little, not a lot */
+typedef struct {
+    float top, acc, turn, grass, mass;
+} kc_ride_t;
+extern const kc_ride_t kc_ride[KC_COUNT];
 
 typedef struct {
     kt_mesh_t body, driver, head;
@@ -33,10 +39,18 @@ extern kc_model_t kc_model[KC_COUNT];
 
 bool kt_models_init(void);
 void kt_models_free(void);
+/* the props of the present world (kt_theme.h): made with it */
+bool kt_props_init(void);
+void kt_props_free(void);
 
 /* the props (kt_world.h's KP_*), a metre tall */
 const kt_mesh_t *kt_prop_mesh(int kind, int var, bool far);
 float kt_prop_reach(int kind);      /* its half width, by its size */
+float kt_prop_shade(int kind);      /* its shadow's, 0 none */
 
-/* what is picked up and thrown */
-extern kt_mesh_t kc_capsule[2], kc_yarn[2];       /* near, away */
+/* what is picked up: near, away */
+extern kt_mesh_t kc_capsule[2];
+/* and what comes in it */
+enum { KI_NONE = 0, KI_YARN, KI_TUNA, KI_HAIR, KI_BOX, KI_COUNT };
+extern kt_mesh_t kc_item[KI_COUNT][2];          /* a metre wide; the box, the size of a kart */
+#define kc_yarn kc_item[KI_YARN]

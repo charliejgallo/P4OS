@@ -1,5 +1,5 @@
 /*
- * KARTS - the island (see kt_world.h)
+ * KARTS - the land (see kt_world.h)
  */
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC optimize("O2")
@@ -8,6 +8,7 @@
 #include "kt_mem.h"
 #include "kt_models.h"
 #include "kt_tex.h"
+#include "kt_theme.h"
 
 #include <math.h>
 #include <string.h>
@@ -18,12 +19,12 @@ kw_prop_t  *kw_prop;
 kw_info_t   kw_info;
 
 #define PIECE_CAP 460
-#define PROP_CAP  420
+#define PROP_CAP  440
 #define NV        (KW_CELLS + 1)
 
 static float   *s_h;                    /* NV * NV metres */
 static uint8_t *s_near;                 /* 1: under the road or beside it */
-static float    s_sun[3] = { 0.42f, 0.38f, 0.82f };
+static float    s_sun[3];
 
 /* the pieces' corners and triangles, one after the other in big blocks */
 #define POOL_V (4096)
@@ -43,7 +44,32 @@ static int32_t  *s_first;               /* kw_nstretch + 1 */
 /* --------------------------------------------------------------------------
  * The ground
  * -------------------------------------------------------------------------- */
-static float natural(float x, float y)
+typedef struct {
+    float x, y, r, h;
+    float steep;                /* where its side begins to fall, 0..1 of its radius: near 1 a cliff */
+} hill_t;
+
+static float hills(const hill_t *H, int n, float x, float y, float rough)
+{
+    float h = 0;
+    for (int i = 0; i < n; i++) {
+        float ex = (x - H[i].x) / H[i].r, ey = (y - H[i].y) / H[i].r, d = sqrtf(ex * ex + ey * ey);
+        if (d > 1.4f) continue;
+        d += (kx_fbm(x * 0.045f, y * 0.045f, 0, 31u + (uint32_t)i, 3) - 0.5f) * rough;
+        h += H[i].h * kt_smooth(1.0f, H[i].steep, d) * (0.86f + 0.28f * kx_noise(x * 0.09f, y * 0.09f, 0, 41));
+    }
+    return h;
+}
+
+/* land with a round shore: 1 inside, 0 out */
+static float shore(float x, float y, float cx, float cy, float rx, float ry, float in)
+{
+    float ax = fabsf(x - cx) / rx, ay = fabsf(y - cy) / ry, r = ax * ax * ax + ay * ay * ay;
+    r += (kx_fbm(x * 0.022f + 40, y * 0.022f + 40, 0, 7, 3) - 0.5f) * 0.36f;
+    return kt_smooth(1.10f, in, r);
+}
+
+static float bay(float x, float y)
 {
     float ax = fabsf(x + 18) / 184, ay = fabsf(y - 12) / 193;
     float r = ax * ax * ax + ay * ay * ay;
@@ -65,6 +91,56 @@ static float natural(float x, float y)
         h += H[i][3] * k * (0.82f + 0.36f * kx_noise(x * 0.09f, y * 0.09f, 0, 41));
     }
     return h;
+}
+
+/* mesas with their sides cut, dunes between them, and the plain of dust all round */
+static float rust(float x, float y)
+{
+    static const hill_t H[] = {
+        { -118, 48, 40, 24, 0.80f }, { 92, 104, 52, 30, 0.82f }, { -24, 172, 34, 20, 0.78f }, { 26, 0, 46, 26, 0.80f },
+        { -130, -90, 38, 28, 0.80f }, { 60, -118, 40, 22, 0.82f }, { 206, -20, 34, 26, 0.78f }, { -88, -186, 48, 21, 0.70f },
+        { -206, 150, 40, 30, 0.80f }, { 214, 200, 40, 24, 0.80f }, { -30, -118, 26, 15, 0.76f }, { -212, -170, 36, 26, 0.80f },
+    };
+    float land = shore(x, y, 2, 0, 214, 214, 0.74f);
+    float h = -3.0f + 6.6f * land + 3.2f * land * kx_fbm(x * 0.020f + 3, y * 0.035f + 5, 0, 22, 3);
+    return h + hills(H, (int)(sizeof H / sizeof H[0]), x, y, 0.20f);
+}
+
+/* a flat yard with heaps */
+static float scrap(float x, float y)
+{
+    static const hill_t H[] = {
+        { 60, 108, 40, 19, 0.20f }, { -118, 116, 34, 17, 0.20f }, { 96, -4, 24, 11, 0.20f }, { 62, -96, 44, 21, 0.18f },
+        { -96, -52, 36, 17, 0.20f }, { -8, 26, 24, 9, 0.30f }, { 50, -150, 58, 15, 0.40f }, { -96, 60, 26, 13, 0.20f },
+        { 206, 20, 34, 20, 0.20f }, { -30, 206, 40, 13, 0.30f }, { 206, -160, 40, 18, 0.20f }, { -40, -190, 46, 16, 0.25f },
+    };
+    float land = shore(x, y, -8, 6, 212, 206, 0.80f);
+    float h = -2.6f + 5.2f * land + 1.6f * land * kx_fbm(x * 0.03f + 11, y * 0.03f + 2, 0, 23, 3);
+    return h + hills(H, (int)(sizeof H / sizeof H[0]), x, y, 0.50f);
+}
+
+/* lawn in soft mounds, and a pond in the middle that joins the water round it */
+static float garden(float x, float y)
+{
+    static const hill_t H[] = {
+        { -30, 100, 46, 9, 0.30f }, { 118, 116, 44, 10, 0.20f }, { -96, 128, 40, 9, 0.20f }, { -200, 40, 40, 11, 0.20f },
+        { 90, -96, 50, 9, 0.20f }, { -60, -100, 46, 8, 0.20f }, { -36, 48, 34, 7, 0.20f },
+    };
+    float land = shore(x, y, -2, 4, 212, 210, 0.78f);
+    float px = (x - 8) / 62, py = (y + 14) / 46, pond = sqrtf(px * px + py * py) + (kx_fbm(x * 0.05f, y * 0.05f, 0, 27, 3) - 0.5f) * 0.3f;
+    land *= kt_smooth(0.72f, 1.06f, pond);
+    float h = -4.0f + 7.6f * land + 2.6f * land * kx_fbm(x * 0.024f + 1, y * 0.024f + 8, 0, 24, 3);
+    return h + hills(H, (int)(sizeof H / sizeof H[0]), x, y, 0.40f) * land;
+}
+
+static float natural(float x, float y)
+{
+    switch (kt_world_id) {
+    case KW_RUST: return rust(x, y);
+    case KW_SCRAP: return scrap(x, y);
+    case KW_GARDEN: return garden(x, y);
+    default: return bay(x, y);
+    }
 }
 
 static void shape_part(void *arg, int part)
@@ -100,7 +176,7 @@ static void shape_part(void *arg, int part)
                 float top = fz - (gap ? 0 : 3.4f), deep = gap ? -3.4f : -2.8f;
                 float k = kt_smooth(gap ? 21 : 27, gap ? 9 : 11, fd);
                 float want = gap ? deep : (h < top ? h : top);
-                if (!gap && x > 105 && y < 0) want = h < deep ? h : deep;
+                if (!gap && x > kt_wet[0] && x < kt_wet[1] && y > kt_wet[2] && y < kt_wet[3]) want = h < deep ? h : deep;
                 h += (want - h) * k;
             }
             if (bd < 46) {
@@ -147,6 +223,15 @@ void kt_ground_n(float x, float y, float n[3])
 /* --------------------------------------------------------------------------
  * Building pieces
  * -------------------------------------------------------------------------- */
+#define BLOCK_CAP 160
+kw_block_t kw_block[BLOCK_CAP];
+int kw_nblock;
+
+static void solid_at(float x, float y, float r, float top)
+{
+    if (kw_nblock < BLOCK_CAP) kw_block[kw_nblock++] = (kw_block_t){ x, y, r, top };
+}
+
 typedef struct {
     pool_t *p;
     kt_wmesh_t m;
@@ -244,7 +329,7 @@ static bool piece_add(kw_piece_t *p, int lods)
 static float light(const float n[3])
 {
     float d = n[0] * s_sun[0] + n[1] * s_sun[1] + n[2] * s_sun[2];
-    return 0.30f + 0.06f * n[2] + 0.62f * (d > 0 ? d : 0);
+    return kt_th->amb + 0.06f * n[2] + kt_th->dif * (d > 0 ? d : 0);
 }
 
 /* --------------------------------------------------------------------------
@@ -276,12 +361,12 @@ static void ground_v(mk_t *k, int i, int j, int st, float drop)
     n[2] *= l;
     float no = kx_fbm(x * 0.05f + 7, y * 0.05f + 3, 0, 55, 3) - 0.5f;
     /* sand by the water and by the road, grass inland, rock where it is steep */
-    float g = kt_smooth(2.6f, 4.4f, gh(i, j) + no * 3.0f) * 128;
+    float g = kt_smooth(kt_th->g0, kt_th->g1, gh(i, j) + no * 3.0f) * 128;
     if (s_near[j * NV + i]) g *= 0.25f;
     float st1 = kt_smooth(0.90f, 0.74f, n[2] + no * 0.12f);
     g += (255 - g) * st1;
     float li = light(n) * (0.92f + 0.34f * no);
-    if (gh(i, j) < 0.35f) li *= 0.90f;                  /* wet */
+    if (gh(i, j) < 0.35f && !kt_th->dry) li *= 0.90f;   /* wet */
     /* the texture's repeats counted from the piece: small numbers */
     int ci = i / KW_CHUNK * KW_CHUNK, cj = j / KW_CHUNK * KW_CHUNK;
     (void)ci;
@@ -743,6 +828,121 @@ static void tower(mk_t *k, const float *a)
     }
 }
 
+/* a tower without its roof: a flower pot for giants; x, y, radius, height */
+static void pot(mk_t *k, const float *a)
+{
+    enum { N = 12 };
+    float g = kt_ground(a[0], a[1]) - 1;
+    static const float R[5] = { 0.72f, 0.95f, 1.10f, 1.10f, 0.98f }, Z[5] = { 0, 0.80f, 0.80f, 1.0f, 1.0f };
+    for (int r = 0; r < 4; r++)
+        for (int i = 0; i < N; i++) {
+            float a0 = 6.2831853f * (float)i / N, a1 = 6.2831853f * (float)(i + 1) / N;
+            float up = r == 1 ? -0.8f : r == 3 ? 1.0f : 0, sd = r & 1 ? 0.2f : 1.0f;
+            float n0[3] = { ktr_cos(a0) * sd, ktr_sin(a0) * sd, up }, n1[3] = { ktr_cos(a1) * sd, ktr_sin(a1) * sd, up };
+            float r0 = a[2] * R[r], r1 = a[2] * R[r + 1], z0 = g + a[3] * Z[r], z1 = g + a[3] * Z[r + 1];
+            float u0 = (float)i * 0.02f, u1 = u0 + 0.02f, v0 = 0.05f + 0.04f * Z[r], v1 = 0.05f + 0.04f * Z[r + 1];
+            int p = mk_v(k, a[0] + ktr_cos(a0) * r0, a[1] + ktr_sin(a0) * r0, z0, u0, v0, light(n0), 0), q = mk_v(k, a[0] + ktr_cos(a1) * r0, a[1] + ktr_sin(a1) * r0, z0, u1, v0, light(n1), 0);
+            int s = mk_v(k, a[0] + ktr_cos(a1) * r1, a[1] + ktr_sin(a1) * r1, z1, u1, v1, light(n1), 0), t = mk_v(k, a[0] + ktr_cos(a0) * r1, a[1] + ktr_sin(a0) * r1, z1, u0, v1, light(n0), 0);
+            mk_q(k, p, q, s, t, KX_WALL);
+        }
+    /* the earth in it */
+    float up[3] = { 0, 0, 1 }, z = g + a[3] * 0.93f;
+    int c = mk_v(k, a[0], a[1], z + 0.4f, 0, 0, light(up) * 0.8f, 230), e[N];
+    for (int i = 0; i < N; i++) e[i] = mk_v(k, a[0] + ktr_cos(6.2831853f * (float)i / N) * a[2], a[1] + ktr_sin(6.2831853f * (float)i / N) * a[2], z, ktr_cos((float)i), ktr_sin((float)i), light(up) * 0.6f, 230);
+    for (int i = 0; i < N; i++) mk_t3(k, c, e[i], e[(i + 1) % N], KX_GROUND);
+}
+
+/* containers, one on another: x, y, yaw, how many */
+static void boxes(mk_t *k, const float *a)
+{
+    float g = kt_ground(a[0], a[1]) - 0.5f;
+    for (int i = 0; i < (int)a[3]; i++) {
+        float off = i ? 0.7f * ktr_sin((float)i * 2.3f + a[0]) : 0;
+        block(k, a[0] + off, a[1] - off, g + 3.0f * (float)i, g + 3.0f * (float)(i + 1), 4.2f, 1.7f, a[2] + 0.12f * off, 1, KX_WALL, KX_WALL, 8.0f);
+    }
+}
+
+/* a crane: a mast of beams; x, y, the arm's way, height */
+static void mast(mk_t *k, const float *a)
+{
+    float x = a[0], y = a[1], g = kt_ground(x, y) - 1, h = a[3];
+    static const float Q[4][2] = { { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } };
+    for (int i = 0; i < 4; i++) {
+        float p[3] = { x + Q[i][0] * 1.1f, y + Q[i][1] * 1.1f, g }, q[3] = { p[0], p[1], g + h };
+        beam(k, p, q, 0.35f, 0.35f, KX_WOOD, 1);
+        int j = (i + 1) & 3;
+        for (int e = 0; e < 3; e++) {
+            float u[3] = { p[0], p[1], g + h * ((float)e + 0.1f) / 3 }, v[3] = { x + Q[j][0] * 1.1f, y + Q[j][1] * 1.1f, g + h * ((float)e + 0.95f) / 3 };
+            beam(k, u, v, 0.18f, 0.18f, KX_WOOD, 0.8f);
+        }
+    }
+}
+
+/* its arm and what hangs from it */
+static void arm(mk_t *k, const float *a)
+{
+    float x = a[0], y = a[1], g = kt_ground(x, y) - 1, h = a[3], c = cosf(a[2]), s = sinf(a[2]);
+    float r0[3] = { x - c * 7, y - s * 7, g + h + 0.4f }, r1[3] = { x + c * 20, y + s * 20, g + h + 0.4f }, top[3] = { x, y, g + h + 4.5f }, foot[3] = { x, y, g + h };
+    beam(k, r0, r1, 0.8f, 0.8f, KX_WOOD, 1);
+    beam(k, foot, top, 0.5f, 0.5f, KX_WOOD, 1);
+    beam(k, top, r1, 0.12f, 0.12f, KX_WOOD, 0.6f);
+    beam(k, r0, top, 0.12f, 0.12f, KX_WOOD, 0.6f);
+    block(k, x - c * 6, y - s * 6, g + h - 1.4f, g + h + 0.4f, 1.1f, 1.1f, a[2], 1, KX_WALL, KX_WALL, 6.0f);
+    float w0[3] = { x + c * 17, y + s * 17, g + h - 7 }, w1[3] = { x + c * 17, y + s * 17, g + h };
+    beam(k, w0, w1, 0.12f, 0.12f, KX_WOOD, 0.5f);
+    block(k, w0[0], w0[1], w0[2] - 1.6f, w0[2], 1.6f, 0.9f, a[2] + 0.5f, 0.9f, KX_WALL, KX_WALL, 6.0f);
+}
+
+/* pickets of a fence as tall as a house; from x, y towards a way, how many.
+ * It is seen from inside, to its left */
+static void fence(mk_t *k, const float *a)
+{
+    float c = cosf(a[2]), s = sinf(a[2]), n[3] = { -s, c, 0 };
+    int m = (int)a[3];
+    for (int i = 0; i < m; i++) {
+        float x = a[0] + c * 5.2f * (float)i, y = a[1] + s * 5.2f * (float)i, g = -2, w = 2.25f, h = 16 + 0.9f * ktr_sin((float)i * 1.9f + a[0]);
+        float v0 = (float)((i * 3 + (int)a[0]) & 7) / 8 + 0.022f, v1 = v0 + 0.090f, l = (0.86f + 0.14f * ktr_sin((float)i * 2.7f)) * (light(n) + 0.10f);
+        /* each a single plank standing up, with its top cut in a point */
+        int q[5], z[5];
+        for (int e = 0; e < 2; e++) {
+            float in = e ? -0.5f : 0, *o = (float[2]){ x - n[0] * in * -1, y - n[1] * in * -1 };
+            int *p = e ? z : q;
+            float d = e ? 0.6f : 1.0f;
+            p[0] = mk_v(k, o[0] + c * w, o[1] + s * w, g, 0, v0, l * d * 0.8f, 0);
+            p[1] = mk_v(k, o[0] - c * w, o[1] - s * w, g, 0, v1, l * d * 0.8f, 0);
+            p[2] = mk_v(k, o[0] - c * w, o[1] - s * w, h, 1.4f, v1, l * d, 0);
+            p[3] = mk_v(k, o[0], o[1], h + 2.2f, 1.6f, (v0 + v1) / 2, l * d, 0);
+            p[4] = mk_v(k, o[0] + c * w, o[1] + s * w, h, 1.4f, v0, l * d, 0);
+        }
+        mk_q(k, q[0], q[1], q[2], q[4], KX_WOOD);
+        mk_t3(k, q[4], q[2], q[3], KX_WOOD);
+        mk_q(k, q[0], q[4], z[4], z[0], KX_WOOD);
+        mk_q(k, z[1], z[2], q[2], q[1], KX_WOOD);
+    }
+    for (int r = 0; r < 2; r++) {
+        float z = r ? 13.0f : 5.0f, p[3] = { a[0] - s * 0.4f - c * 2.4f, a[1] + c * 0.4f - s * 2.4f, z }, q[3] = { p[0] + c * (5.2f * (float)m - 0.4f), p[1] + s * (5.2f * (float)m - 0.4f), z };
+        beam(k, p, q, 0.6f, 1.3f, KX_WOOD, 0.8f);
+    }
+}
+
+/* a dome of the base, white with a coloured door; x, y, radius */
+static void dome(mk_t *k, const float *a)
+{
+    enum { N = 12, R = 4 };
+    float g = kt_ground(a[0], a[1]) - 1.2f;
+    for (int r = 0; r < R; r++)
+        for (int i = 0; i < N; i++) {
+            float e0 = 1.5707963f * (float)r / R, e1 = 1.5707963f * (float)(r + 1) / R;
+            float a0 = 6.2831853f * (float)i / N, a1 = 6.2831853f * (float)(i + 1) / N;
+            float c0 = ktr_cos(e0), s0 = ktr_sin(e0), c1 = r == R - 1 ? 0 : ktr_cos(e1), s1 = ktr_sin(e1);
+            float n[4][3] = { { c0 * ktr_cos(a0), c0 * ktr_sin(a0), s0 }, { c0 * ktr_cos(a1), c0 * ktr_sin(a1), s0 }, { c1 * ktr_cos(a1), c1 * ktr_sin(a1), s1 }, { c1 * ktr_cos(a0), c1 * ktr_sin(a0), s1 } };
+            int v[4];
+            for (int j = 0; j < 4; j++) v[j] = mk_v(k, a[0] + n[j][0] * a[2], a[1] + n[j][1] * a[2], g + n[j][2] * a[2], (float)(i + (j == 1 || j == 2)) * 0.5f, (float)(r + (j > 1)) * 0.34f, light(n[j]), 0);
+            if (r < R - 1) mk_q(k, v[0], v[1], v[2], v[3], KX_WALL);
+            else mk_t3(k, v[0], v[1], v[2], KX_CLOTH);
+        }
+}
+
 /* the jetty at the port and its shed */
 static void jetty(mk_t *k, const float *a)
 {
@@ -792,7 +992,8 @@ static void prop(int kind, float x, float y, float size, float solid)
     p->x = x;
     p->y = y;
     p->z = kt_ground(x, y);
-    if (kind == KP_BOAT || kind == KP_BUOY) p->z = 0;
+    if (kind == KP_BOAT || kind == KP_BUOY || kind == KP_LILY) p->z = 0;
+    if (kind == KP_SAUCER) p->z += 9;
     p->size = size;
     p->yaw = rnd() * 6.2831853f;
     p->solid = solid * size;
@@ -807,9 +1008,8 @@ static bool clear_of(float x, float y, float d)
     return true;
 }
 
-static void scatter(void)
+static void scatter_bay(void)
 {
-    s_seed = 20261222;
     /* palms along the road, in groups */
     for (int k = 0; k < 900 && kw_nprop < 170; k++) {
         float s = rnd() * kt_trk.len, side = rnd() < 0.5f ? -1.0f : 1.0f;
@@ -850,6 +1050,81 @@ static void scatter(void)
     }
 }
 
+/* what grows or stands beside the road: tries places along it, lat from
+ * `off` metres past its edge and `wide` more, thicker near it */
+static void along(int kind, int kind2, float share, int most, float off, float wide, float s0, float s1, float apart, float solid)
+{
+    for (int k = 0; k < most * 6 && most > 0; k++) {
+        kt_on_t o;
+        float x, y, n[3], side = rnd() < 0.5f ? -1.0f : 1.0f, s = rnd() * kt_trk.len;
+        kt_track_at(s, 0, &o, &x, &y);
+        if (o.flags & (TF_TUNNEL | TF_GAP | TF_RAMP)) continue;
+        float q = rnd();
+        kt_track_at(s, (o.hw + off + q * q * wide) * side, &o, &x, &y);
+        kt_ground_n(x, y, n);
+        if (kt_ground(x, y) < 0.7f || n[2] < 0.84f || off_road(x, y) < off - 0.4f || !clear_of(x, y, apart)) continue;
+        float z = rnd();
+        prop(rnd() < share ? kind2 : kind, x, y, s0 + z * z * (s1 - s0), solid);
+        most--;
+    }
+}
+
+/* and what is anywhere, within reach of the road's eye */
+static void about(int kind, int kind2, float share, int most, float far, float s0, float s1, float apart, float solid)
+{
+    for (int k = 0; k < most * 7 && most > 0; k++) {
+        float x = rnd() * 460 - 230, y = rnd() * 460 - 230, of = off_road(x, y);
+        if (kt_ground(x, y) < 0.3f || of < 4.2f || of > far || !clear_of(x, y, apart)) continue;
+        float z = rnd();
+        prop(rnd() < share ? kind2 : kind, x, y, s0 + z * z * (s1 - s0), solid);
+        most--;
+    }
+}
+
+static void scatter_rust(void)
+{
+    along(KP_SPIRE, KP_SPIRE, 0, 46, 5.0f, 26, 4, 13, 9, 0.24f);
+    along(KP_CRYSTAL, KP_CRYSTAL, 0, 40, 3.6f, 14, 1.4f, 3.6f, 6, 0.40f);
+    about(KP_ROCK, KP_ROCK, 0, 120, 52, 0.9f, 4.2f, 5, 0.85f);
+    about(KP_SPIRE, KP_SPIRE, 0, 34, 70, 6, 17, 12, 0.24f);
+    static const float D[][3] = { { -158, -36, 9 }, { -146, 82, 7 }, { 128, -132, 9 }, { 40, 128, 8 } };
+    for (unsigned i = 0; i < sizeof D / sizeof D[0]; i++) prop(KP_DISH, D[i][0], D[i][1], D[i][2], 0.16f);
+    static const float U[][3] = { { -60, 90, 5 }, { 140, 100, 6 }, { 20, -110, 5 }, { -210, 60, 7 } };
+    for (unsigned i = 0; i < sizeof U / sizeof U[0]; i++) prop(KP_SAUCER, U[i][0], U[i][1], U[i][2], 0);
+}
+
+static void scatter_scrap(void)
+{
+    along(KP_LAMP, KP_LAMP, 0, 34, 2.8f, 1.5f, 7, 8, 26, 0.05f);
+    along(KP_TYRES, KP_BARREL, 0.4f, 74, 3.4f, 9, 1.3f, 2.4f, 4, 0.42f);
+    along(KP_HEAP, KP_CRATE, 0.3f, 56, 5.0f, 20, 2.0f, 5.5f, 7, 0.62f);
+    about(KP_HEAP, KP_TYRES, 0.3f, 96, 46, 1.8f, 6.5f, 6, 0.62f);
+    about(KP_BUSH, KP_BUSH, 0, 50, 30, 1.0f, 2.0f, 5, 0);
+}
+
+static void scatter_garden(void)
+{
+    along(KP_MUSH, KP_MUSH, 0, 72, 3.8f, 16, 3.5f, 14, 5.5f, 0.12f);
+    along(KP_FLOWER, KP_FLOWER, 0, 110, 3.2f, 12, 4.0f, 9.5f, 3.6f, 0.04f);
+    along(KP_BLADES, KP_BLADES, 0, 130, 2.6f, 11, 2.6f, 7.0f, 2.8f, 0);
+    about(KP_BLADES, KP_MUSH, 0.25f, 60, 50, 4, 9, 6, 0);
+    about(KP_ROCK, KP_BUSH, 0.4f, 34, 46, 0.9f, 3.0f, 5, 0.85f);
+    static const float L[][3] = { { -28, -44, 3 }, { -8, 12, 3.6f }, { 26, 16, 2.6f }, { 40, -34, 3.4f }, { 8, -40, 2.8f }, { 54, -10, 2.4f }, { -34, 2, 2.6f } };
+    for (unsigned i = 0; i < sizeof L / sizeof L[0]; i++)
+        if (kt_ground(L[i][0], L[i][1]) < -0.5f) prop(KP_LILY, L[i][0], L[i][1], L[i][2], 0);
+}
+
+static void scatter(void)
+{
+    s_seed = 20261222;
+    switch (kt_world_id) {
+    case KW_RUST: scatter_rust(); break;
+    case KW_SCRAP: scatter_scrap(); break;
+    case KW_GARDEN: scatter_garden(); break;
+    default: scatter_bay(); break;
+    }
+}
+
 /* --------------------------------------------------------------------------
  * What is seen from each stretch
  * -------------------------------------------------------------------------- */
@@ -868,6 +1143,14 @@ static int lod_at(float d)
     return d < KW_LOD1 ? 0 : d < KW_LOD2 ? 1 : 2;
 }
 
+/* up to where a prop is drawn: until it is some six dots tall */
+static float prop_far(const kw_prop_t *p)
+{
+    if (p->kind == KP_BOAT || p->kind == KP_SAUCER) return 1e9f;
+    float d = p->size * 65;
+    return d < 260 ? d : 260;
+}
+
 static void seen_part(void *arg, int part)
 {
     seen_t *S = arg;
@@ -878,7 +1161,7 @@ static void seen_part(void *arg, int part)
         uint8_t *bit = S->seen + (size_t)st * (size_t)S->row;
         /* three places: the ends and the middle, at both sides and at
          * different heights: where the eye may be */
-        static const float LAT[3] = { -0.8f, 0.8f, 0.0f }, UP[3] = { 2.0f, 3.0f, 5.2f };
+        static const float LAT[3] = { -0.8f, 0.8f, 0.0f }, UP[3] = { 2.0f, 3.0f, 5.6f };
         for (int k = 0; k < 3; k++) {
             const kt_tp_t *p = &kt_trk.p[kt_seg_wrap(st * KW_STRETCH + k * KW_STRETCH / 3)];
             kt_cam_t c = { .tanfov = 1.02f, .pitch = -0.10f };
@@ -896,9 +1179,10 @@ static void seen_part(void *arg, int part)
                     const kw_piece_t *w = &kw_piece[i];
                     if (!ktr_sees(&v, w->x, w->y, w->r)) continue;
                     float dx = w->x - c.x, dy = w->y - c.y;
-                    /* a level less than the picture's: what covers is a little lower, what is seen the same */
-                    int l = lod_at(sqrtf(dx * dx + dy * dy)) + 1;
-                    ktr_id_draw(b, &v, &w->lod[l > KW_LODS - 1 ? KW_LODS - 1 : l], (uint16_t)(i + 1));
+                    /* the picture's own level: with one less, a mesa's side was fuller than
+                     * it is drawn and hid what stood beside it */
+                    int l = lod_at(sqrtf(dx * dx + dy * dy));
+                    ktr_id_draw(b, &v, &w->lod[l], (uint16_t)(i + 1));
                 }
                 for (int i = 0; i < KT_IDW * KT_IDH; i++)
                     if (b->id[i]) bit[(b->id[i] - 1) >> 3] |= (uint8_t)(1u << ((b->id[i] - 1) & 7));
@@ -906,8 +1190,8 @@ static void seen_part(void *arg, int part)
                     const kw_prop_t *w = &kw_prop[i];
                     int id = kw_npiece + i;
                     if (bit[id >> 3] & (1u << (id & 7))) continue;
-                    float r = w->size * kt_prop_reach(w->kind);
-                    if (!ktr_sees(&v, w->x, w->y, r)) continue;
+                    float r = w->size * kt_prop_reach(w->kind), dx = w->x - c.x, dy = w->y - c.y, far = prop_far(w) + 20;
+                    if (dx * dx + dy * dy > far * far || !ktr_sees(&v, w->x, w->y, r)) continue;
                     if (ktr_id_box(b, &v, w->x, w->y, w->z, w->z + w->size, r)) bit[id >> 3] |= (uint8_t)(1u << (id & 7));
                 }
             }
@@ -938,7 +1222,7 @@ static bool make_seen(kt_split_fn split, kw_step_fn step, void *arg)
     S.buf[0] = kt_malloc(sizeof(kt_idbuf_t));
     S.buf[1] = kt_malloc(sizeof(kt_idbuf_t));
     s_first = kt_malloc(sizeof(int32_t) * (size_t)(kw_nstretch + 1));
-    s_list = kt_malloc(sizeof(uint16_t) * 60000);
+    s_list = kt_malloc(sizeof(uint16_t) * 90000);
     float *key = kt_malloc(sizeof(float) * (size_t)S.n);
     bool ok = S.seen && S.buf[0] && S.buf[1] && s_first && s_list && key;
     if (ok) {
@@ -959,7 +1243,7 @@ static bool make_seen(kt_split_fn split, kw_step_fn step, void *arg)
                     in = (S.seen[(size_t)o * (size_t)S.row + (size_t)(i >> 3)] >> (i & 7)) & 1;
                 }
                 if (!in) continue;
-                if (n >= 60000) {
+                if (n >= 90000) {
                     ok = false;
                     break;
                 }
@@ -1014,15 +1298,15 @@ static void push(kt_scene_t *s, int id)
     float r = p->size * kt_prop_reach(p->kind);
     if (!ktr_sees(v, p->x, p->y, r)) return;
     float dx = p->x - v->cx, dy = p->y - v->cy, d = sqrtf(dx * dx + dy * dy);
-    if (d > 260 && p->kind != KP_BOAT) return;
+    if (d > prop_far(p)) return;
     kt_item_t *it = &s->item[s->nitem++];
     float c = ktr_cos(p->yaw) * p->size, n = ktr_sin(p->yaw) * p->size, z = p->z;
     float tx = 0, ty = 0;
-    if (p->kind == KP_BOAT || p->kind == KP_BUOY) {
+    if (kw_floats(p->kind)) {
         z += 0.12f * ktr_sin(ktr_time * 1.3f + p->yaw * 3);
         tx = 0.05f * ktr_sin(ktr_time * 0.9f + p->yaw);
         ty = 0.07f * ktr_sin(ktr_time * 1.1f + p->yaw * 2);
-    } else if (p->kind == KP_PALM || p->kind == KP_PALM2) {
+    } else if (p->kind == KP_PALM || p->kind == KP_PALM2 || p->kind == KP_FLOWER || p->kind == KP_BLADES) {
         tx = 0.022f * ktr_sin(ktr_time * 1.1f + p->x * 0.1f);
     }
     it->w = NULL;
@@ -1116,6 +1400,7 @@ bool kt_world_init(kt_split_fn split, kw_step_fn step, void *arg)
     uint32_t t0 = ktr_now_us();
     memset(&kw_info, 0, sizeof kw_info);
     kw_npiece = kw_nprop = 0;
+    memcpy(s_sun, kt_th->sun, sizeof s_sun);
     float l = sqrtf(s_sun[0] * s_sun[0] + s_sun[1] * s_sun[1] + s_sun[2] * s_sun[2]);
     for (int i = 0; i < 3; i++) s_sun[i] /= l;
     ktr_sun(s_sun);
@@ -1123,7 +1408,8 @@ bool kt_world_init(kt_split_fn split, kw_step_fn step, void *arg)
     s_near = kt_malloc(NV * NV);
     kw_piece = kt_malloc(sizeof(kw_piece_t) * PIECE_CAP);
     kw_prop = kt_malloc(sizeof(kw_prop_t) * PROP_CAP);
-    bool ok = s_h && s_near && kw_piece && kw_prop;
+    kw_nblock = 0;
+    bool ok = s_h && s_near && kw_piece && kw_prop && kt_props_init();
     if (ok && (!split || !split(shape_part, NULL))) {
         shape_part(NULL, 0);
         shape_part(NULL, 1);
@@ -1133,7 +1419,7 @@ bool kt_world_init(kt_split_fn split, kw_step_fn step, void *arg)
         for (int i = 0; ok && i < KW_CELLS / KW_CHUNK; i++) ok = ground_piece(i, j);
     if (ok && step) step(arg, 32);
     ok = ok && make_road();
-    float a[4] = { 58, 0, 0, 0 };
+    float a[4] = { KW_GATE, 0, 0, 0 };
     ok = ok && one_piece(gate, a);
     for (int i = 0; ok && i < kt_npads; i++) {
         a[0] = (float)i;
@@ -1152,12 +1438,46 @@ bool kt_world_init(kt_split_fn split, kw_step_fn step, void *arg)
         a[2] = p->curve;
         ok = one_piece(board, a);
     }
-    static const float ST[][3] = { { -52, -142, -1.57f }, { -36, -141.5f, -1.6f }, { -14, -142, -1.5f }, { 6, -142.5f, -1.57f }, { 30, -141, -1.5f }, { -40, -171.5f, 1.57f } };
-    for (unsigned i = 0; ok && i < sizeof ST / sizeof ST[0]; i++) ok = one_piece(stall, ST[i]);
-    static const float TW[][4] = { { 30, -80, 5.5f, 17 }, { 52, -92, 4.0f, 11 }, { 14, -96, 4.0f, 11 }, { 128, 60, 3.6f, 13 } };
-    for (unsigned i = 0; ok && i < sizeof TW / sizeof TW[0]; i++) ok = one_piece(tower, TW[i]);
-    static const float JT[][2] = { { -10, -178 }, { 60, -176 } };
-    for (unsigned i = 0; ok && i < sizeof JT / sizeof JT[0]; i++) ok = one_piece(jetty, JT[i]);
+    static const struct {
+        uint8_t world;
+        void (*fn)(mk_t *k, const float *a);
+        float a[4];
+    } SET[] = {
+        { KW_BAY, stall, { -52, -142, -1.57f } }, { KW_BAY, stall, { -36, -141.5f, -1.6f } }, { KW_BAY, stall, { -14, -142, -1.5f } },
+        { KW_BAY, stall, { 6, -142.5f, -1.57f } }, { KW_BAY, stall, { 30, -141, -1.5f } }, { KW_BAY, stall, { -40, -171.5f, 1.57f } },
+        { KW_BAY, tower, { 30, -80, 5.5f, 17 } }, { KW_BAY, tower, { 52, -92, 4.0f, 11 } }, { KW_BAY, tower, { 14, -96, 4.0f, 11 } }, { KW_BAY, tower, { 128, 60, 3.6f, 13 } },
+        { KW_BAY, jetty, { -10, -178 } }, { KW_BAY, jetty, { 60, -176 } },
+        /* the explorers' base, by the start */
+        { KW_RUST, dome, { -158, -62, 8 } }, { KW_RUST, dome, { -154, -44, 5.5f } }, { KW_RUST, dome, { -206, -50, 6.5f } }, { KW_RUST, dome, { -208, 2, 5 } },
+        { KW_RUST, stall, { -167, -20, 3.14f } }, { KW_RUST, stall, { -166, -8, 3.2f } }, { KW_RUST, stall, { -201, -26, 0.05f } },
+        { KW_RUST, dome, { 140, -128, 6 } }, { KW_RUST, tower, { 128, 74, 3.2f, 16 } }, { KW_RUST, tower, { -46, 20, 3.0f, 15 } },
+        /* walls of containers and the cranes over the heaps */
+        { KW_SCRAP, boxes, { -60, 190, 0.05f, 2 } }, { KW_SCRAP, boxes, { -46, 191, 0, 3 } }, { KW_SCRAP, boxes, { -30, 192, 0.02f, 1 } }, { KW_SCRAP, boxes, { 20, 190, -0.04f, 2 } },
+        { KW_SCRAP, boxes, { 36, 189, -0.06f, 2 } }, { KW_SCRAP, boxes, { 10, 157, 0.02f, 2 } }, { KW_SCRAP, boxes, { -30, 158, 0, 1 } }, { KW_SCRAP, boxes, { 188, 130, 1.1f, 3 } },
+        { KW_SCRAP, boxes, { 122, -62, -0.3f, 2 } }, { KW_SCRAP, boxes, { 184, -120, 1.7f, 2 } }, { KW_SCRAP, boxes, { -72, 28, 1.6f, 2 } }, { KW_SCRAP, boxes, { -206, -110, 1.6f, 3 } },
+        { KW_SCRAP, boxes, { -126, 48, 1.1f, 1 } }, { KW_SCRAP, boxes, { -206, 90, 1.7f, 2 } }, { KW_SCRAP, boxes, { 20, 6, 0.5f, 2 } },
+        { KW_SCRAP, mast, { 40, 130, -0.8f, 26 } }, { KW_SCRAP, arm, { 40, 130, -0.8f, 26 } }, { KW_SCRAP, mast, { 96, -90, 2.6f, 28 } }, { KW_SCRAP, arm, { 96, -90, 2.6f, 28 } }, { KW_SCRAP, mast, { -120, 88, -0.9f, 24 } }, { KW_SCRAP, arm, { -120, 88, -0.9f, 24 } }, { KW_SCRAP, mast, { -66, -66, 2.4f, 22 } }, { KW_SCRAP, arm, { -66, -66, 2.4f, 22 } },
+        /* pots, and the fence of the house's yard */
+        { KW_GARDEN, pot, { -26, -146, 7, 11 } }, { KW_GARDEN, pot, { 30, -150, 5, 8 } }, { KW_GARDEN, pot, { -116, 20, 8, 12 } }, { KW_GARDEN, pot, { 130, 60, 7, 11 } },
+        { KW_GARDEN, pot, { 60, 150, 6, 9 } }, { KW_GARDEN, pot, { -110, 160, 7, 10 } }, { KW_GARDEN, pot, { 100, -20, 6, 9 } },
+        { KW_GARDEN, fence, { -60, -212, 0, 7 } }, { KW_GARDEN, fence, { -23.6f, -212, 0, 7 } }, { KW_GARDEN, fence, { 12.8f, -212, 0, 7 } }, { KW_GARDEN, fence, { 49.2f, -212, 0, 7 } },
+        { KW_GARDEN, fence, { 212, -100, 1.571f, 7 } }, { KW_GARDEN, fence, { 212, -63.6f, 1.571f, 7 } }, { KW_GARDEN, fence, { 212, -27.2f, 1.571f, 7 } }, { KW_GARDEN, fence, { 212, 9.2f, 1.571f, 7 } }, { KW_GARDEN, fence, { 212, 45.6f, 1.571f, 7 } },
+        { KW_GARDEN, fence, { 60, 214, 3.1416f, 7 } }, { KW_GARDEN, fence, { 23.6f, 214, 3.1416f, 7 } }, { KW_GARDEN, fence, { -12.8f, 214, 3.1416f, 7 } }, { KW_GARDEN, fence, { -49.2f, 214, 3.1416f, 7 } },
+    };
+    for (unsigned i = 0; ok && i < sizeof SET / sizeof SET[0]; i++)
+        if (SET[i].world == kt_world_id) {
+            ok = one_piece(SET[i].fn, SET[i].a);
+            const float *q = SET[i].a;
+            float g = kt_ground(q[0], q[1]), c = cosf(q[2]), n = sinf(q[2]);
+            if (SET[i].fn == tower || SET[i].fn == pot) solid_at(q[0], q[1], q[2], g + q[3]);
+            else if (SET[i].fn == dome) solid_at(q[0], q[1], q[2] * 0.96f, g + q[2] * 0.8f);
+            else if (SET[i].fn == mast) solid_at(q[0], q[1], 1.7f, 99);
+            else if (SET[i].fn == stall) solid_at(q[0], q[1], 1.5f, g + 3);
+            else if (SET[i].fn == boxes)
+                for (int k = -1; k <= 1; k++) solid_at(q[0] + c * 2.6f * (float)k, q[1] + n * 2.6f * (float)k, 1.75f, g + 3 * q[3]);
+            else if (SET[i].fn == fence)
+                for (int k = 0; k < (int)q[3]; k++) solid_at(q[0] + c * 5.2f * (float)k, q[1] + n * 5.2f * (float)k, 2.5f, 20);
+        }
     if (ok) scatter();
     kw_info.us_shape = ktr_now_us() - t0;
     if (ok && step) step(arg, 40);
@@ -1175,6 +1495,7 @@ bool kt_world_init(kt_split_fn split, kw_step_fn step, void *arg)
 
 void kt_world_free(void)
 {
+    kt_props_free();
     while (s_pool) {
         pool_t *n = s_pool->next;
         kt_free(s_pool);

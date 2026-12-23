@@ -17,7 +17,7 @@
 
 static const char *const WORD[KTT_WORDS] = {
     N_("VUELTA"), N_("¡YA!"), N_("¡ÚLTIMA VUELTA!"), N_("¡LLEGASTE!"), N_("¡ENREDADO!"), N_("¡AL AGUA!"),
-    N_("MANEJA LA PLACA"), N_("DERRAPAR"), N_("TIRAR"), N_("FRENAR"), N_("DOBLAR"),
+    N_("¡AL POZO!"), N_("¡PUAJ!"), N_("¡ZAFASTE!"), N_("¡RÉCORD!"), N_("MANEJA LA PLACA"), N_("MEJOR"), N_("DERRAPAR"), N_("USAR"), N_("FRENAR"), N_("DOBLAR"),
 };
 
 /* The sizes each word is drawn at, a bit each (S 1, M 2, L 4): only those

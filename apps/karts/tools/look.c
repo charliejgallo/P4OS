@@ -4,7 +4,8 @@
  * changes the world or a model; nothing of the app needs it.
  *
  *   cc -O2 -std=gnu11 -DKT_HOST -I main -o look tools/look.c main/kt_render.c main/kt_tex.c main/kt_track.c \
- *      main/kt_world.c main/kt_mesh.c main/kt_models.c main/kt_mem.c -lm
+ *      main/kt_world.c main/kt_mesh.c main/kt_models.c main/kt_mem.c main/kt_theme.c -lm
+ *   KT_WORLD=n (0 to 3) picks the world
  *   ./look out.ppm road <metres along> [<metres to the left> <up> <turn, degrees> <pitch, degrees>]
  *   ./look out.ppm air <x> <y> <z> <turn> <pitch>
  *   ./look out.ppm kart <which> <turn> [1: the coarse one]
@@ -13,6 +14,7 @@
 #include "kt_models.h"
 #include "kt_render.h"
 #include "kt_tex.h"
+#include "kt_theme.h"
 #include "kt_track.h"
 #include "kt_world.h"
 
@@ -51,7 +53,8 @@ int main(int argc, char **argv)
     if (argc < 4) return 1;
     float a[6] = { 0 };
     for (int i = 0; i < 6 && i + 3 < argc; i++) a[i] = (float)atof(argv[i + 3]);
-    const char *bad = !ktr_init(DW, DH) ? "render" : !kx_init() ? "textures" : !kt_models_init() ? "models" : !kt_track_init() ? "track" : !kt_world_init(NULL, NULL, NULL) ? "world" : NULL;
+    if (getenv("KT_WORLD")) kt_theme_set(atoi(getenv("KT_WORLD")));
+    const char *bad = !ktr_init(DW, DH) ? "render" : !kx_init() ? "textures" : !kt_models_init() ? "models" : !kt_track_init(kt_world_id) ? "track" : !kt_world_init(NULL, NULL, NULL) ? "world" : NULL;
     if (bad) {
         fprintf(stderr, "no %s\n", bad);
         return 2;

@@ -7,6 +7,7 @@
 #include "kt_tex.h"
 #include "kt_mem.h"
 #include "kt_render.h"
+#include "kt_theme.h"
 
 #include <math.h>
 #include <string.h>
@@ -18,7 +19,10 @@ static uint8_t  *s_texel[KX_COUNT];
 static uint16_t *s_tab[KX_COUNT];
 
 /* how much of the bottom shows through the water, by its depth: 0..32 of water */
-const uint8_t kx_sea_alpha[KX_SEAD] = { 20, 15, 11, 12, 13, 15, 17, 19, 21, 23, 25, 27, 28, 29, 31, 32 };
+uint8_t kx_sea_alpha[KX_SEAD];
+static const uint8_t WATER[KX_SEAD] = { 20, 15, 11, 12, 13, 15, 17, 19, 21, 23, 25, 27, 28, 29, 31, 32 };
+/* dust has no bottom to see */
+static const uint8_t DUST[KX_SEAD] = { 6, 14, 21, 26, 29, 31, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32 };
 
 /* --------------------------------------------------------------------------
  * Noise
@@ -111,17 +115,17 @@ static float fog_of(int f)
     return KT_FOGMAX * (float)f / (KX_FOGS - 1);
 }
 
-/* the sun's light is warm and the shade is blue */
+/* the sun's light and the shade each have their colour */
 static rgb_t lit(rgb_t c, float l)
 {
-    static const rgb_t sh = { 0.36f, 0.42f, 0.60f }, su = { 1.14f, 1.09f, 1.00f };
-    rgb_t o = { c.r * (sh.r + (su.r - sh.r) * l), c.g * (sh.g + (su.g - sh.g) * l), c.b * (sh.b + (su.b - sh.b) * l) };
+    const float *sh = kt_th->sh, *su = kt_th->su;
+    rgb_t o = { c.r * (sh[0] + (su[0] - sh[0]) * l), c.g * (sh[1] + (su[1] - sh[1]) * l), c.b * (sh[2] + (su[2] - sh[2]) * l) };
     return o;
 }
 
 static void make_rows(uint16_t *t, const rgb_t *pal, int n)
 {
-    rgb_t hz = hex(KT_HAZE);
+    rgb_t hz = hex(kt_th->haze);
     for (int l = 0; l < KX_LIGHTS; l++)
         for (int f = 0; f < KX_FOGS; f++)
             for (int i = 0; i < n; i++)
@@ -226,8 +230,8 @@ static bool tex_make(int id, uint32_t *img, int wl)
 /* u goes across the road, v along it: 13 m each */
 static void paint_road(uint32_t *o, int s)
 {
-    rgb_t tar = hex(0x8B8A9E), tar2 = hex(0x767589), warm = hex(0xA39AA0);
-    rgb_t sand = hex(0xE8CF98), line = hex(0xF6EFDC);
+    rgb_t tar = hex(kt_th->tar[0]), tar2 = hex(kt_th->tar[1]), warm = hex(kt_th->tar[2]);
+    rgb_t sand = hex(kt_th->edge), line = hex(kt_th->line);
     for (int y = 0; y < s; y++)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = (y + 0.5f) / s;
@@ -248,7 +252,7 @@ static void paint_road(uint32_t *o, int s)
             bool mid = e < 0.013f && dv > 0.22f && dv < 0.72f;
             bool side = e > 0.434f && e < 0.452f;
             if ((mid || side) && wear > 0.24f) c = mix(c, line, 0.55f + 0.4f * wear);
-            /* the beach gets in from the sides */
+            /* the ground gets in from the sides */
             float in = kt_smooth(0.455f, 0.5f, e + (kx_fbm(u * 8, v * 8, 8, 33, 3) - 0.5f) * 0.075f);
             float sp = kt_smooth(0.66f, 0.80f, kx_fbm(u * 7 + 3, v * 7, 7, 40, 4)) * 0.50f;
             c = mix(c, mul(sand, 0.90f + 0.14f * g2), in > sp ? in : sp);
@@ -258,7 +262,7 @@ static void paint_road(uint32_t *o, int s)
 
 static void paint_kerb(uint32_t *o, int s)
 {
-    rgb_t a = hex(0xFF5F48), b = hex(0xFFF6E6);
+    rgb_t a = hex(kt_th->kerb[0]), b = hex(kt_th->kerb[1]);
     for (int y = 0; y < s; y++)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = (y + 0.5f) / s;
@@ -276,7 +280,7 @@ static void paint_kerb(uint32_t *o, int s)
 /* planks across (along u), eight in a repeat of v */
 static void paint_wood(uint32_t *o, int s)
 {
-    static const uint32_t tone[4] = { 0xB98350, 0xA8743F, 0xC8925C, 0x9C6B3E };
+    const uint32_t *tone = kt_th->wood;
     for (int y = 0; y < s; y++)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = (y + 0.5f) / s;
@@ -297,7 +301,7 @@ static void paint_wood(uint32_t *o, int s)
 
 static void paint_rock(uint32_t *o, int s)
 {
-    rgb_t a = hex(0xC79A72), b = hex(0x8A6154), d = hex(0xE6C296);
+    rgb_t a = hex(kt_th->stone[0]), b = hex(kt_th->stone[1]), d = hex(kt_th->stone[2]);
     for (int y = 0; y < s; y++)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = (y + 0.5f) / s;
@@ -312,9 +316,29 @@ static void paint_rock(uint32_t *o, int s)
         }
 }
 
-/* the fort's blocks */
+/* corrugated iron: sheets of two colours, waves, and rust running down */
+static void paint_sheet(uint32_t *o, int s)
+{
+    for (int y = 0; y < s; y++)
+        for (int x = 0; x < s; x++) {
+            float u = (x + 0.5f) / s, v = (y + 0.5f) / s;
+            rgb_t c = hex(kt_th->wall[(int)(u * 2) ^ (int)(v * 2)]);
+            c = mul(c, 0.86f + 0.20f * ktr_sin(u * 6.2831853f * 16));
+            float rust = kx_fbm(u * 8, v * 3, 0, 74, 4);
+            c = mix(c, hex(0x7C4630), 0.75f * kt_smooth(0.52f, 0.70f, rust));
+            float e = v * 2 - floorf(v * 2), e2 = u * 2 - floorf(u * 2);
+            if (e < 0.05f || e2 < 0.03f) c = mul(c, 0.55f);
+            o[y * s + x] = pack(mul(c, 0.94f + 0.10f * hashf(x, y, 75)));
+        }
+}
+
+/* blocks */
 static void paint_wall(uint32_t *o, int s)
 {
+    if (kt_th->sheet) {
+        paint_sheet(o, s);
+        return;
+    }
     for (int y = 0; y < s; y++)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = (y + 0.5f) / s;
@@ -322,7 +346,7 @@ static void paint_wall(uint32_t *o, int s)
             float fv = v * 6 - (float)row, uu = u * 4 + ((row & 1) ? 0.5f : 0);
             int col = (int)uu;
             float fu = uu - (float)col;
-            rgb_t c = mix(hex(0xE9D3A8), hex(0xC9A678), hashf(col & 3, row, 71));
+            rgb_t c = mix(hex(kt_th->wall[0]), hex(kt_th->wall[1]), hashf(col & 3, row, 71));
             c = mul(c, 0.86f + 0.24f * kx_fbm(u * 8, v * 8, 8, 72, 3));
             float e = fu < 1 - fu ? fu : 1 - fu, e2 = fv < 1 - fv ? fv : 1 - fv;
             e *= 1.4f;
@@ -350,8 +374,8 @@ static void paint_arrow(uint32_t *o, int s)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = fabsf((y + 0.5f) / s - 0.5f);
             float k = u + v * 0.9f;
-            rgb_t c = hex(0x1F6E8C);
-            if (k > 0.42f && k < 0.78f && v < 0.40f) c = hex(0xFFE27A);
+            rgb_t c = hex(kt_th->board[0]);
+            if (k > 0.42f && k < 0.78f && v < 0.40f) c = hex(kt_th->board[1]);
             if (u < 0.04f || u > 0.96f || v > 0.46f) c = hex(0xF6E7C8);
             o[y * s + x] = pack(mul(c, 0.93f + 0.09f * kx_noise(u * 16, v * 16, 16, 90)));
         }
@@ -362,7 +386,7 @@ static void paint_cloth(uint32_t *o, int s)
     for (int y = 0; y < s; y++)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = (y + 0.5f) / s;
-            rgb_t c = ((int)(u * 4) & 1) ? hex(0xFFF4DE) : hex(0x19A9A0);
+            rgb_t c = ((int)(u * 4) & 1) ? hex(kt_th->cloth[0]) : hex(kt_th->cloth[1]);
             o[y * s + x] = pack(mul(c, 0.88f + 0.12f * ktr_sin(v * 6.2831853f) + 0.05f * hashf(x, y, 95)));
         }
 }
@@ -414,9 +438,9 @@ static bool make_ground(void)
     for (int b = 0; b < 8; b++) {
         for (int i = 0; i < 64; i++) {
             float g = (float)i / 63;
-            rgb_t sand = mix(hex(0xE2BF82), hex(0xFFEBB8), kt_smooth(0.1f, 0.85f, g));
-            rgb_t grass = mix(hex(0x3E8F33), hex(0x9AD44A), kt_smooth(0.12f, 0.88f, g));
-            rgb_t rock = mix(hex(0x8B6554), hex(0xDDB68C), kt_smooth(0.1f, 0.9f, g));
+            rgb_t sand = mix(hex(kt_th->sand[0]), hex(kt_th->sand[1]), kt_smooth(0.1f, 0.85f, g));
+            rgb_t grass = mix(hex(kt_th->grass[0]), hex(kt_th->grass[1]), kt_smooth(0.12f, 0.88f, g));
+            rgb_t rock = mix(hex(kt_th->rock[0]), hex(kt_th->rock[1]), kt_smooth(0.1f, 0.9f, g));
             if (b <= 4) {
                 float w = b == 0 ? 0 : b == 4 ? 1 : kt_smooth(0.25f, 0.75f, (float)b / 4 + (0.5f - g) * 1.1f);
                 pal[i] = mix(sand, grass, w);
@@ -463,12 +487,12 @@ static bool make_ramps(void)
 {
     km_ramp = kt_malloc(KX_FOGS * KM_COUNT * KM_LIGHTS * 2);
     if (!km_ramp) return false;
-    rgb_t hz = hex(KT_HAZE), white = hex(0xFFFFFF);
+    rgb_t hz = hex(kt_th->haze), white = hex(0xFFFFFF);
     uint16_t *o = km_ramp;
     for (int f = 0; f < KX_FOGS; f++)
         for (int m = 0; m < KM_COUNT; m++)
             for (int l = 0; l < KM_LIGHTS; l++) {
-                rgb_t c = hex(MAT[m].c);
+                rgb_t c = hex(m == KM_STONE ? kt_th->m_stone : m == KM_LEAF ? kt_th->m_leaf : m == KM_FROND ? kt_th->m_frond : m == KM_FROND2 ? kt_th->m_frond2 : MAT[m].c);
                 float k = (float)l / 24;                /* the top quarter is the shine */
                 if ((MAT[m].f & THIN) && k < 1) k = 0.42f + 0.58f * k;
                 if (MAT[m].f & GLOW) {
@@ -490,7 +514,7 @@ static bool make_sky(void)
     kx_sky = kt_malloc(KX_SKYW * KX_SKYH * 2);
     if (!kx_sky) return false;
     static const uint8_t bay[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
-    rgb_t low = hex(KT_HAZE), midc = hex(0x7CCBF4), top = hex(0x2F8CE4);
+    rgb_t low = hex(kt_th->haze), midc = hex(kt_th->mid), top = hex(kt_th->top);
     /* row 0 is the horizon */
     for (int y = 0; y < KX_SKYH; y++) {
         float e = (float)y / (KX_SKYH - 1);
@@ -511,10 +535,32 @@ static bool make_sky(void)
                     sh = kt_clamp((e - foot) / (hgt - foot + 0.01f) * 0.8f + (n - 0.5f) * 0.9f, 0, 1);
                 }
             }
-            rgb_t c = mix(base, mix(hex(0xB9D4EC), hex(0xFFFFFF), sh), cl * 0.94f);
-            /* islands far away, blue with the air */
-            float is = kx_noise(u * 18, 0.3f, 18, 230), isl = 0.075f * kt_smooth(0.60f, 0.95f, is) * (0.7f + 0.6f * kx_noise(u * 90, 0.1f, 90, 231));
-            if (e < isl) c = mix(hex(0x6FAFC8), low, 0.30f + 0.3f * (1 - e / (isl + 0.001f)));
+            rgb_t c = base;
+            /* stars, where it is dark; the moons; then the clouds before them */
+            if (kt_th->stars > 0 && e > 0.12f) {
+                uint32_t h = hash2(x, y, 240);
+                if ((h & 1023) < 5) c = mix(c, hex(0xFFFFFF), kt_th->stars * (0.35f + 0.65f * (float)((h >> 12) & 255) / 255) * kt_smooth(0.12f, 0.45f, e));
+            }
+            for (int k = 0; k < 2; k++) {
+                const kt_body_t *q = &kt_th->body[k];
+                if (q->r <= 0) continue;
+                float du = u - q->u;
+                du -= floorf(du + 0.5f);
+                float bx = du * 6.2831853f / q->r, by = (e - q->e) * KX_SKYTAN / q->r, d = sqrtf(bx * bx + by * by);
+                if (d > 1.05f) {
+                    c = mix(c, hex(q->lit), 0.30f * kt_smooth(2.6f, 1.0f, d));
+                    continue;
+                }
+                /* the round of the shade, moved to a side, and some seas on it */
+                float sx = bx + (1 - q->shade) * 2, day = q->shade > 0 ? kt_smooth(0.75f, 1.05f, sqrtf(sx * sx + by * by)) : 1;
+                float sea = q->shade > 0 ? kt_smooth(0.50f, 0.62f, kx_fbm(bx * 2.2f + 9, by * 2.2f + 9, 0, 250u + (uint32_t)k, 3)) * 0.30f : 0;
+                rgb_t bc = mix(hex(q->lit), hex(q->dark), (1 - day) * (q->shade > 0 ? 0.9f : 0) + sea * day);
+                c = mix(c, bc, kt_smooth(1.05f, 0.95f, d));
+            }
+            c = mix(c, mix(hex(kt_th->cloud_lo), hex(kt_th->cloud_hi), sh), cl * kt_th->cloud);
+            /* what is far away, with the air's colour */
+            float is = kx_noise(u * 18, 0.3f, 18, 230), isl = kt_th->isle_h * kt_smooth(kt_th->isle_min, 0.95f, is) * (0.7f + 0.6f * kx_noise(u * 90, 0.1f, 90, 231));
+            if (e < isl) c = mix(hex(kt_th->isle), low, 0.30f + 0.3f * (1 - e / (isl + 0.001f)));
             float d = ((float)bay[y & 3][x & 3] / 16 - 0.47f) * 7;
             c.r += d;
             c.g += d * 0.5f;
@@ -549,16 +595,18 @@ static bool make_sea(void)
                 b[y * (s / 2) + x] = (uint8_t)((a[y * 2 * s + x * 2] + a[y * 2 * s + x * 2 + 1] + a[(y * 2 + 1) * s + x * 2] +
                                                 a[(y * 2 + 1) * s + x * 2 + 1] + 2) >> 2);
     }
-    rgb_t hz = hex(KT_HAZE);
+    memcpy(kx_sea_alpha, kt_th->dry ? DUST : WATER, sizeof kx_sea_alpha);
+    ktr_sea_speed = kt_th->sea_speed;
+    rgb_t hz = hex(kt_th->haze);
     uint16_t *o = kx_sea_tab;
     for (int f = 0; f < KX_FOGS; f++)
         for (int d = 0; d < KX_SEAD; d++)
             for (int w = 0; w < 64; w++) {
                 float t = (float)d / (KX_SEAD - 1), k = (float)w / 62;
-                rgb_t c = t < 0.4f ? mix(hex(0x7FF0DC), hex(0x2CD2CC), t / 0.4f) : mix(hex(0x2CD2CC), hex(0x0F8FC4), (t - 0.4f) / 0.6f);
+                rgb_t c = t < 0.4f ? mix(hex(kt_th->sea[0]), hex(kt_th->sea[1]), t / 0.4f) : mix(hex(kt_th->sea[1]), hex(kt_th->sea[2]), (t - 0.4f) / 0.6f);
                 c = mul(c, 0.90f + 0.22f * k);
-                c = mix(c, hex(0xF2FFFF), kt_smooth(0.62f, 0.90f, k) * 0.8f);
-                if (d <= 1) c = mix(c, hex(0xFFFFFF), d == 0 ? 0.95f : 0.35f + 0.6f * kt_smooth(0.25f, 0.5f, k));
+                c = mix(c, hex(kt_th->foam), kt_smooth(0.62f, 0.90f, k) * (kt_th->dry ? 0.45f : 0.8f));
+                if (d <= 1 && !kt_th->dry) c = mix(c, hex(kt_th->foam), d == 0 ? 0.95f : 0.35f + 0.6f * kt_smooth(0.25f, 0.5f, k));
                 *o++ = to565(mix(c, hz, fog_of(f)));
             }
     return true;

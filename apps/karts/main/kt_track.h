@@ -48,17 +48,25 @@ typedef struct {
 } kt_spot_t;
 
 extern kt_track_t kt_trk;
-extern const kt_pad_t  kt_pads[];
-extern const int       kt_npads;
-extern const kt_spot_t kt_capsules[];       /* where the capsules wait */
-extern const int       kt_ncapsules;
+/* the present circuit's */
+#define KT_CAPSULES 24
+extern const kt_pad_t  *kt_pads;
+extern int              kt_npads;
+extern const kt_spot_t *kt_capsules;        /* where the capsules wait */
+extern int              kt_ncapsules;       /* up to KT_CAPSULES */
+extern float kt_jump_at, kt_jump_gap;       /* the lip of the jump, metres along, and how long it is */
+/* the box where what passes under a bridge is water (or dust), not ground */
+extern float kt_wet[4];                     /* x0, x1, y0, y1 */
 
-/* the short cut over the sand: leaving the road between a0 and a1 one may
+/* the short cut over the ground: leaving the road between a0 and a1 one may
  * come back between b0 and b1 */
 extern float kt_cut_a0, kt_cut_a1, kt_cut_b0, kt_cut_b1;
 
-bool kt_track_init(void);
+bool kt_track_init(int world);              /* KW_* (kt_theme.h) */
 void kt_track_free(void);
+/* a circuit's outline for its card, any of them, made or not: n points in
+ * 0..1 of a square, y down */
+void kt_track_shape(int world, float (*xy)[2], int n);
 
 /* Where on the line x, y is, looking `ahead` points around *seg: the point's
  * number, metres along and metres to the left. false: nothing near */

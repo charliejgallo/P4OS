@@ -1,5 +1,5 @@
 /*
- * KARTS - kart races with P4OS's own characters, drawn live in 3D by the
+ * MILA KART - kart races with P4OS's own characters, drawn live in 3D by the
  * board (see kt_app.h for the map of the files). Lying down only.
  *
  * The threads and the frames are Explorador's. The worker (core 0) makes
@@ -93,19 +93,25 @@ static void making(void *arg, int percent)
     ((app_t *)arg)->progress = percent;
 }
 
-static bool make_all(app_t *a)
+/* everything of one world, in the place of the one there was */
+static bool make_world(app_t *a, int world)
 {
+    static const char *const NAME[KW_WORLDS] = { "bahia", "oxido", "desguace", "jardin" };
+    kt_world_free();
+    kt_track_free();
+    kx_free();
+    kt_theme_set(world);
     uint32_t t0 = ktr_now_us();
     if (!kx_init()) return false;
     a->progress = 12;
     uint32_t t1 = ktr_now_us();
-    if (!kt_models_init() || !kt_track_init()) return false;
+    if ((!a->models && !(a->models = kt_models_init())) || !kt_track_init(world)) return false;
     a->progress = 16;
     uint32_t t2 = ktr_now_us();
     if (!kt_world_init(split, making, a)) return false;
     kth_map_make();
-    aos_hal_log("karts", "made in %u ms: textures %u, models %u, island %u, what is seen %u",
-                (unsigned)((ktr_now_us() - t0) / 1000), (unsigned)((t1 - t0) / 1000), (unsigned)((t2 - t1) / 1000),
+    aos_hal_log("karts", "%s made in %u ms: textures %u, models %u, land %u, what is seen %u",
+                NAME[world], (unsigned)((ktr_now_us() - t0) / 1000), (unsigned)((t1 - t0) / 1000), (unsigned)((t2 - t1) / 1000),
                 (unsigned)(kw_info.us_shape / 1000), (unsigned)(kw_info.us_seen / 1000));
     aos_hal_log("karts", "%d pieces of %d triangles, %d props, %d stretches of %d m that see %d things (most %d) | "
                 "world %u KB, held %u KB, psram free %u KB",
@@ -129,19 +135,25 @@ static void over_fn(void *arg, int view, uint16_t *out, int W, int y0, int y1)
     if (a->hud_on) kth_draw(&a->lay, &a->hs, &a->text[a->H > 300 ? 1 : 0], view, out, y0, y1);
 }
 
-/* the menus' picture: the four on the grid, looked at from ahead */
+/* the menus' picture: some of them on the grid, looked at from ahead */
 static void pose_menu(app_t *a)
 {
     kg_t *g = &a->game;
-    kg_start(g, 1, true);
+    kg_setup_t u;
+    static const uint8_t NOBODY[2] = { 0, 1 };
+    kg_setup(&u, 1, true, NOBODY, 0);
+    u.karts = a->pose_n;
+    memcpy(u.who, a->pose_who, sizeof u.who);
+    kg_start(g, &u);
+    bool one = u.karts == 1;
     static const float AT[KG_KARTS][2] = { { 0.2f, 0.4f }, { -1.6f, 2.7f }, { -3.6f, -0.6f }, { -5.4f, 1.9f } };
-    for (int i = 0; i < KG_KARTS; i++) {
+    for (int i = 0; i < u.karts; i++) {
         kg_kart_t *k = &g->k[i];
         kt_on_t o;
         kt_track_at(KG_START - 6 + AT[i][0], AT[i][1], &o, &k->x, &k->y);
         k->on = o;
         k->z = o.z;
-        k->yaw = atan2f(o.ty, o.tx) - 0.30f;
+        k->yaw = atan2f(o.ty, o.tx) - (one ? 0.55f : 0.30f);
         k->steer = -0.4f;
     }
     const kg_kart_t *k = &g->k[0];
@@ -151,6 +163,13 @@ static void pose_menu(app_t *a)
     c->y = k->y + fy * 4.6f - fx * 0.4f;
     c->z = k->z + 1.75f;
     c->yaw = yaw + 3.1415927f + 0.24f;
+    if (one) {
+        /* nearer, and to the right of what is chosen from */
+        c->x = k->x + fx * 3.4f + fy * 0.2f;
+        c->y = k->y + fy * 3.4f - fx * 0.2f;
+        c->z = k->z + 1.25f;
+        c->yaw = yaw + 3.1415927f + 0.36f;
+    }
     g->cam[0].seg = k->on.seg;
 }
 
@@ -227,6 +246,10 @@ static void step(app_t *a, float dt)
         in[i].back = a->in_back[i];
         /* nobody at the second place: the board takes it until somebody is */
         a->game.k[i].human = a->in_has[i];
+#ifdef AOS_SIM_BUILTIN
+        /* development: KT_PILOT=1 drives for who plays, to reach the ends */
+        if (getenv("KT_PILOT")) a->game.k[i].human = false;
+#endif
     }
     a->left += dt;
     while (a->left >= KG_DT) {
@@ -237,6 +260,18 @@ static void step(app_t *a, float dt)
             a->item_seen[i] = n;
         }
         kg_step(&a->game, in);
+        uint32_t ev = 0;
+        for (int i = 0; i < a->game.players; i++) ev |= a->game.k[i].ev;
+        if (ev) __atomic_fetch_or(&a->snd_ev, ev, __ATOMIC_RELAXED);
+    }
+}
+
+/* how it ended, for the screens */
+static void results(app_t *a)
+{
+    for (int i = 0; i < a->game.karts; i++) {
+        const kg_kart_t *k = &a->game.k[i];
+        a->res[i] = (ka_res_t){ k->who, k->place, k->done, i < a->game.players && !a->demo, k->t_end, k->t_best };
     }
 }
 
@@ -274,7 +309,10 @@ static void bench_run(app_t *a, uint16_t *ref, int size, int players)
     a->H = RES[size][1];
     a->demo = true;
     a->touch_ui = true;                         /* the controls are drawn: they cost too */
-    kg_start(&a->game, players, true);
+    kg_setup_t u;
+    static const uint8_t WHO[2] = { KC_MILA, KC_GECKO };
+    kg_setup(&u, players, true, WHO, 2);
+    kg_start(&a->game, &u);
     static bench_t b[BENCH_MODES];
     memset(b, 0, sizeof b);
     kg_input_t in[KG_KARTS];
@@ -359,16 +397,19 @@ static void worker_fn(void *arg)
 {
     app_t *a = (app_t *)arg;
     ktr_set_split(split);
-    if (!make_all(a)) {
-        aos_hal_log("karts", "no memory for the island (psram free %u KB)", (unsigned)psram_free_kb());
-        a->failed = true;
-        return;
-    }
-    pose_menu(a);
-    __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
-    __atomic_store_n(&a->ready, true, __ATOMIC_RELEASE);
     uint32_t last = 0;
     while (!aos_hal_worker_should_stop()) {
+        int w = __atomic_exchange_n(&a->want_world, -1, __ATOMIC_ACQ_REL);
+        if (w >= 0) {
+            if (!make_world(a, w)) {
+                aos_hal_log("karts", "no memory for the world (psram free %u KB)", (unsigned)psram_free_kb());
+                a->failed = true;
+                return;
+            }
+            pose_menu(a);
+            __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
+            __atomic_store_n(&a->ready, true, __ATOMIC_RELEASE);
+        }
         if (a->dev_bench) {
             bench(a);
             continue;
@@ -378,10 +419,10 @@ static void worker_fn(void *arg)
         a->H = RES[q][1];
         int req = __atomic_exchange_n(&a->start_req, 0, __ATOMIC_ACQ_REL);
         if (req) {
-            kg_start(&a->game, req, a->demo);
+            kg_start(&a->game, &a->setup);
             for (int i = 0; i < 2; i++) a->item_seen[i] = a->in_item[i];
             a->left = 0;
-            a->over = false;
+            a->told = false;
             a->racing = true;
             last = 0;
         }
@@ -422,7 +463,11 @@ static void worker_fn(void *arg)
         a->perf_step_us += ktr_now_us() - now;
         render(a, i, false);
         ready(a, i);
-        if (a->game.state == KG_OVER && a->game.t > RESULT_AFTER) a->over = true;
+        if (a->game.state == KG_OVER && a->game.t > RESULT_AFTER && !a->told) {
+            a->told = true;
+            results(a);
+            __atomic_store_n(&a->over, true, __ATOMIC_RELEASE);
+        }
     }
     ktr_set_split(NULL);
 }
@@ -552,7 +597,7 @@ static void load_show(app_t *a, bool on)
         lv_obj_t *l = lv_label_create(a->load_box);
         lv_obj_set_style_text_font(l, aos_font_body, 0);
         lv_obj_set_style_text_color(l, lv_color_hex(0xFFFFFF), 0);
-        lv_label_set_text(l, _("Armando la isla"));
+        lv_label_set_text(l, _("Armando la pista"));
         lv_obj_align(l, LV_ALIGN_TOP_MID, 0, 30);
         a->load_bar = lv_bar_create(a->load_box);
         lv_obj_set_size(a->load_bar, 460, 14);
@@ -572,7 +617,8 @@ static void load_show(app_t *a, bool on)
  * The races, for the screens
  * -------------------------------------------------------------------------- */
 
-/* karts_dev.txt in the data folder: "bench" measures the engine as the app
+/* karts_dev.txt in the data folder: "bahia", "oxido", "desguace" or "jardin"
+ * say the world to open with; "bench" measures the engine on it as the app
  * opens, "auto" starts a race the board drives by itself, "split" makes it
  * of two views, "426" or "640" say the size of the frame */
 static void dev_read(app_t *a)
@@ -586,11 +632,15 @@ static void dev_read(app_t *a)
         b[n] = 0;
         fclose(f);
     }
+    static const char *const NAME[KW_WORLDS] = { "bahia", "oxido", "desguace", "jardin" };
+    for (int i = 0; i < KW_WORLDS; i++)
+        if (strstr(b, NAME[i])) a->world = i;
     a->dev_auto = strstr(b, "auto") != NULL;
     a->dev_bench = strstr(b, "bench") != NULL;
     a->dev_split = strstr(b, "split") != NULL;
     a->dev_size = strstr(b, "426") ? 0 : strstr(b, "640") ? 1 : -1;
 #ifdef AOS_SIM_BUILTIN
+    if (getenv("KT_WORLD")) a->world = kt_iclamp(atoi(getenv("KT_WORLD")), 0, KW_WORLDS - 1);
     if (getenv("KT_AUTO")) a->dev_auto = true;
     if (getenv("KT_BENCH")) a->dev_bench = true;
     if (getenv("KT_SPLIT")) a->dev_split = true;
@@ -611,20 +661,156 @@ static void canvas_drop(app_t *a)
     a->shown = -1;
 }
 
-void kta_start(app_t *a, int players, bool demo)
+/* a world is made by the worker; meanwhile, the bar */
+static void ask_world(app_t *a, int world, bool play)
 {
-    if (!a->ready) return;
+    a->ready = false;
+    a->racing = false;
+    a->progress = 0;
+    a->play_next = play;
+    a->made = world;
+    a->state = KA_LOAD;
+    __atomic_store_n(&a->want_world, world, __ATOMIC_RELEASE);
+}
+
+static void go(app_t *a)
+{
     canvas_drop(a);
     ktn_close(a);
-    a->players = players;
-    a->demo = demo;
+    kg_setup_t *u = &a->setup;
+    int w = a->made;
+    a->demo = a->mode == KM_WATCH;
+    a->players = a->mode == KM_TWO || (a->demo && a->dev_split) ? 2 : 1;
+    kg_setup(u, a->players, a->demo, a->save.who, a->out);
+    u->diff = a->demo ? KD_NORMAL : a->save.diff;
+    if (a->mode == KM_TRIAL) {
+        kts_ghost_load(w, a->play);
+        u->karts = 1;
+        u->trial = true;
+        u->best = a->save.total[w];
+        u->rec = a->rec;
+        u->play = a->play;
+    }
     a->paused = false;
     a->state = KA_RACE;
     a->over = false;
     a->perf_t0 = 0;
-    a->hint = demo ? 0 : 1;
-    __atomic_store_n(&a->start_req, players, __ATOMIC_RELEASE);
+    a->hint = a->demo ? 0 : 1;
+    a->snd_count = 0;
+    a->new_lap = a->new_total = false;
+    __atomic_store_n(&a->snd_ev, 0, __ATOMIC_RELAXED);
+    __atomic_store_n(&a->start_req, 1, __ATOMIC_RELEASE);
     aos_hal_display_refresh_request(60);
+}
+
+void kta_play(app_t *a)
+{
+    if (!a->ready) return;
+    int w = a->mode == KM_CUP ? a->cup_race : a->world;
+    if (w == a->made) {
+        go(a);
+        return;
+    }
+    ktn_close(a);
+    ask_world(a, w, true);
+}
+
+void kta_mode(app_t *a, int mode)
+{
+    a->mode = mode;
+    a->out++;
+    a->slot = 0;
+    a->cup_race = 0;
+    memset(a->cup_pts, 0, sizeof a->cup_pts);
+    memset(a->cup_won, 0, sizeof a->cup_won);
+}
+
+/* The race ended: the times that are better are kept, the cup adds up */
+static void ended(app_t *a)
+{
+    int w = a->made;
+    bool keep = false;
+    for (int i = 0; i < a->players && !a->demo; i++) {
+        const ka_res_t *q = &a->res[i];
+        if (q->t_best > 0 && (a->save.lap[w] <= 0 || q->t_best < a->save.lap[w])) {
+            a->save.lap[w] = q->t_best;
+            a->save.lap_who[w] = (uint8_t)q->who;
+            a->new_lap = keep = true;
+        }
+    }
+    if (a->mode == KM_TRIAL && a->res[0].done && (a->save.total[w] <= 0 || a->res[0].t_end < a->save.total[w])) {
+        a->save.total[w] = a->res[0].t_end;
+        a->save.total_who[w] = (uint8_t)a->res[0].who;
+        a->new_total = keep = true;
+        kts_ghost_store(w, a->rec);         /* with nothing in it, if it did not fit: the old one is of another time */
+    }
+    if (a->mode == KM_CUP) {
+        static const int PTS[KG_KARTS] = { 10, 6, 3, 1 };
+        for (int i = 0; i < KG_KARTS; i++) {
+            int p = kt_iclamp(a->res[i].place, 1, KG_KARTS) - 1;
+            a->cup_pts[i] += PTS[p];
+            a->cup_won[i] += p == 0;
+        }
+    }
+    if (keep) kts_store(&a->save);
+    if (a->mode == KM_TRIAL) kz_cue(a->new_total ? KZ_RECORD : KZ_LOST);
+    else if (!a->demo) kz_cue(a->res[0].place == 1 || (a->players > 1 && a->res[1].place == 1) ? KZ_WON : KZ_LOST);
+}
+
+/* the cup's order: by points, then by races won, then who is the person */
+static int cup_place(const app_t *a, int i)
+{
+    int p = 1;
+    for (int j = 0; j < KG_KARTS; j++) {
+        if (j == i) continue;
+        int d = a->cup_pts[j] - a->cup_pts[i];
+        if (!d) d = a->cup_won[j] - a->cup_won[i];
+        if (!d) d = i - j;
+        if (d > 0) p++;
+    }
+    return p;
+}
+
+void kta_next(app_t *a)
+{
+    if (a->mode != KM_CUP) {
+        kta_play(a);
+        return;
+    }
+    if (++a->cup_race < KW_WORLDS) {
+        kta_play(a);
+        return;
+    }
+    /* the end: the three in their places, the winner in front */
+    for (int i = 0; i < KG_KARTS; i++) {
+        a->res[i].place = cup_place(a, i);
+        a->pose_who[a->res[i].place - 1] = (uint8_t)a->res[i].who;
+    }
+    int medal = a->res[0].place <= 3 ? KS_GOLD + 1 - a->res[0].place : KS_NONE;
+    if (medal > a->save.cup[a->save.diff]) {
+        a->save.cup[a->save.diff] = (uint8_t)medal;
+        kts_store(&a->save);
+    }
+    a->pose_n = 3;
+    a->racing = false;
+    a->paused = false;
+    a->state = KA_MENU;
+    __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
+    ktn_show(a, KN_PODIUM);
+    kz_cue(medal ? KZ_WON : KZ_LOST);
+}
+
+void kta_pose(app_t *a)
+{
+    __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
+}
+
+static void pose_all(app_t *a)
+{
+    kg_setup_t u;
+    kg_setup(&u, 1, true, a->save.who, a->out);
+    memcpy(a->pose_who, u.who, sizeof a->pose_who);
+    a->pose_n = KG_KARTS;
 }
 
 void kta_pause(app_t *a)
@@ -649,7 +835,8 @@ void kta_to_menu(app_t *a)
     a->racing = false;
     a->paused = false;
     a->state = KA_MENU;
-    __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
+    pose_all(a);
+    kta_pose(a);
     ktn_show(a, KN_MAIN);
 }
 
@@ -664,6 +851,53 @@ void kta_fps(app_t *a, bool on)
 {
     a->fps_on = on;
     aos_hal_pref_set_i32("kt_fps", on);
+}
+
+void kta_sound(app_t *a, bool on)
+{
+    a->snd_on = on;
+    aos_hal_pref_set_i32("kt_snd", on);
+    kz_enable(on);
+}
+
+/* --------------------------------------------------------------------------
+ * The sound: what the race says, once a turn of LVGL's
+ * -------------------------------------------------------------------------- */
+static void sound(app_t *a)
+{
+    const kg_t *g = &a->game;
+    bool on = a->state == KA_RACE && a->racing && !a->paused && !a->dev_bench;
+    float sp = 0, slide = 0, push = 0, dust = 0;
+    for (int i = 0; i < a->players && on; i++) {
+        /* two at once: the one that sounds the most */
+        const kg_kart_t *k = &g->k[i];
+        float v = k->v < 0 ? -k->v : k->v;
+        if (v > sp) sp = v;
+        if (k->slide && !k->air) slide = 0.55f + 0.15f * (float)kg_heat(k);
+        if (k->boost > 0) push = 1;
+        if (k->sand) dust = 1;
+    }
+    static const float PITCH[KC_COUNT] = { 1.12f, 1.0f, 1.22f, 0.80f, 1.05f };
+    kz_set(sp, slide, push, dust, PITCH[g->k[0].who], on);
+    if (!on) return;
+    /* the count */
+    int c = g->state == KG_COUNT ? 3 - (int)g->t : 0;
+    if (c != a->snd_count) {
+        if (c > 0) kz_cue(KZ_COUNT);
+        else if (a->snd_count > 0) kz_cue(KZ_GO);
+        a->snd_count = c;
+    }
+    uint32_t ev = __atomic_exchange_n(&a->snd_ev, 0, __ATOMIC_RELAXED);
+    if (!ev) return;
+    static const struct { uint16_t ev; uint8_t cue; } EV[] = {
+        { KG_EV_PICK, KZ_PICK }, { KG_EV_DRAWN, KZ_DRAWN }, { KG_EV_THROW, KZ_THROW }, { KG_EV_BOOST, KZ_PUSH }, { KG_EV_SPLASH, KZ_SPLASH },
+        { KG_EV_LAND, KZ_LAND }, { KG_EV_SAVED, KZ_SAVED }, { KG_EV_BUMP, KZ_BUMP }, { KG_EV_HOTTER, KZ_HOT }, { KG_EV_HOP, KZ_HOP },
+        { KG_EV_BOX, KZ_BOX }, { KG_EV_END, KZ_END },
+    };
+    for (unsigned i = 0; i < sizeof EV / sizeof EV[0]; i++)
+        if (ev & EV[i].ev) kz_cue(EV[i].cue);
+    if (ev & KG_EV_HIT) kz_cue(g->k[0].why == KI_HAIR && g->k[0].tangle > 0 ? KZ_YUCK : KZ_HIT);
+    if ((ev & KG_EV_LAP) && !(ev & KG_EV_END)) kz_cue(g->k[0].lap == g->laps ? KZ_LAST : KZ_LAP);
 }
 
 /* --------------------------------------------------------------------------
@@ -878,6 +1112,7 @@ static void frame_cb(lv_timer_t *t)
     a->hold = over != 0;
     if (over) {
         if (a->state == KA_RACE && !a->dev_bench) kta_pause(a);
+        sound(a);
         return;
     }
     aos_pad_update(&a->pad, lv_tick_get());
@@ -896,8 +1131,11 @@ static void frame_cb(lv_timer_t *t)
         if (a->dev_bench) {
             canvas_drop(a);
             a->state = KA_RACE;
+        } else if (a->play_next) {
+            go(a);
         } else if (a->dev_auto) {
-            kta_start(a, a->dev_split ? 2 : 1, true);
+            kta_mode(a, KM_WATCH);
+            kta_play(a);
         } else {
             a->state = KA_MENU;
             ktn_show(a, KN_MAIN);
@@ -918,11 +1156,11 @@ static void frame_cb(lv_timer_t *t)
                 float left = 5.0f - a->game.t;
                 a->hint = left > 1 ? 1 : left > 0 ? left : 0;
             }
-            if (a->over) {
-                a->over = false;
+            if (__atomic_exchange_n(&a->over, false, __ATOMIC_ACQ_REL)) {
                 if (a->demo && a->dev_auto) {
-                    kta_start(a, a->players, true);
+                    kta_play(a);
                 } else {
+                    ended(a);
                     a->state = KA_RESULT;
                     a->paused = true;
                     __atomic_store_n(&a->still_req, 1, __ATOMIC_RELEASE);
@@ -933,6 +1171,7 @@ static void frame_cb(lv_timer_t *t)
     } else {
         ktn_pad(a);
     }
+    sound(a);
     present(a);
     if (a->state == KA_RACE && a->racing && !a->dev_bench) perf_log(a);
 }
@@ -944,6 +1183,8 @@ static void free_all(app_t *a)
 {
     for (int i = 0; i < KA_NF; i++) kt_free(a->fr_mem[i]);
     kt_free(a->cv_buf);
+    kt_free(a->rec);
+    kt_free(a->play);
     ktt_free(&a->text[0]);
     ktt_free(&a->text[1]);
     ktr_scene_free(&a->scene[0]);
@@ -967,12 +1208,9 @@ static bool app_back(aos_app_t *self, void *inst)
         return true;
     case KA_PAUSE: kta_resume(a); return true;
     case KA_RESULT: kta_to_menu(a); return true;
+    case KA_LOAD: return false;
     default:
-        if (a->screen == KN_SETTINGS) {
-            ktn_show(a, KN_MAIN);
-            return true;
-        }
-        return false;
+        return ktn_back(a);
     }
 }
 
@@ -1006,6 +1244,9 @@ static void *karts_create(aos_app_t *self, lv_obj_t *root)
         if (!a->fr_mem[i]) ok = false;
         else a->fr[i] = (uint16_t *)(((uintptr_t)a->fr_mem[i] + 63) & ~(uintptr_t)63);
     }
+    a->rec = (kg_ghost_t *)kt_calloc(sizeof(kg_ghost_t));
+    a->play = (kg_ghost_t *)kt_calloc(sizeof(kg_ghost_t));
+    if (!a->rec || !a->play) ok = false;
     if (!ok) {
         aos_hal_log("karts", "out of memory (psram free %u KB)", (unsigned)before);
         free_all(a);
@@ -1014,12 +1255,19 @@ static void *karts_create(aos_app_t *self, lv_obj_t *root)
     }
     a->shown = -1;
     a->ppa = -1;
-    a->state = KA_LOAD;
     a->players = 1;
+    kts_load(&a->save);
+    a->world = a->save.world;
+    a->mode = KM_RACE;
+    a->out = lv_tick_get() / 1000;
+    pose_all(a);
     int32_t v;
     a->quality = aos_hal_pref_get_i32("kt_q", &v) ? v != 0 : 1;
     a->fps_on = aos_hal_pref_get_i32("kt_fps", &v) && v;
+    a->snd_on = !aos_hal_pref_get_i32("kt_snd", &v) || v;
+    kz_enable(a->snd_on);
     dev_read(a);
+    ask_world(a, a->world, false);
     if (a->dev_size >= 0) a->quality = a->dev_size;
     ktt_build(&a->text[0], 240);
     ktt_build(&a->text[1], 360);
@@ -1046,6 +1294,7 @@ static void *karts_create(aos_app_t *self, lv_obj_t *root)
         return NULL;
     }
     load_show(a, true);
+    if (!a->dev_bench) kz_open();
     a->timer = lv_timer_create(frame_cb, TICK_MS, a);
     aos_hal_display_refresh_request(60);
     aos_hal_log("karts", "open %dx%d | psram free before %u KB, held %u KB", a->SW, a->SH, (unsigned)before, (unsigned)(kt_mem_used() / 1024));
@@ -1058,6 +1307,7 @@ static void karts_destroy(aos_app_t *self, void *inst)
     app_t *a = (app_t *)inst;
     if (!a) return;
     a->closing = true;
+    kz_close();
     if (a->worker_ok) aos_hal_worker_stop();
     if (a->timer) lv_timer_delete(a->timer);
     aos_hal_display_refresh_request(0);
@@ -1072,6 +1322,7 @@ static void karts_show(aos_app_t *self, void *inst)
     (void)self;
     app_t *a = (app_t *)inst;
     if (a) a->perf_t0 = 0;
+    if (a && !a->dev_bench) kz_open();
     aos_hal_display_refresh_request(60);
 }
 
@@ -1080,6 +1331,7 @@ static void karts_hide(aos_app_t *self, void *inst)
     (void)self;
     app_t *a = (app_t *)inst;
     if (a) kta_pause(a);
+    kz_close();
     aos_hal_display_refresh_request(0);
 }
 
@@ -1100,7 +1352,7 @@ static const uint8_t KT_ICON[] = {
 static bool karts_init(aos_app_t *app)
 {
     app->desc.id       = "demo.karts";
-    app->desc.name     = "Karts";
+    app->desc.name     = "Mila Kart";
     app->desc.icon     = LV_SYMBOL_PLAY;
     app->desc.icon_vec = AOS_ICON_NONE;
     aos_icon_set_ops(app, KT_ICON, sizeof KT_ICON);

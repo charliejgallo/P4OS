@@ -6,16 +6,15 @@
 #endif
 #include "kt_game.h"
 #include "kt_tex.h"
+#include "kt_theme.h"
 #include "kt_world.h"
 
 #include <math.h>
 #include <string.h>
 
 #define VMAX     27.5f          /* metres a second on the road */
-#define VSAND    15.0f
 #define VWATER   8.0f
 #define VBOOST   37.0f
-#define GRAVITY  22.0f
 #define RADIUS   0.78f          /* a kart to the others */
 #define YARN_R   0.42f
 
@@ -107,7 +106,7 @@ static void put_back(kg_kart_t *k)
     k->z = o.z + 0.6f;
     k->yaw = atan2f(o.ty, o.tx);
     k->vx = k->vy = k->vz = k->v = 0;
-    k->spin = k->tangle = k->sunk = k->heat = k->boost = 0;
+    k->spin = k->tangle = k->box = k->sunk = k->heat = k->boost = 0;
     k->slide = 0;
     k->ghost = 1.6f;
     k->nx = k->ny = 0;
@@ -143,7 +142,7 @@ static void kart_step(kg_t *g, kg_kart_t *k, const kg_input_t *in)
     bool held = k->tangle > 0;
     if (held) {
         k->tangle -= KG_DT;
-        gas *= 0.25f;
+        gas *= k->why == KI_HAIR ? 0.5f : 0.25f;
         st *= 0.3f;
         k->slide = 0;
         k->heat = 0;
@@ -156,6 +155,7 @@ static void kart_step(kg_t *g, kg_kart_t *k, const kg_input_t *in)
         k->slide = st > 0 ? 1 : -1;
         k->heat = 0;
         k->vz = 2.4f;
+        k->ev |= KG_EV_HOP;
         k->z += 0.02f;
         k->air = true;
     }
@@ -170,7 +170,8 @@ static void kart_step(kg_t *g, kg_kart_t *k, const kg_input_t *in)
         k->heat = 0;
     }
 
-    float top = VMAX * k->skill, acc = 13.5f, grip = 9.0f;
+    const kc_ride_t *ride = &kc_ride[k->who];
+    float top = VMAX * k->skill * ride->top, acc = 13.5f * ride->acc, grip = 9.0f;
     k->sand = u.sand && !k->air;
     k->wet = u.z < -0.15f && k->z < 0.1f;
     if (k->boost > 0) {
@@ -181,7 +182,7 @@ static void kart_step(kg_t *g, kg_kart_t *k, const kg_input_t *in)
     } else if (k->wet) {
         top = VWATER;
     } else if (k->sand) {
-        top = VSAND;
+        top = kt_th->slow * ride->grass;
     }
     if (k->air) {
         /* in the air it only keeps going, and turns a little */
@@ -199,14 +200,16 @@ static void kart_step(kg_t *g, kg_kart_t *k, const kg_input_t *in)
         }
         if (vf > top) vf -= (vf - top) * 1.6f * KG_DT;
         if (brake > 0) vf -= (vf > 0 ? 25.0f : 9.0f) * brake * KG_DT * (vf < -6 ? 0 : 1);
-        float sp = vf < 0 ? -vf : vf, rate = kt_clamp(sp / 7.0f, 0, 1) * (1.55f - 0.016f * sp);
+        float sp = vf < 0 ? -vf : vf, rate = kt_clamp(sp / 7.0f, 0, 1) * (1.55f - 0.016f * sp) * ride->turn;
         if (vf < 0) rate = -rate;
         if (k->slide) {
             /* the wheel opens and closes the slide, it does not undo it */
             float w = 0.62f + 0.48f * k->steer * (float)k->slide;
-            k->yaw += (float)k->slide * w * 1.50f * KG_DT;
+            k->yaw += (float)k->slide * w * 1.50f * ride->turn * KG_DT;
             grip = 3.4f;
+            int was = kg_heat(k);
             k->heat += KG_DT * (0.72f + 0.5f * kt_clamp(k->steer * (float)k->slide, 0, 1));
+            if (kg_heat(k) > was) k->ev |= KG_EV_HOTTER;
         } else {
             k->yaw += k->steer * rate * KG_DT;
             /* a hard turn costs */
@@ -260,6 +263,7 @@ static void kart_step(kg_t *g, kg_kart_t *k, const kg_input_t *in)
             k->vx -= nx * into * 1.35f;
             k->vy -= ny * into * 1.35f;
             if (into > 3) {
+                k->ev |= KG_EV_BUMP;
                 k->vx *= 0.94f;
                 k->vy *= 0.94f;
                 for (int i = 0; i < 3; i++) {
@@ -278,7 +282,7 @@ static void kart_step(kg_t *g, kg_kart_t *k, const kg_input_t *in)
     float step = u.z - k->z;
     if (k->air || step < -0.22f) {
         if (!k->air) k->air = true;
-        k->vz -= GRAVITY * KG_DT;
+        k->vz -= kt_th->gravity * KG_DT;
         k->z += k->vz * KG_DT;
         if (k->z <= u.z) {
             float hit = -k->vz;
@@ -289,7 +293,7 @@ static void kart_step(kg_t *g, kg_kart_t *k, const kg_input_t *in)
                 k->squash = kt_clamp(hit * 0.032f, 0, 0.30f);
                 k->ev |= KG_EV_LAND;
                 for (int i = 0; i < 6; i++)
-                    bit(g, k->x + (rnd(g) - 0.5f) * 1.6f, k->y + (rnd(g) - 0.5f) * 1.6f, k->z + 0.15f, k->vx * 0.4f + (rnd(g) - 0.5f) * 4, k->vy * 0.4f + (rnd(g) - 0.5f) * 4, 0.8f, 0.5f, 0.22f, u.sand ? 0xF0D9A4 : 0xD8D6DE, 14);
+                    bit(g, k->x + (rnd(g) - 0.5f) * 1.6f, k->y + (rnd(g) - 0.5f) * 1.6f, k->z + 0.15f, k->vx * 0.4f + (rnd(g) - 0.5f) * 4, k->vy * 0.4f + (rnd(g) - 0.5f) * 4, 0.8f, 0.5f, 0.22f, u.sand ? kt_th->dust : 0xD8D6DE, 14);
             }
         }
     } else {
@@ -316,7 +320,7 @@ static void kart_step(kg_t *g, kg_kart_t *k, const kg_input_t *in)
             k->ev |= KG_EV_SPLASH;
             for (int i = 0; i < 22; i++) {
                 float a = rnd(g) * 6.283f, q = 1.5f + rnd(g) * 3.5f;
-                kg_bit_t *b = bit(g, k->x, k->y, 0.1f, ktr_cos(a) * q, ktr_sin(a) * q, 3 + rnd(g) * 5, 0.9f, 0.16f, 0xF2FFFF, 26);
+                kg_bit_t *b = bit(g, k->x, k->y, 0.1f, ktr_cos(a) * q, ktr_sin(a) * q, 3 + rnd(g) * 5, 0.9f, 0.16f, kt_th->splash, 26);
                 b->fall = 1;
                 b->grow = 0.3f;
             }
@@ -329,7 +333,7 @@ static void kart_step(kg_t *g, kg_kart_t *k, const kg_input_t *in)
     if (k->sunk > 0.75f || k->z < -6 || la > 75) put_back(k);
     if (u.road && !k->air && !(k->on.flags & (TF_GAP | TF_RAMP)) && la < k->on.hw - 1) k->best_s = k->on.s;
     /* the jump is taken again from before its strip */
-    if (k->best_s > 950 && k->best_s < 1012) k->best_s = 950;
+    if (k->best_s > kt_jump_at - 58 && k->best_s < kt_jump_at + 4) k->best_s = kt_jump_at - 58;
 
     /* what the picture needs */
     float want = k->slide ? (float)k->slide * (0.34f + 0.12f * k->steer * (float)k->slide) : 0;
@@ -341,6 +345,8 @@ static void kart_step(kg_t *g, kg_kart_t *k, const kg_input_t *in)
     if (k->wheel > 6283.1853f) k->wheel -= 6283.1853f;
     if (k->spin > 0) k->spin = k->spin > KG_DT * 9 ? k->spin - KG_DT * 9 : 0;
     if (k->ghost > 0) k->ghost -= KG_DT;
+    if (k->box > 0) k->box -= KG_DT;
+    k->saved += KG_DT;
 
     /* the marks: glowing by how hot the tyre is */
     bool burn = k->slide && !k->air;
@@ -356,10 +362,10 @@ static void kart_step(kg_t *g, kg_kart_t *k, const kg_input_t *in)
     if (!k->air && sp > 5 && rnd(g) < (k->wet ? 0.8f : k->sand ? 0.5f : k->slide ? 0.45f : 0.0f)) {
         float b = rnd(g) < 0.5f ? -0.62f : 0.62f, bx = k->x - c * 0.8f - s * b, by = k->y - s * 0.8f + c * b;
         if (k->wet) {
-            kg_bit_t *q = bit(g, bx, by, 0.1f, k->vx * 0.3f + (rnd(g) - 0.5f) * 3, k->vy * 0.3f + (rnd(g) - 0.5f) * 3, 2.5f + rnd(g) * 2, 0.5f, 0.10f, 0xF2FFFF, 24);
+            kg_bit_t *q = bit(g, bx, by, 0.1f, k->vx * 0.3f + (rnd(g) - 0.5f) * 3, k->vy * 0.3f + (rnd(g) - 0.5f) * 3, 2.5f + rnd(g) * 2, 0.5f, 0.10f, kt_th->splash, 24);
             q->fall = 1;
         } else if (k->sand) {
-            bit(g, bx, by, k->z + 0.12f, k->vx * 0.25f, k->vy * 0.25f, 0.9f + rnd(g), 0.6f, 0.20f, 0xEFD8A2, 13);
+            bit(g, bx, by, k->z + 0.12f, k->vx * 0.25f, k->vy * 0.25f, 0.9f + rnd(g), 0.6f, 0.20f, kt_th->dust, 13);
         } else {
             static const uint32_t HC[4] = { 0xE6E4EA, 0xFFC27A, 0xFF7A3C, 0xBFF4FF };
             bit(g, bx, by, k->z + 0.10f, k->vx * 0.35f, k->vy * 0.35f, 0.7f, 0.45f, 0.15f, HC[kg_heat(k)], kg_heat(k) ? 16 : 11);
@@ -386,13 +392,21 @@ static void drive(kg_t *g, kg_kart_t *k, kg_input_t *in)
     if (k->think <= 0) {
         k->think = 0.35f + rnd(g) * 0.3f;
         k->lat = (float)((k->who * 5) % 7 - 3) * 0.55f;
-        for (int i = 0; i < KG_KARTS; i++) {
+        for (int i = 0; i < g->karts; i++) {
             const kg_kart_t *o = &g->k[i];
             float d = o->dist - k->dist;
             if (o == k || d < 0.5f || d > 11 || o->v > v + 1.5f) continue;
             float e = o->on.lat - k->on.lat;
             if (e < 2.0f && e > -2.0f) k->lat = (e > 0 ? -2.8f : 2.8f) + o->on.lat - P[k->on.seg].line * 0.7f;
         }
+        /* what lies on the road, for who looks */
+        if (g->diff != KD_EASY)
+            for (int i = 0; i < KG_HAIRS; i++) {
+                const kg_hair_t *h = &g->hair[i];
+                if (!h->on) continue;
+                float d = kt_s_diff(h->s, k->on.s), e = h->lat - k->on.lat;
+                if (d > 3 && d < 30 && e < 1.8f && e > -1.8f && rnd(g) < (g->diff == KD_HARD ? 0.9f : 0.6f)) k->lat = h->lat + (h->lat > 0 ? -2.8f : 2.8f) - P[k->on.seg].line * 0.7f;
+            }
         /* a capsule ahead is worth it with nothing in hand */
         if (!k->item)
             for (int i = 0; i < kt_ncapsules; i++) {
@@ -426,16 +440,29 @@ static void drive(kg_t *g, kg_kart_t *k, kg_input_t *in)
     if (k->slide) in->slide = c_at * (float)k->slide > 0.0075f && room > 1.5f && k->heat < 1.5f + 1.1f * (k->skill - 0.93f) * 10;
     else in->slide = fabsf(c_at) > 0.0165f && v > 17 && e * c_at > 0 && fabsf(e) > 0.10f && room > 3.0f;
     if (in->slide && !k->slide) in->steer = c_at > 0 ? 0.6f : -0.6f;
-    /* the yarn: some time after, with somebody ahead to give it to */
-    if (k->item) {
-        k->item_t += KG_DT;
-        if (k->item_t > 1.5f + 2.0f * (float)((k->who * 3) % 4) && k->place > 1) in->item = true;
-        if (k->item_t > 9) in->item = in->back = true;
+    /* what is in hand, each thing in its moment */
+    if (!k->item || k->item_t < KG_DRAW + 0.4f) return;
+    float wait = k->item_t - KG_DRAW, own = 1.0f + 1.6f * (float)((k->who * 3) % 4);
+    if (g->diff == KD_EASY) own += 2;
+    float near = 1e9f;          /* who comes behind */
+    for (int i = 0; i < g->karts; i++) {
+        float d = k->dist - g->k[i].dist;
+        if (&g->k[i] != k && d > 0 && d < near) near = d;
+    }
+    bool straight = fabsf(c_at) < 0.006f && e < 0.15f && e > -0.15f && !(P[k->on.seg].flags & (TF_RAMP | TF_GAP));
+    switch (k->item) {
+    case KI_YARN:
+        if (wait > own && k->place > 1) in->item = true;
+        else if (wait > 9) in->item = in->back = true;
+        break;
+    case KI_TUNA: in->item = (wait > own * 0.5f && straight && !k->slide && k->boost <= 0) || wait > 12; break;
+    case KI_HAIR: in->item = (wait > 0.5f && near > 3 && near < 16 && !k->air) || wait > 9; break;
+    default: in->item = (wait > own * 0.5f && near < 28) || wait > 8; break;
     }
 }
 
 /* --------------------------------------------------------------------------
- * The capsules and the yarn
+ * The capsules and what comes in them
  * -------------------------------------------------------------------------- */
 static void capsule_at(int i, float p[3])
 {
@@ -462,7 +489,7 @@ static void throw_yarn(kg_t *g, int who, bool back)
         y->z = k->z + 0.6f;
         if (!back) {
             float best = 120;
-            for (int j = 0; j < KG_KARTS; j++) {
+            for (int j = 0; j < g->karts; j++) {
                 float d = g->k[j].dist - k->dist;
                 if (j != who && d > 0 && d < best && !g->k[j].done) {
                     best = d;
@@ -470,10 +497,139 @@ static void throw_yarn(kg_t *g, int who, bool back)
                 }
             }
         }
-        k->item--;
+        k->item = KI_NONE;
         k->item_t = 0;
+        k->ev |= KG_EV_THROW;
         return;
     }
+}
+
+static void burst(kg_t *g, const float p[3], float vx, float vy, int n, float speed, uint32_t c0, uint32_t c1)
+{
+    for (int j = 0; j < n; j++) {
+        float a = rnd(g) * 6.283f;
+        kg_bit_t *b = bit(g, p[0], p[1], p[2], vx + ktr_cos(a) * speed, vy + ktr_sin(a) * speed, 2 + rnd(g) * 4, 0.7f, 0.09f, j & 1 ? c0 : c1, 30);
+        b->fall = 1;
+        b->grow = 0;
+        b->soft = 0;
+    }
+}
+
+/* what a ball of yarn or of hair does to whom it finds */
+static void struck(kg_t *g, kg_kart_t *k, int why)
+{
+    float p[3] = { k->x, k->y, k->z + 0.6f };
+    if (k->box > 0) {
+        /* the box takes it, and that is the end of the box */
+        k->box = 0;
+        k->saved = 0;
+        k->ev |= KG_EV_SAVED;
+        burst(g, p, k->vx, k->vy, 22, 4.5f, 0xC89A62, 0xE6C48E);
+        return;
+    }
+    k->why = why;
+    k->tangle = why == KI_HAIR ? 1.0f : 1.5f;
+    k->spin = 6.2831853f * (why == KI_HAIR ? 1 : 2);
+    k->boost = 0;
+    float keep = why == KI_HAIR ? 0.5f : 0.35f;
+    k->vx *= keep;
+    k->vy *= keep;
+    k->ev |= KG_EV_HIT;
+    if (why == KI_HAIR) burst(g, p, k->vx, k->vy, 16, 3.4f, 0x4A4550, 0x6E6876);
+    else burst(g, p, k->vx, k->vy, 16, 3.4f, 0xFF5E9C, 0xFFB6D2);
+}
+
+static void drop_hair(kg_t *g, int who)
+{
+    kg_kart_t *k = &g->k[who];
+    int at = 0;
+    for (int i = 0; i < KG_HAIRS; i++) {
+        if (!g->hair[i].on) {
+            at = i;
+            break;
+        }
+        if (g->hair[i].t > g->hair[at].t) at = i;       /* the oldest goes */
+    }
+    kg_hair_t *h = &g->hair[at];
+    memset(h, 0, sizeof *h);
+    h->on = true;
+    h->from = who;
+    h->x = k->x - ktr_cos(k->yaw) * 1.7f;
+    h->y = k->y - ktr_sin(k->yaw) * 1.7f;
+    h->z = k->z + 0.7f;
+    h->vz = 2;
+    h->s = k->on.s - 1.7f;
+    h->lat = k->on.lat;
+    k->item = KI_NONE;
+    k->ev |= KG_EV_THROW;
+}
+
+static void hair_step(kg_t *g, kg_hair_t *h)
+{
+    h->t += KG_DT;
+    /* it falls to where the road is, or the ground: the one it was dropped over */
+    kt_on_t o;
+    float x, y, z = kt_ground(h->x, h->y);
+    kt_track_at(h->s, h->lat, &o, &x, &y);
+    if (fabsf(h->lat) < o.hw + 0.5f && !(o.flags & TF_GAP) && (!(o.flags & TF_BRIDGE) || h->z > o.z - 1)) z = o.z;
+    h->vz -= kt_th->gravity * KG_DT;
+    h->z += h->vz * KG_DT;
+    if (h->z < z + 0.40f) {
+        h->z = z + 0.40f;
+        h->vz = h->vz < -3 ? -h->vz * 0.35f : 0;
+    }
+    if (h->t > 40 || h->z < -1) {
+        h->on = false;
+        return;
+    }
+    for (int i = 0; i < g->karts; i++) {
+        kg_kart_t *k = &g->k[i];
+        if ((i == h->from && h->t < 1.2f) || k->ghost > 0 || k->tangle > 0) continue;
+        float ex = k->x - h->x, ey = k->y - h->y, ez = k->z + 0.4f - h->z;
+        if (ex * ex + ey * ey > 1.15f * 1.15f || ez > 1.2f || ez < -1.2f) continue;
+        struck(g, k, KI_HAIR);
+        h->on = false;
+        return;
+    }
+}
+
+static void use(kg_t *g, int who, bool back)
+{
+    kg_kart_t *k = &g->k[who];
+    switch (k->item) {
+    case KI_YARN: throw_yarn(g, who, back); break;
+    case KI_HAIR: drop_hair(g, who); break;
+    case KI_TUNA:
+        k->boost = 1.7f;
+        k->item = KI_NONE;
+        k->ev |= KG_EV_BOOST;
+        break;
+    case KI_BOX:
+        k->box = 8;
+        k->item = KI_NONE;
+        k->ev |= KG_EV_BOX;
+        break;
+    default: break;
+    }
+}
+
+/* what a capsule had: who is behind gets what brings it nearer, who is
+ * first what keeps the others there */
+static int draw(kg_t *g, const kg_kart_t *k)
+{
+    static const uint8_t ODDS[4][4] = {
+        /* yarn, tuna, hair, box: of a hundred */
+        { 0, 14, 46, 40 },
+        { 34, 24, 22, 20 },
+        { 44, 34, 11, 11 },
+        { 40, 54, 0, 6 },
+    };
+    int at = g->karts > 1 ? (k->place - 1) * 3 / (g->karts - 1) : 3, q = (int)(rnd(g) * 100);
+    for (int i = 0; i < 3; i++) {
+        if (q < ODDS[at][i]) return KI_YARN + i;
+        q -= ODDS[at][i];
+    }
+    return KI_BOX;
 }
 
 static void yarn_step(kg_t *g, kg_yarn_t *y)
@@ -512,24 +668,12 @@ static void yarn_step(kg_t *g, kg_yarn_t *y)
         y->th[0][2] = o.z + 0.12f;
         if (y->nth < KG_THREAD) y->nth++;
     }
-    for (int i = 0; i < KG_KARTS; i++) {
+    for (int i = 0; i < g->karts; i++) {
         kg_kart_t *k = &g->k[i];
         if ((i == y->from && y->t < 0.8f) || k->ghost > 0) continue;
         float ex = k->x - x, ey = k->y - yy, ez = k->z + 0.3f - y->z;
         if (ex * ex + ey * ey > 1.25f * 1.25f || ez > 1.6f || ez < -1.6f) continue;
-        k->tangle = 1.5f;
-        k->spin = 6.2831853f * 2;
-        k->boost = 0;
-        k->vx *= 0.35f;
-        k->vy *= 0.35f;
-        k->ev |= KG_EV_HIT;
-        for (int j = 0; j < 16; j++) {
-            float a = rnd(g) * 6.283f;
-            kg_bit_t *b = bit(g, k->x, k->y, k->z + 0.6f, k->vx + ktr_cos(a) * 3.4f, k->vy + ktr_sin(a) * 3.4f, 2 + rnd(g) * 4, 0.7f, 0.09f, j & 1 ? 0xFF5E9C : 0xFFB6D2, 30);
-            b->fall = 1;
-            b->grow = 0;
-            b->soft = 0;
-        }
+        struck(g, k, KI_YARN);
         y->on = false;
         return;
     }
@@ -538,10 +682,30 @@ static void yarn_step(kg_t *g, kg_yarn_t *y)
 /* --------------------------------------------------------------------------
  * One against the other, and against what stands
  * -------------------------------------------------------------------------- */
+static void against(kg_kart_t *k, float x, float y, float r, float top)
+{
+    float dx = k->x - x, dy = k->y - y, d2 = dx * dx + dy * dy;
+    r += 0.6f;
+    if (d2 >= r * r || d2 < 1e-6f || k->z > top) return;
+    float d = sqrtf(d2);
+    dx /= d;
+    dy /= d;
+    k->x += dx * (r - d);
+    k->y += dy * (r - d);
+    float into = -(k->vx * dx + k->vy * dy);
+    if (into <= 0) return;
+    k->vx += dx * into * 1.4f;
+    k->vy += dy * into * 1.4f;
+    if (into > 4) {
+        k->squash = 0.1f;
+        k->ev |= KG_EV_BUMP;
+    }
+}
+
 static void bumps(kg_t *g)
 {
-    for (int i = 0; i < KG_KARTS; i++)
-        for (int j = i + 1; j < KG_KARTS; j++) {
+    for (int i = 0; i < g->karts; i++)
+        for (int j = i + 1; j < g->karts; j++) {
             kg_kart_t *a = &g->k[i], *b = &g->k[j];
             float dx = b->x - a->x, dy = b->y - a->y, d2 = dx * dx + dy * dy, r = 2 * RADIUS;
             float dz = a->z - b->z;
@@ -549,58 +713,91 @@ static void bumps(kg_t *g)
             float d = sqrtf(d2), o = (r - d) * 0.5f;
             dx /= d;
             dy /= d;
-            a->x -= dx * o;
-            a->y -= dy * o;
-            b->x += dx * o;
-            b->y += dy * o;
+            /* the heavy one gives way less */
+            float ma = kc_ride[a->who].mass, mb = kc_ride[b->who].mass, wa = 2 * mb / (ma + mb), wb = 2 - wa;
+            a->x -= dx * o * wa;
+            a->y -= dy * o * wa;
+            b->x += dx * o * wb;
+            b->y += dy * o * wb;
             float rel = (a->vx - b->vx) * dx + (a->vy - b->vy) * dy;
             if (rel > 0) {
                 float k = rel * 0.62f;
-                a->vx -= dx * k;
-                a->vy -= dy * k;
-                b->vx += dx * k;
-                b->vy += dy * k;
+                a->vx -= dx * k * wa;
+                a->vy -= dy * k * wa;
+                b->vx += dx * k * wb;
+                b->vy += dy * k * wb;
+                if (rel > 2.5f) {
+                    a->ev |= KG_EV_BUMP;
+                    b->ev |= KG_EV_BUMP;
+                }
             }
         }
-    for (int i = 0; i < KG_KARTS; i++) {
+    for (int i = 0; i < g->karts; i++) {
         kg_kart_t *k = &g->k[i];
         float l = k->on.lat < 0 ? -k->on.lat : k->on.lat;
         if (l < k->on.hw + 1.2f) continue;         /* nothing solid stands on the road */
         for (int p = 0; p < kw_nprop; p++) {
             const kw_prop_t *q = &kw_prop[p];
-            if (q->solid <= 0) continue;
-            float dx = k->x - q->x, dy = k->y - q->y, r = q->solid + 0.6f, d2 = dx * dx + dy * dy;
-            if (d2 >= r * r || d2 < 1e-6f || k->z > q->z + q->size) continue;
-            float d = sqrtf(d2);
-            dx /= d;
-            dy /= d;
-            k->x += dx * (r - d);
-            k->y += dy * (r - d);
-            float into = -(k->vx * dx + k->vy * dy);
-            if (into > 0) {
-                k->vx += dx * into * 1.4f;
-                k->vy += dy * into * 1.4f;
-                if (into > 4) k->squash = 0.1f;
-            }
+            if (q->solid > 0) against(k, q->x, q->y, q->solid, q->z + q->size);
         }
+        for (int p = 0; p < kw_nblock; p++) against(k, kw_block[p].x, kw_block[p].y, kw_block[p].r, kw_block[p].top);
     }
 }
 
 /* --------------------------------------------------------------------------
  * The race
  * -------------------------------------------------------------------------- */
-void kg_start(kg_t *g, int players, bool auto_all)
+void kg_setup(kg_setup_t *u, int players, bool auto_all, const uint8_t who[2], unsigned out)
+{
+    memset(u, 0, sizeof *u);
+    u->players = players;
+    u->auto_all = auto_all;
+    u->karts = KG_KARTS;
+    u->diff = KD_NORMAL;
+    u->laps = kt_th->laps;
+    int n = 0;
+    for (; n < players; n++) u->who[n] = who[n] < KC_COUNT ? who[n] : 0;
+    if (players > 1 && u->who[1] == u->who[0]) u->who[1] = (uint8_t)((u->who[0] + 1) % KC_COUNT);
+    int skip = (int)(out % (unsigned)(KC_COUNT - players));
+    for (int c = 0; c < KC_COUNT && n < KG_KARTS; c++) {
+        bool in = false;
+        for (int i = 0; i < players; i++) in = in || u->who[i] == c;
+        if (!in && skip-- != 0) u->who[n++] = (uint8_t)c;
+    }
+}
+
+/* how good the board's are, by their place in the list and what was asked */
+static float skill_of(const kg_t *g, int i)
+{
+    static const float SKILL[KG_KARTS] = { 1.0f, 0.985f, 0.965f, 0.95f }, BY[KD_COUNT] = { -0.075f, 0, 0.032f };
+    return SKILL[i] + BY[g->diff];
+}
+
+void kg_start(kg_t *g, const kg_setup_t *u)
 {
     memset(g, 0, sizeof *g);
     g->seed = 77;
-    g->players = players;
-    g->laps = KG_LAPS;
+    int players = g->players = u->players;
+    bool auto_all = u->auto_all;
+    g->karts = kt_iclamp(u->karts, players, KG_KARTS);
+    g->laps = u->laps > 0 ? u->laps : 1;
+    g->diff = kt_iclamp(u->diff, 0, KD_COUNT - 1);
+    g->trial = u->trial;
+    g->best = u->best;
+    g->rec = u->rec;
+    g->play = u->play && u->play->n > 1 ? u->play : NULL;
+    if (g->rec) {
+        g->rec->n = 0;
+        g->rec->who = u->who[0];
+        g->rec->total = g->rec->lap = 0;
+    }
     /* who drives comes last on the grid: there is somebody to pass */
     static const int GRID1[KG_KARTS] = { 3, 0, 1, 2 }, GRID2[KG_KARTS] = { 2, 3, 0, 1 };
-    for (int i = 0; i < KG_KARTS; i++) {
+    for (int i = 0; i < g->karts; i++) {
         kg_kart_t *k = &g->k[i];
-        int at = (players > 1 ? GRID2 : GRID1)[i];
-        k->who = i;
+        int at = g->karts < KG_KARTS ? i : (players > 1 ? GRID2 : GRID1)[i];
+        k->who = u->who[i] < KC_COUNT ? u->who[i] : 0;
+        k->saved = 99;
         k->human = !auto_all && i < players;
         kt_on_t o;
         float s = KG_START - 5.0f - 4.2f * (float)at;
@@ -611,8 +808,7 @@ void kg_start(kg_t *g, int players, bool auto_all)
         k->nz = 1;
         k->dist = s - KG_START;
         k->best_s = s;
-        static const float SKILL[KG_KARTS] = { 1.0f, 0.985f, 0.965f, 0.95f };
-        k->skill = k->human ? 1.0f : SKILL[i];
+        k->skill = k->human ? 1.0f : skill_of(g, i);
         k->place = at + 1;
         for (int w = 0; w < 2; w++)
             for (int m = 0; m < KG_TRAIL; m++) k->mark[w][m].heat = -1;
@@ -628,12 +824,24 @@ void kg_step(kg_t *g, const kg_input_t *in)
         g->state = KG_RACE;
         g->t = 0;
     }
-    if (g->state != KG_COUNT) g->clock += KG_DT;
+    if (g->state != KG_COUNT) {
+        g->clock += KG_DT;
+        /* the run is written down, ten times a second */
+        const kg_kart_t *k = &g->k[0];
+        if (g->rec && !k->done && g->ticks % 6 == 0 && g->rec->n < KG_GHOST) {
+            int16_t *p = g->rec->p[g->rec->n++];
+            p[0] = (int16_t)kt_clamp(k->x * 100, -32000, 32000);
+            p[1] = (int16_t)kt_clamp(k->y * 100, -32000, 32000);
+            p[2] = (int16_t)kt_clamp(k->z * 100, -32000, 32000);
+            p[3] = (int16_t)(kt_ang(k->yaw + k->slip) * (32767.0f / 3.1415927f));
+        }
+        g->ticks++;
+    }
     /* the board keeps near who plays: a little faster behind, slower ahead */
     float lead = -1e9f;
     for (int i = 0; i < g->players; i++)
         if (g->k[i].dist > lead) lead = g->k[i].dist;
-    for (int i = 0; i < KG_KARTS; i++) {
+    for (int i = 0; i < g->karts; i++) {
         kg_kart_t *k = &g->k[i];
         kg_input_t a;
         k->ev = 0;
@@ -642,15 +850,16 @@ void kg_step(kg_t *g, const kg_input_t *in)
         } else {
             drive(g, k, &a);
             if (!k->human) {
-                static const float SKILL[KG_KARTS] = { 1.0f, 0.985f, 0.965f, 0.95f };
-                k->skill = SKILL[i] + kt_clamp((lead - k->dist) * 0.0011f, -0.06f, 0.07f);
+                k->skill = skill_of(g, i) + kt_clamp((lead - k->dist) * 0.0011f, -0.06f, g->diff == KD_EASY ? 0.03f : 0.07f);
             }
         }
         if (g->state == KG_COUNT) a = none;
-        if (a.item && k->item > 0 && k->tangle <= 0) throw_yarn(g, i, a.back);
-        int seg = k->on.seg;
+        if (k->item) {
+            if (k->item_t < KG_DRAW && k->item_t + KG_DT >= KG_DRAW) k->ev |= KG_EV_DRAWN;
+            k->item_t += KG_DT;
+        }
+        if (a.item && k->item && k->item_t > KG_DRAW && k->tangle <= 0) use(g, i, a.back);
         kart_step(g, k, &a);
-        (void)seg;
         /* the strips that push */
         for (int p = 0; p < kt_npads; p++) {
             float d = kt_s_diff(k->on.s, kt_pads[p].s), l = k->on.lat - kt_pads[p].lat;
@@ -673,30 +882,36 @@ void kg_step(kg_t *g, const kg_input_t *in)
                 k->lap = g->laps;
                 k->done = true;
                 k->t_end = g->clock;
+                k->ev |= KG_EV_END;
+                if (i == 0 && g->rec) {
+                    g->rec->total = k->t_end;
+                    g->rec->lap = k->t_best;
+                    if (g->rec->n >= KG_GHOST) g->rec->n = 0;       /* it did not fit: a very long walk */
+                }
             }
         }
     }
     bumps(g);
-    for (int i = 0; i < kt_ncapsules; i++) {
+    for (int i = 0; i < kt_ncapsules && !g->trial; i++) {
         if (g->cap_t[i] > 0) {
             g->cap_t[i] -= KG_DT;
             continue;
         }
         float p[3];
         bool near = false;
-        for (int j = 0; j < KG_KARTS && !near; j++) {
+        for (int j = 0; j < g->karts && !near; j++) {
             float d = kt_s_diff(kt_capsules[i].s, g->k[j].on.s);
             near = d < 4 && d > -4;
         }
         if (!near) continue;
         capsule_at(i, p);
-        for (int j = 0; j < KG_KARTS; j++) {
+        for (int j = 0; j < g->karts; j++) {
             kg_kart_t *k = &g->k[j];
             float dx = k->x - p[0], dy = k->y - p[1], dz = k->z - p[2] + 0.5f;
             if (dx * dx + dy * dy > 1.35f * 1.35f || dz > 1.7f || dz < -1.7f) continue;
             g->cap_t[i] = 5;
-            if (k->item < 1) {
-                k->item = 1;
+            if (!k->item) {
+                k->item = draw(g, k);
                 k->item_t = 0;
             }
             k->ev |= KG_EV_PICK;
@@ -712,11 +927,13 @@ void kg_step(kg_t *g, const kg_input_t *in)
     }
     for (int i = 0; i < KG_YARNS; i++)
         if (g->yarn[i].on) yarn_step(g, &g->yarn[i]);
+    for (int i = 0; i < KG_HAIRS; i++)
+        if (g->hair[i].on) hair_step(g, &g->hair[i]);
     bits_step(g);
     /* the places */
-    for (int i = 0; i < KG_KARTS; i++) {
+    for (int i = 0; i < g->karts; i++) {
         int p = 1;
-        for (int j = 0; j < KG_KARTS; j++) {
+        for (int j = 0; j < g->karts; j++) {
             const kg_kart_t *a = &g->k[j], *b = &g->k[i];
             if (j == i) continue;
             if (a->done && b->done ? a->t_end < b->t_end : a->done || (!b->done && a->dist > b->dist)) p++;
@@ -879,6 +1096,11 @@ static void put_kart(kg_t *g, const kg_kart_t *k, kt_scene_t *s, bool own, float
         turn(WX, WZ, -k->wheel / m->wr[r]);
         put(s, &q->wheel[r], p, WX, WY, WZ, dim);
     }
+    if (k->box > 0 && (k->box > 1.5f || ((int)(k->box * 10) & 1))) {
+        /* the box hops about, as a cat in one does */
+        in_frame(p, bo, BX, BY, BZ, 0, 0, 0.05f + 0.03f * ktr_sin(g->clock * 17));
+        put(s, &kc_item[KI_BOX][lod && !own ? 1 : 0], p, BX, BY, BZ, dim);
+    }
     /* hot tyres shine */
     if (k->slide && kg_heat(k)) {
         static const uint32_t C[4] = { 0, 0xFFA040, 0xFF5A20, 0xBFF6FF };
@@ -888,7 +1110,7 @@ static void put_kart(kg_t *g, const kg_kart_t *k, kt_scene_t *s, bool own, float
         }
     }
     /* tied up: turns of yarn round it */
-    if (k->tangle > 0)
+    if (k->tangle > 0 && k->why == KI_YARN)
         for (int r = 0; r < 4; r++) {
             float a0 = g->clock * 5 + (float)r, q[3], w[3];
             for (int i = 0; i <= 10; i++) {
@@ -898,15 +1120,16 @@ static void put_kart(kg_t *g, const kg_kart_t *k, kt_scene_t *s, bool own, float
                 memcpy(q, w, sizeof q);
             }
         }
-    if (k->item && !own) {
+    if (k->item && k->item_t > KG_DRAW && !own) {
         /* the rivals carry it behind: one can see it coming */
         in_frame(p, bo, BX, BY, BZ, -1.15f, 0, 0.95f);
         for (int i = 0; i < 3; i++) {
-            HX[i] = BX[i] * 0.42f;
-            HY[i] = BY[i] * 0.42f;
-            HZ[i] = BZ[i] * 0.42f;
+            float z = k->item == KI_BOX ? 0.24f : 0.48f;
+            HX[i] = BX[i] * z;
+            HY[i] = BY[i] * z;
+            HZ[i] = BZ[i] * z;
         }
-        put(s, &kc_yarn[lod ? 1 : 0], p, HX, HY, HZ, dim);
+        put(s, &kc_item[k->item][lod ? 1 : 0], p, HX, HY, HZ, dim);
     }
 }
 
@@ -932,19 +1155,20 @@ static void put_marks(const kg_kart_t *k, kt_scene_t *s)
 static void put_shadows(kt_scene_t *s)
 {
     const kt_view_t *v = &s->v;
+    const float *sun = kt_th->sun;
     for (int i = 0; i < kw_nprop; i++) {
         const kw_prop_t *p = &kw_prop[i];
-        float dx = p->x - v->cx, dy = p->y - v->cy;
-        if (dx * dx + dy * dy > 42 * 42 || p->kind == KP_BOAT || p->kind == KP_BUOY || !ktr_sees(v, p->x, p->y, p->size)) continue;
-        bool palm = p->kind == KP_PALM || p->kind == KP_PALM2;
-        /* the sun is to the north east: the crown's falls the other way */
-        float r = p->size * (palm ? 0.40f : 0.8f), ox = palm ? -p->size * 0.36f : -0.2f * p->size, oy = palm ? -p->size * 0.33f : -0.2f * p->size;
-        float lean = p->kind == KP_PALM2 ? 0.34f : palm ? 0.10f : 0;
+        float dx = p->x - v->cx, dy = p->y - v->cy, r = p->size * kt_prop_shade(p->kind);
+        if (dx * dx + dy * dy > 42 * 42 || r <= 0 || !ktr_sees(v, p->x, p->y, p->size)) continue;
+        /* a crown's falls away from the sun, the farther the taller it is */
+        bool tall = p->kind == KP_PALM || p->kind == KP_PALM2 || p->kind == KP_MUSH || p->kind == KP_FLOWER, star = tall && p->kind != KP_MUSH;
+        float k0 = tall ? 0.86f : 0.48f, ox = -sun[0] * k0 * p->size, oy = -sun[1] * k0 * p->size;
+        float lean = p->kind == KP_PALM2 ? 0.34f : p->kind == KP_PALM ? 0.10f : 0;
         ox += lean * p->size * ktr_cos(p->yaw);
         oy += lean * p->size * ktr_sin(p->yaw);
         float q[9][3];
         for (int k = 0; k < 9; k++) {
-            float a = (float)k * 0.6981317f + p->yaw, w = palm && (k & 1) ? r * 0.62f : r;
+            float a = (float)k * 0.6981317f + p->yaw, w = star && (k & 1) ? r * 0.62f : r;
             q[k][0] = p->x + ox + ktr_cos(a) * w;
             q[k][1] = p->y + oy + ktr_sin(a) * w;
             q[k][2] = kt_ground(q[k][0], q[k][1]) + 0.08f;
@@ -952,6 +1176,100 @@ static void put_shadows(kt_scene_t *s)
         }
         for (int k = 2; k < 9; k++) ktr_flat(s, q[0], q[k - 1], q[k], 0x0843, 8, 1.02f);
     }
+}
+
+/* what gives light: lamps, mushrooms, crystals, the saucers' underside */
+static void put_lights(kt_scene_t *s)
+{
+    const kt_view_t *v = &s->v;
+    if (kt_world_id == KW_BAY) return;
+    int most = 40;
+    for (int i = 0; i < kw_nprop && most > 0; i++) {
+        const kw_prop_t *p = &kw_prop[i];
+        float dx = p->x - v->cx, dy = p->y - v->cy, d2 = dx * dx + dy * dy, z = p->size;
+        if (d2 > 85 * 85 || !ktr_sees(v, p->x, p->y, z)) continue;
+        static const uint32_t MUSH[3] = { 0xFF8A70, 0xB08CFF, 0x70FFD0 }, CRY[3] = { 0x60E8FF, 0xC080FF, 0x60FFB0 };
+        float q[3] = { p->x, p->y, p->z };
+        switch (p->kind) {
+        case KP_LAMP:
+            q[0] += 0.18f * z * ktr_cos(p->yaw);
+            q[1] += 0.18f * z * ktr_sin(p->yaw);
+            q[2] += 0.94f * z;
+            ktr_disc(s, q, 1.5f, ktr_565(kt_th->lamp), 11, true, 1);
+            ktr_disc(s, q, 0.26f, ktr_565(0xFFF6D8), 28, true, 1);
+            break;
+        case KP_MUSH:
+            q[2] += 0.52f * z;
+            ktr_disc(s, q, 0.46f * z, ktr_565(MUSH[p->var % 3]), 9, true, 1);
+            break;
+        case KP_CRYSTAL:
+            q[2] += 0.5f * z;
+            ktr_disc(s, q, 0.75f * z, ktr_565(CRY[p->var % 3]), 7, true, 1);
+            break;
+        case KP_SAUCER:
+            ktr_disc(s, q, 0.55f * z, ktr_565(0x9CFFE8), 8, true, 1);
+            break;
+        default: continue;
+        }
+        most--;
+    }
+}
+
+/* The best run, beside the one that is made: drawn only with its lines, as
+ * if projected. A side of the kart, and what goes round */
+static void put_ghost(const kg_t *g, kt_scene_t *s)
+{
+    const kg_ghost_t *h = g->play;
+    if (!h || g->state == KG_COUNT) return;
+    float at = g->clock * 10;
+    int i = (int)at;
+    if (i + 1 >= h->n) return;
+    float f = at - (float)i;
+    const int16_t *a = h->p[i], *b = h->p[i + 1];
+    float o[3], ya = (float)a[3] * (3.1415927f / 32767.0f), yb = (float)b[3] * (3.1415927f / 32767.0f), yaw = ya + kt_ang(yb - ya) * f;
+    for (int k = 0; k < 3; k++) o[k] = ((float)a[k] + (float)(b[k] - a[k]) * f) * 0.01f;
+    float dx = o[0] - s->v.cx, dy = o[1] - s->v.cy, d2 = dx * dx + dy * dy;
+    if (d2 > 120 * 120 || d2 < 2.2f * 2.2f || !ktr_sees(&s->v, o[0], o[1], 2)) return;
+    float X[3] = { ktr_cos(yaw), ktr_sin(yaw), 0 }, Y[3] = { -X[1], X[0], 0 };
+    static const float Z[3] = { 0, 0, 1 };
+    uint16_t c = ktr_565(0x9CF4FF);
+    int al = d2 < 16 ? 12 : 22;
+    static const float SIDE[][3] = { { 1.15f, 0.30f, 0.22f }, { 1.02f, 0.40f, 0.46f }, { 0.40f, 0.48f, 0.56f }, { -0.10f, 0.50f, 0.42f }, { -0.62f, 0.46f, 0.66f }, { -0.98f, 0.40f, 0.62f }, { -1.02f, 0.40f, 0.22f }, { 1.15f, 0.30f, 0.22f } };
+    float p[3], q[3];
+    for (int m = -1; m <= 1; m += 2)
+        for (int k = 0; k < 8; k++) {
+            in_frame(p, o, X, Y, Z, SIDE[k][0], SIDE[k][1] * (float)m, SIDE[k][2]);
+            if (k) ktr_line(s, q, p, 0.022f, c, al);
+            if (m > 0 && k < 7) {
+                float w[3];
+                in_frame(w, o, X, Y, Z, SIDE[k][0], -SIDE[k][1], SIDE[k][2]);
+                ktr_line(s, w, p, 0.018f, c, al - 6);
+            }
+            memcpy(q, p, sizeof q);
+        }
+    for (int w = 0; w < 4; w++)
+        for (int k = 0; k <= 8; k++) {
+            float t = 0.7853982f * (float)k;
+            in_frame(p, o, X, Y, Z, (w & 2 ? -0.66f : 0.72f) + 0.27f * ktr_cos(t), w & 1 ? 0.62f : -0.62f, 0.27f + 0.27f * ktr_sin(t));
+            if (k) ktr_line(s, q, p, 0.020f, c, al);
+            memcpy(q, p, sizeof q);
+        }
+    /* the head, with ears if it is the cat's */
+    for (int k = 0; k <= 10; k++) {
+        float t = 0.6283185f * (float)k;
+        in_frame(p, o, X, Y, Z, -0.18f, 0.24f * ktr_cos(t), 1.02f + 0.22f * ktr_sin(t));
+        if (k) ktr_line(s, q, p, 0.020f, c, al);
+        memcpy(q, p, sizeof q);
+    }
+    if (h->who == KC_MILA)
+        for (int m = -1; m <= 1; m += 2) {
+            float e[3];
+            in_frame(p, o, X, Y, Z, -0.18f, 0.07f * (float)m, 1.23f);
+            in_frame(e, o, X, Y, Z, -0.18f, 0.17f * (float)m, 1.42f);
+            in_frame(q, o, X, Y, Z, -0.18f, 0.22f * (float)m, 1.14f);
+            ktr_line(s, p, e, 0.020f, c, al);
+            ktr_line(s, e, q, 0.020f, c, al);
+        }
 }
 
 void kg_scene(kg_t *g, int view, kt_scene_t *s, int x0, int y0, int w, int h)
@@ -971,7 +1289,7 @@ void kg_scene(kg_t *g, int view, kt_scene_t *s, int x0, int y0, int w, int h)
     /* the one of the view is the nearest, and then by their distance */
     int ord[KG_KARTS];
     float key[KG_KARTS];
-    for (int i = 0; i < KG_KARTS; i++) {
+    for (int i = 0; i < g->karts; i++) {
         float dx = g->k[i].x - c.x, dy = g->k[i].y - c.y, d = dx * dx + dy * dy;
         int j = i;
         while (j > 0 && key[j - 1] > d) {
@@ -983,11 +1301,11 @@ void kg_scene(kg_t *g, int view, kt_scene_t *s, int x0, int y0, int w, int h)
         ord[j] = i;
     }
     put_shadows(s);
-    for (int i = 0; i < KG_KARTS; i++) put_marks(&g->k[ord[i]], s);
-    for (int i = 0; i < KG_KARTS; i++) put_kart(g, &g->k[ord[i]], s, ord[i] == view, half ? 0 : ord[i] == view ? 99.0f : 0.02f * s->v.f);    /* the split screen's own is small as well */
+    for (int i = 0; i < g->karts; i++) put_marks(&g->k[ord[i]], s);
+    for (int i = 0; i < g->karts; i++) put_kart(g, &g->k[ord[i]], s, ord[i] == view, half ? 0 : ord[i] == view ? 99.0f : 0.02f * s->v.f);    /* the split screen's own is small as well */
     /* the capsules turn and bob */
     float t = g->clock + g->t * (g->state == KG_COUNT ? 1.0f : 0.0f);
-    for (int i = 0; i < kt_ncapsules; i++) {
+    for (int i = 0; i < kt_ncapsules && !g->trial; i++) {
         if (g->cap_t[i] > 0.4f) continue;
         float p[3];
         capsule_at(i, p);
@@ -1024,12 +1342,22 @@ void kg_scene(kg_t *g, int view, kt_scene_t *s, int x0, int y0, int w, int h)
             q = y->th[j];
         }
     }
+    for (int i = 0; i < KG_HAIRS; i++) {
+        const kg_hair_t *h = &g->hair[i];
+        float dx = h->x - c.x, dy = h->y - c.y;
+        if (!h->on || dx * dx + dy * dy > 110 * 110 || !ktr_sees(&s->v, h->x, h->y, 1)) continue;
+        float a = (float)i * 1.9f, k = 0.95f + 0.05f * ktr_sin(t * 6 + a), co = ktr_cos(a) * k, si = ktr_sin(a) * k;
+        const float X[3] = { co, si, 0 }, Y[3] = { -si, co, 0 }, Z[3] = { 0, 0, k }, p[3] = { h->x, h->y, h->z };
+        put(s, &kc_item[KI_HAIR][(ktr_mode & KTR_LOD) && dx * dx + dy * dy > 144 ? 1 : 0], p, X, Y, Z, 1);
+    }
+    put_ghost(g, s);
+    put_lights(s);
     /* the lamps of the tunnel */
     for (int i = 0; i < kt_trk.n; i += 5) {
         const kt_tp_t *p = &kt_trk.p[i];
         if (!(p->flags & TF_TUNNEL) || !ktr_sees(&s->v, p->x, p->y, 6)) continue;
         float q[3] = { p->x, p->y, p->z + 6.0f };
-        ktr_disc(s, q, 0.9f, ktr_565(0xFFC060), 12, true, 1);
+        ktr_disc(s, q, 0.9f, ktr_565(kt_th->lamp), 12, true, 1);
         ktr_disc(s, q, 0.24f, ktr_565(0xFFF4C8), 31, false, 1);
     }
     for (int i = 0; i < g->nbit; i++) {

@@ -6,6 +6,7 @@
 #endif
 #include "kt_hud.h"
 #include "kt_render.h"
+#include "kt_theme.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -179,7 +180,8 @@ static void map(const kth_layout_t *L, const kth_state_t *s, uint16_t *out, int 
             int px = (int)(x + s_mx[i] * size), py = (int)(y + s_my[i] * size), q = pass ? b - 2 : b;
             rect(out, W, Y0, Y1, px - q / 2, py - q / 2, q, q, pass ? 0xFFFF : 0x18E5, pass ? 30 : 22);
         }
-    for (int i = KG_KARTS - 1; i >= 0; i--) {
+    if (s->ghost) ring(out, W, Y0, Y1, x + s->mx[KG_KARTS] * size, y + s->my[KG_KARTS] * size, 2.4f * L->u, 4.2f * L->u + 0.6f, ktr_565(0x9CF4FF), 32);
+    for (int i = s->karts - 1; i >= 0; i--) {
         float px = x + s->mx[i] * size, py = y + s->my[i] * size;
         ring(out, W, Y0, Y1, px, py, 0, 5.0f * L->u + 0.8f, 0x0842, 30);
         ring(out, W, Y0, Y1, px, py, 0, 3.6f * L->u + 0.6f, s->col[i], 32);
@@ -192,7 +194,17 @@ static void map(const kth_layout_t *L, const kth_state_t *s, uint16_t *out, int 
 void kth_state(kth_state_t *s, const kg_t *g, int W, int H)
 {
     s->views = g->players;
-    for (int i = 0; i < KG_KARTS; i++) {
+    s->karts = g->karts;
+    s->ghost = false;
+    if (g->play && g->state != KG_COUNT) {
+        int i = (int)(g->clock * 10);
+        if (i < g->play->n) {
+            s->ghost = true;
+            s->mx[KG_KARTS] = ((float)g->play->p[i][0] * 0.01f - s_ox) * s_k;
+            s->my[KG_KARTS] = 1 - ((float)g->play->p[i][1] * 0.01f - s_oy) * s_k;
+        }
+    }
+    for (int i = 0; i < g->karts; i++) {
         s->mx[i] = (g->k[i].x - s_ox) * s_k;
         s->my[i] = 1 - (g->k[i].y - s_oy) * s_k;
         s->col[i] = ktr_565(kc_color[g->k[i].who]);
@@ -207,7 +219,13 @@ void kth_state(kth_state_t *s, const kg_t *g, int W, int H)
         v->place = k->place;
         v->lap = k->lap < 1 ? 1 : k->lap;
         v->laps = g->laps;
+        v->karts = g->karts;
+        v->trial = g->trial;
+        v->best = g->best;
         v->item = k->item;
+        v->drawing = k->item && k->item_t < KG_DRAW;
+        if (v->drawing) v->item = 1 + ((int)(k->item_t * 14) + k->item) % (KI_COUNT - 1);
+        v->box = k->box;
         v->time = k->done ? k->t_end : g->state == KG_COUNT ? 0 : g->clock;
         v->heat = k->heat;
         v->sliding = k->slide != 0;
@@ -218,10 +236,11 @@ void kth_state(kth_state_t *s, const kg_t *g, int W, int H)
         v->word = -1;
         v->word_t = 0;
         float lap_t = g->clock - k->t_lap;
-        if (k->done) v->word = KTT_W_END, v->word_t = g->clock - k->t_end;
+        if (k->done) v->word = g->trial && (g->best <= 0 || k->t_end < g->best) ? KTT_W_RECORD : KTT_W_END, v->word_t = g->clock - k->t_end;
         else if (g->state == KG_RACE && g->t < 1.1f) v->word = KTT_W_GO, v->word_t = g->t;
-        else if (k->sunk > 0.05f) v->word = KTT_W_WATER, v->word_t = k->sunk;
-        else if (k->tangle > 0) v->word = KTT_W_TIED, v->word_t = 1.5f - k->tangle;
+        else if (k->sunk > 0.05f) v->word = kt_th->dry ? KTT_W_PIT : KTT_W_WATER, v->word_t = k->sunk;
+        else if (k->tangle > 0) v->word = k->why == KI_HAIR ? KTT_W_YUCK : KTT_W_TIED, v->word_t = (k->why == KI_HAIR ? 1.0f : 1.5f) - k->tangle;
+        else if (k->saved < 1.1f) v->word = KTT_W_SAVED, v->word_t = k->saved;
         else if (k->lap == g->laps && lap_t < 2.0f && g->laps > 1) v->word = KTT_W_LAST, v->word_t = lap_t;
     }
 }
@@ -247,6 +266,51 @@ static void yarn(uint16_t *out, int W, int Y0, int Y1, float x, float y, float r
     }
 }
 
+static void quad2(uint16_t *out, int W, int Y0, int Y1, const float q[8], uint32_t rgb, int a)
+{
+    uint16_t c = ktr_565(rgb);
+    tri2(out, W, Y0, Y1, q[0], q[1], q[2], q[3], q[4], q[5], c, a);
+    tri2(out, W, Y0, Y1, q[0], q[1], q[4], q[5], q[6], q[7], c, a);
+}
+
+/* what is in hand, in a circle of radius r */
+static void item(uint16_t *out, int W, int Y0, int Y1, int kind, float x, float y, float r)
+{
+    if (y + r + 2 < (float)Y0 || y - r - 2 > (float)Y1) return;
+    switch (kind) {
+    case KI_YARN: yarn(out, W, Y0, Y1, x, y, r); break;
+    case KI_TUNA:
+        /* the tin, a little from above, with its fish */
+        ring(out, W, Y0, Y1, x, y + r * 0.42f, 0, r * 0.52f, ktr_565(0xC23A28), 32);
+        rect(out, W, Y0, Y1, (int)(x - r * 0.92f), (int)(y - r * 0.38f), (int)(r * 1.84f), (int)(r * 1.0f), ktr_565(0xF0503A), 32);
+        rect(out, W, Y0, Y1, (int)(x - r * 0.98f), (int)(y - r * 0.52f), (int)(r * 1.96f), (int)(r * 0.22f) + 1, ktr_565(0xDDE6EE), 32);
+        rect(out, W, Y0, Y1, (int)(x - r * 0.98f), (int)(y + r * 0.58f), (int)(r * 1.96f), (int)(r * 0.22f) + 1, ktr_565(0xA8B6C4), 32);
+        ring(out, W, Y0, Y1, x + r * 0.12f, y + r * 0.13f, 0, r * 0.28f, 0xFFFF, 32);
+        tri2(out, W, Y0, Y1, x - r * 0.10f, y + r * 0.13f, x - r * 0.56f, y - r * 0.18f, x - r * 0.56f, y + r * 0.44f, 0xFFFF, 32);
+        ring(out, W, Y0, Y1, x + r * 0.22f, y + r * 0.06f, 0, r * 0.07f, 0x1086, 32);
+        break;
+    case KI_HAIR:
+        for (int i = 0; i < 9; i++) {
+            float a = (float)i * 0.6981317f, c = ktr_cos(a), n = ktr_sin(a);
+            tri2(out, W, Y0, Y1, x + (c * 0.5f - n * 0.2f) * r, y + (n * 0.5f + c * 0.2f) * r, x + (c * 0.5f + n * 0.2f) * r, y + (n * 0.5f - c * 0.2f) * r, x + (c * 1.05f - n * 0.3f) * r, y + (n * 1.05f + c * 0.3f) * r, ktr_565(0x6E6876), 32);
+        }
+        ring(out, W, Y0, Y1, x, y, 0, r * 0.72f, ktr_565(0x4E4856), 32);
+        ring(out, W, Y0, Y1, x - r * 0.2f, y - r * 0.22f, r * 0.20f, r * 0.30f, ktr_565(0x8E8898), 26);
+        break;
+    case KI_BOX: {
+        /* open above, with a cat's ears coming out */
+        for (int m = -1; m <= 1; m += 2) tri2(out, W, Y0, Y1, x + (float)m * r * 0.10f, y - r * 0.2f, x + (float)m * r * 0.60f, y - r * 0.2f, x + (float)m * r * 0.50f, y - r * 0.98f, ktr_565(0x3A3640), 32);
+        const float f0[8] = { x - r * 0.72f, y - r * 0.30f, x - r * 1.05f, y - r * 0.02f, x - r * 0.75f, y + r * 0.10f, x - r * 0.6f, y - r * 0.2f }, f1[8] = { x + r * 0.72f, y - r * 0.30f, x + r * 1.05f, y - r * 0.02f, x + r * 0.75f, y + r * 0.10f, x + r * 0.6f, y - r * 0.2f };
+        rect(out, W, Y0, Y1, (int)(x - r * 0.74f), (int)(y - r * 0.32f), (int)(r * 1.48f), (int)(r * 1.12f), ktr_565(0xC89A62), 32);
+        rect(out, W, Y0, Y1, (int)(x - r * 0.12f), (int)(y - r * 0.32f), (int)(r * 0.24f), (int)(r * 1.12f), ktr_565(0xE6C48E), 32);
+        quad2(out, W, Y0, Y1, f0, 0xE0B87E, 32);
+        quad2(out, W, Y0, Y1, f1, 0xE0B87E, 32);
+        break;
+    }
+    default: break;
+    }
+}
+
 static void view(const kth_layout_t *L, const kth_state_t *s, const ktt_set_t *t, const kth_view_t *v, uint16_t *out, int Y0, int Y1)
 {
     static const uint32_t PC[4] = { 0xFFD23A, 0xE8EEF6, 0xF0A060, 0xB8C0D4 };
@@ -254,11 +318,20 @@ static void view(const kth_layout_t *L, const kth_state_t *s, const ktt_set_t *t
     float u = L->u, x = (float)v->x0, y = (float)v->y0;
     bool half = s->views > 1;
     char b[24];
-    /* the place, large, over the lap */
-    snprintf(b, sizeof b, "%d", v->place);
-    int pw = ktt_num(out, W, Y0, Y1, t, KTT_L, b, (int)(x + 16 * u), (int)(y + 4 * u), ktr_565(PC[(v->place - 1) & 3]), KTT_LEFT);
+    /* the place, large, over the lap; against the clock there is none */
     int dh = t->dig[KTT_L][0].h, sh = t->dig[KTT_S][0].h;
-    ktt_num(out, W, Y0, Y1, t, KTT_S, "/4", (int)(x + 18 * u) + pw, (int)(y + 2 * u) + dh - sh - (int)(4 * u), 0xDEFB, KTT_LEFT);
+    if (!v->trial) {
+        snprintf(b, sizeof b, "%d", v->place);
+        int pw = ktt_num(out, W, Y0, Y1, t, KTT_L, b, (int)(x + 16 * u), (int)(y + 4 * u), ktr_565(PC[(v->place - 1) & 3]), KTT_LEFT);
+        snprintf(b, sizeof b, "/%d", v->karts);
+        ktt_num(out, W, Y0, Y1, t, KTT_S, b, (int)(x + 18 * u) + pw, (int)(y + 2 * u) + dh - sh - (int)(4 * u), 0xDEFB, KTT_LEFT);
+    } else {
+        int bw = ktt_draw(out, W, Y0, Y1, &t->word[KTT_S][KTT_W_BEST], (int)(x + 16 * u), (int)(y + 10 * u), 0xDEFB, KTT_LEFT);
+        if (v->best > 0) clock_txt(b, sizeof b, v->best);
+        else snprintf(b, sizeof b, "-:--.--");
+        ktt_num(out, W, Y0, Y1, t, KTT_S, b, (int)(x + 22 * u) + bw, (int)(y + 10 * u), v->best > 0 && v->time > v->best ? ktr_565(0xFF9A80) : ktr_565(0x9CF4FF), KTT_LEFT);
+        dh = sh + (int)(12 * u);
+    }
     int ly = (int)(y + 2 * u) + dh;
     int lw = ktt_draw(out, W, Y0, Y1, &t->word[KTT_S][KTT_W_LAP], (int)(x + 16 * u), ly, 0xFFFF, KTT_LEFT);
     snprintf(b, sizeof b, "%d/%d", v->lap, v->laps);
@@ -268,9 +341,18 @@ static void view(const kth_layout_t *L, const kth_state_t *s, const ktt_set_t *t
     float cx = x + (float)v->w * 0.5f;
     ktt_num(out, W, Y0, Y1, t, KTT_S, b, (int)cx, (int)(y + 8 * u), 0xFFFF, KTT_CENTER);
     float ir = 17 * u, ix = cx - 74 * u, iy = y + 24 * u;
-    ring(out, W, Y0, Y1, ix, iy, 0, ir + 3 * u, 0x1086, 18);
-    ring(out, W, Y0, Y1, ix, iy, ir + 1.4f * u, ir + 3.4f * u, v->item ? ktr_565(0xFFB4D2) : 0xBDF7, v->item ? 32 : 16);
-    if (v->item) yarn(out, W, Y0, Y1, ix, iy, ir - 2 * u);
+    if (!v->trial) {
+        ring(out, W, Y0, Y1, ix, iy, 0, ir + 3 * u, 0x1086, 18);
+        ring(out, W, Y0, Y1, ix, iy, ir + 1.4f * u, ir + 3.4f * u, v->item && !v->drawing ? ktr_565(0xFFD23A) : 0xBDF7, v->item ? 32 : 16);
+        if (v->item) item(out, W, Y0, Y1, v->item, ix, iy, ir - 3 * u);
+        /* the box one is in, and how long it lasts */
+        if (v->box > 0) {
+            float bx = cx + 74 * u;
+            item(out, W, Y0, Y1, KI_BOX, bx, iy - 2 * u, ir - 4 * u);
+            rect(out, W, Y0, Y1, (int)(bx - 17 * u), (int)(iy + 15 * u), (int)(34 * u), (int)(4 * u), 0x1086, 24);
+            rect(out, W, Y0, Y1, (int)(bx - 17 * u), (int)(iy + 15 * u), (int)(34 * u * v->box / 8), (int)(4 * u), ktr_565(0xFFD23A), 32);
+        }
+    }
     /* the tyres: three stretches, each worth a longer push */
     if (v->sliding) {
         static const float E[4] = { 0, 0.55f, 1.35f, 2.3f };
@@ -297,7 +379,7 @@ static void view(const kth_layout_t *L, const kth_state_t *s, const ktt_set_t *t
         int sz = v->word == KTT_W_GO ? KTT_L : KTT_M;
         float pop = v->word_t < 0.18f ? (0.18f - v->word_t) * 90 * u : 0;
         ktt_draw(out, W, Y0, Y1, &t->word[sz][v->word], (int)cx, (int)(my - pop) - t->word[sz][v->word].h / 2,
-                 v->word == KTT_W_TIED ? ktr_565(0xFF9CC4) : v->word == KTT_W_WATER ? ktr_565(0x8CF0FF) : ktr_565(0xFFE27A), KTT_CENTER);
+                 v->word == KTT_W_TIED ? ktr_565(0xFF9CC4) : v->word == KTT_W_WATER || v->word == KTT_W_RECORD ? ktr_565(0x8CF0FF) : v->word == KTT_W_YUCK ? ktr_565(0xC8E07A) : ktr_565(0xFFE27A), KTT_CENTER);
     }
     if (v->board && half && !v->count && v->word < 0) ktt_draw(out, W, Y0, Y1, &t->word[KTT_S][KTT_W_BOARD], (int)cx, (int)(y + 34 * u), 0xDEFB, KTT_CENTER);
 }
@@ -320,11 +402,14 @@ static void controls(const kth_layout_t *L, const kth_state_t *s, const ktt_set_
     for (int i = 0; i < KH_BTNS; i++) {
         float x = L->bx[i], y = L->by[i], q = L->br[i];
         bool on = (s->held >> i) & 1;
-        if (y + q + 2 < (float)Y0 || y - q - 2 > (float)Y1) continue;
+        if (y + q + 2 < (float)Y0 || y - q - 2 > (float)Y1 || (i == KH_BTN_THROW && s->v[0].trial)) continue;
         ring(out, W, Y0, Y1, x, y, 0, q, ktr_565(C[i]), on ? 28 : 15);
         ring(out, W, Y0, Y1, x, y, q - 2 * u, q, 0xFFFF, on ? 32 : 20);
         if (i == KH_BTN_THROW) {
-            yarn(out, W, Y0, Y1, x, y, q * 0.52f);
+            /* what it would use; a hand's worth of nothing if there is none */
+            const kth_view_t *v = &s->v[s->views - 1];
+            if (v->item) item(out, W, Y0, Y1, v->item, x, y, q * 0.56f);
+            else ring(out, W, Y0, Y1, x, y, 0, q * 0.16f, 0xFFFF, 14);
         } else if (i == KH_BTN_SLIDE) {
             /* two marks of tyres, turning */
             for (int m = -1; m <= 1; m += 2)
@@ -346,6 +431,7 @@ static void controls(const kth_layout_t *L, const kth_state_t *s, const ktt_set_
     if (s->hint > 0 && !L->half) {      /* in half the height they would cover the lap */
         static const int WD[3] = { KTT_W_SLIDE, KTT_W_THROW, KTT_W_BRAKE };
         for (int i = 0; i < 3; i++) {
+            if (i == KH_BTN_THROW && s->v[0].trial) continue;
             const ktt_mask_t *m = &t->word[KTT_S][WD[i]];
             float x = L->bx[i], y = L->by[i] - L->br[i] - 2 * u - (float)m->h;
             if (x + (float)m->w / 2 > (float)W - 4) x = (float)W - 4 - (float)m->w / 2;
