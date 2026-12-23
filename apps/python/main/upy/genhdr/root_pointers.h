@@ -3,6 +3,7 @@
 mp_obj_list_t mp_sys_argv_obj;
 mp_obj_t p4py_aos_events;
 mp_obj_t p4py_aos_fb;
+mp_obj_t persistent_code_root_pointers;
 mp_obj_t sys_mutable[MP_SYS_MUTABLE_NUM];
 mp_sched_item_t sched_queue[(4)];
 struct _mp_vfs_mount_t *vfs_cur;

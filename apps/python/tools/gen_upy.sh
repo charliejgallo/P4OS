@@ -55,6 +55,8 @@ cat > "$B/Makefile" <<EOF
 MICROPYTHON_TOP = $SRC
 PACKAGE_DIR = $B/upy
 SRC_QSTR = $EXTMOD $B/patched/vfs_posix_file.c $OWN
+# only the preprocessor runs here, and the native emitter asks what it is for
+CFLAGS += -D__riscv=1 -D__riscv_xlen=32
 include \$(MICROPYTHON_TOP)/ports/embed/embed.mk
 EOF
 echo "generating (qstrs, module list)"
@@ -86,6 +88,8 @@ cp "$SRC"/lib/libm_dbl/*.c "$SRC"/lib/libm_dbl/*.h "$SRC"/lib/libm_dbl/README "$
 rm -f "$U/lib/libm_dbl/thumb_vfp_sqrt.c"           # ARM only
 # the console is the app's (p4py_rt.c), not printf
 rm -f "$U/port/mphalport.c"
+# loops of native code give the core back, as the bytecode's do
+python3 "$HERE/tools/patch_native.py" "$U"
 cp "$SRC/LICENSE" "$U/LICENSE"
 cat > "$U/VENDOR.md" <<EOF
 # MicroPython $VER, embedded
@@ -106,7 +110,9 @@ filesystem, \`main/mod_card.c\`), without its \`sys.stdin/stdout/stderr\`
 (the app's console has them, \`main/mod_p4.c\`) and with \`<sys/poll.h>\`
 (the IDF has no \`<poll.h>\`); \`port/mphalport.c\` left
 out (the app has its own console); \`lib/libm_dbl/thumb_vfp_sqrt.c\` left
-out (ARM).
+out (ARM); \`py/asmrv32.c\`, \`emitnative.c\` and \`nativeglue.c\` call
+\`p4py_native_poll()\` now and then from a native loop
+(\`tools/patch_native.py\`).
 Do not edit by hand: run the script.
 EOF
 

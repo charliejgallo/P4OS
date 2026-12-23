@@ -36,6 +36,7 @@
 #if MICROPY_EMIT_RV32
 
 #include "py/asmrv32.h"
+#include "py/nativeglue.h"         // P4OS: the poll
 #include "py/mpstate.h"
 #include "py/persistentcode.h"
 
@@ -368,6 +369,31 @@ void asm_rv32_emit_call_ind(asm_rv32_t *state, mp_uint_t index) {
     asm_rv32_opcode_cadd(state, REG_TEMP2, REG_FUN_TABLE);
     asm_rv32_opcode_lw(state, REG_TEMP2, REG_TEMP2, lower);
     asm_rv32_opcode_cjalr(state, REG_TEMP2);
+}
+
+// P4OS: before a jump backwards, count one down and at zero call
+// p4py_native_poll(), which hands REG_RET (the jump's condition) back. The
+// label is behind when this pass has placed it already: the passes that only
+// measure start with every label at the end of memory.
+void asm_rv32_emit_poll(asm_rv32_t *state, mp_uint_t label) {
+    if (state->base.label_offsets[label] > state->base.code_offset) {
+        return;
+    }
+    mp_uint_t upper = 0;
+    mp_uint_t lower = 0;
+    split_immediate((mp_int_t)(uintptr_t)&p4py_native_left, &upper, &lower);
+    // lui  temp0, HI(&left)
+    // lw   temp1, LO(&left)(temp0)
+    // addi temp1, temp1, -1
+    // sw   temp1, LO(&left)(temp0)
+    // bne  temp1, zero, over the call
+    asm_rv32_opcode_lui(state, REG_TEMP0, upper);
+    asm_rv32_opcode_lw(state, REG_TEMP1, REG_TEMP0, lower);
+    asm_rv32_opcode_addi(state, REG_TEMP1, REG_TEMP1, -1);
+    asm_rv32_opcode_sw(state, REG_TEMP1, REG_TEMP0, lower);
+    asm_rv32_opcode_bne(state, REG_TEMP1, ASM_RV32_REG_ZERO, 4 + 6);
+    // lw.. c.jalr: six bytes, the entry is past what c.lw reaches
+    asm_rv32_emit_call_ind(state, offsetof(mp_fun_table_t, p4py_poll) / sizeof(void *));
 }
 
 void asm_rv32_emit_jump_if_reg_eq(asm_rv32_t *state, mp_uint_t rs1, mp_uint_t rs2, mp_uint_t label) {

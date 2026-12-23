@@ -356,6 +356,7 @@ const mp_fun_table_t mp_fun_table = {
     &mp_stream_readinto_obj,
     &mp_stream_unbuffered_readline_obj,
     &mp_stream_write_obj,
+    p4py_native_poll,
 };
 
 #elif MICROPY_ENABLE_NATIVE_CODE && MICROPY_DYNAMIC_COMPILER

@@ -115,7 +115,9 @@ if("python" IN_LIST P4OS_SIM_APPS)
     add_library(aos_upy STATIC ${AOS_UPY_SRC})
     target_include_directories(aos_upy PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../apps/python/main
         ${CMAKE_CURRENT_SOURCE_DIR}/../apps/python/main/upy)
-    target_compile_definitions(aos_upy PRIVATE NDEBUG)
+    # AOS_SIM: no native emitter, the Mac is not a RISC-V (mpconfigport.h);
+    # it has to be the same here and in the app's own files
+    target_compile_definitions(aos_upy PRIVATE NDEBUG AOS_SIM)
     target_compile_options(aos_upy PRIVATE -w)
 endif()
 

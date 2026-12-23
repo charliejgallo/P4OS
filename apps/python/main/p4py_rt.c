@@ -165,6 +165,21 @@ void p4py_vm_hook(void)
     }
 }
 
+/* The same for machine code: every jump backwards of a @native or @viper
+ * function counts p4py_native_left down and comes here at zero
+ * (tools/patch_native.py). What it is given goes back: the jump's
+ * condition is in that register. */
+#define NATIVE_JUMPS    1024
+uint32_t p4py_native_left = NATIVE_JUMPS;
+
+uint32_t p4py_native_poll(uint32_t keep)
+{
+    p4py_native_left = NATIVE_JUMPS;
+    p4py_vm_hook();
+    if (MP_STATE_THREAD(mp_pending_exception) != MP_OBJ_NULL) mp_handle_pending(true);
+    return keep;
+}
+
 void mp_hal_get_random(size_t n, void *buf)
 {
     aos_hal_random(buf, n);
@@ -314,6 +329,53 @@ static void heap_free_grown(void)
     }
     s_heap_total = 0;
 }
+
+/* --- machine code ---------------------------------------------------------------------- */
+
+#ifndef AOS_SIM
+/* What @native and @viper functions and native .mpy files run from. The
+ * collector does not see it (a function points into the middle of its
+ * code), so nothing of it is freed before the interpreter stops: a
+ * function defined again and again at the console adds up, to EXEC_MAX. */
+#define EXEC_MAX    (1024u * 1024)
+typedef struct exec { struct exec *next; void *p; size_t n; } exec_t;
+static exec_t *s_exec;
+static size_t s_exec_total;
+
+void p4py_exec_alloc(size_t n, void **p, size_t *got)
+{
+    exec_t *e = s_exec_total + n <= EXEC_MAX ? malloc(sizeof *e) : NULL;
+    void *m = e ? aos_hal_exec_alloc(n) : NULL;
+    if (!m) {
+        free(e);
+        m_malloc_fail(n);
+    }
+    e->next = s_exec;
+    e->p = m;
+    e->n = n;
+    s_exec = e;
+    s_exec_total += n;
+    *p = m;
+    *got = n;
+}
+
+void p4py_exec_free(void *p)
+{
+    for (exec_t **at = &s_exec; *at; at = &(*at)->next) {
+        exec_t *e = *at;
+        if (e->p != p) continue;
+        *at = e->next;
+        s_exec_total -= e->n;
+        aos_hal_exec_free(e->p);
+        free(e);
+        return;
+    }
+}
+
+static void exec_free_all(void) { while (s_exec) p4py_exec_free(s_exec->p); }
+#else
+static void exec_free_all(void) {}
+#endif
 
 /* --- the thread ---------------------------------------------------------------------- */
 
@@ -471,6 +533,7 @@ bool p4py_stop(void)
         big_free(s_heap);
         big_free(s_out);
         heap_free_grown();
+        exec_free_all();
     } else {
         aos_hal_log("python", "the interpreter did not stop: its memory is left");
     }
