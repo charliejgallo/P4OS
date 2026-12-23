@@ -52,7 +52,14 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       núcleo entero. Ahora el control sólo cuenta si la tarea está bloqueada
       de verdad (`link_timer_cb`). Comprobado con la misma PC 386 que la
       hizo caer: más de un minuto con `stats` lista y sin un turno (29 ms de
-      CPU, sin moverse), y la placa siguió.
+      CPU, sin moverse), y esa alarma no saltó.
+- [ ] **La otra alarma, por la misma causa** (2026-12-23, 9:06, en esa misma
+      prueba; visto después en el core dump): `hang watchdog: the main loop
+      stopped beating` a los 171 s. El pulso lo da la tarea `tick` (`main.c`,
+      prioridad 1), que estaba lista y sin turno; `lvgl` seguía sana. Con la
+      PC 386 que cede cada 50 ms no debería pasar. `hang_check` sigue sin
+      distinguir una tarea sin turno de un cuelgue, y no alcanza con ignorar
+      a `tick`: una app colgada que tape también a `lvgl` tiene que reiniciar.
 - [ ] **DOS y Linux también ceden el núcleo 0 sólo 1 ms por segundo**
       (`ds_run.c`, `lnx_run.c`): con el invitado al 100 %, mDNS, MQTT y los
       avisos de otras apps esperan (la Agenda avisó unos 12 s tarde con la PC
