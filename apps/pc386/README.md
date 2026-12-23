@@ -5,13 +5,14 @@ paging, a VGA with VESA modes, IDE disks and a CD, a Sound Blaster 16 and
 an AdLib. Id `demo.pc386`. Its aim is Windows 95; the older PC, with
 FreeDOS and Windows 3.11, is the DOS app and stays as it is.
 
-**Where it stands (2026-12-22).** It boots FreeDOS from a floppy and from a
+**Where it stands (2026-12-23).** It boots FreeDOS from a floppy and from a
 CD, on the Mac and in the app in the simulator, and passes its own 32-bit
 test. On the board (firmware v0.41.0-60, commit 25dec17a) it passes the test
 at 6.4 M instructions/s and boots FreeDOS in under 7 s. What came after that
 measurement (the picture's edges, the memory taken first, `IDLEHALT`) has
-only run in the simulator. **Windows 95 has not been tried**: it needs the
-user's own copy.
+only run in the simulator. **Windows 95 installs on the Mac and gets to its
+desktop**, there and in the app in the simulator (below); it has not run on
+the board. It needs the user's own copy.
 
 - **The PC** (`core/`): Tiny386, with few changes (below). `VENDOR.md` has
   the commit and each file's licence.
@@ -131,6 +132,33 @@ for a moment, with the menu or the lock screen up, and when the app closes.
 Windows still has to be shut down from its menu: what it keeps in its own
 memory is not on any disk.
 
+## Windows 95
+
+OSR 2.5, from the user's own CD, installed on 2026-12-23 on the Mac with
+`tools/pchost.c`: a 300 MB disk, a 486 with 8 MB, the standard VGA (640x480,
+16 colours). It restarts by itself, finishes its setup, gets to the desktop,
+opens its menu and switches the PC off. That disk then boots in the app in
+the simulator, where Windows at rest leaves the core at 1 %.
+
+From power-on to the desktop, with the PC's clock at 2 to 6 M instructions/s:
+135 to 147 M instructions and 13.3 to 13.5 MB read. With 4 MB of memory, 151 M
+and 14.9 MB; with 16 MB, 136 M and 12.7 MB. By stages, at 3 M/s: Windows's
+first picture at 13 M (0.8 MB read), text again at 52 M (5.6 MB), the
+graphics screen at 91 M (8.7 MB), the desktop done at 136 M (13.3 MB).
+
+**An estimate for the board, not measured**: at the 2 to 3 M/s it gave in
+16-bit code, 45 to 75 s, some 4 of them the card.
+
+Give the installer the CD (`X:\WIN95`) when it asks where its files are. With
+only part of the CD copied to the hard disk, and the missing files skipped, it
+said at 38 % that it couldn't find a file that was there; one of those
+installations hung at 91 %. Why was not found. The instructions are not run
+wrong by the quick way: it was compared with the reference CPU over that
+stretch and they do the same. From the CD it went through at the first try.
+
+Nothing of Windows goes in git or in the Store, and an installed disk has its
+owner's product key inside.
+
 ## Changes to Tiny386
 
 - `vga.c`: a quick way for each line of the 256-colour and 16-bit modes;
@@ -175,10 +203,11 @@ keys; the same hard disk formatted and filled, the app closed at the end of
 it, and the disk whole; floppies changed from the menu; the four graphics
 modes; upright and on its side; an empty disk made; opening and closing.
 
-**Not tried**: Windows; a USB or Bluetooth keyboard and mouse; the sound as
-the app plays it (on the Mac it was measured in the PC's output); CDs read
-from a system (one boots); a second hard disk; the x87 with a real program;
-other 32-bit systems than the test.
+**Not tried**: Windows on the board; its programs, its sound and its own CD
+driver anywhere (its installer read the CD through DOS's); a USB or
+Bluetooth keyboard and mouse; the sound as the app plays it (on the Mac it
+was measured in the PC's output); a second hard disk; the x87 with a real
+program.
 
 `tools/pchost.c` is the PC on the Mac with no app, by commands
 (`make -C apps/pc386/tools O=<folder> pc`); with `L<fifo>` it takes them from a
