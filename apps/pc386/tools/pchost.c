@@ -19,7 +19,8 @@
  * the screen; v the text screen as text; m<dx>,<dy>,<buttons> the mouse;
  * w<text> run until the text is on the screen (60 s of the PC at most);
  * A<img> another floppy; D<iso> another CD; R the reset button; o off and on
- * again; i the instructions so far, their rate and the disks' bytes.
+ * again; i the instructions so far, their rate and the disks' bytes;
+ * L<fifo> commands from a FIFO, a line each, until a q.
  */
 #include <fcntl.h>
 #include <stdio.h>
@@ -34,6 +35,9 @@ static uint64_t s_idle_us;              /* time given to a halted CPU */
 static bool s_test;
 static FILE *s_wav;
 static uint32_t s_wav_n;
+static p3c_config_t s_cf;
+static double t0;                       /* the Mac's CPU time when it went on */
+static int s_ret;
 
 static uint64_t instr(void) { p3c_stats_t s; p3c_get_stats(&s); return s.instr; }
 static double cpu_s(void) { return (double)clock() / CLOCKS_PER_SEC; }
@@ -60,7 +64,10 @@ static bool step(void)
 {
     static uint64_t snd;
     if (!p3c_step()) return false;
-    if (p3c_idle()) s_idle_us += 50;
+    if (p3c_idle()) {
+        s_idle_us += 50;
+        if (!(s_rate > 0)) usleep(500);
+    }
     uint64_t t = p3c_hook_us();
     if (t - snd >= 10000) {
         int16_t b[441];
@@ -148,9 +155,97 @@ static void wav_end(void)
     fclose(s_wav);
 }
 
+/* one of the commands above */
+static void command(const char *s)
+{
+    static char scr[4096];
+    p3c_stats_t st;
+    switch (s[0]) {
+    case 'f': run_us((uint64_t)atoi(s + 1) * 1000); break;
+    case 't':
+        for (s++; *s; s++) {
+            char c = *s;
+            if (c == '\\' && s[1] == 'n') { c = '\n'; s++; }
+            bool sh;
+            int k = key_of(c, &sh);
+            if (!k) continue;
+            if (sh) key(42, true);
+            key(k, true);
+            key(k, false);
+            if (sh) key(42, false);
+        }
+        break;
+    case 'k': key((int)strtol(s + 1, NULL, 16), true); key((int)strtol(s + 1, NULL, 16), false); break;
+    case 'K': {
+        int ks[4], n = 0;
+        for (char *p = (char *)s; n < 4 && (*p == 'K' || *p == '+');) ks[n++] = (int)strtol(p + 1, &p, 16);
+        for (int k = 0; k < n; k++) key(ks[k], true);
+        for (int k = n; k--;) key(ks[k], false);
+        break;
+    }
+    case 's': shot(s + 1); break;
+    case 'v': p3c_text(scr, sizeof scr); printf("%s", scr); break;
+    case 'm': {
+        int x = 0, y = 0, b = 0;
+        sscanf(s + 1, "%d,%d,%d", &x, &y, &b);
+        p3c_mouse(x, y, 0, b);
+        run_us(30000);
+        break;
+    }
+    case 'A': printf("floppy: %d\n", p3c_floppy(0, s[1] ? s + 1 : NULL)); break;
+    case 'D': p3c_cd(s + 1); break;
+    case 'R': p3c_reset(); break;
+    case 'o': p3c_off(); p3c_get_stats(&st); printf("off: %u bytes still held\n", (unsigned)st.mem); s_idle_us = 0; p3c_on(&s_cf); break;
+    case 'w': {
+        uint64_t e = p3c_hook_us() + 60000000;
+        bool ok = false;
+        while (!ok && p3c_hook_us() < e && run_us(20000)) {
+            p3c_text(scr, sizeof scr);
+            ok = strstr(scr, s + 1) != NULL;
+        }
+        printf("%s \"%s\" at %.1f M instructions\n", ok ? "saw" : "NOT SEEN:", s + 1, (double)instr() / 1e6);
+        if (!ok) s_ret = 1;
+        break;
+    }
+    case 'i':
+        p3c_get_stats(&st);
+        printf("%.1f M instructions, %.1f M/s of the Mac; read %llu KB, wrote %llu KB; %u KB of memory\n",
+               (double)st.instr / 1e6, (double)st.instr / 1e6 / (cpu_s() - t0), (unsigned long long)(st.disk_rd / 1024),
+               (unsigned long long)(st.disk_wr / 1024), (unsigned)(st.mem / 1024));
+        break;
+    default: break;
+    }
+}
+
+/* The commands of a FIFO, a line each, the PC running all the while: to use
+ * a system by hand, or by a script that looks at each screen. 'q' ends it.
+ * What is typed is never printed: it may be somebody's key. */
+static void live(const char *fifo)
+{
+    int fd = open(fifo, O_RDWR | O_NONBLOCK);
+    if (fd < 0) { printf("cannot open %s\n", fifo); s_ret = 1; return; }
+    char l[1024];
+    size_t n = 0;
+    for (;;) {
+        char c;
+        while (read(fd, &c, 1) == 1) {
+            if (c != '\n') {
+                if (n < sizeof l - 1) l[n++] = c;
+                continue;
+            }
+            l[n] = 0;
+            n = 0;
+            if (l[0] == 'q') { close(fd); return; }
+            command(l);
+            memset(l, 0, sizeof l);
+        }
+        if (!run_us(5000)) { close(fd); return; }
+    }
+}
+
 int main(int argc, char **argv)
 {
-    static p3c_config_t cf = { .ram_kb = 8192, .vram_kb = 1024, .gen = 4 };
+    p3c_config_t cf = { .ram_kb = 8192, .vram_kb = 1024, .gen = 4 };
     const char *bdir = ".";
     setvbuf(stdout, NULL, _IOLBF, 0);
     int i = 1;
@@ -179,8 +274,9 @@ int main(int argc, char **argv)
         cf.bios = load(bdir, "bios.bin", &cf.bios_n);
         cf.vgabios = load(bdir, "vgabios.bin", &cf.vgabios_n);
     }
-    if (!p3c_on(&cf)) { printf("it doesn't go on: %s\n", p3c_error()); return 1; }
-    double t0 = cpu_s();
+    s_cf = cf;
+    if (!p3c_on(&s_cf)) { printf("it doesn't go on: %s\n", p3c_error()); return 1; }
+    t0 = cpu_s();
     p3c_stats_t st;
     if (s_test) {
         while (!p3c_test_done() && step()) {}
@@ -191,66 +287,11 @@ int main(int argc, char **argv)
         p3c_get_stats(&st);
         return p3c_test_done() && !st.mem ? 0 : 1;
     }
-    static char scr[4096];
-    int ret = 0;
     for (; i < argc; i++) {
-        const char *s = argv[i];
-        switch (s[0]) {
-        case 'f': run_us((uint64_t)atoi(s + 1) * 1000); break;
-        case 't':
-            for (s++; *s; s++) {
-                char c = *s;
-                if (c == '\\' && s[1] == 'n') { c = '\n'; s++; }
-                bool sh;
-                int k = key_of(c, &sh);
-                if (!k) continue;
-                if (sh) key(42, true);
-                key(k, true);
-                key(k, false);
-                if (sh) key(42, false);
-            }
-            break;
-        case 'k': key((int)strtol(s + 1, NULL, 16), true); key((int)strtol(s + 1, NULL, 16), false); break;
-        case 'K': {
-            int ks[4], n = 0;
-            for (char *p = (char *)s; n < 4 && (*p == 'K' || *p == '+');) ks[n++] = (int)strtol(p + 1, &p, 16);
-            for (int k = 0; k < n; k++) key(ks[k], true);
-            for (int k = n; k--;) key(ks[k], false);
-            break;
-        }
-        case 's': shot(s + 1); break;
-        case 'v': p3c_text(scr, sizeof scr); printf("%s", scr); break;
-        case 'm': {
-            int x = 0, y = 0, b = 0;
-            sscanf(s + 1, "%d,%d,%d", &x, &y, &b);
-            p3c_mouse(x, y, 0, b);
-            run_us(30000);
-            break;
-        }
-        case 'A': printf("floppy: %d\n", p3c_floppy(0, s[1] ? s + 1 : NULL)); break;
-        case 'D': p3c_cd(s + 1); break;
-        case 'R': p3c_reset(); break;
-        case 'o': p3c_off(); p3c_get_stats(&st); printf("off: %u bytes still held\n", (unsigned)st.mem); s_idle_us = 0; p3c_on(&cf); break;
-        case 'w': {
-            uint64_t e = p3c_hook_us() + 60000000;
-            bool ok = false;
-            while (!ok && p3c_hook_us() < e && run_us(20000)) {
-                p3c_text(scr, sizeof scr);
-                ok = strstr(scr, s + 1) != NULL;
-            }
-            printf("%s \"%s\" at %.1f M instructions\n", ok ? "saw" : "NOT SEEN:", s + 1, (double)instr() / 1e6);
-            if (!ok) ret = 1;
-            break;
-        }
-        case 'i':
-            p3c_get_stats(&st);
-            printf("%.1f M instructions, %.1f M/s of the Mac; read %llu KB, wrote %llu KB; %u KB of memory\n",
-                   (double)st.instr / 1e6, (double)st.instr / 1e6 / (cpu_s() - t0), (unsigned long long)(st.disk_rd / 1024),
-                   (unsigned long long)(st.disk_wr / 1024), (unsigned)(st.mem / 1024));
-            break;
-        default: break;
-        }
+        if (argv[i][0] == 'L') live(argv[i] + 1);
+        else command(argv[i]);
     }
+    int ret = s_ret;
     wav_end();
     p3c_off();
     p3c_get_stats(&st);

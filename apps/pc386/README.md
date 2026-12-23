@@ -171,7 +171,8 @@ from a system (one boots); a second hard disk; the x87 with a real program;
 other 32-bit systems than the test.
 
 `tools/pchost.c` is the PC on the Mac with no app, by commands
-(`make -C apps/pc386/tools O=<folder> pc`).
+(`make -C apps/pc386/tools O=<folder> pc`); with `L<fifo>` it takes them from a
+FIFO while the PC runs, to install a system screen by screen.
 
 ## The BIOS
 
