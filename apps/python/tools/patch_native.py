@@ -75,4 +75,14 @@ edit("emitnative.c",
      ("    need_stack_settled(emit);\n    // Emit the jump\n",
       "    need_stack_settled(emit);\n    #if N_RV32\n    asm_rv32_emit_poll(emit->as, label);        // P4OS\n    #endif\n"
       "    // Emit the jump\n"))
-print("native loops: patched")
+# A native function with a try, a with or its own globals keeps its place
+# through nlr_push(). This port's is setjmp (mpconfigport.h says why), and the
+# RV32 emitter knows only MicroPython's own assembly: it saved no registers,
+# and the first exception jumped to nowhere (2026-12-22, a restart).
+edit("emitnrv32.c",
+     ("#define NLR_BUF_IDX_LOCAL_1 (6) // S3\n",
+      "#define NLR_BUF_IDX_LOCAL_1 (6) // S3\n"
+      "// P4OS: this port's exceptions go by setjmp (MICROPY_NLR_SETJMP), and so\n"
+      "// must the native code's. S3 is at the same word of newlib's jmp_buf.\n"
+      "#define N_NLR_SETJMP (1)\n"))
+print("native loops and exceptions: patched")

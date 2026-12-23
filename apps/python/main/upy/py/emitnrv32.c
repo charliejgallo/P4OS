@@ -36,6 +36,9 @@
 
 // Word indices of REG_LOCAL_x in nlr_buf_t
 #define NLR_BUF_IDX_LOCAL_1 (6) // S3
+// P4OS: this port's exceptions go by setjmp (MICROPY_NLR_SETJMP), and so
+// must the native code's. S3 is at the same word of newlib's jmp_buf.
+#define N_NLR_SETJMP (1)
 
 #define N_RV32 (1)
 #define EXPORT_FUN(name) emit_native_rv32_##name
