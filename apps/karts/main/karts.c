@@ -102,17 +102,17 @@ static bool make_world(app_t *a, int world)
     kx_free();
     kt_theme_set(world);
     uint32_t t0 = ktr_now_us();
-    if (!kx_init()) return false;
-    a->progress = 12;
+    if (!kx_init(split)) return false;
+    a->progress = 40;
     uint32_t t1 = ktr_now_us();
     if ((!a->models && !(a->models = kt_models_init())) || !kt_track_init(world)) return false;
-    a->progress = 16;
+    a->progress = 46;
     uint32_t t2 = ktr_now_us();
     if (!kt_world_init(split, making, a)) return false;
     kth_map_make();
-    aos_hal_log("karts", "%s made in %u ms: textures %u, models %u, land %u, what is seen %u",
+    aos_hal_log("karts", "%s made in %u ms: textures %u, models %u, land %u, what is seen %u%s",
                 NAME[world], (unsigned)((ktr_now_us() - t0) / 1000), (unsigned)((t1 - t0) / 1000), (unsigned)((t2 - t1) / 1000),
-                (unsigned)(kw_info.us_shape / 1000), (unsigned)(kw_info.us_seen / 1000));
+                (unsigned)(kw_info.us_shape / 1000), (unsigned)(kw_info.us_seen / 1000), kw_info.kept ? "" : " (NOT the one kept: run tools/seen.sh)");
     aos_hal_log("karts", "%d pieces of %d triangles, %d props, %d stretches of %d m that see %d things (most %d) | "
                 "world %u KB, held %u KB, psram free %u KB",
                 kw_info.pieces, kw_info.tris, kw_info.props, kw_info.stretches, (int)(KW_STRETCH * kt_trk.step),
@@ -286,13 +286,12 @@ static void results(app_t *a)
  * "bench" in karts_dev.txt (dev_read). */
 #define BENCH_FRAMES 24
 #define BENCH_STEPS  138
-#define NORMAL (KTR_BANDS | KTR_NEAR | KTR_PVS | KTR_LOD)
+#define NORMAL (KTR_SKIP | KTR_NEAR | KTR_PVS | KTR_LOD)
 static const struct { uint8_t mode; const char *name; } BENCH[] = {
     { NORMAL, "normal" },                       /* the first: the others are compared with it */
-    { NORMAL & ~KTR_BANDS, "two halves" },
+    { NORMAL & ~KTR_SKIP, "no skipping" },
     { NORMAL & ~KTR_PVS, "no list" },
     { NORMAL & ~KTR_NEAR, "far first" },
-    { NORMAL | KTR_FAST, "depth inside" },
     { NORMAL & ~KTR_LOD, "all detail" },
     { NORMAL, "normal again" },                 /* what the order of the modes does to the times */
 };

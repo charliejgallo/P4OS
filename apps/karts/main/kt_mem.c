@@ -3,6 +3,7 @@
  */
 #include "kt_mem.h"
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,7 +28,9 @@ void *kt_malloc(size_t n)
     if (!p) return NULL;
     *(uint32_t *)p = (uint32_t)n;
     int32_t u = __atomic_add_fetch(&s_used, (int32_t)n, __ATOMIC_RELAXED);
-    if (u > s_peak) s_peak = u;
+    /* two cores ask at once while a world's textures are made */
+    int32_t p0 = __atomic_load_n(&s_peak, __ATOMIC_RELAXED);
+    while (u > p0 && !__atomic_compare_exchange_n(&s_peak, &p0, u, true, __ATOMIC_RELAXED, __ATOMIC_RELAXED)) {}
     return p + HDR;
 }
 
@@ -47,24 +50,6 @@ void kt_free(void *p)
     heap_caps_free(b);
 #else
     free(b);
-#endif
-}
-
-void *kt_malloc_fast(size_t n)
-{
-#ifdef KT_BOARD
-    return heap_caps_malloc(n, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT | MALLOC_CAP_DMA);
-#else
-    return malloc(n);
-#endif
-}
-
-void kt_free_fast(void *p)
-{
-#ifdef KT_BOARD
-    heap_caps_free(p);
-#else
-    free(p);
 #endif
 }
 

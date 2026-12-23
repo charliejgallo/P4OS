@@ -9,6 +9,7 @@
 #include "kt_models.h"
 #include "kt_tex.h"
 #include "kt_theme.h"
+#include "kt_seen.h"
 
 #include <math.h>
 #include <string.h>
@@ -524,6 +525,7 @@ static bool road_piece(int a, int len)
         }
         if (!mk_end(&k, &p.lod[lod])) return false;
     }
+    p.road = true;
     return piece_add(&p, KW_LODS);
 }
 
@@ -1196,7 +1198,7 @@ static void seen_part(void *arg, int part)
                 }
             }
         }
-        if (part == 0 && S->step) S->step(S->arg, 40 + st * 60 / kw_nstretch);
+        if (part == 0 && S->step) S->step(S->arg, 90 + st * 10 / kw_nstretch);
     }
 }
 
@@ -1213,23 +1215,84 @@ static void where(int id, float *x, float *y, float *r)
     }
 }
 
+static void where(int id, float *x, float *y, float *r);
+
+/* which world this is, for the answers kept (kt_seen.h) */
+static void seen_id(kt_seen_id_t *o)
+{
+    memset(o, 0, sizeof *o);
+    o->piece = kw_npiece;
+    o->prop = kw_nprop;
+    o->stretch = kw_nstretch;
+    for (int i = 0; i < kw_npiece + kw_nprop; i++) {
+        float x, y, r, z, k = (float)(1 + i % 5);
+        where(i, &x, &y, &r);
+        if (i < kw_npiece) {
+            z = kw_piece[i].z;
+            for (int l = 0; l < KW_LODS; l++) o->tris += kw_piece[i].lod[l].nt * (l + 1);
+        } else {
+            const kw_prop_t *p = &kw_prop[i - kw_npiece];
+            z = p->z;
+            r = p->size * kt_prop_reach(p->kind);
+            o->tris += p->kind;
+        }
+        o->sum[0] += x * k;
+        o->sum[1] += y * k;
+        o->sum[2] += z * k;
+        o->sum[3] += r * k;
+    }
+}
+
+/* the answers kept, if they are this world's: false, they are not */
+static bool seen_kept(seen_t *S)
+{
+    if (kt_world_id < 0 || kt_world_id >= 4 || !(ktr_mode & KTR_LOD)) return false;
+    const kt_seen_t *k = &kt_seen[kt_world_id];
+    kt_seen_id_t id;
+    seen_id(&id);
+    if (!k->run || id.piece != k->want.piece || id.prop != k->want.prop || id.stretch != k->want.stretch || id.tris != k->want.tris) return false;
+    for (int i = 0; i < 4; i++)
+        if (fabsf(id.sum[i] - k->want.sum[i]) > 0.5f) return false;
+    const uint8_t *p = k->run, *end = p + k->bytes;
+    for (int i = 0; i < S->n; i++) {
+        if (p >= end) return false;
+        int runs = *p++, st = 0;
+        if (end - p < runs) return false;
+        for (int j = 0; j <= runs; j++) {
+            int to = j < runs ? st + *p++ : kw_nstretch;
+            if (to > kw_nstretch) return false;
+            for (; st < to; st++)
+                if (j & 1) S->seen[(size_t)st * (size_t)S->row + (size_t)(i >> 3)] |= (uint8_t)(1u << (i & 7));
+        }
+    }
+    return p == end;
+}
+
 static bool make_seen(kt_split_fn split, kw_step_fn step, void *arg)
 {
     seen_t S = { .n = kw_npiece + kw_nprop, .step = step, .arg = arg };
     kw_nstretch = (kt_trk.n + KW_STRETCH - 1) / KW_STRETCH;
     S.row = (S.n + 7) / 8;
     S.seen = kt_calloc((size_t)S.row * (size_t)kw_nstretch);
-    S.buf[0] = kt_malloc(sizeof(kt_idbuf_t));
-    S.buf[1] = kt_malloc(sizeof(kt_idbuf_t));
     s_first = kt_malloc(sizeof(int32_t) * (size_t)(kw_nstretch + 1));
     s_list = kt_malloc(sizeof(uint16_t) * 90000);
     float *key = kt_malloc(sizeof(float) * (size_t)S.n);
-    bool ok = S.seen && S.buf[0] && S.buf[1] && s_first && s_list && key;
-    if (ok) {
-        if (!split || !split(seen_part, &S)) {
+    bool ok = S.seen && s_first && s_list && key;
+    kw_info.kept = ok && seen_kept(&S);
+    if (ok && !kw_info.kept) {
+        memset(S.seen, 0, (size_t)S.row * (size_t)kw_nstretch);
+        S.buf[0] = kt_malloc(sizeof(kt_idbuf_t));
+        S.buf[1] = kt_malloc(sizeof(kt_idbuf_t));
+        ok = S.buf[0] && S.buf[1];
+        if (ok && (!split || !split(seen_part, &S))) {
             seen_part(&S, 0);
             seen_part(&S, 1);
         }
+    }
+#ifdef KT_SEEN_OUT
+    if (ok) KT_SEEN_OUT(&S);
+#endif
+    if (ok) {
         int n = 0;
         kw_info.list_max = 0;
         for (int st = 0; st < kw_nstretch && ok; st++) {
@@ -1251,6 +1314,8 @@ static bool make_seen(kt_split_fn split, kw_step_fn step, void *arg)
                 where(i, &x, &y, &r);
                 float dx = x - p->x, dy = y - p->y;
                 key[i] = sqrtf(dx * dx + dy * dy) - r;
+                /* and the road before the ground it lies on, which it covers */
+                if (i < kw_npiece && kw_piece[i].road) key[i] -= 20;
                 /* nearest first, by insertion: this runs once */
                 int j = n++;
                 while (j > s_first[st] && key[s_list[j - 1]] > key[i]) {
@@ -1414,10 +1479,10 @@ bool kt_world_init(kt_split_fn split, kw_step_fn step, void *arg)
         shape_part(NULL, 0);
         shape_part(NULL, 1);
     }
-    if (ok && step) step(arg, 20);
+    if (ok && step) step(arg, 75);
     for (int j = 0; ok && j < KW_CELLS / KW_CHUNK; j++)
         for (int i = 0; ok && i < KW_CELLS / KW_CHUNK; i++) ok = ground_piece(i, j);
-    if (ok && step) step(arg, 32);
+    if (ok && step) step(arg, 85);
     ok = ok && make_road();
     float a[4] = { KW_GATE, 0, 0, 0 };
     ok = ok && one_piece(gate, a);
@@ -1480,7 +1545,7 @@ bool kt_world_init(kt_split_fn split, kw_step_fn step, void *arg)
         }
     if (ok) scatter();
     kw_info.us_shape = ktr_now_us() - t0;
-    if (ok && step) step(arg, 40);
+    if (ok && step) step(arg, 90);
     t0 = ktr_now_us();
     ok = ok && make_seen(split, step, arg);
     kw_info.us_seen = ktr_now_us() - t0;

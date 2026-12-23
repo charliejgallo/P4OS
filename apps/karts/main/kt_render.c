@@ -2,75 +2,121 @@
  * KARTS - the 3D (see kt_render.h)
  */
 #if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC optimize("O2")
+#pragma GCC optimize("O2", "no-tree-loop-distribute-patterns")   /* a loop of two turns is not worth a call to memset */
 #endif
 #include "kt_render.h"
 #include "kt_mem.h"
 #include "kt_tex.h"
 
 #include <math.h>
+#include <stddef.h>
 #include <string.h>
 
-int   ktr_mode = KTR_BANDS | KTR_NEAR | KTR_PVS | KTR_LOD;
+int   ktr_mode = KTR_SKIP | KTR_NEAR | KTR_PVS | KTR_LOD;
 float ktr_sin_tab[1024];
 
 #define MAXW      640
-#define TRI_CAP   14400             /* a split screen with the four karts together takes 13600 */
+#define TRI_CAP   6000              /* the world's */
+#define MTRI_CAP  14400             /* the meshes': a split screen with the four karts together takes 11000 */
+#define MVTX_CAP  24000
 #define SCRATCH   2048          /* vertices of the biggest mesh */
 #define ITEM_CAP  (KT_ITEMS * KT_VIEWS)
 #define BAND_CAP  64
 
-/* a vertex on the frame, with what goes across the triangle */
+/* A corner on the frame. iz is 1 / depth, 0 if it is behind the near plane */
 typedef struct {
     float x, y, iz;
-    float u, v, l, b;
+    int   at;                   /* a mesh's: its place among the item's corners, -1 until a triangle needs it */
+} pt_t;
+/* a world's, with what goes across the triangle */
+typedef struct {
+    pt_t  p;
+    float l, u, v, b;
 } sv_t;
 
-/* a triangle ready to be drawn: its edges, and its planes from the frame's
- * corner. The texture's and the light's are over the depth. */
+/* One pass leaves the triangles and the next one draws them, and every line
+ * of the board's second cache that they take goes out to PSRAM and comes
+ * back: a tenth of the frame. The world's are few and each is in several
+ * bands, so theirs are left ready to be drawn: edges, and planes from the
+ * frame's corner. */
 typedef struct {
-    float   lx, ls, ay;         /* the long edge, from the top corner */
-    float   tx, ts;             /* the short one of the top, from the same corner */
-    float   bx, bs, my;         /* and the one of the bottom, from the middle one */
-    int16_t ya, ym, yb;
-    uint8_t left;               /* the long edge is the left one */
-    uint8_t mesh;               /* a mesh's: one colour, its light across */
-    uint8_t mat;                /* the texture, or the colour */
-    uint8_t fog;
+    float   px, py;             /* the top corner */
+    float   qx, qy;             /* the middle one */
+    float   ls, ts, bs;         /* the long edge's step a row, the short one's of the top, of the bottom */
     float   i0, ix, iy;
-    float   l0, lx1, ly;
-    float   u0, ux, uy;
+    float   l0, lx1, ly;        /* the light, and what follows, over the depth */
+    float   u0, ux, uy;         /* texels */
     float   v0, vx, vy;
     float   b0, bx1, by;
     float   k;                  /* texels a pixel, squared, at depth 1: times depth cubed */
+    int16_t ya, ym, yb;
+    uint8_t mat;                /* the texture */
+    uint8_t left;               /* the long edge is the left one */
 } tri_t;
 
+/* The meshes' are many, small, and hardly ever in two bands: their corners,
+ * each once, and three numbers a triangle */
 typedef struct {
-    int32_t first;              /* in s_tri; a core fills from the front, the other from the back */
+    float x, y, iz, l;
+} mvtx_t;
+typedef struct {
+    uint16_t a, b, c;           /* from the item's first */
+    uint8_t  mat;               /* the colour */
+    uint8_t  pad;
+} mtri_t;
+
+/* What a band asks of each triangle before it reads it */
+typedef struct {
+    uint8_t ba, bb;             /* the bands it is in */
+    uint8_t ca, cb;             /* the columns of 16 pixels */
+    uint16_t zmax;              /* the depth of its nearest corner and a bit more */
+} box_t;
+
+/* What is known of each 16 pixels of a band's rows, so what is behind is
+ * left before it is worked out */
+#define CELLS (MAXW / 16)
+#define NOTHING 0xFFFF0000u             /* a cell where nothing was drawn */
+typedef struct {
+    uint32_t cov[KT_BAND][CELLS];       /* low, the pixels covered, a bit each; high, the farthest of them, at the least */
+    uint8_t  bit[KT_BAND / 4][CELLS];   /* a mesh may have drawn there, four rows at a time, and cov not know it */
+    uint16_t all[CELLS];                /* how near the farthest pixel of the band's whole height is; 0: not covered yet */
+    uint16_t low[CELLS];
+    uint8_t  full[CELLS];               /* rows covered */
+    int      rows;
+} cells_t;
+
+typedef struct {
+    int32_t first;              /* in s_tri or s_mtri; a core fills from the front, the other from the back */
+    int32_t v0;                 /* a mesh's: in s_mvtx */
     int16_t n;
     int8_t  step;
-    uint8_t ba, bb;             /* the bands it is in */
+    uint8_t mesh, fog;
+    box_t   box;                /* all of its triangles' */
 } range_t;
 
 typedef struct {
-    sv_t     sv[SCRATCH];
-    float    d[SCRATCH];
+    union {
+        pt_t pt[SCRATCH];       /* a mesh's vertices */
+        sv_t sv[256];           /* a piece's */
+    };
     uint32_t px, tris, verts, dropped, items, us_over, us_sky, bands;
-    int      ntri;
+    int      ntri, nmtri, nmvtx;
+    cells_t  cell;
 } core_t;
 
 static tri_t   *s_tri;
-static uint8_t *s_ba, *s_bb;            /* each triangle's bands, apart: a band looks at all of them */
+static mtri_t  *s_mtri;
+static mvtx_t  *s_mvtx;
+static box_t   *s_box, *s_mbox;         /* each triangle's, apart: a band looks at all of them */
 static range_t *s_range;
 static core_t  *s_core[2];
-static uint16_t *s_z[2], *s_zfast[2], *s_zfull;
+static uint16_t *s_z[2];
 static uint16_t *s_skyx[KT_VIEWS][2];   /* the sky's column of each of the view's */
 static int      s_skyw[KT_VIEWS];
 static float    s_skyf[KT_VIEWS];
 static kt_split_fn s_split;
 static float    s_sun[3] = { 0.4f, 0.3f, 0.86f };
-static int      s_maxh;
-static float    s_rec[17];
+static float    s_rec[17];               /* 1/n */
 
 static struct {
     kt_scene_t *const *sc;
@@ -80,7 +126,6 @@ static struct {
     kt_over_fn over;
     void     *arg;
     int       base[KT_VIEWS + 1];       /* where each view's items begin in s_range */
-    int       bh;                       /* rows a band */
     int       nband;
     struct { int16_t view, y0, y1; } band[BAND_CAP];
     int       next;                     /* the counter both cores take from */
@@ -92,21 +137,23 @@ float ktr_sea_speed = 1;
 bool ktr_init(int maxW, int maxH)
 {
     if (maxW > MAXW) return false;
-    s_maxh = maxH;
+    (void)maxH;
     for (int i = 0; i < 1024; i++) ktr_sin_tab[i] = sinf((float)i * (6.2831853f / 1024));
     for (int i = 1; i <= 16; i++) s_rec[i] = 1.0f / (float)i;
     s_tri = kt_malloc(sizeof(tri_t) * TRI_CAP);
-    s_ba = kt_malloc(TRI_CAP);
-    s_bb = kt_malloc(TRI_CAP);
+    s_mtri = kt_malloc(sizeof(mtri_t) * MTRI_CAP);
+    s_mvtx = kt_malloc(sizeof(mvtx_t) * MVTX_CAP);
+    s_mbox = kt_malloc(sizeof(box_t) * MTRI_CAP);
+    s_box = kt_malloc(sizeof(box_t) * TRI_CAP);
     s_range = kt_malloc(sizeof(range_t) * ITEM_CAP);
-    bool ok = s_tri && s_ba && s_bb && s_range;
+    bool ok = s_tri && s_mtri && s_mvtx && s_box && s_mbox && s_range;
     for (int i = 0; i < 2; i++) {
         s_core[i] = kt_calloc(sizeof(core_t));
         s_z[i] = kt_malloc(KT_BAND * MAXW * 2);
         ok = ok && s_core[i] && s_z[i];
     }
     for (int v = 0; v < KT_VIEWS; v++) {
-        s_skyx[v][0] = kt_malloc(MAXW * 4);
+        s_skyx[v][0] = kt_malloc(MAXW * 8);
         s_skyx[v][1] = s_skyx[v][0] ? s_skyx[v][0] + MAXW : NULL;
         s_skyw[v] = 0;
         ok = ok && s_skyx[v][0];
@@ -118,20 +165,21 @@ bool ktr_init(int maxW, int maxH)
 void ktr_free(void)
 {
     kt_free(s_tri);
-    kt_free(s_ba);
-    kt_free(s_bb);
+    kt_free(s_mtri);
+    kt_free(s_mvtx);
+    kt_free(s_box);
+    kt_free(s_mbox);
     kt_free(s_range);
-    kt_free(s_zfull);
     s_tri = NULL;
-    s_ba = s_bb = NULL;
+    s_mtri = NULL;
+    s_mvtx = NULL;
+    s_box = s_mbox = NULL;
     s_range = NULL;
-    s_zfull = NULL;
     for (int i = 0; i < 2; i++) {
         kt_free(s_core[i]);
         kt_free(s_z[i]);
-        if (s_zfast[i]) kt_free_fast(s_zfast[i]);
         s_core[i] = NULL;
-        s_z[i] = s_zfast[i] = NULL;
+        s_z[i] = NULL;
     }
     for (int v = 0; v < KT_VIEWS; v++) {
         kt_free(s_skyx[v][0]);
@@ -203,6 +251,43 @@ bool ktr_project(const kt_view_t *v, float x, float y, float z, float *sx, float
     return true;
 }
 
+/* two pixels written at once */
+typedef uint32_t __attribute__((may_alias)) two_t;
+
+/* v between two numbers, without a jump on the board */
+static inline float within(float v, float lo, float hi)
+{
+#if defined(__riscv)
+    float o;
+    __asm__("fmax.s %0, %1, %2\n\tfmin.s %0, %0, %3" : "=&f"(o) : "f"(v), "f"(lo), "f"(hi));
+    return o;
+#else
+    return v > lo ? v < hi ? v : hi : lo;
+#endif
+}
+
+static inline float least(float a, float b)
+{
+#if defined(__riscv)
+    float o;
+    __asm__("fmin.s %0, %1, %2" : "=f"(o) : "f"(a), "f"(b));
+    return o;
+#else
+    return a < b ? a : b;
+#endif
+}
+
+static inline float most(float a, float b)
+{
+#if defined(__riscv)
+    float o;
+    __asm__("fmax.s %0, %1, %2" : "=f"(o) : "f"(a), "f"(b));
+    return o;
+#else
+    return a > b ? a : b;
+#endif
+}
+
 static inline int fog_step(float d)
 {
     int f = (int)((d - KT_FOG0) * ((KX_FOGS - 1) / (KT_FOG1 - KT_FOG0)) + 0.5f);
@@ -212,8 +297,7 @@ static inline int fog_step(float d)
 /* the same with half a step more in every other row: the steps blend */
 static inline int fog_row(float d, int y)
 {
-    int f = (int)((d - KT_FOG0) * ((KX_FOGS - 1) / (KT_FOG1 - KT_FOG0)) + ((y & 1) ? 0.75f : 0.25f));
-    return f < 0 ? 0 : f > KX_FOGS - 1 ? KX_FOGS - 1 : f;
+    return (int)within((d - KT_FOG0) * ((KX_FOGS - 1) / (KT_FOG1 - KT_FOG0)) + ((y & 1) ? 0.75f : 0.25f), 0, KX_FOGS - 1);
 }
 
 /* A sliver's planes, taken to the ends of a row, may give any number at all:
@@ -233,8 +317,14 @@ static inline int32_t sat(float v)
 static inline int ceil_px(float v)      /* the first pixel whose centre is at or after v */
 {
     float c = v - 0.5f;
-    int i = (int)c;
+#if defined(__riscv)
+    int32_t i;
+    __asm__("fcvt.w.s %0, %1, rup" : "=r"(i) : "f"(c));
+    return i;
+#else
+    int i = c > 1e9f ? 1000000000 : c < -1e9f ? -1000000000 : (int)c;
     return (float)i < c ? i + 1 : i;
+#endif
 }
 
 /* --------------------------------------------------------------------------
@@ -244,38 +334,117 @@ typedef struct {
     const kt_view_t *v;
     core_t  *c;
     range_t *r;
-    int      core, bands_y0, bh;
-    uint8_t  mesh, mat, fog, bias;
+    int      core;
+    uint8_t  mat;
+    const kt_mesh_t *m;
+    float    s[3], h[3], u[3], dim;     /* a mesh's: the sun, the half way to the eye and up, in its axes */
 } geo_t;
 
-static void setup(geo_t *g, const sv_t *a, const sv_t *b, const sv_t *c, bool ds)
+/* across a triangle: what A, B and C at its corners are at the frame's
+ * corner, and what they grow a column and a row */
+#define PLANE(P0, PX, PY, A, B, C) do { \
+        float d1 = (B) - (A), d2 = (C) - (A); \
+        PX = (d1 * e2y - d2 * e1y) * inv; \
+        PY = (d2 * e1x - d1 * e2x) * inv; \
+        P0 = (A) - PX * a->x - PY * a->y; \
+    } while (0)
+
+static void boxed(box_t *x, box_t *all, const kt_view_t *v, float mnx, float mxx, int ya, int yb, float zm)
 {
-    const kt_view_t *v = g->v;
+    zm = zm * (KT_ZSCALE * 1.004f) + 6.0f;      /* two of them are what fill_built lifts the road */
+    x->ba = (uint8_t)((unsigned)(ya - v->y0) / KT_BAND);
+    x->bb = (uint8_t)((unsigned)(yb - 1 - v->y0) / KT_BAND);
+    x->ca = (uint8_t)((unsigned)(mnx <= (float)v->x0 ? v->x0 : (int)mnx) >> 4);
+    x->cb = (uint8_t)((unsigned)(mxx >= (float)v->x1 ? v->x1 - 1 : (int)mxx) >> 4);
+    x->zmax = (uint16_t)(zm > 65535.0f ? 65535 : (int)zm);
+    if (x->ba < all->ba) all->ba = x->ba;
+    if (x->bb > all->bb) all->bb = x->bb;
+    if (x->ca < all->ca) all->ca = x->ca;
+    if (x->cb > all->cb) all->cb = x->cb;
+    if (x->zmax > all->zmax) all->zmax = x->zmax;
+}
+
+/* the light of a mesh's vertex */
+static float mesh_light(const geo_t *g, const kt_mvtx_t *p)
+{
+    float nx = (float)p->nx, ny = (float)p->ny, nz = (float)p->nz;
+    float n = nx * g->s[0] + ny * g->s[1] + nz * g->s[2];
+    float h = nx * g->h[0] + ny * g->h[1] + nz * g->h[2];
+    float l = 8.0f + 3.5f * (nx * g->u[0] + ny * g->u[1] + nz * g->u[2]);
+    if (n > 0) l += 13.5f * n * g->dim;
+    if (h > 0.8f) {
+        h *= h;
+        h *= h;
+        h *= h;
+        l += 11.0f * h * h * g->dim;
+    }
+    return l < 0 ? 0 : l > 31.4f ? 31.4f : l;
+}
+
+/* a corner kept for the bands; what it gives is counted from the item's first */
+static int mesh_corner(geo_t *g, float x, float y, float iz, float l)
+{
+    core_t *k = g->c;
+    int n = k->nmvtx++, at = g->core ? MVTX_CAP - 1 - n : n;
+    mvtx_t *o = &s_mvtx[at];
+    o->x = x;
+    o->y = y;
+    o->iz = iz;
+    o->l = l;
+    return (at - g->r->v0) * g->r->step;
+}
+
+/* what is left of a triangle that faces the eye and touches a pixel */
+typedef struct {
+    float area, mnx, mxx;
+    int   ya, yb;
+} seen_tri_t;
+
+static inline bool __attribute__((always_inline)) tri_seen(const kt_view_t *v, const pt_t *a, const pt_t *b, const pt_t *c, bool ds, seen_tri_t *o)
+{
     float area = (b->x - a->x) * (c->y - a->y) - (c->x - a->x) * (b->y - a->y);
     if (area >= 0) {
-        if (!ds || area < 1e-4f) return;
+        if (!ds || area < 1e-4f) return false;
     } else if (area > -1e-4f) {
-        return;
+        return false;
     }
-    float mnx = a->x < b->x ? a->x : b->x, mxx = a->x > b->x ? a->x : b->x;
-    if (c->x < mnx) mnx = c->x;
-    if (c->x > mxx) mxx = c->x;
-    if (mxx <= (float)v->x0 || mnx >= (float)v->x1) return;
-
-    /* the corners by height */
-    const sv_t *p = a, *q = b, *r = c, *t;
-    if (q->y < p->y) { t = p; p = q; q = t; }
-    if (r->y < p->y) { t = p; p = r; r = t; }
-    if (r->y < q->y) { t = q; q = r; r = t; }
-    if (r->y <= (float)v->y0 || p->y >= (float)v->y1) return;
-    int ya = p->y <= (float)v->y0 ? v->y0 : ceil_px(p->y);
-    int yb = r->y >= (float)v->y1 ? v->y1 : ceil_px(r->y);
-    if (ya < v->y0) ya = v->y0;
-    if (yb > v->y1) yb = v->y1;
-    if (ya >= yb) return;
+    float mnx = least(least(a->x, b->x), c->x), mxx = most(most(a->x, b->x), c->x);
+    if (mxx <= (float)v->x0 || mnx >= (float)v->x1) return false;
+    int ya = ceil_px(within(least(least(a->y, b->y), c->y), (float)v->y0, (float)v->y1));
+    int yb = ceil_px(within(most(most(a->y, b->y), c->y), (float)v->y0, (float)v->y1));
+    if (ya >= yb) return false;
     /* between two columns of centres there is nothing to draw */
-    if (mxx - mnx < 1.0f && ceil_px(mnx) >= ceil_px(mxx)) return;
+    if (ceil_px(mnx) >= ceil_px(mxx)) return false;
+    *o = (seen_tri_t){ area, mnx, mxx, ya, yb };
+    return true;
+}
 
+static void mesh_tri(geo_t *g, const seen_tri_t *q, int a, int b, int c, float zm)
+{
+    core_t *k = g->c;
+    int at = g->core ? MTRI_CAP - 1 - k->nmtri : k->nmtri;
+    k->nmtri++;
+    if (g->r->n++ == 0) g->r->first = at;
+    boxed(&s_mbox[at], &g->r->box, g->v, q->mnx, q->mxx, q->ya, q->yb, zm);
+    mtri_t *o = &s_mtri[at];
+    o->a = (uint16_t)a;
+    o->b = (uint16_t)b;
+    o->c = (uint16_t)c;
+    o->mat = g->mat;
+}
+
+static bool mesh_room(core_t *k)
+{
+    if (s_core[0]->nmtri + s_core[1]->nmtri < MTRI_CAP - 8 && s_core[0]->nmvtx + s_core[1]->nmvtx < MVTX_CAP - 16) return true;
+    k->dropped++;
+    return false;
+}
+
+static void world_tri(geo_t *g, const sv_t *a_, const sv_t *b_, const sv_t *c_)
+{
+    const pt_t *a = &a_->p, *b = &b_->p, *c = &c_->p;
+    seen_tri_t w;
+    if (!tri_seen(g->v, a, b, c, false, &w)) return;
     core_t *k = g->c;
     if (s_core[0]->ntri + s_core[1]->ntri >= TRI_CAP - 8) {
         k->dropped++;
@@ -283,89 +452,73 @@ static void setup(geo_t *g, const sv_t *a, const sv_t *b, const sv_t *c, bool ds
     }
     int at = g->core ? TRI_CAP - 1 - k->ntri : k->ntri;
     k->ntri++;
-    if (g->r->n == 0) g->r->first = at;
-    g->r->n++;
-    int ba = (ya - v->y0) / g->bh, bb = (yb - 1 - v->y0) / g->bh;
-    s_ba[at] = (uint8_t)ba;
-    s_bb[at] = (uint8_t)bb;
-    if (ba < g->r->ba) g->r->ba = (uint8_t)ba;
-    if (bb > g->r->bb) g->r->bb = (uint8_t)bb;
-
+    if (g->r->n++ == 0) g->r->first = at;
+    boxed(&s_box[at], &g->r->box, g->v, w.mnx, w.mxx, w.ya, w.yb, most(most(a->iz, b->iz), c->iz));
+    /* the corners by height */
+    const pt_t *p = a, *q = b, *r = c, *t;
+    if (q->y < p->y) { t = p; p = q; q = t; }
+    if (r->y < p->y) { t = p; p = r; r = t; }
+    if (r->y < q->y) { t = q; q = r; r = t; }
     tri_t *o = &s_tri[at];
     float ym = q->y;
-    o->ya = (int16_t)ya;
-    o->yb = (int16_t)yb;
-    int m = ym <= (float)ya ? ya : ym >= (float)yb ? yb : ceil_px(ym);
-    o->ym = (int16_t)m;
+    o->ya = (int16_t)w.ya;
+    o->yb = (int16_t)w.yb;
+    o->ym = (int16_t)ceil_px(within(ym, (float)w.ya, (float)w.yb));
     float hl = r->y - p->y, ht = q->y - p->y, hb = r->y - q->y;
-    o->ay = p->y;
-    o->my = ym;
-    o->lx = p->x;
+    o->px = p->x;
+    o->py = p->y;
+    o->qx = q->x;
+    o->qy = ym;
     o->ls = (r->x - p->x) / hl;
-    o->tx = p->x;
     o->ts = ht > 0 ? (q->x - p->x) / ht : 0;
-    o->bx = q->x;
     o->bs = hb > 0 ? (r->x - q->x) / hb : 0;
     /* which side of the long edge the middle corner is */
     o->left = ((r->x - p->x) * ht - (q->x - p->x) * hl) < 0;
-
-    float inv = 1.0f / area;
-    float e1x = b->x - a->x, e1y = b->y - a->y, e2x = c->x - a->x, e2y = c->y - a->y;
-#define PLANE(P0, PX, PY, A, B, C) do { \
-        float d1 = (B) - (A), d2 = (C) - (A); \
-        PX = (d1 * e2y - d2 * e1y) * inv; \
-        PY = (d2 * e1x - d1 * e2x) * inv; \
-        P0 = (A) - PX * a->x - PY * a->y; \
-    } while (0)
-    PLANE(o->i0, o->ix, o->iy, a->iz, b->iz, c->iz);
-    o->mesh = g->mesh;
     o->mat = g->mat;
-    o->fog = g->fog;
-    if (g->mesh) {
-        PLANE(o->l0, o->lx1, o->ly, a->l, b->l, c->l);
-        return;
-    }
-    PLANE(o->l0, o->lx1, o->ly, a->l * a->iz, b->l * b->iz, c->l * c->iz);
+
+    float inv = 1.0f / w.area;
+    float e1x = b->x - a->x, e1y = b->y - a->y, e2x = c->x - a->x, e2y = c->y - a->y;
+    PLANE(o->i0, o->ix, o->iy, a->iz, b->iz, c->iz);
+    PLANE(o->l0, o->lx1, o->ly, a_->l * a->iz, b_->l * b->iz, c_->l * c->iz);
     float sd = (float)(1 << kx_tex[g->mat].wl);
-    PLANE(o->u0, o->ux, o->uy, a->u * a->iz * sd, b->u * b->iz * sd, c->u * c->iz * sd);
-    PLANE(o->v0, o->vx, o->vy, a->v * a->iz * sd, b->v * b->iz * sd, c->v * c->iz * sd);
-    if (g->mat == KX_GROUND) PLANE(o->b0, o->bx1, o->by, a->b * a->iz, b->b * b->iz, c->b * c->iz);
+    PLANE(o->u0, o->ux, o->uy, a_->u * a->iz * sd, b_->u * b->iz * sd, c_->u * c->iz * sd);
+    PLANE(o->v0, o->vx, o->vy, a_->v * a->iz * sd, b_->v * b->iz * sd, c_->v * c->iz * sd);
+    if (g->mat == KX_GROUND) PLANE(o->b0, o->bx1, o->by, a_->b * a->iz, b_->b * b->iz, c_->b * c->iz);
     /* the texture's area under a pixel is this times the depth cubed: the
      * determinant of the three planes */
     float det = o->i0 * (o->ux * o->vy - o->uy * o->vx) - o->u0 * (o->ix * o->vy - o->iy * o->vx) + o->v0 * (o->ix * o->uy - o->iy * o->ux);
     o->k = det < 0 ? -det : det;
-#undef PLANE
 }
 
-/* the point of an edge at the near plane; always from the end that is
- * behind, so the two triangles of an edge get the same one */
-static void cut(const kt_view_t *v, const sv_t *in, float din, const float *pin, const sv_t *out, float dout, const float *pout, sv_t *o)
+/* The point of an edge at the near plane; always from the end that is
+ * behind, so the two triangles of an edge get the same one. pin, pout: the
+ * side and the height of each end from the eye, and its depth */
+static void cut(const kt_view_t *v, const sv_t *in, const float *pin, const sv_t *out, const float *pout, sv_t *o)
 {
-    float t = (KT_ZNEAR - dout) / (din - dout);
+    float t = (KT_ZNEAR - pout[2]) / (pin[2] - pout[2]);
     float lat = pout[0] + (pin[0] - pout[0]) * t, up = pout[1] + (pin[1] - pout[1]) * t;
-    o->iz = 1.0f / KT_ZNEAR;
-    o->x = v->cxo + lat * v->f * o->iz;
-    o->y = v->hor - up * v->f * o->iz;
+    o->p.iz = 1.0f / KT_ZNEAR;
+    o->p.x = v->cxo + lat * v->f * o->p.iz;
+    o->p.y = v->hor - up * v->f * o->p.iz;
     o->u = out->u + (in->u - out->u) * t;
     o->v = out->v + (in->v - out->v) * t;
     o->l = out->l + (in->l - out->l) * t;
     o->b = out->b + (in->b - out->b) * t;
 }
 
-/* a triangle with something behind the near plane; p: each corner's side and
- * height from the eye */
-static void setup_cut(geo_t *g, const sv_t *s[3], const float d[3], const float p[3][2], bool ds)
+/* a triangle with something behind the near plane: what is ahead of it, of
+ * three corners or four */
+static int near_cut(const kt_view_t *v, const sv_t *const s[3], const float p[3][3], sv_t o[4])
 {
-    sv_t o[4];
     int n = 0;
     for (int i = 0; i < 3; i++) {
         int j = i == 2 ? 0 : i + 1;
-        bool a = d[i] >= KT_ZNEAR, b = d[j] >= KT_ZNEAR;
+        bool a = p[i][2] >= KT_ZNEAR, b = p[j][2] >= KT_ZNEAR;
         if (a) o[n++] = *s[i];
-        if (a && !b) cut(g->v, s[i], d[i], p[i], s[j], d[j], p[j], &o[n++]);
-        else if (b && !a) cut(g->v, s[j], d[j], p[j], s[i], d[i], p[i], &o[n++]);
+        if (a && !b) cut(v, s[i], p[i], s[j], p[j], &o[n++]);
+        else if (b && !a) cut(v, s[j], p[j], s[i], p[i], &o[n++]);
     }
-    for (int i = 2; i < n; i++) setup(g, &o[0], &o[i - 1], &o[i], ds);
+    return n;
 }
 
 static void geo_world(geo_t *g, const kt_item_t *it)
@@ -373,47 +526,48 @@ static void geo_world(geo_t *g, const kt_item_t *it)
     const kt_view_t *v = g->v;
     const kt_wmesh_t *w = it->w;
     sv_t *sv = g->c->sv;
-    float *d = g->c->d;
     bool any = false;
     g->c->verts += (uint32_t)w->nv;
     for (int i = 0; i < w->nv; i++) {
         const kt_wvtx_t *p = &w->v[i];
         float dx = p->x - v->cx, dy = p->y - v->cy;
         float dd = dx * v->fx + dy * v->fy;
-        d[i] = dd;
         sv_t *o = &sv[i];
         o->u = (float)p->u * (1.0f / 256);
         o->v = (float)p->v * (1.0f / 256);
         o->l = (float)p->l;
         o->b = (float)p->b;
+        o->p.iz = 0;
         if (dd >= KT_ZNEAR) {
             float iz = 1.0f / dd;
-            o->iz = iz;
+            o->p.iz = iz;
             iz *= v->f;
-            o->x = v->cxo + (dx * v->rx + dy * v->ry) * iz;
-            o->y = v->hor - (p->z - v->cz) * iz;
+            o->p.x = v->cxo + (dx * v->rx + dy * v->ry) * iz;
+            o->p.y = v->hor - (p->z - v->cz) * iz;
             any = true;
         }
     }
     if (!any) return;
     for (int i = 0; i < w->nt; i++) {
         const kt_wtri_t *t = &w->t[i];
+        const sv_t *const s[3] = { &sv[t->a], &sv[t->b], &sv[t->c] };
         g->mat = t->tex;
-        int near = (d[t->a] < KT_ZNEAR) + (d[t->b] < KT_ZNEAR) + (d[t->c] < KT_ZNEAR);
+        int near = (s[0]->p.iz == 0) + (s[1]->p.iz == 0) + (s[2]->p.iz == 0);
         if (near == 0) {
-            setup(g, &sv[t->a], &sv[t->b], &sv[t->c], false);
+            world_tri(g, s[0], s[1], s[2]);
         } else if (near < 3) {
             const uint8_t id[3] = { t->a, t->b, t->c };
-            const sv_t *s[3];
-            float dd[3], p[3][2];
+            float p[3][3];
+            sv_t o[4];
             for (int j = 0; j < 3; j++) {
                 const kt_wvtx_t *q = &w->v[id[j]];
-                s[j] = &sv[id[j]];
-                dd[j] = d[id[j]];
-                p[j][0] = (q->x - v->cx) * v->rx + (q->y - v->cy) * v->ry;
+                float dx = q->x - v->cx, dy = q->y - v->cy;
+                p[j][0] = dx * v->rx + dy * v->ry;
                 p[j][1] = q->z - v->cz;
+                p[j][2] = dx * v->fx + dy * v->fy;
             }
-            setup_cut(g, s, dd, (const float (*)[2])p, false);
+            int n = near_cut(v, s, (const float (*)[3])p, o);
+            for (int j = 2; j < n; j++) world_tri(g, &o[0], &o[j - 1], &o[j]);
         }
     }
 }
@@ -422,13 +576,13 @@ static void geo_mesh(geo_t *g, const kt_item_t *it)
 {
     const kt_view_t *v = g->v;
     const kt_mesh_t *m = it->m;
-    sv_t *sv = g->c->sv;
-    float *d = g->c->d;
+    pt_t *pt = g->c->pt;
     /* the mesh's axes seen from the eye: depth, side, height */
-    float ox = it->o[0] - v->cx, oy = it->o[1] - v->cy, oz = it->o[2] - v->cz;
-    float Do = ox * v->fx + oy * v->fy, Lo = ox * v->rx + oy * v->ry;
-    float Dx = it->ax[0] * v->fx + it->ax[1] * v->fy, Dy = it->ay[0] * v->fx + it->ay[1] * v->fy, Dz = it->az[0] * v->fx + it->az[1] * v->fy;
-    float Lx = it->ax[0] * v->rx + it->ax[1] * v->ry, Ly = it->ay[0] * v->rx + it->ay[1] * v->ry, Lz = it->az[0] * v->rx + it->az[1] * v->ry;
+    const float ox = it->o[0] - v->cx, oy = it->o[1] - v->cy, oz = it->o[2] - v->cz;
+    const float Do = ox * v->fx + oy * v->fy, Lo = ox * v->rx + oy * v->ry;
+    const float Dx = it->ax[0] * v->fx + it->ax[1] * v->fy, Dy = it->ay[0] * v->fx + it->ay[1] * v->fy, Dz = it->az[0] * v->fx + it->az[1] * v->fy;
+    const float Lx = it->ax[0] * v->rx + it->ax[1] * v->ry, Ly = it->ay[0] * v->rx + it->ay[1] * v->ry, Lz = it->az[0] * v->rx + it->az[1] * v->ry;
+    const float Hx = it->ax[2], Hy = it->ay[2], Hz = it->az[2], vf = v->f, cxo = v->cxo, hor = v->hor;
     /* the sun and the half way to the eye, in the mesh's own axes */
     float s2 = it->ax[0] * it->ax[0] + it->ax[1] * it->ax[1] + it->ax[2] * it->ax[2];
     float is = 1.0f / (sqrtf(s2) * 127.0f);
@@ -436,64 +590,73 @@ static void geo_mesh(geo_t *g, const kt_item_t *it)
     float H[3] = { s_sun[0] - ox / dist, s_sun[1] - oy / dist, s_sun[2] - oz / dist };
     float hl = 1.0f / (sqrtf(H[0] * H[0] + H[1] * H[1] + H[2] * H[2]) + 1e-4f);
 #define DOT(A, B) ((A)[0] * (B)[0] + (A)[1] * (B)[1] + (A)[2] * (B)[2])
-    float sx = DOT(it->ax, s_sun) * is, sy = DOT(it->ay, s_sun) * is, sz = DOT(it->az, s_sun) * is;
-    float hx = DOT(it->ax, H) * is * hl, hy = DOT(it->ay, H) * is * hl, hz = DOT(it->az, H) * is * hl;
-    float ux = it->ax[2] * is, uy = it->ay[2] * is, uz = it->az[2] * is;
+    g->s[0] = DOT(it->ax, s_sun) * is;
+    g->s[1] = DOT(it->ay, s_sun) * is;
+    g->s[2] = DOT(it->az, s_sun) * is;
+    g->h[0] = DOT(it->ax, H) * is * hl;
+    g->h[1] = DOT(it->ay, H) * is * hl;
+    g->h[2] = DOT(it->az, H) * is * hl;
+#undef DOT
+    g->u[0] = Hx * is;
+    g->u[1] = Hy * is;
+    g->u[2] = Hz * is;
+    g->dim = it->dim;
     bool any = false;
     int nv = m->nv > SCRATCH ? SCRATCH : m->nv;
-    g->fog = (uint8_t)fog_step(Do);
+    g->r->fog = (uint8_t)fog_step(Do);
+    g->r->v0 = g->core ? MVTX_CAP - 1 - g->c->nmvtx : g->c->nmvtx;
     g->c->verts += (uint32_t)nv;
-    for (int i = 0; i < nv; i++) {
-        const kt_mvtx_t *p = &m->v[i];
+    pt_t *o = pt;
+    for (const kt_mvtx_t *p = m->v, *e = p + nv; p < e; p++, o++) {
         float dd = Do + p->x * Dx + p->y * Dy + p->z * Dz;
-        d[i] = dd;
-        sv_t *o = &sv[i];
-        float nx = (float)p->nx, ny = (float)p->ny, nz = (float)p->nz;
-        float n = nx * sx + ny * sy + nz * sz;
-        float h = nx * hx + ny * hy + nz * hz;
-        float l = 8.0f + 3.5f * (nx * ux + ny * uy + nz * uz);
-        if (n > 0) l += 13.5f * n * it->dim;
-        if (h > 0.8f) {
-            h *= h;
-            h *= h;
-            h *= h;
-            l += 11.0f * h * h * it->dim;
-        }
-        o->l = l < 0 ? 0 : l > 31.4f ? 31.4f : l;
+        o->iz = 0;
+        o->at = -1;
         if (dd >= KT_ZNEAR) {
             float iz = 1.0f / dd;
+            float side = Lo + p->x * Lx + p->y * Ly + p->z * Lz, up = oz + p->x * Hx + p->y * Hy + p->z * Hz;
             o->iz = iz;
-            iz *= v->f;
-            o->x = v->cxo + (Lo + p->x * Lx + p->y * Ly + p->z * Lz) * iz;
-            o->y = v->hor - (oz + p->x * it->ax[2] + p->y * it->ay[2] + p->z * it->az[2]) * iz;
+            iz *= vf;
+            o->x = cxo + side * iz;
+            o->y = hor - up * iz;
             any = true;
         }
     }
     if (!any) return;
+    /* only the corners that a triangle needs get their light, and go on */
+#define CORNER(I) (pt[I].at >= 0 ? pt[I].at : (pt[I].at = mesh_corner(g, pt[I].x, pt[I].y, pt[I].iz, mesh_light(g, &m->v[I]))))
     for (int i = 0; i < m->nt; i++) {
         const kt_mtri_t *t = &m->t[i];
-        g->mat = t->mat;
-        bool ds = (t->flags & KT_M_DS) != 0;
-        int near = (d[t->a] < KT_ZNEAR) + (d[t->b] < KT_ZNEAR) + (d[t->c] < KT_ZNEAR);
+        const pt_t *a = &pt[t->a], *b = &pt[t->b], *c = &pt[t->c];
+        const bool ds = (t->flags & KT_M_DS) != 0;
+        seen_tri_t w;
+        int near = (a->iz == 0) + (b->iz == 0) + (c->iz == 0);
         if (near == 0) {
-            setup(g, &sv[t->a], &sv[t->b], &sv[t->c], ds);
+            if (!tri_seen(v, a, b, c, ds, &w) || !mesh_room(g->c)) continue;
+            g->mat = t->mat;
+            float zm = most(most(a->iz, b->iz), c->iz);
+            int ia = CORNER(t->a), ib = CORNER(t->b), ic = CORNER(t->c);
+            mesh_tri(g, &w, ia, ib, ic, zm);
         } else if (near < 3) {
             const uint16_t id[3] = { t->a, t->b, t->c };
-            const sv_t *s[3];
-            float dd[3], p[3][2];
+            sv_t in[3], cu[4];
+            const sv_t *const s[3] = { &in[0], &in[1], &in[2] };
+            float p[3][3];
             for (int j = 0; j < 3; j++) {
                 const kt_mvtx_t *q = &m->v[id[j]];
-                sv_t *o = &sv[id[j]];
-                o->u = o->v = o->b = 0;
-                s[j] = o;
-                dd[j] = d[id[j]];
+                in[j] = (sv_t){ .p = pt[id[j]], .l = mesh_light(g, q) };
                 p[j][0] = Lo + q->x * Lx + q->y * Ly + q->z * Lz;
-                p[j][1] = oz + q->x * it->ax[2] + q->y * it->ay[2] + q->z * it->az[2];
+                p[j][1] = oz + q->x * Hx + q->y * Hy + q->z * Hz;
+                p[j][2] = Do + q->x * Dx + q->y * Dy + q->z * Dz;
             }
-            setup_cut(g, s, dd, (const float (*)[2])p, ds);
+            g->mat = t->mat;
+            int n = near_cut(v, s, (const float (*)[3])p, cu), at[4];
+            if (!mesh_room(g->c)) continue;
+            for (int j = 0; j < n; j++) at[j] = mesh_corner(g, cu[j].p.x, cu[j].p.y, cu[j].p.iz, cu[j].l);
+            for (int j = 2; j < n; j++)
+                if (tri_seen(v, &cu[0].p, &cu[j - 1].p, &cu[j].p, ds, &w)) mesh_tri(g, &w, at[0], at[j - 1], at[j], most(most(cu[0].p.iz, cu[j - 1].p.iz), cu[j].p.iz));
         }
     }
-#undef DOT
+#undef CORNER
 }
 
 static void geo_part(void *arg, int part)
@@ -514,9 +677,9 @@ static void geo_part(void *arg, int part)
             r->n = 0;
             r->first = 0;
             r->step = part ? -1 : 1;
-            r->ba = 255;
-            r->bb = 0;
-            geo_t g = { .v = &s->v, .c = c, .r = r, .core = part, .bh = F.bh, .mesh = it->w == NULL };
+            r->mesh = it->w == NULL;
+            r->box = (box_t){ .ba = 255, .ca = 255 };
+            geo_t g = { .v = &s->v, .c = c, .r = r, .core = part };
             if (it->w) geo_world(&g, it);
             else geo_mesh(&g, it);
             c->tris += (uint32_t)r->n;
@@ -528,65 +691,160 @@ static void geo_part(void *arg, int part)
 /* --------------------------------------------------------------------------
  * The pixels
  * -------------------------------------------------------------------------- */
-static inline bool row_span(const tri_t *t, int y, const kt_view_t *v, int *x0, int *x1)
+/* A triangle's rows are of two kinds, above its middle corner and below: the
+ * sides of one of them */
+typedef struct {
+    float lx, ly, ls;           /* the left side: a point of it and its step a row */
+    float rx, ry, rs;
+} sides_t;
+
+static inline void sides(const tri_t *t, bool top, sides_t *s)
 {
-    float yc = (float)y + 0.5f;
-    float a = t->lx + (yc - t->ay) * t->ls;
-    float b = y < t->ym ? t->tx + (yc - t->ay) * t->ts : t->bx + (yc - t->my) * t->bs;
-    if (!t->left) {
-        float s = a;
-        a = b;
-        b = s;
-    }
-    if (b <= (float)v->x0 || a >= (float)v->x1) return false;
-    int i = a <= (float)v->x0 ? v->x0 : ceil_px(a);
-    int j = b >= (float)v->x1 ? v->x1 : ceil_px(b);
-    if (i < v->x0) i = v->x0;
-    if (j > v->x1) j = v->x1;
-    *x0 = i;
-    *x1 = j;
-    return i < j;
+    float x = top ? t->px : t->qx, y = top ? t->py : t->qy, st = top ? t->ts : t->bs;
+    if (t->left) *s = (sides_t){ t->px, t->py, t->ls, x, y, st };
+    else *s = (sides_t){ x, y, st, t->px, t->py, t->ls };
 }
 
 static inline uint32_t z_fix(float iz)
 {
-    float z = iz * (KT_ZSCALE * 65536.0f);
-    return z < 65536.0f ? 65536u : z > 4294900000.0f ? 4294900000u : (uint32_t)z;
+    return (uint32_t)within(iz * (KT_ZSCALE * 65536.0f), 65536.0f, 4294900000.0f);
 }
 
-static void fill_mesh(const tri_t *t, const kt_view_t *v, uint16_t *out, int W, uint16_t *zb, int zy, int y0, int y1, core_t *c)
+/* whether every pixel of the row from x0 to x1 - 1 has something nearer than
+ * z, up to 65535 */
+static inline bool behind(const uint32_t *cov, int x0, int x1, uint32_t z)
 {
-    const uint16_t *ramp = km_ramp + ((int)t->fog * KM_COUNT + t->mat) * KM_LIGHTS;
-    uint32_t dz = (uint32_t)sat(t->ix * (KT_ZSCALE * 65536.0f)), dl = (uint32_t)sat(t->lx1 * 65536.0f);
-    for (int y = y0; y < y1; y++) {
-        int x0, x1;
-        if (!row_span(t, y, v, &x0, &x1)) continue;
-        float fx = (float)x0 + 0.5f, fy = (float)y + 0.5f;
-        uint32_t z = z_fix(t->i0 + fx * t->ix + fy * t->iy);
-        uint32_t l = (uint32_t)sat((t->l0 + fx * t->lx1 + fy * t->ly) * 65536.0f);
-        uint16_t *zp = zb + (y - zy) * W + x0, *o = out + y * W + x0;
-        int n = x1 - x0;
-        c->px += (uint32_t)n;
-        /* the ends may fall a hair out of the ramp */
-        if (n == 1 || l > (31u << 16) || l + dl * (uint32_t)(n - 1) > (31u << 16)) {
-            for (; n > 0; n--, zp++, o++) {
-                if ((z >> 16) > *zp) {
-                    int k = (int32_t)l >> 16;
-                    *zp = (uint16_t)(z >> 16);
-                    *o = ramp[k < 0 ? 0 : k > 31 ? 31 : k];
-                }
-                z += dz;
-                l += dl;
-            }
-            continue;
+    const uint32_t *p = cov + (x0 >> 4), *e = cov + ((x1 - 1) >> 4);
+    uint32_t m = 0xFFFFu << (x0 & 15) & 0xFFFF, last = 0xFFFFu >> (15 - ((x1 - 1) & 15));
+    z <<= 16;
+    for (;; p++, m = 0xFFFF) {
+        if (p == e) m &= last;
+        if (*p < z || (~*p & m)) return false;
+        if (p == e) return true;
+    }
+}
+
+/* the pixels b of a cell, that was `old`, are now of something, none of them
+ * farther than z */
+static inline void cover(cells_t *c, int row, int i, uint32_t old, uint32_t b, uint32_t z)
+{
+    if ((old & 0xFFFF) == 0xFFFF) return;
+    uint32_t lo = old >> 16, now = (old & 0xFFFF) | b;
+    if (z < lo) lo = z;
+    c->cov[row][i] = lo << 16 | now;
+    if (now == 0xFFFF) {
+        if (lo < c->low[i]) c->low[i] = (uint16_t)lo;
+        if (++c->full[i] == c->rows) c->all[i] = c->low[i];
+    }
+}
+
+/* whether all of the band's rows have something nearer than it, where it is */
+static inline bool hidden(const cells_t *c, const box_t *x)
+{
+    for (int i = x->ca; i <= x->cb; i++)
+        if (c->all[i] < x->zmax) return false;
+    return true;
+}
+
+/* a mesh's triangles in the band's rows, y0 to y1 */
+static void __attribute__((noinline)) fill_mesh(const range_t *g, int band, const kt_view_t *v, uint16_t *out, int W, uint16_t *zb, int y0, int y1, core_t *c)
+{
+    const uint16_t *ramps = km_ramp + (int)g->fog * KM_COUNT * KM_LIGHTS;
+    const bool skip = (ktr_mode & KTR_SKIP) != 0;
+    const float vx0 = (float)v->x0, vx1 = (float)v->x1, fy0 = (float)y0, fy1 = (float)y1;
+    const int step = g->step;
+    const mvtx_t *base = &s_mvtx[g->v0];
+    const box_t *x = &s_mbox[g->first];
+    const mtri_t *t = &s_mtri[g->first];
+    const ptrdiff_t zout = (char *)(out + y0 * W) - (char *)zb;     /* from a depth to its colour */
+    for (int k = g->n; k > 0; k--, x += step, t += step) {
+        if (band < x->ba || band > x->bb || hidden(&c->cell, x)) continue;
+        const mvtx_t *a = base + t->a * step, *b = base + t->b * step, *e = base + t->c * step;
+        const mvtx_t *p = a, *q = b, *r = e, *s;
+        if (q->y < p->y) { s = p; p = q; q = s; }
+        if (r->y < p->y) { s = p; p = r; r = s; }
+        if (r->y < q->y) { s = q; q = r; r = s; }
+        int y = ceil_px(within(p->y, fy0, fy1)) , ym = ceil_px(within(q->y, fy0, fy1)), ye = ceil_px(within(r->y, fy0, fy1));
+        if (y >= ye) continue;
+        /* the sides: the long one, and the short one of above or below */
+        float hl = r->y - p->y, ht = q->y - p->y, dxl = r->x - p->x, dxt = q->x - p->x;
+        const bool left = dxl * ht - dxt * hl < 0;
+        sides_t w;
+        w.lx = w.rx = p->x;
+        w.ly = w.ry = p->y;
+        w.ls = w.rs = dxl / hl;
+        float *sd = left ? &w.rx : &w.lx;
+        if (y < ym) {
+            sd[2] = dxt / ht;
+        } else {
+            sd[0] = q->x;
+            sd[1] = q->y;
+            sd[2] = (r->x - q->x) / (r->y - q->y);
+            ym = ye;
         }
-        for (; n > 0; n--, zp++, o++) {
-            if ((z >> 16) > *zp) {
-                *zp = (uint16_t)(z >> 16);
-                *o = ramp[l >> 16];
+        float e1x = b->x - a->x, e1y = b->y - a->y, e2x = e->x - a->x, e2y = e->y - a->y;
+        float inv = 1.0f / (e1x * e2y - e2x * e1y);
+        float i0, ix, iy, l0, lx1, ly;
+        PLANE(i0, ix, iy, a->iz, b->iz, e->iz);
+        PLANE(l0, lx1, ly, a->l, b->l, e->l);
+        const uint32_t dz = (uint32_t)sat(ix * (KT_ZSCALE * 65536.0f)), dl = (uint32_t)sat(lx1 * 65536.0f);
+        const uint16_t *ramp = ramps + t->mat * KM_LIGHTS;
+        for (int i = (y - y0) >> 2, e4 = (ye - 1 - y0) >> 2; i <= e4; i++)
+            for (int j = x->ca; j <= x->cb; j++) c->cell.bit[i][j] = 1;
+        float yc = (float)y + 0.5f;
+        uint16_t *zr = zb + (y - y0) * W;
+        for (;;) {
+            const float lx = w.lx, ly_ = w.ly, ls = w.ls, rx = w.rx, ry = w.ry, rs = w.rs;
+            for (const uint16_t *ze = zb + (ym - y0) * W; zr < ze; yc += 1.0f, zr += W) {
+                int x0 = ceil_px(most(lx + (yc - ly_) * ls, vx0)), x1 = ceil_px(least(rx + (yc - ry) * rs, vx1));
+                int n = x1 - x0;
+                if (n <= 0) continue;
+                float fx = (float)x0 + 0.5f;
+                uint32_t z = z_fix(i0 + fx * ix + yc * iy);
+                uint32_t l = (uint32_t)sat((l0 + fx * lx1 + yc * ly) * 65536.0f);
+                uint16_t *zp = zr + x0, *o = (uint16_t *)((char *)zp + zout);
+                if (n >= 8 && skip) {
+                    int y = (int)yc;
+                    if (behind(c->cell.cov[y - y0], x0, x1, x->zmax)) continue;
+                    uint32_t z1 = z + dz * (uint32_t)(n - 1);
+                    if (z1 > z) z1 = z;
+                    z1 = (z1 >> 16) - (z1 >> 16 != 0);
+                    uint32_t *cv = c->cell.cov[y - y0], m = 0xFFFFu << (x0 & 15) & 0xFFFF;
+                    int i = x0 >> 4, last = (x1 - 1) >> 4;
+                    for (; i < last; i++, m = 0xFFFF) cover(&c->cell, y - y0, i, cv[i], m, z1);
+                    cover(&c->cell, y - y0, i, cv[i], m & 0xFFFFu >> (15 - ((x1 - 1) & 15)), z1);
+                }
+                /* the ends may fall a hair out of the ramp */
+                if ((l | (l + dl * (uint32_t)(n - 1))) >> 21) {
+                    for (; n > 0; n--, zp++, o++) {
+                        if ((z >> 16) > *zp) {
+                            int i = (int32_t)l >> 16;
+                            *zp = (uint16_t)(z >> 16);
+                            *o = ramp[i < 0 ? 0 : i > 31 ? 31 : i];
+                        }
+                        z += dz;
+                        l += dl;
+                    }
+                    continue;
+                }
+                const uint16_t *zend = zp + n;
+                do {
+                    uint32_t i = z >> 16;
+                    if (i > *zp) {
+                        *zp = (uint16_t)i;
+                        *o = ramp[l >> 16];
+                    }
+                    z += dz;
+                    l += dl;
+                    zp++;
+                    o++;
+                } while (zp < zend);
             }
-            z += dz;
-            l += dl;
+            if (ym >= ye) break;
+            ym = ye;
+            sd[0] = q->x;
+            sd[1] = q->y;
+            sd[2] = (r->x - q->x) / (r->y - q->y);
         }
     }
 }
@@ -602,161 +860,317 @@ static inline int mip_of(float k, int nmip)
 /* the ground's mix, 32 a step: just under the last one's end */
 #define BTOP ((float)(KX_BLENDS * 32) - 0.01f)
 
-static void fill_world(const tri_t *t, const kt_view_t *v, uint16_t *out, int W, uint16_t *zb, int zy, int y0, int y1, core_t *c)
+/* The pixels of a piece of a row of the world */
+typedef struct {
+    const uint8_t *tex, *tab;
+    uint32_t tu, tv, du1, dv1, du2, dv2, z, dz, mv;
+    int sh, su;
+} seg_t;
+/* across, the whole part at the very top of the word: it comes round by
+ * itself. A texel is twice its colour's number, the place in a row of the
+ * table */
+#define TEXEL() tex[((tv >> sh) & mv) | (tu >> su)]
+#define COLOUR(T) (*(const uint16_t *)((T) + TEXEL()))
+#define PIX(I, T) do { \
+        uint32_t zh = z >> 16; \
+        if (zh > zp[I]) { \
+            zp[I] = (uint16_t)zh; \
+            o[I] = COLOUR(T); \
+        } \
+        z += dz; \
+    } while (0)
+
+static inline void __attribute__((always_inline)) seg_test(const seg_t *s, uint16_t *zp, uint16_t *o, int k)
 {
-    const kt_tex_t *tx = &kx_tex[t->mat];
-    const bool ground = t->mat == KX_GROUND;
-    /* the road over its ground: from high up and far away the depth's steps
-     * are more than the hand that separates them */
-    const uint32_t over = t->mat == KX_ROAD || t->mat == KX_KERB || t->mat == KX_WOOD ? 2u << 16 : 0;
-    for (int y = y0; y < y1; y++) {
-        int x0, x1;
-        if (!row_span(t, y, v, &x0, &x1)) continue;
-        float fx = (float)x0 + 0.5f, fy = (float)y + 0.5f;
-        float iz = t->i0 + fx * t->ix + fy * t->iy;
-        float uz = t->u0 + fx * t->ux + fy * t->uy;
-        float vz = t->v0 + fx * t->vx + fy * t->vy;
-        float lz = t->l0 + fx * t->lx1 + fy * t->ly;
-        float bz = 0, b = 0;
-        if (iz < 1e-4f) iz = 1e-4f;
-        float w = 1.0f / iz, u = uz * w, vv = vz * w;
-        if (ground) {
-            bz = t->b0 + fx * t->bx1 + fy * t->by;
-            b = kt_clamp(bz * w, 0, BTOP);
-        }
-        uint16_t *zp = zb + (y - zy) * W + x0, *o = out + y * W + x0;
-        int n = x1 - x0, x = x0;
-        c->px += (uint32_t)n;
-        float adz = t->ix < 0 ? -t->ix : t->ix;
-        /* a wall going away needs its divisions nearer to each other */
-        int span = adz * 200.0f > iz ? 8 : 16;
-        while (n > 0) {
-            int m = n < span ? n : span;
-            float fm = (float)m;
-            float iz2 = iz + t->ix * fm;
-            uz += t->ux * fm;
-            vz += t->vx * fm;
-            lz += t->lx1 * fm;
-            if (iz2 < 1e-4f) iz2 = 1e-4f;
-            float w2 = 1.0f / iz2, u2 = uz * w2, v2 = vz * w2;
-            int l = sat(lz * w2) >> 4;
-            l = l < 0 ? 0 : l > KX_LIGHTS - 1 ? KX_LIGHTS - 1 : l;
-            int fog = fog_row(w2, y);
-            int mip = mip_of(t->k * w * w * w2, tx->nmip);
-            const uint8_t *tex = tx->mip[mip];
-            int wl = tx->wl - mip;
-            float sc = (float)(65536 >> mip);
-            float rs = sc * s_rec[m];
-            uint32_t tu = (uint32_t)sat(u * sc), tv = (uint32_t)sat(vv * sc);
-            uint32_t du = (uint32_t)sat((u2 - u) * rs), dv = (uint32_t)sat((v2 - vv) * rs);
-            uint32_t mu = (1u << wl) - 1, mv = mu << wl;
-            int sh = 16 - wl;
-            uint32_t z = z_fix(iz);
-            if (z < 0xFFF00000u) z += over;
-            uint32_t dz = (uint32_t)sat(t->ix * (KT_ZSCALE * 65536.0f));
-            const uint16_t *tab = tx->tab + (l * KX_FOGS + fog) * 64;
-            /* near, a texel is many pixels: the place read is shaken by less
-             * than a texel, in a pattern of 2 x 2, and the edges blur. The
-             * shake is in the two steps, so it costs nothing a pixel */
-            uint32_t du1 = du, dv1 = dv, du2 = du, dv2 = dv;
-            if (mip == 0) {
-                uint32_t e = ((x ^ y) & 1) ? 0x8000u : (uint32_t)-0x8000;
-                if (y & 1) {
-                    tu += (x & 1) ? 0x4000u : (uint32_t)-0x4000;
-                    tv += (x & 1) ? (uint32_t)-0x2000 : 0x6000u;
-                } else {
-                    tu += (x & 1) ? (uint32_t)-0x2000 : 0x6000u;
-                    tv += (x & 1) ? 0x4000u : (uint32_t)-0x4000;
-                }
-                du1 += e;
-                dv1 -= e;
-                du2 -= e;
-                dv2 += e;
-            }
-            int k = m;
-#define TEXEL() (tex[((tv >> sh) & mv) | ((tu >> 16) & mu)])
-            if (ground) {
-                bz += t->bx1 * fm;
-                /* a sliver's may be anything: never out of the tables */
-                float b2 = kt_clamp(bz * w2, 0, BTOP);
-                int32_t bb = (int32_t)(b * 2048.0f), db = (int32_t)((b2 - b) * 2048.0f * s_rec[m]);
-                b = b2;
-                enum { STEP = KX_LIGHTS * KX_FOGS * 64 };
-                if ((bb >> 16) == ((bb + db * m) >> 16)) {
-                    tab += (bb >> 16) * STEP;
-                    goto plain;
-                }
-                for (; k > 0; k--, zp++, o++) {
-                    if ((z >> 16) > *zp) {
-                        *zp = (uint16_t)(z >> 16);
-                        *o = tab[(bb >> 16) * STEP + TEXEL()];
-                    }
-                    z += dz;
-                    bb += db;
-                    if ((m - k) & 1) {
-                        tu += du2;
-                        tv += dv2;
-                    } else {
-                        tu += du1;
-                        tv += dv1;
-                    }
-                }
-            } else {
-            plain:
-                for (; k > 1; k -= 2, zp += 2, o += 2) {
-                    if ((z >> 16) > zp[0]) {
-                        zp[0] = (uint16_t)(z >> 16);
-                        o[0] = tab[TEXEL()];
-                    }
-                    z += dz;
-                    tu += du1;
-                    tv += dv1;
-                    if ((z >> 16) > zp[1]) {
-                        zp[1] = (uint16_t)(z >> 16);
-                        o[1] = tab[TEXEL()];
-                    }
-                    z += dz;
-                    tu += du2;
-                    tv += dv2;
-                }
-                if (k) {
-                    if ((z >> 16) > *zp) {
-                        *zp = (uint16_t)(z >> 16);
-                        *o = tab[TEXEL()];
-                    }
-                    zp++;
-                    o++;
-                }
-            }
-#undef TEXEL
-            iz = iz2;
-            w = w2;
-            u = u2;
-            vv = v2;
-            n -= m;
-            x += m;
-        }
+    const uint8_t *tex = s->tex, *tab = s->tab;
+    uint32_t tu = s->tu, tv = s->tv, z = s->z;
+    const uint32_t du1 = s->du1, dv1 = s->dv1, du2 = s->du2, dv2 = s->dv2, dz = s->dz, mv = s->mv;
+    const int sh = s->sh, su = s->su;
+    const uint16_t *e = zp + (k & ~1);
+    while (zp < e) {
+        PIX(0, tab);
+        tu += du1;
+        tv += dv1;
+        PIX(1, tab);
+        tu += du2;
+        tv += dv2;
+        zp += 2;
+        o += 2;
+    }
+    if (k & 1) PIX(0, tab);
+}
+
+/* the same where there is nothing yet: two at a time */
+static inline void __attribute__((always_inline)) seg_new(const seg_t *s, uint16_t *zp, uint16_t *o, int k)
+{
+    const uint8_t *tex = s->tex, *tab = s->tab;
+    uint32_t tu = s->tu, tv = s->tv, z = s->z;
+    uint32_t du1 = s->du1, dv1 = s->dv1, du2 = s->du2, dv2 = s->dv2;
+    const uint32_t dz = s->dz, mv = s->mv;
+    const int sh = s->sh, su = s->su;
+    if ((uintptr_t)zp & 2) {
+        *zp++ = (uint16_t)(z >> 16);
+        *o++ = COLOUR(tab);
+        z += dz;
+        tu += du1;
+        tv += dv1;
+        uint32_t t = du1;
+        du1 = du2;
+        du2 = t;
+        t = dv1;
+        dv1 = dv2;
+        dv2 = t;
+        k--;
+    }
+    const uint16_t *e = zp + (k & ~1);
+    while (zp < e) {
+        uint32_t za = z >> 16, ca = COLOUR(tab);
+        z += dz;
+        tu += du1;
+        tv += dv1;
+        za |= z >> 16 << 16;
+        uint32_t cb = COLOUR(tab);
+        z += dz;
+        tu += du2;
+        tv += dv2;
+        *(two_t *)(void *)zp = za;
+        *(two_t *)(void *)o = ca | cb << 16;
+        zp += 2;
+        o += 2;
+    }
+    if (k & 1) {
+        *zp = (uint16_t)(z >> 16);
+        *o = COLOUR(tab);
     }
 }
 
-static void fill_sky(const kt_view_t *v, int vi, uint16_t *out, int W, const uint16_t *zb, int zy, int y0, int y1)
+/* the ground where what covers it changes on the way */
+enum { COVER_STEP = KX_LIGHTS * KX_FOGS * 64 * 2 };
+static void seg_blend(const seg_t *s, uint16_t *zp, uint16_t *o, int m, int32_t bb, int32_t db)
 {
-    int off = (int)(-v->yaw * (KX_SKYW / 6.2831853f) * 64.0f);
+    const uint8_t *tex = s->tex, *tab = s->tab;
+    uint32_t tu = s->tu, tv = s->tv, z = s->z;
+    const uint32_t dz = s->dz, mv = s->mv;
+    const int sh = s->sh, su = s->su;
+    for (int k = 0; k < m; k++, zp++, o++) {
+        PIX(0, tab + (bb >> 16) * COVER_STEP);
+        bb += db;
+        tu += k & 1 ? s->du2 : s->du1;
+        tv += k & 1 ? s->dv2 : s->dv1;
+    }
+}
+#undef PIX
+#undef COLOUR
+#undef TEXEL
+
+/* each texture at each of its sizes: once a frame */
+typedef struct {
+    const uint8_t *tex;
+    float    sc;                /* a texel of the first size, in 16.16 of this one */
+    uint32_t mv;                /* the row's bits in a texel's place */
+    uint8_t  sh, su;
+} mip_t;
+static mip_t s_mip[KX_COUNT][KX_MIPS];
+
+static void mips(void)
+{
+    for (int i = 0; i < KX_COUNT; i++)
+        for (int m = 0; m < kx_tex[i].nmip; m++) {
+            int wl = kx_tex[i].wl - m;
+            s_mip[i][m] = (mip_t){ kx_tex[i].mip[m], (float)(65536 >> m), ((1u << wl) - 1) << wl, (uint8_t)(16 - wl), (uint8_t)(32 - wl) };
+        }
+}
+
+/* Near, a texel is many pixels: the place read is shaken by less than a
+ * texel, in a pattern of 2 x 2, and the edges blur. By the row's and the
+ * column's parity: the first pixel's, and what the steps take turns to add,
+ * so it costs nothing a pixel */
+typedef struct {
+    uint32_t u, v, step;
+} shake_t;
+static const shake_t SHAKE[2][2] = {
+    { { 0x6000, (uint32_t)-0x4000, (uint32_t)-0x8000 }, { (uint32_t)-0x2000, 0x4000, 0x8000 } },
+    { { (uint32_t)-0x4000, 0x6000, 0x8000 }, { 0x4000, (uint32_t)-0x2000, (uint32_t)-0x8000 } },
+};
+
+static inline void __attribute__((always_inline)) world_rows(const tri_t *t, const kt_view_t *v, uint16_t *out, int W, uint16_t *zb, int zy, int y0, int y1,
+                                                             core_t *c, uint32_t zmax, const bool ground, const uint32_t over)
+{
+    const kt_tex_t *tx = &kx_tex[t->mat];
+    const bool skip = (ktr_mode & KTR_SKIP) != 0;
+    const float ix = t->ix, adz = (ix < 0 ? -ix : ix) * 200.0f;
+    const float vx0 = (float)v->x0, vx1 = (float)v->x1;
+    const mip_t *mips = s_mip[t->mat];
+    const int nmip = tx->nmip;
+    const uint16_t *tab0 = tx->tab;
+    const ptrdiff_t zout = (char *)(out + y0 * W) - (char *)(zb + (y0 - zy) * W);   /* from a depth to its colour */
+    uint32_t px = 0;
+    seg_t sg;
+    sg.dz = (uint32_t)sat(ix * (KT_ZSCALE * 65536.0f));
+    float yc = (float)y0 + 0.5f;
+    uint32_t *cov = c->cell.cov[y0 - zy];
+    zb += (y0 - zy) * W;
+    for (int y = y0; y < y1;) {
+        bool top = y < t->ym;
+        int ye = top && t->ym < y1 ? t->ym : y1;
+        sides_t s;
+        sides(t, top, &s);
+        for (; y < ye; y++, yc += 1.0f, zb += W, cov += CELLS) {
+            int x = ceil_px(most(s.lx + (yc - s.ly) * s.ls, vx0)), x1 = ceil_px(least(s.rx + (yc - s.ry) * s.rs, vx1));
+            int n = x1 - x;
+            if (n <= 0 || (skip && behind(cov, x, x1, zmax))) continue;
+            float fx = (float)x + 0.5f;
+            float iz = t->i0 + fx * ix + yc * t->iy;
+            float uz = t->u0 + fx * t->ux + yc * t->uy;
+            float vz = t->v0 + fx * t->vx + yc * t->vy;
+            float lz = t->l0 + fx * t->lx1 + yc * t->ly;
+            float bz = ground ? t->b0 + fx * t->bx1 + yc * t->by : 0, b = 0;
+            if (iz < 1e-4f) iz = 1e-4f;
+            float w = 0, u = 0, vv = 0;
+            bool have = false;              /* w, u, vv and b are this place's */
+            /* a wall going away needs its divisions nearer to each other */
+            int span = adz > iz ? 8 : 16;
+            uint32_t z = z_fix(iz);
+            do {
+                int m = n < span ? n : span;
+                float fm = (float)m;
+                float iz2 = iz + ix * fm;
+                if (iz2 < 1e-4f) iz2 = 1e-4f;
+                uint32_t z2 = z_fix(iz2), hi = z, lo = z2;
+                if (z2 > z) hi = z2, lo = z;
+                float uz1 = uz, vz1 = vz, bz1 = bz;
+                uz += t->ux * fm;
+                vz += t->vx * fm;
+                lz += t->lx1 * fm;
+                if (ground) bz += t->bx1 * fm;
+                hi = (hi + over) >> 16;
+                const uint32_t bits = ((1u << m) - 1) << (x & 15), b0 = bits & 0xFFFF, b1 = bits >> 16;
+                const int ci = x >> 4;
+                const uint32_t c0 = cov[ci], c1 = b1 ? cov[ci + 1] : ~0u;
+                if (skip && !(~c0 & b0) && !(~c1 & b1) && c0 >> 16 > hi && c1 >> 16 > hi) {
+                    have = false;
+                    goto next;
+                }
+                float w2 = 1.0f / iz2;
+                if (!have) {
+                    w = 1.0f / iz;
+                    u = uz1 * w;
+                    vv = vz1 * w;
+                    if (ground) b = within(bz1 * w, 0, BTOP);
+                    have = true;
+                }
+                px += (uint32_t)m;
+                float u2 = uz * w2, v2 = vz * w2;
+                int l = (int)within(lz * w2, 0, KX_LIGHTS * 16 - 1) >> 4;
+                int fog = fog_row(w2, y);
+                const mip_t *mp = &mips[mip_of(t->k * w * w * w2, nmip)];
+                float sc = mp->sc, rs = sc * s_rec[m];
+                uint32_t tu = (uint32_t)sat(u * sc), tv = (uint32_t)sat(vv * sc);
+                uint32_t du = (uint32_t)sat((u2 - u) * rs), dv = (uint32_t)sat((v2 - vv) * rs);
+                uint32_t du1 = du, dv1 = dv, du2 = du, dv2 = dv;
+                if (mp == mips) {
+                    const shake_t *q = &SHAKE[y & 1][x & 1];
+                    tu += q->u;
+                    tv += q->v;
+                    du1 += q->step;
+                    dv1 -= q->step;
+                    du2 -= q->step;
+                    dv2 += q->step;
+                }
+                const int sh = mp->sh;
+                sg.tex = mp->tex;
+                sg.tab = (const uint8_t *)(tab0 + (l * KX_FOGS + fog) * 64);
+                sg.tu = tu << sh;
+                sg.du1 = du1 << sh;
+                sg.du2 = du2 << sh;
+                sg.tv = tv;
+                sg.dv1 = dv1;
+                sg.dv2 = dv2;
+                sg.z = z < 0xFFF00000u ? z + over : z;
+                sg.mv = mp->mv;
+                sg.sh = sh;
+                sg.su = mp->su;
+                bool empty = false;
+                if (skip) {
+                    const uint8_t *bit = &c->cell.bit[(y - zy) >> 2][ci];
+                    empty = !((c0 & b0) | bit[0]);
+                    lo = (lo >> 16) - 1;
+                    cover(&c->cell, y - zy, ci, c0, b0, lo);
+                    if (b1) {
+                        empty = empty && !((c1 & b1) | bit[1]);
+                        cover(&c->cell, y - zy, ci + 1, c1, b1, lo);
+                    }
+                }
+                uint16_t *zp = zb + x, *o = (uint16_t *)((char *)zp + zout);
+                if (ground) {
+                    /* a sliver's may be anything: never out of the tables */
+                    float b2 = within(bz * w2, 0, BTOP);
+                    int32_t bb = (int32_t)(b * 2048.0f), db = (int32_t)((b2 - b) * 2048.0f * s_rec[m]);
+                    b = b2;
+                    if ((bb >> 16) != ((bb + db * m) >> 16)) {
+                        seg_blend(&sg, zp, o, m, bb, db);
+                        goto drawn;
+                    }
+                    sg.tab += (bb >> 16) * COVER_STEP;
+                }
+                if (empty) seg_new(&sg, zp, o, m);
+                else seg_test(&sg, zp, o, m);
+            drawn:
+                w = w2;
+                u = u2;
+                vv = v2;
+            next:
+                iz = iz2;
+                z = z2;
+                n -= m;
+                x += m;
+            } while (n > 0);
+        }
+    }
+    c->px += px;
+}
+
+static void fill_ground(const tri_t *t, const kt_view_t *v, uint16_t *out, int W, uint16_t *zb, int zy, int y0, int y1, core_t *c, uint32_t zmax)
+{
+    world_rows(t, v, out, W, zb, zy, y0, y1, c, zmax, true, 0);
+}
+
+static void fill_built(const tri_t *t, const kt_view_t *v, uint16_t *out, int W, uint16_t *zb, int zy, int y0, int y1, core_t *c, uint32_t zmax)
+{
+    /* the road over its ground: from high up and far away the depth's steps
+     * are more than the hand that separates them */
+    world_rows(t, v, out, W, zb, zy, y0, y1, c, zmax, false, t->mat == KX_ROAD || t->mat == KX_KERB || t->mat == KX_WOOD ? 2u << 16 : 0);
+}
+
+static void fill_sky(const kt_view_t *v, int vi, uint16_t *out, int W, const uint16_t *zb, int zy, int y0, int y1, const cells_t *c)
+{
     float kr = KX_SKYH / (KX_SKYTAN * v->f);
     for (int y = y0; y < y1 && (float)y < v->hor; y++) {
         float r = (v->hor - (float)y - 0.5f) * kr + ((y & 1) ? 0.5f : 0.0f);
         int row = r < 0 ? 0 : r > KX_SKYH - 1 ? KX_SKYH - 1 : (int)r;
-        const uint16_t *s = kx_sky + row * KX_SKYW, *cx = s_skyx[vi][y & 1];
-        const uint16_t *z = zb + (y - zy) * W;
+        const uint8_t *s = (const uint8_t *)(kx_sky + row * KX_SKYW);
+        const uint16_t *cx = s_skyx[vi][y & 1], *z = zb + (y - zy) * W;
+        const uint32_t *cov = c->cov[y - zy];
         uint16_t *o = out + y * W;
-        for (int x = v->x0; x < v->x1; x++)
-            if (!z[x]) o[x] = s[(((int)cx[x - v->x0] + off) >> 6) & (KX_SKYW - 1)];
+        for (int x = 0; x < W; x += 16) {
+            uint32_t w = cov[x >> 4];
+            if ((w & 0xFFFF) == 0xFFFF && w >> 16) continue;
+            int e = x + 16 < W ? x + 16 : W;
+            if (e == x + 16 && !(w & 0xFFFF) && !c->bit[(y - zy) >> 2][x >> 4] && (ktr_mode & KTR_SKIP)) {
+                /* nothing in front: two at a time */
+                for (int i = x; i < e; i += 2)
+                    *(two_t *)(void *)(o + i) = *(const uint16_t *)(s + cx[i]) | (uint32_t)*(const uint16_t *)(s + cx[i + 1]) << 16;
+                continue;
+            }
+            for (int i = x; i < e; i++)
+                if (!z[i]) o[i] = *(const uint16_t *)(s + cx[i]);
+        }
     }
 }
 
 /* the sea is the plane at 0: a row of it has one depth, and what is drawn
  * already says how deep the bottom is. Foam where it touches */
-static void fill_sea(const kt_view_t *v, uint16_t *out, int W, uint16_t *zb, int zy, int y0, int y1)
+static void fill_sea(const kt_view_t *v, uint16_t *out, int W, uint16_t *zb, int zy, int y0, int y1, const cells_t *c)
 {
     float cz = v->cz < 0.3f ? 0.3f : v->cz;
     int first = (int)(v->hor + 0.5f);
@@ -770,8 +1184,14 @@ static void fill_sea(const kt_view_t *v, uint16_t *out, int W, uint16_t *zb, int
         if (zs < 1) zs = 1;
         const uint16_t *z = zb + (y - zy) * W;
         uint16_t *o = out + y * W;
+        const uint32_t *cov = c->cov[y - zy];
+        const uint32_t zc = zs << 16 | 0xFFFF;    /* covered whole, and nearer */
         int x = v->x0;
-        while (x < v->x1 && z[x] >= zs) x++;
+        while (x < v->x1) {
+            if (!(x & 15) && (cov[x >> 4] | 0xFFFF0000u) == ~0u && cov[x >> 4] >= zc) x += 16;
+            else if (z[x] >= zs) x++;
+            else break;
+        }
         if (x >= v->x1) continue;
         const uint16_t *tab = kx_sea_tab + fog_row(d, y) * KX_SEAD * 64;
         /* 10 texels a metre */
@@ -792,7 +1212,15 @@ static void fill_sea(const kt_view_t *v, uint16_t *out, int W, uint16_t *zb, int
         int32_t hk = (int32_t)(cz * (15.0f / 2.4f) * 256.0f);
         for (; x < v->x1; x++, u += du, w += dw) {
             uint32_t zg = z[x];
-            if (zg >= zs) continue;
+            if (zg >= zs) {
+                while (!(x & 15) && x + 16 < v->x1 && (cov[x >> 4] | 0xFFFF0000u) == ~0u && cov[x >> 4] >= zc) {
+                    x += 16;
+                    u += du * 16;
+                    w += dw * 16;
+                }
+                if (z[x] >= zs) continue;
+                zg = z[x];
+            }
             uint32_t a = tex[(((uint32_t)(w + s2) >> sh) & mv) | (((uint32_t)(u + s1) >> 16) & mu)];
             uint32_t b = tex[(((uint32_t)(u - s2) >> sh) & mv) | (((uint32_t)(w - s1) >> 16) & mu)];
             a += b;
@@ -875,29 +1303,56 @@ static void fill_disc(const kt_disc_t *s, const kt_view_t *v, uint16_t *out, int
     }
 }
 
+static void words(void *at, uint32_t v, int n)
+{
+    two_t *p = at;
+    for (; n >= 8; n -= 8, p += 8) {
+        p[0] = v;
+        p[1] = v;
+        p[2] = v;
+        p[3] = v;
+        p[4] = v;
+        p[5] = v;
+        p[6] = v;
+        p[7] = v;
+        __asm__("" : : : "memory");
+    }
+    for (; n > 0; n--) *p++ = v;
+}
+
 static void draw_band(int bi, int part, uint16_t *zb)
 {
     int vi = F.band[bi].view, y0 = F.band[bi].y0, y1 = F.band[bi].y1;
     const kt_scene_t *s = F.sc[vi];
     const kt_view_t *v = &s->v;
     core_t *c = s_core[part];
-    int W = F.W, b = (y0 - v->y0) / F.bh;
-    memset(zb, 0, (size_t)(y1 - y0) * (size_t)W * 2);
+    int W = F.W, b = (y0 - v->y0) / KT_BAND;
+    cells_t *l = &c->cell;
+    words(zb, 0, (y1 - y0) * W / 2);
+    words(l->cov, NOTHING, sizeof l->cov / 4);
+    words(l->bit, 0, sizeof l->bit / 4);
+    memset(l->all, 0, sizeof l->all);
+    memset(l->low, 0xFF, sizeof l->low);
+    memset(l->full, 0, sizeof l->full);
+    l->rows = y1 - y0;
     for (int i = F.base[vi]; i < F.base[vi + 1]; i++) {
         const range_t *r = &s_range[i];
-        if (!r->n || b < r->ba || b > r->bb) continue;
-        int at = r->first;
-        for (int k = 0; k < r->n; k++, at += r->step) {
-            if (b < s_ba[at] || b > s_bb[at]) continue;
-            const tri_t *t = &s_tri[at];
+        if (!r->n || b < r->box.ba || b > r->box.bb || hidden(l, &r->box)) continue;
+        if (r->mesh) {
+            fill_mesh(r, b, v, F.out, W, zb, y0, y1, c);
+            continue;
+        }
+        const box_t *x = &s_box[r->first];
+        for (int k = 0; k < r->n; k++, x += r->step) {
+            if (b < x->ba || b > x->bb || hidden(l, x)) continue;
+            const tri_t *t = &s_tri[x - s_box];
             int ya = t->ya > y0 ? t->ya : y0, yb = t->yb < y1 ? t->yb : y1;
-            if (t->mesh) fill_mesh(t, v, F.out, W, zb, y0, ya, yb, c);
-            else fill_world(t, v, F.out, W, zb, y0, ya, yb, c);
+            (t->mat == KX_GROUND ? fill_ground : fill_built)(t, v, F.out, W, zb, y0, ya, yb, c, x->zmax);
         }
     }
     uint32_t t0 = ktr_now_us();
-    fill_sky(v, vi, F.out, W, zb, y0, y0, y1);
-    if ((float)y1 > v->hor) fill_sea(v, F.out, W, zb, y0, y0, y1);
+    fill_sky(v, vi, F.out, W, zb, y0, y0, y1, &c->cell);
+    if ((float)y1 > v->hor) fill_sea(v, F.out, W, zb, y0, y0, y1, &c->cell);
     uint32_t t1 = ktr_now_us();
     c->us_sky += t1 - t0;
     for (int i = 0; i < s->nflat; i++)
@@ -914,16 +1369,10 @@ static void draw_band(int bi, int part, uint16_t *zb)
 static void band_part(void *arg, int part)
 {
     (void)arg;
-    if (!(ktr_mode & KTR_BANDS)) {
-        /* two big pieces and no counter: to compare */
-        for (int i = part; i < F.nband; i += 2) draw_band(i, part, s_zfull + (size_t)F.band[i].y0 * (size_t)F.W);
-        return;
-    }
-    uint16_t *z = (ktr_mode & KTR_FAST) && s_zfast[part] ? s_zfast[part] : s_z[part];
     for (;;) {
         int i = __atomic_fetch_add(&F.next, 1, __ATOMIC_RELAXED);
         if (i >= F.nband) break;
-        draw_band(i, part, z);
+        draw_band(i, part, s_z[part]);
     }
 }
 
@@ -935,18 +1384,25 @@ static void both(void (*fn)(void *, int))
     fn(NULL, 1);
 }
 
+/* where in a row of the sky each column of the view reads, in bytes: once a
+ * frame. The angle of each is kept while the lens is the same */
 static void sky_columns(int vi, const kt_view_t *v)
 {
     int w = v->x1 - v->x0;
-    if (s_skyw[vi] == w && s_skyf[vi] == v->f) return;
-    s_skyw[vi] = w;
-    s_skyf[vi] = v->f;
-    for (int x = 0; x < w; x++) {
-        /* to the right the angle goes down and the column up */
-        float a = atan2f((float)x + 0.5f - (float)w * 0.5f, v->f) * (KX_SKYW / 6.2831853f) + KX_SKYW;
-        s_skyx[vi][0][x] = (uint16_t)((int)(a * 64 + ((x & 1) ? 32 : 0)) & 0xFFFF);
-        s_skyx[vi][1][x] = (uint16_t)((int)(a * 64 + ((x & 1) ? 0 : 32)) & 0xFFFF);
+    uint16_t *ang = s_skyx[vi][0] + 2 * MAXW;
+    if (s_skyw[vi] != w || s_skyf[vi] != v->f) {
+        s_skyw[vi] = w;
+        s_skyf[vi] = v->f;
+        for (int x = 0; x < w; x++) {
+            /* to the right the angle goes down and the column up */
+            float a = atan2f((float)x + 0.5f - (float)w * 0.5f, v->f) * (KX_SKYW / 6.2831853f) + KX_SKYW;
+            ang[x] = (uint16_t)((int)(a * 64 + ((x & 1) ? 32 : 0)) & 0xFFFF);
+            ang[MAXW + x] = (uint16_t)((int)(a * 64 + ((x & 1) ? 0 : 32)) & 0xFFFF);
+        }
     }
+    int off = (int)(-v->yaw * (KX_SKYW / 6.2831853f) * 64.0f);
+    for (int k = 0; k < 2; k++)
+        for (int x = 0; x < w; x++) s_skyx[vi][k][x] = (uint16_t)(((((int)ang[k * MAXW + x] + off) >> 6) & (KX_SKYW - 1)) * 2);
 }
 
 void ktr_frame(kt_scene_t *const *scene, int n, uint16_t *out, int W, int H, kt_over_fn over, void *arg, kt_prof_t *prof)
@@ -959,36 +1415,24 @@ void ktr_frame(kt_scene_t *const *scene, int n, uint16_t *out, int W, int H, kt_
     F.H = H;
     F.over = over;
     F.arg = arg;
-    if ((ktr_mode & KTR_FAST) && !s_zfast[0]) {
-        for (int i = 0; i < 2; i++) s_zfast[i] = kt_malloc_fast(KT_BAND * MAXW * 2);
-    } else if (!(ktr_mode & KTR_FAST) && (s_zfast[0] || s_zfast[1])) {
-        for (int i = 0; i < 2; i++) {
-            if (s_zfast[i]) kt_free_fast(s_zfast[i]);
-            s_zfast[i] = NULL;
-        }
-    }
-    if (!(ktr_mode & KTR_BANDS) && !s_zfull) {
-        s_zfull = kt_malloc((size_t)MAXW * (size_t)s_maxh * 2);
-        if (!s_zfull) ktr_mode |= KTR_BANDS;
-    }
-    F.bh = (ktr_mode & KTR_BANDS) ? KT_BAND : (H / n + 1) / 2;
     F.nband = 0;
     F.base[0] = 0;
     for (int i = 0; i < n; i++) {
         const kt_view_t *v = &scene[i]->v;
         F.base[i + 1] = F.base[i] + scene[i]->nitem;
         sky_columns(i, v);
-        for (int y = v->y0; y < v->y1 && F.nband < BAND_CAP; y += F.bh) {
+        for (int y = v->y0; y < v->y1 && F.nband < BAND_CAP; y += KT_BAND) {
             F.band[F.nband].view = (int16_t)i;
             F.band[F.nband].y0 = (int16_t)y;
-            F.band[F.nband++].y1 = (int16_t)(y + F.bh < v->y1 ? y + F.bh : v->y1);
+            F.band[F.nband++].y1 = (int16_t)(y + KT_BAND < v->y1 ? y + KT_BAND : v->y1);
         }
     }
     for (int i = 0; i < 2; i++) {
         core_t *c = s_core[i];
         c->px = c->tris = c->verts = c->dropped = c->items = c->us_over = c->us_sky = c->bands = 0;
-        c->ntri = 0;
+        c->ntri = c->nmtri = c->nmvtx = 0;
     }
+    mips();
     both(geo_part);
     uint32_t t1 = ktr_now_us();
     both(band_part);

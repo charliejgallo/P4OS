@@ -7,8 +7,10 @@ against one's own best run, and two people on a split screen. Lying down only.
 The folder and the id say `karts`; the name on the screen is Mila Kart, after
 the cat. It is a proper name and is not translated.
 
-**Where it stands: the whole game, tried only in the simulator.** Nothing here
-has run on the board yet.
+**Where it stands: the whole game, played on the board** (its first version;
+14.6 frames a second at 640 x 360). The engine and the making of a circuit
+were then made faster without touching the picture, and that has not been
+measured on the board yet: "How long a frame takes" says what is expected.
 
 ## How it draws, and why not in columns
 
@@ -33,13 +35,18 @@ memory likes:
   stay in the cache (64 KB and 256 KB) through every pass, and each pixel
   goes to PSRAM about once, by rows. The depth is one strip a core, used
   again and again, not a whole frame's.
+- **What is behind is left before it is worked out.** For every 16 pixels of a
+  strip's rows it is known which are covered and how near the farthest of
+  them is. Things come nearest first, so a triangle, or a run of 16 pixels,
+  behind all that is dropped with one comparison: of the 346 000 pixels of
+  the world tried in a frame of the Bay, 166 000 are left.
 - **Both cores take strips from one counter**, so neither waits for the
   other: no share to balance, and the core LVGL interrupts simply takes
   fewer.
 - **What can be seen is known beforehand** (`kt_world.c`). The circuit is
-  closed and the camera rides it, so it is cut in stretches of 12 m and, as
-  the world is made, each one gets the list of pieces of the world visible
-  from it, nearest first, each with its level of detail. A frame takes its
+  closed and the camera rides it, so it is cut in stretches of 12 m and each
+  one has the list of pieces of the world visible from it, nearest first (the
+  road before the ground it covers), each with its level of detail. A frame takes its
   stretch's list and drops what is outside the view. The list comes from
   drawing the world's pieces as numbers, small, in the four directions, from
   several points across each stretch: whatever left a pixel is on it.
@@ -52,33 +59,71 @@ memory likes:
 - **The karts and the characters** (`kt_mesh.c`) are smooth shaded meshes
   built by code once, in parts (body, wheels, driver, head) that move apart.
 
-## The budget, for 30 frames a second
+## How long a frame takes
 
-A frame has 33 ms. The **counts** are the sample's own, from its bench; the
-**times** are estimates, from what the board did in other apps, made with the
-first circuit, the Bay, which is still the heaviest. None is
-measured, and the Mac's times say nothing about it.
+The board's bench on the first version (commit 1ad4634c), the Bay, mean of 24
+frames, and what the present one takes **in a model**: the board's own code
+run on the Mac by an emulator that counts cycles and caches. The model was
+set by the board's times of the first version, and gives them within 2 %;
+for the present one its numbers are an estimate until the board says.
 
-| At 640 x 360, both cores | ms | From |
-|---|---|---|
-| Vertices and triangles: 14 000 corners and 5 000 triangles drawn, 7 600 in the worst frame | 4-7 | Visor 3D, measured: 103 000 triangles in 16 ms of vertices and 49 of triangles |
-| The pixels of the world and the karts: 416 000 tried for 230 000 on the screen (1.8 times) | 13-18 | 20 to 30 cycles a pixel, a guess |
-| The sky, the sea, the effects, the instruments | 3-5 | Explorador's over pass, measured: 4.3 at 426 x 240 |
-| The race, the rivals | under 1 | Explorador's step |
-| **A frame** | **20-31** | |
-| The PPA putting it on the panel, beside it | 19-23 | measured in three games at 640 x 360 |
+| The Bay | Board, first version | Model, first version | Model, now | Frames a second |
+|---|---|---|---|---|
+| 640 x 360 | 63.4 ms | 64.3 | **44.6** | 16 to 22 |
+| 640 x 360 split | 86.6 | 87.7 | **62.9** | 12 to 16 |
+| 426 x 240 | 39.0 | 39.7 | **28.1** | 26 to 36 |
 
-The first design had counted 3 000 triangles and a third of the pixels
-covered twice; the sample came to more of both, so the margin it had is
-gone and 30 a second is tight. What there is to give, in order: 426 x 240
-(0.44 of the pixels, 12-13 ms of PPA; it is in the settings), the distances
-of the levels of detail, and the vector unit for the clearing and the runs
-of one colour, which this version leaves alone.
+At 640 x 360 the model says 40.2 for Óxido, 43.1 for Desguace and 46.0 for
+Jardín (59.5, 63.8 and 67.3 before). Played by a person, the Bay gave 12.1 to
+17.9 frames a second, mean 14.6; the same proportion makes it 17 to 26, mean 21.
+Of the 44.6 ms, 1.2 are the scene, 9.6 the geometry and 33.8 the strips. The
+PPA puts the frame on the panel in 22 ms, beside it and without being waited for.
+
+**What was changed, and the picture was not.** 48 frames of each circuit,
+whole and split, at both sizes, compared pixel by pixel with the first
+version's: at 640 x 360 between 7 and 14 pixels of 230 400 differ in a frame
+(88 in the worst), where the road and the ground are at the same depth and
+now the road is drawn first. All the rest gives the same bits:
+
+- what is behind is dropped by 16 pixels, by triangle and by thing (above);
+- each corner of a mesh is worked out once, and its light only if a triangle
+  that shows needs it; the meshes' triangles are three numbers, not three
+  planes, so far less goes out to PSRAM and comes back;
+- which strips and columns a triangle is in is kept apart, 6 bytes each, and
+  a strip looks at that alone;
+- two pixels are written at once; the sky, four;
+- the instruments' numbers are only put in words in the strips they are in.
+
+**25 a second at 640 x 360 is not reached** in the mean: it asks for 40 ms.
+What is left to try without touching the picture gives under 1 ms each. Tried
+and not worth it: strips of 8 rows, and the depth in internal RAM (62.8 ms
+against 63.4 on the board), so none is asked for. What would reach it costs
+picture, and is not done: 426 x 240, which is in the settings; haze and light
+in longer steps; shorter distances of the levels of detail.
+
+## How long a circuit takes to make
+
+The first version took 13 to 18.5 s on the board: 7.6 to 12.4 in working out
+what is seen and 4.7 to 5.2 in the textures. Now, in the model, **1.5 to 1.7 s**
+(it gave 12 for the first one); on the board, where these parts took up to a
+third more than in the model, about 2.
+
+- **What is seen comes with the app** (`kt_seen.c`, 21 KB for the four): the
+  answer is always the same. It carries the counts of the world it was made
+  for and the sums of its places and sizes; if the world made is another, the
+  app works it out as before and the log says `NOT the one kept`. After a
+  change of the land, a circuit, a prop or a level of detail:
+  `tools/seen.sh`; `tools/seen.sh --check` says whether it is needed.
+- **The textures are still made by code**, by both cores and with a quicker
+  noise: the same texels. The search for each one's colour starts from its
+  neighbour's.
+
+Nothing is kept on the card, so there is nothing there to go stale.
 
 **The split screen** has two views of 640 x 180, one over the other: nearly
-the same pixels (473 000), 24 000 corners and 7 600 triangles, 13 500 in the
-worst frame, with the four karts together. Estimated 5 to 8 ms more: it is
-the case most likely to need the small frame.
+the same pixels, 24 000 corners and 7 600 triangles, 13 500 in the worst
+frame, with the four karts together. It is the case that most asks for the
+small frame.
 
 **The four circuits**, a frame at 640 x 360, from the bench (mean of 24):
 
@@ -91,13 +136,10 @@ the case most likely to need the small frame.
 
 None loses a triangle for lack of room in the list.
 
-**PSRAM**, as the app counts it: **6.8 MB racing** (the design said 4), and
-1.8 more for the menus' canvas, which the board lets go while it races; 9.6 at
-the worst moment, making a circuit with the menus open. The three frames are
-1.4, the list of triangles 1.5, the world with its levels and lists 1.5 to 2.1; textures, meshes, words and the lists of what is drawn are the
-rest. The other three games hold 8 to 12. No internal RAM is asked for: the
-strips' depth in it is one of the bench's modes, to know what it would be
-worth.
+**PSRAM**, as the app counts it: 6.4 to 7.1 MB racing, and 1.8 more for the
+menus' canvas, which the board lets go while it races; 8.9 at most (the
+first version's peak on the board was 9.2). All of it goes back on closing.
+No internal RAM is asked for.
 
 ## Levels of detail
 
@@ -121,10 +163,10 @@ has three, the props two.
 
 The bench races with a fixed step, so its frames are always the same: 24 of
 them, one every 2.3 s of the race, at 640 and at 426, whole and split. From
-each instant the frame is drawn in seven ways and timed: the normal one; in
-two halves in place of strips; without the list of what is seen; far things
-first; the strips' depth in internal RAM; all the detail; and the normal one
-again, which says what the order does to the times. The log (`karts`) gives
+each instant the frame is drawn in six ways and timed: the normal one; without
+skipping what is behind (`no skipping`: every pixel is tried against the
+depth); without the list of what is seen; far things first; all the detail;
+and the normal one again, which says what the order does to the times. The log (`karts`) gives
 for each the times, the counts, a sum of its pixels and how many differ from
 the normal mode's. **None may differ**, but for these:
 
@@ -137,7 +179,7 @@ the normal mode's. **None may differ**, but for these:
   (`lost` says how many).
 
 While racing, the log says every 5 s the frames a second and what a frame
-costs, by parts.
+costs, by parts. `k px` are the world's pixels tried, without the meshes'.
 
 In the simulator the same by environment: `KT_BENCH`, `KT_AUTO`, `KT_SPLIT`,
 `KT_SIZE=426`, `KT_WORLD=0..3`; `KT_PILOT=1`, which drives for the player so
@@ -215,6 +257,7 @@ no music.
 | `kt_hud.c`, `kt_text.c` | the instruments and their words |
 | `kt_theme.c` | the worlds: colours, gravity, laps |
 | `kt_world.c` | the land, its pieces and props, what is seen from each stretch |
+| `kt_seen.c` | the same, worked out: written by `tools/seen.sh` |
 | `kt_track.c` | the circuits |
 | `kt_models.c`, `kt_mesh.c` | characters, karts and props, and the shapes they are made of |
 | `kt_render.c` | the 3D |
@@ -230,8 +273,9 @@ circuit is being made and while changing from one to another. The bench on the
 four circuits, with one thread and with two, gives the same pixels. The
 board's own drivers finish on the four circuits at the three difficulties.
 
-**Not tried**: anything on the board. How long a circuit takes to make there
-(0.3 to 0.5 s of it on the Mac is working out what is seen; a guess of 2 to
-8 s in all), the frame's times, the PPA's path, how it sounds on the speaker,
-two real gamepads, a real keyboard. How it feels in the hands, and whether the
-difficulties are fair to a person, only playing says.
+**On the board**, the first version: played on the Bay, the four circuits
+driven by themselves, the bench; no crash, and the PSRAM back on closing.
+
+**Not tried on the board**: the present engine and the present making of a
+circuit. Nor two real gamepads and a real keyboard. How it feels in the hands,
+and whether the difficulties are fair to a person, only playing says.

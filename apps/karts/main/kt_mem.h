@@ -9,9 +9,5 @@
 void  *kt_malloc(size_t n);
 void  *kt_calloc(size_t n);
 void   kt_free(void *p);
-/* Internal RAM able to do DMA (never the slow LP SRAM); NULL if there is
- * none to spare. Not counted. */
-void  *kt_malloc_fast(size_t n);
-void   kt_free_fast(void *p);
 size_t kt_mem_used(void);
 size_t kt_mem_peak(void);

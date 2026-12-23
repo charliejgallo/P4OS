@@ -14,6 +14,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "kt_render.h"
+
 /* the world's textures */
 enum {
     KX_GROUND = 0,          /* sand, grass and rock, by the vertices' blend */
@@ -81,7 +83,7 @@ extern uint8_t kx_sea_alpha[KX_SEAD];
 #define KT_FOGMAX 0.86f
 
 /* all of them with the colours of the present world (kt_theme.h) */
-bool kx_init(void);
+bool kx_init(kt_split_fn split);
 void kx_free(void);
 
 /* noise for whoever makes shapes: 0..1, repeating every `rep` cells (0: never) */

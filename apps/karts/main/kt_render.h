@@ -3,15 +3,17 @@
  *
  * A frame is one view or two (the split screen). Each view has a list of
  * pieces (the world's, already in the world's space, and the meshes, each
- * with its place). rkt_frame() goes over it twice, both times on both cores,
+ * with its place). ktr_frame() goes over it twice, both times on both cores,
  * which take work from a counter so neither waits for the other:
  *
  *   1. the geometry: each piece's vertices onto the view, its triangles
- *      culled, cut at the near plane, and their planes worked out;
+ *      culled and cut at the near plane, and the world's left ready to draw;
  *   2. the bands: strips of KT_BAND rows. A core takes one and finishes it:
  *      the pieces in their order (nearest first), the sky where nothing was
  *      drawn, the shadows and the glows, the instruments. The band's pixels
  *      and its depth stay in the cache all through (40 KB at 640 across).
+ *      Of every 16 pixels it is known which are covered and how near the
+ *      farthest is, so what is behind is left before it is worked out.
  *
  * The order of the pieces is the list's, whichever core made each one, so
  * the picture does not depend on how the work was shared.
@@ -145,9 +147,8 @@ typedef bool (*kt_split_fn)(void (*fn)(void *arg, int part), void *arg);
  * but for KTR_PVS and KTR_LOD (kt_world.h), which choose what goes in it.
  * -------------------------------------------------------------------------- */
 enum {
-    KTR_BANDS = 1,              /* strips of KT_BAND rows; without it each core draws half a view at once */
+    KTR_SKIP  = 1,              /* what is behind is left before it is worked out; without it, pixel by pixel */
     KTR_NEAR  = 2,              /* the nearest first; without it the list as it was made */
-    KTR_FAST  = 4,              /* the strips' depth in internal RAM (needs KTR_BANDS) */
     KTR_PVS   = 8,              /* only what the stretch's list says; without it everything in the view */
     KTR_LOD   = 16,             /* less detail far away; without it all of it */
 };
@@ -158,7 +159,7 @@ typedef struct {
     uint32_t us_over;           /* the instruments, both cores summed */
     uint32_t us_sky;
     uint32_t items, tris, verts;
-    uint32_t px;                /* pixels drawn by the solid things (over each other included) */
+    uint32_t px;                /* the world's pixels tried (over each other included; the meshes' are not counted) */
     uint32_t dropped;           /* triangles that did not fit in the list */
     uint32_t bands[2];          /* the strips each core drew */
 } kt_prof_t;

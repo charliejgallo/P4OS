@@ -320,7 +320,12 @@ static void view(const kth_layout_t *L, const kth_state_t *s, const ktt_set_t *t
     char b[24];
     /* the place, large, over the lap; against the clock there is none */
     int dh = t->dig[KTT_L][0].h, sh = t->dig[KTT_S][0].h;
-    if (!v->trial) {
+    /* whether the band has rows from a to b: writing a number out costs more
+     * than drawing it */
+#define ROWS(A, B) ((A) - 2 < Y1 && (B) + 2 > Y0)
+    if (!v->trial && !ROWS((int)y, (int)(y + 6 * u) + dh)) {
+        /* not in this band */
+    } else if (!v->trial) {
         snprintf(b, sizeof b, "%d", v->place);
         int pw = ktt_num(out, W, Y0, Y1, t, KTT_L, b, (int)(x + 16 * u), (int)(y + 4 * u), ktr_565(PC[(v->place - 1) & 3]), KTT_LEFT);
         snprintf(b, sizeof b, "/%d", v->karts);
@@ -333,13 +338,17 @@ static void view(const kth_layout_t *L, const kth_state_t *s, const ktt_set_t *t
         dh = sh + (int)(12 * u);
     }
     int ly = (int)(y + 2 * u) + dh;
-    int lw = ktt_draw(out, W, Y0, Y1, &t->word[KTT_S][KTT_W_LAP], (int)(x + 16 * u), ly, 0xFFFF, KTT_LEFT);
-    snprintf(b, sizeof b, "%d/%d", v->lap, v->laps);
-    ktt_num(out, W, Y0, Y1, t, KTT_S, b, (int)(x + 22 * u) + lw, ly, 0xFFFF, KTT_LEFT);
+    if (ROWS(ly, ly + sh)) {
+        int lw = ktt_draw(out, W, Y0, Y1, &t->word[KTT_S][KTT_W_LAP], (int)(x + 16 * u), ly, 0xFFFF, KTT_LEFT);
+        snprintf(b, sizeof b, "%d/%d", v->lap, v->laps);
+        ktt_num(out, W, Y0, Y1, t, KTT_S, b, (int)(x + 22 * u) + lw, ly, 0xFFFF, KTT_LEFT);
+    }
     /* the time, in the middle of the top; what is in hand beside it */
-    clock_txt(b, sizeof b, v->time);
     float cx = x + (float)v->w * 0.5f;
-    ktt_num(out, W, Y0, Y1, t, KTT_S, b, (int)cx, (int)(y + 8 * u), 0xFFFF, KTT_CENTER);
+    if (ROWS((int)(y + 8 * u), (int)(y + 8 * u) + sh)) {
+        clock_txt(b, sizeof b, v->time);
+        ktt_num(out, W, Y0, Y1, t, KTT_S, b, (int)cx, (int)(y + 8 * u), 0xFFFF, KTT_CENTER);
+    }
     float ir = 17 * u, ix = cx - 74 * u, iy = y + 24 * u;
     if (!v->trial) {
         ring(out, W, Y0, Y1, ix, iy, 0, ir + 3 * u, 0x1086, 18);
@@ -382,6 +391,7 @@ static void view(const kth_layout_t *L, const kth_state_t *s, const ktt_set_t *t
                  v->word == KTT_W_TIED ? ktr_565(0xFF9CC4) : v->word == KTT_W_WATER || v->word == KTT_W_RECORD ? ktr_565(0x8CF0FF) : v->word == KTT_W_YUCK ? ktr_565(0xC8E07A) : ktr_565(0xFFE27A), KTT_CENTER);
     }
     if (v->board && half && !v->count && v->word < 0) ktt_draw(out, W, Y0, Y1, &t->word[KTT_S][KTT_W_BOARD], (int)cx, (int)(y + 34 * u), 0xDEFB, KTT_CENTER);
+#undef ROWS
 }
 
 static void controls(const kth_layout_t *L, const kth_state_t *s, const ktt_set_t *t, uint16_t *out, int Y0, int Y1)
@@ -448,7 +458,7 @@ void kth_draw(const kth_layout_t *L, const kth_state_t *s, const ktt_set_t *t, i
     /* the two views' seam */
     if (s->views > 1 && vi == 1) rect(out, L->W, y0, y1, 0, s->v[1].y0, L->W, L->u > 0.8f ? 3 : 2, 0x0842, 32);
     if (s->touch) controls(L, s, t, out, y0, y1);
-    if (s->fps10 > 0) {
+    if (s->fps10 > 0 && y0 < (int)(8 * L->u) + t->dig[KTT_S][0].h + 2) {
         char b[16];
         snprintf(b, sizeof b, "%d.%d", s->fps10 / 10, s->fps10 % 10);
         ktt_num(out, L->W, y0, y1, t, KTT_S, b, (int)(L->W - 50 * L->u), (int)(8 * L->u), 0xFFE0, KTT_RIGHT);

@@ -134,21 +134,20 @@ void ktt_free(ktt_set_t *t)
 static void blit(uint16_t *out, int W, int Y0, int Y1, const ktt_mask_t *m, int x0, int y0, uint16_t col)
 {
     int ew = m->w + 2;
-    for (int y = -1; y <= m->h; y++) {
-        int oy = y0 + y;
-        if (oy < Y0 || oy >= Y1) continue;
-        uint16_t *o = out + (size_t)oy * W;
-        const uint8_t *er = m->e + (size_t)(y + 1) * ew;
-        const uint8_t *ar = (y >= 0 && y < m->h) ? m->a + (size_t)y * m->w : NULL;
-        for (int x = -1; x <= m->w; x++) {
-            int ox = x0 + x;
-            if ((unsigned)ox >= (unsigned)W) continue;
-            int ea = er[x + 1], ta = ar && x >= 0 && x < m->w ? ar[x] : 0;
-            if (!ea && !ta) continue;
-            uint16_t c = o[ox];
-            if (ea) c = ktr_blend(c, 0x0841, ea);
-            if (ta) c = ktr_blend(c, col, ta);
-            o[ox] = c;
+    int ya = y0 - 1 > Y0 ? y0 - 1 : Y0, yb = y0 + m->h + 1 < Y1 ? y0 + m->h + 1 : Y1;
+    int xa = x0 - 1 > 0 ? x0 - 1 : 0, xb = x0 + m->w + 1 < W ? x0 + m->w + 1 : W;
+    for (int oy = ya; oy < yb; oy++) {
+        int y = oy - y0;
+        uint16_t *o = out + (size_t)oy * (size_t)W;
+        const uint8_t *er = m->e + (size_t)(y + 1) * (size_t)ew - (x0 - 1);
+        const uint8_t *ar = (y >= 0 && y < m->h) ? m->a + (size_t)y * (size_t)m->w - x0 : NULL;
+        for (int x = xa; x < xb; x++) {
+            /* the edge is as wide as the letter and a pixel more: where it
+             * has nothing there is nothing, and that is most of it */
+            int ea = er[x];
+            if (!ea) continue;
+            int ta = ar && x >= x0 && x < x0 + m->w ? ar[x] : 0;
+            o[x] = ta >= 32 ? col : ta ? ktr_blend(ktr_blend(o[x], 0x0841, ea), col, ta) : ktr_blend(o[x], 0x0841, ea);
         }
     }
 }

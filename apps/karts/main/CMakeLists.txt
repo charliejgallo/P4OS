@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "karts.c" "kt_render.c" "kt_tex.c" "kt_track.c" "kt_world.c" "kt_mesh.c" "kt_models.c" "kt_game.c"
+    SRCS "karts.c" "kt_render.c" "kt_tex.c" "kt_track.c" "kt_world.c" "kt_seen.c" "kt_mesh.c" "kt_models.c" "kt_game.c"
          "kt_hud.c" "kt_text.c" "kt_menu.c" "kt_mem.c" "kt_theme.c" "kt_save.c" "kt_snd.c"
     INCLUDE_DIRS "."
     REQUIRES lvgl

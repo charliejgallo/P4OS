@@ -10,7 +10,8 @@
  * stretch of KW_STRETCH points is worked out once, as the world is made: the
  * pieces are drawn as numbers, small, in the four directions, from several
  * places of the stretch, and whatever left a pixel goes on the stretch's
- * list, nearest first. A frame takes the list and drops what is outside the
+ * list, nearest first. That much work is done beforehand (kt_seen.h) and here
+ * only if the world is not the one it was done for. A frame takes the list and drops what is outside the
  * view (kt_world_view).
  */
 #pragma once
@@ -35,6 +36,7 @@
 typedef struct {
     kt_wmesh_t lod[KW_LODS];        /* the ones it lacks repeat the last */
     float x, y, z, r;               /* its middle and its reach */
+    bool  road;                     /* it lies on the ground, which goes after it */
 } kw_piece_t;
 
 /* something that repeats */
@@ -87,6 +89,7 @@ void kt_world_view(kt_scene_t *s, int seg, bool on_road);
 typedef struct {
     int pieces, props, tris, stretches;
     int list_max, list_mean;
+    bool kept;                      /* what is seen came worked out (kt_seen.h) */
     uint32_t us_shape, us_seen;
     size_t   bytes;
 } kw_info_t;

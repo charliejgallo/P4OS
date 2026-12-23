@@ -39,19 +39,31 @@ static inline float hashf(int x, int y, uint32_t s)
     return (float)(hash2(x, y, s) & 0xFFFF) * (1.0f / 65535.0f);
 }
 
-float kx_noise(float x, float y, int rep, uint32_t seed)
+static inline int below(float v)
 {
-    float fx = floorf(x), fy = floorf(y);
-    int ix = (int)fx, iy = (int)fy;
-    float tx = x - fx, ty = y - fy;
+#if defined(__riscv)
+    int32_t i;
+    __asm__("fcvt.w.s %0, %1, rdn" : "=r"(i) : "f"(v));
+    return i;
+#else
+    int i = (int)v;
+    return (float)i > v ? i - 1 : i;
+#endif
+}
+
+/* two million and a half of these make a world's textures */
+static inline float noise(float x, float y, int rep, uint32_t seed)
+{
+    int ix = below(x), iy = below(y);
+    float tx = x - (float)ix, ty = y - (float)iy;
     tx = tx * tx * (3 - 2 * tx);
     ty = ty * ty * (3 - 2 * ty);
     int ix1 = ix + 1, iy1 = iy + 1;
     if (rep > 0) {
-        ix = ((ix % rep) + rep) % rep;
-        iy = ((iy % rep) + rep) % rep;
-        ix1 = (ix + 1) % rep;
-        iy1 = (iy + 1) % rep;
+        if ((unsigned)ix >= (unsigned)rep) ix = ((ix % rep) + rep) % rep;
+        if ((unsigned)iy >= (unsigned)rep) iy = ((iy % rep) + rep) % rep;
+        ix1 = ix + 1 == rep ? 0 : ix + 1;
+        iy1 = iy + 1 == rep ? 0 : iy + 1;
     }
     float a = hashf(ix, iy, seed), b = hashf(ix1, iy, seed);
     float c = hashf(ix, iy1, seed), d = hashf(ix1, iy1, seed);
@@ -60,11 +72,16 @@ float kx_noise(float x, float y, int rep, uint32_t seed)
     return a + (c - a) * ty;
 }
 
+float kx_noise(float x, float y, int rep, uint32_t seed)
+{
+    return noise(x, y, rep, seed);
+}
+
 float kx_fbm(float x, float y, int rep, uint32_t seed, int oct)
 {
     float s = 0, a = 0.5f, t = 0;
     for (int i = 0; i < oct; i++) {
-        s += a * kx_noise(x, y, rep, seed + (uint32_t)i * 17);
+        s += a * noise(x, y, rep, seed + (uint32_t)i * 17);
         t += a;
         a *= 0.5f;
         x *= 2;
@@ -150,9 +167,36 @@ static int nearest(const rgb_t *pal, rgb_t c)
     return best;
 }
 
-/* img: side * side of 0xRRGGBB, used up */
-static bool tex_make(int id, uint32_t *img, int wl)
+/* the same, from one that is probably near it: its neighbour's */
+static int nearest_from(const rgb_t *pal, rgb_t c, int best)
 {
+    float r = pal[best].r - c.r, g = pal[best].g - c.g, b = pal[best].b - c.b;
+    float bd = r * r * 0.7f + g * g + b * b * 0.5f;
+    for (int i = 0; i < 64; i++) {
+        g = pal[i].g - c.g;
+        if (g * g > bd) continue;
+        r = pal[i].r - c.r;
+        b = pal[i].b - c.b;
+        float d = r * r * 0.7f + g * g + b * b * 0.5f;
+        if (d < bd || (d == bd && i < best)) {
+            bd = d;
+            best = i;
+        }
+    }
+    return best;
+}
+
+/* a picture on its way to be a texture */
+typedef struct {
+    uint32_t *img;              /* side * side of 0xRRGGBB, used up */
+    rgb_t     pal[64];
+    int16_t   quick[4096];      /* the colour of each of these, once it was asked for */
+} pic_t;
+
+/* 1: the room for it and its 64 colours */
+static bool tex_begin(int id, pic_t *p, int wl)
+{
+    const uint32_t *img = p->img;
     int side = 1 << wl, n = side * side, total = 0;
     kt_tex_t *t = &kx_tex[id];
     t->wl = (uint8_t)wl;
@@ -163,63 +207,71 @@ static bool tex_make(int id, uint32_t *img, int wl)
     }
     s_texel[id] = kt_malloc((size_t)total);
     s_tab[id] = kt_malloc(KX_LIGHTS * KX_FOGS * 64 * 2);
-    rgb_t *pal = kt_malloc(sizeof(rgb_t) * 64 * 2);
-    int16_t *quick = kt_malloc(4096 * 2);
-    bool ok = s_texel[id] && s_tab[id] && pal && quick;
-    if (ok) {
-        /* a few rounds of means over a sample of it */
-        rgb_t *sum = pal + 64;
-        int cnt[64];
-        for (int i = 0; i < 64; i++) pal[i] = hex(img[hash2(i, 7, 3) % (uint32_t)n]);
-        int step = n > 4096 ? n / 2048 + 1 : 2;
-        for (int k = 0; k < 5; k++) {
-            memset(sum, 0, sizeof(rgb_t) * 64);
-            memset(cnt, 0, sizeof cnt);
-            for (int i = k; i < n; i += step) {
-                rgb_t c = hex(img[i]);
-                int j = nearest(pal, c);
-                sum[j].r += c.r;
-                sum[j].g += c.g;
-                sum[j].b += c.b;
-                cnt[j]++;
-            }
-            for (int i = 0; i < 64; i++) {
-                if (cnt[i]) pal[i] = mul(sum[i], 1.0f / (float)cnt[i]);
-                else pal[i] = hex(img[hash2(i, k, 11) % (uint32_t)n]);
-            }
+    if (!s_texel[id] || !s_tab[id]) return false;
+    /* a few rounds of means over a sample of it */
+    rgb_t *pal = p->pal, sum[64];
+    int cnt[64];
+    for (int i = 0; i < 64; i++) pal[i] = hex(img[hash2(i, 7, 3) % (uint32_t)n]);
+    int step = n > 4096 ? n / 2048 + 1 : 2;
+    for (int k = 0; k < 5; k++) {
+        memset(sum, 0, sizeof sum);
+        memset(cnt, 0, sizeof cnt);
+        for (int i = k; i < n; i += step) {
+            rgb_t c = hex(img[i]);
+            int j = nearest(pal, c);
+            sum[j].r += c.r;
+            sum[j].g += c.g;
+            sum[j].b += c.b;
+            cnt[j]++;
         }
-        make_rows(s_tab[id], pal, 64);
-        for (int i = 0; i < 4096; i++) quick[i] = -1;
-        uint8_t *o = s_texel[id];
-        for (int m = 0; m < t->nmip; m++) {
-            int s = side >> m;
-            t->mip[m] = o;
-            for (int i = 0; i < s * s; i++) {
-                uint32_t c = img[i];
-                int q = (int)(((c >> 12) & 0xF00) | ((c >> 8) & 0xF0) | ((c >> 4) & 0xF));
-                /* the first size deserves the exact colour; the small ones the quick one */
-                if (m == 0) {
-                    o[i] = (uint8_t)nearest(pal, hex(c));
-                } else {
-                    if (quick[q] < 0) quick[q] = (int16_t)nearest(pal, hex(c));
-                    o[i] = (uint8_t)quick[q];
-                }
-            }
-            o += s * s;
-            for (int y = 0; y < s / 2; y++)
-                for (int x = 0; x < s / 2; x++) {
-                    uint32_t a = img[y * 2 * s + x * 2], b = img[y * 2 * s + x * 2 + 1];
-                    uint32_t c = img[(y * 2 + 1) * s + x * 2], d = img[(y * 2 + 1) * s + x * 2 + 1];
-                    uint32_t rb = ((a & 0xFF00FF) + (b & 0xFF00FF) + (c & 0xFF00FF) + (d & 0xFF00FF) + 0x20002) >> 2;
-                    uint32_t g = (((a >> 8) & 0xFF) + ((b >> 8) & 0xFF) + ((c >> 8) & 0xFF) + ((d >> 8) & 0xFF) + 2) >> 2;
-                    img[y * (s / 2) + x] = (rb & 0xFF00FF) | (g << 8);
-                }
+        for (int i = 0; i < 64; i++) {
+            if (cnt[i]) pal[i] = mul(sum[i], 1.0f / (float)cnt[i]);
+            else pal[i] = hex(img[hash2(i, k, 11) % (uint32_t)n]);
         }
-        t->tab = s_tab[id];
     }
-    kt_free(pal);
-    kt_free(quick);
-    return ok;
+    t->tab = s_tab[id];
+    t->mip[0] = s_texel[id];
+    make_rows(s_tab[id], pal, 64);
+    return true;
+}
+
+/* 2: the first size, that deserves the exact colour */
+static void tex_first(int id, const pic_t *p, int y0, int y1)
+{
+    int side = 1 << kx_tex[id].wl, near = 0;
+    for (int i = y0 * side; i < y1 * side; i++) {
+        if (i == 0 || p->img[i] != p->img[i - 1] || i == y0 * side) near = nearest_from(p->pal, hex(p->img[i]), near);
+        s_texel[id][i] = (uint8_t)near;
+    }
+}
+
+/* 3: the small ones, with the quick one */
+static void tex_small(int id, pic_t *p)
+{
+    kt_tex_t *t = &kx_tex[id];
+    int16_t *quick = p->quick;
+    uint32_t *img = p->img;
+    uint8_t *o = s_texel[id];
+    for (int i = 0; i < 4096; i++) quick[i] = -1;
+    for (int m = 0; m < t->nmip; m++) {
+        int s = (1 << t->wl) >> m;
+        t->mip[m] = o;
+        for (int i = 0; m > 0 && i < s * s; i++) {
+            uint32_t c = img[i];
+            int q = (int)(((c >> 12) & 0xF00) | ((c >> 8) & 0xF0) | ((c >> 4) & 0xF));
+            if (quick[q] < 0) quick[q] = (int16_t)nearest(p->pal, hex(c));
+            o[i] = (uint8_t)quick[q];
+        }
+        o += s * s;
+        for (int y = 0; y < s / 2; y++)
+            for (int x = 0; x < s / 2; x++) {
+                uint32_t a = img[y * 2 * s + x * 2], b = img[y * 2 * s + x * 2 + 1];
+                uint32_t c = img[(y * 2 + 1) * s + x * 2], d = img[(y * 2 + 1) * s + x * 2 + 1];
+                uint32_t rb = ((a & 0xFF00FF) + (b & 0xFF00FF) + (c & 0xFF00FF) + (d & 0xFF00FF) + 0x20002) >> 2;
+                uint32_t g = (((a >> 8) & 0xFF) + ((b >> 8) & 0xFF) + ((c >> 8) & 0xFF) + ((d >> 8) & 0xFF) + 2) >> 2;
+                img[y * (s / 2) + x] = (rb & 0xFF00FF) | (g << 8);
+            }
+    }
 }
 
 /* --------------------------------------------------------------------------
@@ -228,14 +280,14 @@ static bool tex_make(int id, uint32_t *img, int wl)
 #define SIDE(wl) (1 << (wl))
 
 /* u goes across the road, v along it: 13 m each */
-static void paint_road(uint32_t *o, int s)
+static void paint_road(uint32_t *o, int s, int y0, int y1)
 {
     rgb_t tar = hex(kt_th->tar[0]), tar2 = hex(kt_th->tar[1]), warm = hex(kt_th->tar[2]);
     rgb_t sand = hex(kt_th->edge), line = hex(kt_th->line);
-    for (int y = 0; y < s; y++)
+    for (int y = y0; y < y1; y++)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = (y + 0.5f) / s;
-            float n = kx_fbm(u * 6, v * 6, 6, 1, 4), g = hashf(x, y, 5), g2 = kx_noise(u * 64, v * 64, 64, 6);
+            float n = kx_fbm(u * 6, v * 6, 6, 1, 4), g = hashf(x, y, 5), g2 = noise(u * 64, v * 64, 64, 6);
             rgb_t c = mix(tar, tar2, kt_smooth(0.35f, 0.7f, n));
             c = mix(c, warm, 0.5f * kt_smooth(0.5f, 0.75f, kx_fbm(u * 4, v * 4, 4, 9, 3)));
             c = mul(c, 0.93f + 0.10f * g2 + 0.07f * g);
@@ -246,27 +298,29 @@ static void paint_road(uint32_t *o, int s)
             float jv = fabsf(v - 0.5f);
             if (jv < 0.006f) c = mul(c, 0.80f);
             /* worn paint: the line of the middle, broken, and one at each side */
-            float wear = kx_noise(u * 48, v * 48, 48, 21) * 0.6f + g * 0.4f;
             float e = fabsf(u - 0.5f);
             float dv = v * 2 - floorf(v * 2);
             bool mid = e < 0.013f && dv > 0.22f && dv < 0.72f;
             bool side = e > 0.434f && e < 0.452f;
-            if ((mid || side) && wear > 0.24f) c = mix(c, line, 0.55f + 0.4f * wear);
+            if (mid || side) {
+                float wear = noise(u * 48, v * 48, 48, 21) * 0.6f + g * 0.4f;
+                if (wear > 0.24f) c = mix(c, line, 0.55f + 0.4f * wear);
+            }
             /* the ground gets in from the sides */
-            float in = kt_smooth(0.455f, 0.5f, e + (kx_fbm(u * 8, v * 8, 8, 33, 3) - 0.5f) * 0.075f);
+            float in = e < 0.41f ? 0 : kt_smooth(0.455f, 0.5f, e + (kx_fbm(u * 8, v * 8, 8, 33, 3) - 0.5f) * 0.075f);
             float sp = kt_smooth(0.66f, 0.80f, kx_fbm(u * 7 + 3, v * 7, 7, 40, 4)) * 0.50f;
             c = mix(c, mul(sand, 0.90f + 0.14f * g2), in > sp ? in : sp);
             o[y * s + x] = pack(c);
         }
 }
 
-static void paint_kerb(uint32_t *o, int s)
+static void paint_kerb(uint32_t *o, int s, int y0, int y1)
 {
     rgb_t a = hex(kt_th->kerb[0]), b = hex(kt_th->kerb[1]);
-    for (int y = 0; y < s; y++)
+    for (int y = y0; y < y1; y++)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = (y + 0.5f) / s;
-            float g = kx_noise(u * 16, v * 16, 16, 3) * 0.6f + hashf(x, y, 8) * 0.4f;
+            float g = noise(u * 16, v * 16, 16, 3) * 0.6f + hashf(x, y, 8) * 0.4f;
             rgb_t c = v < 0.5f ? a : b;
             c = mul(c, 0.88f + 0.16f * g);
             float j = v < 0.5f ? v : v - 0.5f;
@@ -278,17 +332,17 @@ static void paint_kerb(uint32_t *o, int s)
 }
 
 /* planks across (along u), eight in a repeat of v */
-static void paint_wood(uint32_t *o, int s)
+static void paint_wood(uint32_t *o, int s, int y0, int y1)
 {
     const uint32_t *tone = kt_th->wood;
-    for (int y = 0; y < s; y++)
+    for (int y = y0; y < y1; y++)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = (y + 0.5f) / s;
             int p = (int)(v * 8);
             float f = v * 8 - (float)p;
             rgb_t c = hex(tone[hash2(p, 2, 9) & 3]);
             float grain = kx_fbm(u * 4, v * 64, 64, 77, 2);
-            float gr2 = kx_noise(u * 4 + (float)p * 1.7f, f * 5, 0, 50);
+            float gr2 = noise(u * 4 + (float)p * 1.7f, f * 5, 0, 50);
             c = mul(c, 0.78f + 0.22f * grain + 0.16f * gr2);
             if (f < 0.09f) c = mul(c, 0.45f);
             else if (f < 0.17f) c = mul(c, 1.14f);
@@ -299,14 +353,14 @@ static void paint_wood(uint32_t *o, int s)
         }
 }
 
-static void paint_rock(uint32_t *o, int s)
+static void paint_rock(uint32_t *o, int s, int y0, int y1)
 {
     rgb_t a = hex(kt_th->stone[0]), b = hex(kt_th->stone[1]), d = hex(kt_th->stone[2]);
-    for (int y = 0; y < s; y++)
+    for (int y = y0; y < y1; y++)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = (y + 0.5f) / s;
             float wob = kx_fbm(u * 4, v * 4, 4, 60, 3);
-            float st = kx_noise(u * 2, v * 12 + wob * 3, 12, 61);
+            float st = noise(u * 2, v * 12 + wob * 3, 12, 61);
             float n = kx_fbm(u * 8, v * 8, 8, 62, 4);
             rgb_t c = mix(b, a, kt_smooth(0.2f, 0.7f, st * 0.6f + n * 0.5f));
             c = mix(c, d, kt_smooth(0.62f, 0.85f, n) * 0.8f);
@@ -317,9 +371,9 @@ static void paint_rock(uint32_t *o, int s)
 }
 
 /* corrugated iron: sheets of two colours, waves, and rust running down */
-static void paint_sheet(uint32_t *o, int s)
+static void paint_sheet(uint32_t *o, int s, int y0, int y1)
 {
-    for (int y = 0; y < s; y++)
+    for (int y = y0; y < y1; y++)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = (y + 0.5f) / s;
             rgb_t c = hex(kt_th->wall[(int)(u * 2) ^ (int)(v * 2)]);
@@ -333,13 +387,13 @@ static void paint_sheet(uint32_t *o, int s)
 }
 
 /* blocks */
-static void paint_wall(uint32_t *o, int s)
+static void paint_wall(uint32_t *o, int s, int y0, int y1)
 {
     if (kt_th->sheet) {
-        paint_sheet(o, s);
+        paint_sheet(o, s, y0, y1);
         return;
     }
-    for (int y = 0; y < s; y++)
+    for (int y = y0; y < y1; y++)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = (y + 0.5f) / s;
             int row = (int)(v * 6);
@@ -357,9 +411,9 @@ static void paint_wall(uint32_t *o, int s)
         }
 }
 
-static void paint_check(uint32_t *o, int s)
+static void paint_check(uint32_t *o, int s, int y0, int y1)
 {
-    for (int y = 0; y < s; y++)
+    for (int y = y0; y < y1; y++)
         for (int x = 0; x < s; x++) {
             bool w = ((x * 4 / s) + (y * 4 / s)) & 1;
             rgb_t c = w ? hex(0xFBF4E4) : hex(0x2C2A38);
@@ -368,22 +422,22 @@ static void paint_check(uint32_t *o, int s)
 }
 
 /* a board with an arrow head pointing to +u */
-static void paint_arrow(uint32_t *o, int s)
+static void paint_arrow(uint32_t *o, int s, int y0, int y1)
 {
-    for (int y = 0; y < s; y++)
+    for (int y = y0; y < y1; y++)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = fabsf((y + 0.5f) / s - 0.5f);
             float k = u + v * 0.9f;
             rgb_t c = hex(kt_th->board[0]);
             if (k > 0.42f && k < 0.78f && v < 0.40f) c = hex(kt_th->board[1]);
             if (u < 0.04f || u > 0.96f || v > 0.46f) c = hex(0xF6E7C8);
-            o[y * s + x] = pack(mul(c, 0.93f + 0.09f * kx_noise(u * 16, v * 16, 16, 90)));
+            o[y * s + x] = pack(mul(c, 0.93f + 0.09f * noise(u * 16, v * 16, 16, 90)));
         }
 }
 
-static void paint_cloth(uint32_t *o, int s)
+static void paint_cloth(uint32_t *o, int s, int y0, int y1)
 {
-    for (int y = 0; y < s; y++)
+    for (int y = y0; y < y1; y++)
         for (int x = 0; x < s; x++) {
             float u = (x + 0.5f) / s, v = (y + 0.5f) / s;
             rgb_t c = ((int)(u * 4) & 1) ? hex(kt_th->cloth[0]) : hex(kt_th->cloth[1]);
@@ -392,9 +446,9 @@ static void paint_cloth(uint32_t *o, int s)
 }
 
 /* the strip that pushes: waves of light going forward (+v) */
-static void paint_pad(uint32_t *o, int s)
+static void paint_pad(uint32_t *o, int s, int y0, int y1)
 {
-    for (int y = 0; y < s; y++)
+    for (int y = y0; y < y1; y++)
         for (int x = 0; x < s; x++) {
             float u = fabsf((x + 0.5f) / s - 0.5f), v = (y + 0.5f) / s;
             float k = v + u * 0.8f;
@@ -509,14 +563,21 @@ static bool make_ramps(void)
 /* --------------------------------------------------------------------------
  * The sky and the sea
  * -------------------------------------------------------------------------- */
-static bool make_sky(void)
+static void make_sky(int y0, int y1)
 {
-    kx_sky = kt_malloc(KX_SKYW * KX_SKYH * 2);
-    if (!kx_sky) return false;
     static const uint8_t bay[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
     rgb_t low = hex(kt_th->haze), midc = hex(kt_th->mid), top = hex(kt_th->top);
+    /* what a column has the same all the way up */
+    struct { float where[2], isle; } *col = kt_malloc(sizeof *col * KX_SKYW);
+    if (!col) return;
+    for (int x = 0; x < KX_SKYW; x++) {
+        float u = (float)x / KX_SKYW;
+        for (int k = 0; k < 2; k++) col[x].where[k] = noise(u * (k ? 7 : 9), 0.5f, k ? 7 : 9, 210u + (uint32_t)k);
+        float is = noise(u * 18, 0.3f, 18, 230);
+        col[x].isle = kt_th->isle_h * kt_smooth(kt_th->isle_min, 0.95f, is) * (0.7f + 0.6f * noise(u * 90, 0.1f, 90, 231));
+    }
     /* row 0 is the horizon */
-    for (int y = 0; y < KX_SKYH; y++) {
+    for (int y = y0; y < y1; y++) {
         float e = (float)y / (KX_SKYH - 1);
         rgb_t base = e < 0.35f ? mix(low, midc, kt_smooth(0, 0.35f, e)) : mix(midc, top, kt_smooth(0.30f, 1.0f, e));
         for (int x = 0; x < KX_SKYW; x++) {
@@ -525,8 +586,11 @@ static bool make_sky(void)
             float cl = 0, sh = 0;
             for (int k = 0; k < 2; k++) {
                 float foot = k ? 0.50f : 0.16f, hi = k ? 0.34f : 0.26f;
+                float where = col[x].where[k];
+                /* most of the sky is under the clouds' foot, over the tallest
+                 * they can be or between them: there `in` is 0 */
+                if (e <= foot - 0.015f || where <= 0.48f || e > foot + hi * kt_smooth(0.45f, 0.95f, where) * 1.26f) continue;
                 float n = kx_fbm(u * (k ? 14 : 24), e * (k ? 14 : 26), k ? 14 : 24, 200u + (uint32_t)k, 4);
-                float where = kx_noise(u * (k ? 7 : 9), 0.5f, k ? 7 : 9, 210u + (uint32_t)k);
                 float hgt = foot + hi * kt_smooth(0.45f, 0.95f, where) * (0.45f + 0.8f * n);
                 float in = kt_smooth(foot - 0.015f, foot + 0.02f, e) * kt_smooth(0.0f, 0.05f, hgt - e) *
                            kt_smooth(0.48f, 0.60f, where);
@@ -559,7 +623,7 @@ static bool make_sky(void)
             }
             c = mix(c, mix(hex(kt_th->cloud_lo), hex(kt_th->cloud_hi), sh), cl * kt_th->cloud);
             /* what is far away, with the air's colour */
-            float is = kx_noise(u * 18, 0.3f, 18, 230), isl = kt_th->isle_h * kt_smooth(kt_th->isle_min, 0.95f, is) * (0.7f + 0.6f * kx_noise(u * 90, 0.1f, 90, 231));
+            float isl = col[x].isle;
             if (e < isl) c = mix(hex(kt_th->isle), low, 0.30f + 0.3f * (1 - e / (isl + 0.001f)));
             float d = ((float)bay[y & 3][x & 3] / 16 - 0.47f) * 7;
             c.r += d;
@@ -568,7 +632,7 @@ static bool make_sky(void)
             kx_sky[y * KX_SKYW + x] = to565(c);
         }
     }
-    return true;
+    kt_free(col);
 }
 
 static bool make_sea(void)
@@ -612,22 +676,86 @@ static bool make_sea(void)
     return true;
 }
 
-bool kx_init(void)
+/* The whole of it in pieces, for the two cores to take from: the road and the
+ * sky, that are half of the work, by rows */
+static const struct { uint8_t id, wl; void (*fn)(uint32_t *, int, int, int); } PIC[] = {
+    { KX_ROAD, 8, paint_road },   { KX_KERB, 6, paint_kerb },   { KX_WOOD, 7, paint_wood },
+    { KX_ROCK, 7, paint_rock },   { KX_WALL, 7, paint_wall },   { KX_CHECK, 5, paint_check },
+    { KX_ARROW, 6, paint_arrow }, { KX_CLOTH, 5, paint_cloth }, { KX_PAD, 6, paint_pad },
+};
+enum { NPIC = sizeof PIC / sizeof PIC[0], SKY_JOBS = 16, ROAD_JOBS = 16, OTHER_JOBS = 3 };
+typedef struct {
+    int   next, bad, stage;
+    pic_t *pic;                 /* one of each */
+} make_t;
+
+static void make_part(void *arg, int part)
 {
-    static const struct { uint8_t id, wl; void (*fn)(uint32_t *, int); } P[] = {
-        { KX_ROAD, 8, paint_road },   { KX_KERB, 6, paint_kerb },   { KX_WOOD, 7, paint_wood },
-        { KX_ROCK, 7, paint_rock },   { KX_WALL, 7, paint_wall },   { KX_CHECK, 5, paint_check },
-        { KX_ARROW, 6, paint_arrow }, { KX_CLOTH, 5, paint_cloth }, { KX_PAD, 6, paint_pad },
-    };
-    uint32_t *img = kt_malloc(256 * 256 * 4);
-    bool ok = img != NULL;
-    for (unsigned i = 0; ok && i < sizeof P / sizeof P[0]; i++) {
-        P[i].fn(img, SIDE(P[i].wl));
-        ok = tex_make(P[i].id, img, P[i].wl);
+    make_t *M = arg;
+    (void)part;
+    const int side = SIDE(PIC[0].wl);
+    for (;;) {
+        int i = __atomic_fetch_add(&M->next, 1, __ATOMIC_RELAXED);
+        bool ok = true;
+        if (M->stage == 1) {            /* the road's first size, once its colours are known */
+            if (i >= ROAD_JOBS) return;
+            tex_first(PIC[0].id, &M->pic[0], i * side / ROAD_JOBS, (i + 1) * side / ROAD_JOBS);
+            continue;
+        }
+        if (i < NPIC - 1) {
+            pic_t *p = &M->pic[i + 1];
+            int id = PIC[i + 1].id, s = SIDE(PIC[i + 1].wl);
+            PIC[i + 1].fn(p->img, s, 0, s);
+            ok = tex_begin(id, p, PIC[i + 1].wl);
+            if (ok) {
+                tex_first(id, p, 0, s);
+                tex_small(id, p);
+            }
+        } else if ((i -= NPIC - 1) < OTHER_JOBS) {
+            ok = i == 0 ? make_ground() : i == 1 ? make_ramps() : make_sea();
+        } else if ((i -= OTHER_JOBS) < ROAD_JOBS) {
+            PIC[0].fn(M->pic[0].img, side, i * side / ROAD_JOBS, (i + 1) * side / ROAD_JOBS);
+        } else if ((i -= ROAD_JOBS) < SKY_JOBS) {
+            make_sky(i * KX_SKYH / SKY_JOBS, (i + 1) * KX_SKYH / SKY_JOBS);
+        } else {
+            return;
+        }
+        if (!ok) __atomic_store_n(&M->bad, 1, __ATOMIC_RELAXED);
     }
-    kt_free(img);
-    ok = ok && make_ground() && make_ramps() && make_sky() && make_sea();
+}
+
+static void make_both(kt_split_fn split, make_t *M)
+{
+    M->next = 0;
+    if (split && split(make_part, M)) return;
+    make_part(M, 0);
+}
+
+bool kx_init(kt_split_fn split)
+{
+    make_t M = { .pic = kt_calloc(sizeof(pic_t) * NPIC) };
+    kx_sky = kt_calloc(KX_SKYW * KX_SKYH * 2);
+    bool ok = M.pic && kx_sky;
+    for (int i = 0; ok && i < NPIC; i++) ok = (M.pic[i].img = kt_malloc((size_t)4 << (2 * PIC[i].wl))) != NULL;
+    if (ok) {
+        make_both(split, &M);
+        ok = !M.bad && tex_begin(PIC[0].id, &M.pic[0], PIC[0].wl);
+    }
+    if (ok) {
+        M.stage = 1;
+        make_both(split, &M);
+        tex_small(PIC[0].id, &M.pic[0]);
+    }
+    for (int i = 0; M.pic && i < NPIC; i++) kt_free(M.pic[i].img);
+    kt_free(M.pic);
     if (!ok) kx_free();
+    /* a texel is kept as twice its colour's number: its place in a row of
+     * the table, in bytes */
+    for (int i = 0; ok && i < KX_COUNT; i++)
+        for (int m = 0; m < kx_tex[i].nmip; m++) {
+            uint8_t *o = (uint8_t *)kx_tex[i].mip[m];
+            for (int n = 1 << (2 * (kx_tex[i].wl - m)); n > 0; n--, o++) *o = (uint8_t)(*o * 2);
+        }
     return ok;
 }
 
