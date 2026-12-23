@@ -139,6 +139,10 @@ memory is not on any disk.
 - `vga.c`: what the card says it can show is 800x600 always. It said the
   size of the picture at that moment, none yet when the BIOS asks, and the
   BIOS dropped all its VESA modes.
+- `vga.c`: letters loaded into the VGA draw the text screen again. The BIOS
+  clears the screen and then loads them, and a picture taken in between, by
+  the other thread, kept rows of spaces drawn as the graphics that were
+  there: seen on the board on leaving `VIDEO.COM`.
 - `fast/fast_pd.h`: a flag that outlived the PC is now put back.
 - `ne2000.c` is out: no network card, which Windows 95 crashes with.
 - Numbers in `double` and what else the firmware's table lacks are in
@@ -160,7 +164,8 @@ Some 20 s:
 - `SOUND.COM`: the speaker, the AdLib, the Sound Blaster with 8 and with 16
   bits by DMA, each at its pitch;
 - `VIDEO.COM`: modes 13h and 12h, and VESA's 640x480 with 256 colours and
-  with 16 bits, every pixel as it should be.
+  with 16 bits, every pixel as it should be;
+- `FONT.COM`: a letter drawn otherwise shows, with the text unchanged.
 
 On 2026-12-22, all right.
 

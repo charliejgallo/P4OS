@@ -1,5 +1,5 @@
 #!/bin/sh
-# mkcom.sh <sound|video> <OUT.COM>: tools/<it>.S as a DOS program (mingw's gcc)
+# mkcom.sh <sound|video|font> <OUT.COM>: tools/<it>.S as a DOS program (mingw's gcc)
 set -e
 D=$(cd "$(dirname "$0")" && pwd); CC=${CC:-i686-w64-mingw32-gcc}; t=$(mktemp -d)
 $CC -c "$D/$1.S" -o "$t/s.o"

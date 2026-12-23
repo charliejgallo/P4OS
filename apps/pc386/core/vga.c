@@ -151,6 +151,7 @@ struct VGAState {
     int last_gw, last_gh;   /* the graphics picture's size; -1: just cleared */
 #ifndef FULL_UPDATE
     uint16_t last_ch_attr[MAX_TEXT_WIDTH * MAX_TEXT_HEIGHT];
+    volatile uint8_t font_new;  /* P4OS: plane 2 was written since the last text picture */
 #endif
     uint32_t last_width;
     uint32_t last_height;
@@ -858,6 +859,15 @@ static void vga_text_refresh(VGAState *s,
                 width, height);
             s->term_refresh = 0;
         }
+    }
+
+    /* P4OS: other letters: a cell that stays the same looks different. The
+       BIOS clears the screen before it loads them, and a picture taken in
+       between, by the other thread, kept the old memory's drawing of a space.
+       Put back before reading any letter: one that comes later is seen next */
+    if (s->font_new) {
+        s->font_new = 0;
+        full_update = 1;
     }
 
     /* the palette every time: when a full redraw was due already it was
@@ -2420,6 +2430,8 @@ void IRAM_ATTR vga_mem_write(VGAState *s, uint32_t addr, uint8_t val8)
                 return;
             }
             s->vga_ram[addr] = val;
+            if (plane == 2)
+                s->font_new = 1;        /* P4OS, and after the write */
             if (s->vga_text_ops && s->graphic_mode == 1 && !s->term_refresh) {
                 int width = (s->cr[0x01] + 1);
                 uint32_t start_addr = s->cr[0x0d] | (s->cr[0x0c] << 8);
@@ -2508,6 +2520,8 @@ void IRAM_ATTR vga_mem_write(VGAState *s, uint32_t addr, uint8_t val8)
         ((uint32_t *)s->vga_ram)[addr] =
             (((uint32_t *)s->vga_ram)[addr] & ~write_mask) |
             (val & write_mask);
+        if (mask & 4)
+            s->font_new = 1;            /* P4OS */
 #ifdef DEBUG_VGA_MEM
         printf("vga: latch: [0x" TARGET_FMT_plx "] mask=0x%08x val=0x%08x\n",
                addr * 4, write_mask, val);

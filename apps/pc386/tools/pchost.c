@@ -12,11 +12,13 @@
  * (the decoded blocks'), -p 3|4|5 (386, 486, 586), -f (with an x87), -A
  * (with the AdLib), -w <wav> (the sound, into a file), -r <M> (the clock
  * runs with the instructions, M million a second, as on a board that
- * fast: the same every time; 0, the default, is the Mac's own clock).
+ * fast: the same every time; 0, the default, is the Mac's own clock), -u <us>
+ * (the picture brought up to date that often, as the app does).
  *
  * Commands, in order: f<ms> run that long; t<text> type (\n Enter); k<hex>
  * a key (Linux codes, as ps2_put_keycode); K<hex>+<hex> together; s<bmp>
- * the screen; v the text screen as text; m<dx>,<dy>,<buttons> the mouse;
+ * the screen; c the picture kept up to date (see -u) against one drawn
+ * whole; v the text screen as text; m<dx>,<dy>,<buttons> the mouse;
  * w<text> run until the text is on the screen (60 s of the PC at most);
  * A<img> another floppy; D<iso> another CD; R the reset button; o off and on
  * again; i the instructions so far, their rate and the disks' bytes;
@@ -60,6 +62,19 @@ void p3c_hook_debug(int c)
     if (s_test && p3c_test_line(c, l, sizeof l)) printf("%s\n", l);
 }
 
+static uint64_t s_upd;
+/* the picture kept up to date, as the app keeps it */
+static uint16_t s_kept[P3C_MAX_W * P3C_MAX_H];
+static int s_kw, s_kh;
+static void update(void)
+{
+    int w = s_kw, h = s_kh;
+    p3c_draw_size(&w, &h);
+    p3c_draw(s_kept, w, h, w != s_kw || h != s_kh);
+    s_kw = w;
+    s_kh = h;
+}
+
 static bool step(void)
 {
     static uint64_t snd;
@@ -75,6 +90,11 @@ static bool step(void)
         p3c_sound(b, 441);
         if (s_wav) { fwrite(b, 2, 441, s_wav); s_wav_n += 882; }
         p3c_flush_idle(500);
+    }
+    static uint64_t upd;
+    if (s_upd && t - upd >= s_upd) {
+        upd = t;
+        update();
     }
     return true;
 }
@@ -114,6 +134,18 @@ static void shot(const char *path)
     }
     fclose(f);
     printf("%s: %d x %d\n", path, w, h);
+}
+
+/* and against the same drawn whole */
+static void compare(void)
+{
+    int bad = 0;
+    update();
+    memcpy(s_fb, s_kept, sizeof s_fb);
+    p3c_draw(s_kept, s_kw, s_kh, true);
+    for (int i = 0; i < s_kw * s_kh; i++) bad += s_fb[i] != s_kept[i];
+    printf("compared %dx%d: %d pixels wrong\n", s_kw, s_kh, bad);
+    if (bad) s_ret = 1;
 }
 
 /* a US keyboard, as set 1's scancodes */
@@ -184,6 +216,7 @@ static void command(const char *s)
         break;
     }
     case 's': shot(s + 1); break;
+    case 'c': compare(); break;
     case 'v': p3c_text(scr, sizeof scr); printf("%s", scr); break;
     case 'm': {
         int x = 0, y = 0, b = 0;
@@ -266,6 +299,7 @@ int main(int argc, char **argv)
         case 'A': cf.adlib = true; break;
         case 'w': s_wav = fopen(argv[++i], "wb"); if (s_wav) fseek(s_wav, 44, SEEK_SET); break;
         case 'r': s_rate = atof(argv[++i]); break;
+        case 'u': s_upd = (uint64_t)atoi(argv[++i]); break;
         default: fprintf(stderr, "?%s\n", argv[i]); return 1;
         }
     }
