@@ -27,6 +27,10 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       sin emparejar de nuevo, y listo en 1,1 s desde que apareció. Apareció a
       los 98,7 s de prendida (la placa lo esperaba desde los 4,8): dormido,
       parece, hasta que lo movieron.
+- [x] **Ir y volver entre la Mac y la placa** con el botón de canal del mouse
+      (el usuario: "funcionó de una"): media hora en la Mac, y al volver
+      cifrado en 0,1 s y listo en 0,22 desde que conectó, porque la placa ya
+      tenía guardada su tabla (la vez anterior, 1,1 s).
 - [ ] Ese mouse, que vuelva después de dormirse con la placa prendida; y con
       el iPhone conectado además (son los tres enlaces del C6).
 - [ ] Un teclado o mouse USB, igual que antes (el lector es el mismo).
