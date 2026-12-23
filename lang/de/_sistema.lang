@@ -10806,8 +10806,9 @@ Llamadas perdidas	Verpasste Anrufe
 #: components/aos_apps/_pending/aos_app_settings.c:1648
 Buzon de voz	Mailbox
 
+#: apps/agenda  (nombre de app)
 #: components/aos_apps/_pending/aos_app_settings.c:1650
-Agenda	Kalender
+Agenda	Agenda
 
 #: components/aos_apps/_pending/aos_app_settings.c:1651
 #: apps/correo  (nombre de app)
