@@ -1,0 +1,832 @@
+# amoledos-lang 1   es -> pt
+# aos.github.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/github/main/gh_scr_conf.c:51
+Falta escribir el token	Falta escrever o token
+
+#: apps/github/main/gh_scr_conf.c:56
+Eso no es un token de GitHub: empiezan con github_pat_ o ghp_	Isso não é um token do GitHub: eles começam com github_pat_ ou ghp_
+
+#: apps/github/main/gh_scr_conf.c:80
+Quitar el token	Remover o token
+
+#: apps/github/main/gh_scr_conf.c:80
+Se borra de la placa. En GitHub sigue existiendo: si no lo vas a usar más, conviene revocarlo allá.	Ele é apagado da placa. No GitHub continua existindo: se não for mais usar, convém revogá-lo lá.
+
+#: apps/github/main/gh_scr_conf.c:80
+#: apps/github/main/gh_scr_conf.c:171
+Quitar	Remover
+
+#: apps/github/main/gh_scr_conf.c:123
+Se borró lo guardado	O que estava guardado foi apagado
+
+#: apps/github/main/gh_scr_conf.c:143
+Ajustes	Ajustes
+
+#: apps/github/main/gh_scr_conf.c:146
+Token de tu cuenta	Token da sua conta
+
+#: apps/github/main/gh_scr_conf.c:150
+Sin token se ve todo lo público. Hace falta uno para lo privado, los registros de Actions, las notificaciones y para escribir.	Sem token se vê tudo o que é público. É preciso um para o que é privado, os registros do Actions, as notificações e para escrever.
+
+#: apps/github/main/gh_scr_conf.c:152
+de grano fino	granular
+
+#: apps/github/main/gh_scr_conf.c:152
+clásico	clássico
+
+#: apps/github/main/gh_scr_conf.c:152
+de otro tipo	de outro tipo
+
+#: apps/github/main/gh_scr_conf.c:153
+Hay uno cargado, %s, de %s.	Há um salvo, %s, de %s.
+
+#: apps/github/main/gh_scr_conf.c:154
+Hay uno cargado, %s.	Há um salvo, %s.
+
+#: apps/github/main/gh_scr_conf.c:159
+Los clásicos valen para todos tus repositorios. Uno de grano fino se puede limitar a unos pocos.	Os clássicos valem para todos os seus repositórios. Um granular pode ser limitado a alguns.
+
+#: apps/github/main/gh_scr_conf.c:161
+Otro token, en lugar de ese	Outro token, no lugar desse
+
+#: apps/github/main/gh_scr_conf.c:161
+github_pat_...	github_pat_...
+
+#: apps/github/main/gh_scr_conf.c:170
+Guardar	Salvar
+
+#: apps/github/main/gh_scr_conf.c:172
+Crear uno	Criar um
+
+#: apps/github/main/gh_scr_conf.c:173
+Es largo para escribirlo acá: en la página del portal se puede pegar. Queda en la placa, no se vuelve a mostrar, y sólo viaja a api.github.com.	É longo para digitar aqui: na página do portal dá para colar. Fica na placa, não volta a ser mostrado e só viaja para api.github.com.
+
+#: apps/github/main/gh_scr_conf.c:180
+Qué permisos darle	Que permissões dar
+
+#: apps/github/main/gh_scr_conf.c:183
+Uno de grano fino, sólo con los repositorios que quieras ver acá. Con todo en «Read-only» alcanza para leer, y la aplicación no puede cambiar nada aunque quiera.	Um granular, só com os repositórios que você quer ver aqui. Com tudo em «Read-only» basta para ler, e o app não pode mudar nada nem que queira.
+
+#: apps/github/main/gh_scr_conf.c:185
+Lo pone GitHub solo: ver que el repositorio existe.	O GitHub põe sozinho: ver que o repositório existe.
+
+#: apps/github/main/gh_scr_conf.c:186
+El código, los commits, las ramas y las releases.	O código, os commits, os branches e as releases.
+
+#: apps/github/main/gh_scr_conf.c:187
+Leerlos. Con «Read and write» se puede comentar, abrir, cerrar y reabrir.	Ler. Com «Read and write» dá para comentar, abrir, fechar e reabrir.
+
+#: apps/github/main/gh_scr_conf.c:188
+Leerlos. Con «Read and write» se puede comentar y cerrar.	Ler. Com «Read and write» dá para comentar e fechar.
+
+#: apps/github/main/gh_scr_conf.c:189
+Las corridas y sus registros. Con «Read and write» se puede relanzar.	As execuções e seus registros. Com «Read and write» dá para executar de novo.
+
+#: apps/github/main/gh_scr_conf.c:190
+#: apps/github/main/gh_scr_home.c:166
+#: apps/github/main/gh_scr_list.c:461
+Notificaciones	Notificações
+
+#: apps/github/main/gh_scr_conf.c:190
+GitHub no las da con los de grano fino: piden uno clásico, con «notifications» solamente.	O GitHub não as dá aos granulares: é preciso um clássico, só com «notifications».
+
+#: apps/github/main/gh_scr_conf.c:193
+Avisos con la aplicación cerrada	Avisos com o app fechado
+
+#: apps/github/main/gh_scr_conf.c:195
+Sólo de los favoritos que elijas, desde sus tres puntos en la pantalla de inicio.	Só dos favoritos que você escolher, nos três pontos deles na tela de início.
+
+#: apps/github/main/gh_scr_conf.c:196
+Una corrida falló	Uma execução falhou
+
+#: apps/github/main/gh_scr_conf.c:197
+Una corrida terminó bien	Uma execução terminou bem
+
+#: apps/github/main/gh_scr_conf.c:198
+Salió una release	Saiu uma release
+
+#: apps/github/main/gh_scr_conf.c:199
+Una notificación de tu cuenta	Uma notificação da sua conta
+
+#: apps/github/main/gh_scr_conf.c:203
+Cada %d min	A cada %d min
+
+#: apps/github/main/gh_scr_conf.c:211
+Mira %d favoritos cada %d min: más seguido se comería las consultas de la hora. Última vez: %s.	Olha %d favoritos a cada %d min: mais vezes gastaria as consultas da hora. Última vez: %s.
+
+#: apps/github/main/gh_scr_conf.c:212
+Mira %d favoritos cada %d min. Última vez: %s.	Olha %d favoritos a cada %d min. Última vez: %s.
+
+#: apps/github/main/gh_scr_conf.c:216
+Empezar a mirar al prender la placa	Começar a olhar ao ligar a placa
+
+#: apps/github/main/gh_scr_conf.c:218
+Lo demás	O resto
+
+#: apps/github/main/gh_scr_conf.c:220
+Mostrar las imágenes de los textos	Mostrar as imagens dos textos
+
+#: apps/github/main/gh_scr_conf.c:221
+Se piden al servidor donde estén, que puede no ser GitHub y ve tu dirección de internet.	São pedidas ao servidor onde estiverem, que pode não ser o GitHub e vê o seu endereço de internet.
+
+#: apps/github/main/gh_scr_conf.c:222
+Borrar lo guardado	Apagar o que está guardado
+
+#: apps/github/main/gh_scr_conf.c:223
+Las páginas públicas ya vistas, para no pedirlas de nuevo. Lo que se lee con el token no se guarda en la tarjeta.	As páginas públicas já vistas, para não pedi-las de novo. O que é lido com o token não fica no cartão.
+
+#: apps/github/main/gh_scr_conf.c:226
+Esta aplicación no es de GitHub ni tiene relación con esa empresa: usa su API pública. GitHub es una marca de GitHub, Inc.	Este app não é do GitHub nem tem relação com essa empresa: usa a API pública dela. GitHub é uma marca da GitHub, Inc.
+
+#: apps/github/main/gh_scr_home.c:63
+Falta elegir de qué avisar, en Ajustes	Falta escolher do que avisar, em Ajustes
+
+#: apps/github/main/gh_scr_home.c:80
+No avisar más de este	Não avisar mais deste
+
+#: apps/github/main/gh_scr_home.c:80
+Avisar de este	Avisar deste
+
+#: apps/github/main/gh_scr_home.c:80
+Subir	Subir
+
+#: apps/github/main/gh_scr_home.c:80
+#: apps/github/main/gh_scr_run.c:677
+Bajar	Descer
+
+#: apps/github/main/gh_scr_home.c:80
+!Quitar de favoritos	!Remover dos favoritos
+
+#: apps/github/main/gh_scr_home.c:100
+Con token: 5000 consultas por hora	Com token: 5000 consultas por hora
+
+#: apps/github/main/gh_scr_home.c:100
+Sin cuenta: 60 consultas por hora	Sem conta: 60 consultas por hora
+
+#: apps/github/main/gh_scr_home.c:103
+Quedan %d de %d consultas hasta las %s	Restam %d de %d consultas até as %s
+
+#: apps/github/main/gh_scr_home.c:104
+Quedan %d de %d consultas	Restam %d de %d consultas
+
+#: apps/github/main/gh_scr_home.c:144
+dueño/nombre, o qué buscar	dono/nome, ou o que buscar
+
+#: apps/github/main/gh_scr_home.c:162
+GitHub no acepta el token cargado: puede estar vencido. Se cambia en Ajustes.	O GitHub não aceita o token salvo: pode ter vencido. Troque em Ajustes.
+
+#: apps/github/main/gh_scr_home.c:163
+Mis repositorios (%s)	Meus repositórios (%s)
+
+#: apps/github/main/gh_scr_home.c:164
+#: apps/github/main/gh_scr_list.c:459
+Mis repositorios	Meus repositórios
+
+#: apps/github/main/gh_scr_home.c:169
+Favoritos	Favoritos
+
+#: apps/github/main/gh_scr_home.c:175
+Abiertos hace poco	Abertos há pouco
+
+#: apps/github/main/gh_scr_home.c:181
+Repositorios de GitHub, en la placa	Repositórios do GitHub, na placa
+
+#: apps/github/main/gh_scr_home.c:182
+Escribí arriba el dueño y el nombre de un repositorio público, como están en su dirección, o palabras para buscarlo. No hace falta una cuenta. Los que marques con la estrella quedan en esta pantalla.	Digite acima o dono e o nome de um repositório público, como estão no endereço, ou palavras para buscá-lo. Não precisa de conta. Os que você marcar com a estrela ficam nesta tela.
+
+#: apps/github/main/gh_scr_home.c:184
+Esta aplicación no es de GitHub ni tiene relación con esa empresa.	Este app não é do GitHub nem tem relação com essa empresa.
+
+#: apps/github/main/gh_scr_item.c:102
+Hecho	Pronto
+
+#: apps/github/main/gh_scr_item.c:184
+cerrarlo	fechá-lo
+
+#: apps/github/main/gh_scr_item.c:184
+reabrirlo	reabri-lo
+
+#: apps/github/main/gh_scr_item.c:188
+Cerrar el pull request #%d sin incorporarlo	Fechar o pull request #%d sem incorporá-lo
+
+#: apps/github/main/gh_scr_item.c:188
+Cerrar el issue #%d	Fechar o issue #%d
+
+#: apps/github/main/gh_scr_item.c:188
+Reabrir #%d	Reabrir #%d
+
+#: apps/github/main/gh_scr_item.c:196
+comentar	comentar
+
+#: apps/github/main/gh_scr_item.c:213
+dueño	dono
+
+#: apps/github/main/gh_scr_item.c:213
+del proyecto	do projeto
+
+#: apps/github/main/gh_scr_item.c:261
+Sin descripción.	Sem descrição.
+
+#: apps/github/main/gh_scr_item.c:269
+#: apps/github/main/gh_scr_list.c:516
+Traer más	Trazer mais
+
+#: apps/github/main/gh_scr_item.c:270
+La conversación está cerrada con llave: sólo comentan los del proyecto.	A conversa está trancada: só quem é do projeto comenta.
+
+#: apps/github/main/gh_scr_item.c:276
+#: apps/github/main/gh_scr_item.c:561
+#: apps/github/main/gh_scr_run.c:227
+Mandando...	Enviando...
+
+#: apps/github/main/gh_scr_item.c:280
+#: apps/github/main/gh_scr_item.c:544
+Comentar	Comentar
+
+#: apps/github/main/gh_scr_item.c:281
+#: apps/github/main/gh_ui.c:759
+Cerrar	Fechar
+
+#: apps/github/main/gh_scr_item.c:281
+Reabrir	Reabrir
+
+#: apps/github/main/gh_scr_item.c:296
+Lo aprobó	Aprovou
+
+#: apps/github/main/gh_scr_item.c:296
+Pidió cambios	Pediu mudanças
+
+#: apps/github/main/gh_scr_item.c:297
+Revisión descartada	Revisão descartada
+
+#: apps/github/main/gh_scr_item.c:297
+Sin mandar	Não enviada
+
+#: apps/github/main/gh_scr_item.c:297
+Comentó	Comentou
+
+#: apps/github/main/gh_scr_item.c:304
+Nadie lo revisó todavía.	Ninguém revisou ainda.
+
+#: apps/github/main/gh_scr_item.c:307
+Sobre el código	Sobre o código
+
+#: apps/github/main/gh_scr_item.c:313
+%.390s, línea %d	%.390s, linha %d
+
+#: apps/github/main/gh_scr_item.c:349
+incorporado	incorporado
+
+#: apps/github/main/gh_scr_item.c:349
+cerrado	fechado
+
+#: apps/github/main/gh_scr_item.c:349
+#: apps/github/main/gh_scr_list.c:280
+borrador	rascunho
+
+#: apps/github/main/gh_scr_item.c:349
+abierto	aberto
+
+#: apps/github/main/gh_scr_item.c:358
+A cargo de %.200s	A cargo de %.200s
+
+#: apps/github/main/gh_scr_item.c:363
+Hito: %.200s	Marco: %.200s
+
+#: apps/github/main/gh_scr_item.c:370
+De %.120s a %.120s	De %.120s para %.120s
+
+#: apps/github/main/gh_scr_item.c:377
+choca con la rama de destino	conflita com o branch de destino
+
+#: apps/github/main/gh_scr_item.c:380
+Conversación	Conversa
+
+#: apps/github/main/gh_scr_item.c:382
+Cambios (%s)	Mudanças (%s)
+
+#: apps/github/main/gh_scr_item.c:382
+Cambios	Mudanças
+
+#: apps/github/main/gh_scr_item.c:384
+Revisiones	Revisões
+
+#: apps/github/main/gh_scr_item.c:390
+Son los primeros 100: el resto se ve en la página de GitHub.	São os primeiros 100: o resto está na página do GitHub.
+
+#: apps/github/main/gh_scr_item.c:495
+Falta escribir el comentario	Falta escrever o comentário
+
+#: apps/github/main/gh_scr_item.c:495
+Falta el título	Falta o título
+
+#: apps/github/main/gh_scr_item.c:500
+Comentar en %s #%d	Comentar em %s #%d
+
+#: apps/github/main/gh_scr_item.c:501
+Abrir un issue en %s	Abrir um issue em %s
+
+#: apps/github/main/gh_scr_item.c:516
+Comentario mandado	Comentário enviado
+
+#: apps/github/main/gh_scr_item.c:516
+Issue abierto	Issue aberto
+
+#: apps/github/main/gh_scr_item.c:537
+Se está mandando. Si salís ahora no vas a ver si llegó.	Está sendo enviado. Se sair agora, não vai ver se chegou.
+
+#: apps/github/main/gh_scr_item.c:537
+Lo que escribiste no se mandó y se pierde.	O que você escreveu não foi enviado e se perde.
+
+#: apps/github/main/gh_scr_item.c:537
+Salir igual	Sair assim mesmo
+
+#: apps/github/main/gh_scr_item.c:544
+Issue nuevo	Novo issue
+
+#: apps/github/main/gh_scr_item.c:553
+Título	Título
+
+#: apps/github/main/gh_scr_item.c:557
+El comentario, en Markdown	O comentário, em Markdown
+
+#: apps/github/main/gh_scr_item.c:557
+Qué pasa, en Markdown	O que acontece, em Markdown
+
+#: apps/github/main/gh_scr_item.c:562
+#: apps/github/main/gh_ui.c:738
+Mandar	Enviar
+
+#: apps/github/main/gh_scr_item.c:563
+Antes de mandarlo se muestra qué sale y a dónde.	Antes de enviar, você vê o que sai e para onde.
+
+#: apps/github/main/gh_scr_list.c:279
+#: apps/github/main/gh_scr_run.c:728
+previa	prévia
+
+#: apps/github/main/gh_scr_list.c:283
+%.60s  \xC2\xB7  %s  \xC2\xB7  %d archivo	%.60s  \xC2\xB7  %s  \xC2\xB7  %d arquivo
+
+#: apps/github/main/gh_scr_list.c:283
+%.60s  \xC2\xB7  %s  \xC2\xB7  %d archivos	%.60s  \xC2\xB7  %s  \xC2\xB7  %d arquivos
+
+#: apps/github/main/gh_scr_list.c:304
+piden tu revisión	pedem a sua revisão
+
+#: apps/github/main/gh_scr_list.c:304
+te mencionaron	mencionaram você
+
+#: apps/github/main/gh_scr_list.c:305
+te lo asignaron	atribuído a você
+
+#: apps/github/main/gh_scr_list.c:305
+#: apps/github/main/gh_scr_list.c:460
+#: apps/github/main/gh_scr_repo.c:165
+Actions	Actions
+
+#: apps/github/main/gh_scr_list.c:306
+es tuyo	é seu
+
+#: apps/github/main/gh_scr_list.c:306
+comentaste	você comentou
+
+#: apps/github/main/gh_scr_list.c:340
+#: apps/github/main/gh_scr_list.c:383
+Marcar como leída	Marcar como lida
+
+#: apps/github/main/gh_scr_list.c:383
+Abrir	Abrir
+
+#: apps/github/main/gh_scr_list.c:418
+Todas las etiquetas	Todas as etiquetas
+
+#: apps/github/main/gh_scr_list.c:420
+Sólo con la etiqueta	Só com a etiqueta
+
+#: apps/github/main/gh_scr_list.c:437
+abrir un issue	abrir um issue
+
+#: apps/github/main/gh_scr_list.c:444
+Marcar todas como leídas	Marcar todas como lidas
+
+#: apps/github/main/gh_scr_list.c:453
+Etiqueta	Etiqueta
+
+#: apps/github/main/gh_scr_list.c:459
+Repositorios	Repositórios
+
+#: apps/github/main/gh_scr_list.c:459
+#: apps/github/main/gh_scr_repo.c:163
+#: apps/github/main/gh_scr_run.c:748
+Archivos	Arquivos
+
+#: apps/github/main/gh_scr_list.c:459
+#: apps/github/main/gh_scr_repo.c:163
+Commits	Commits
+
+#: apps/github/main/gh_scr_list.c:460
+#: apps/github/main/gh_scr_repo.c:164
+Issues	Issues
+
+#: apps/github/main/gh_scr_list.c:460
+#: apps/github/main/gh_scr_repo.c:164
+Pull requests	Pull requests
+
+#: apps/github/main/gh_scr_list.c:460
+#: apps/github/main/gh_scr_repo.c:165
+Releases	Releases
+
+#: apps/github/main/gh_scr_list.c:461
+Elegir rama	Escolher branch
+
+#: apps/github/main/gh_scr_list.c:479
+Abiertos	Abertos
+
+#: apps/github/main/gh_scr_list.c:479
+Cerrados	Fechados
+
+#: apps/github/main/gh_scr_list.c:479
+Todos	Todos
+
+#: apps/github/main/gh_scr_list.c:480
+#: apps/github/main/gh_scr_list.c:481
+Todas	Todas
+
+#: apps/github/main/gh_scr_list.c:480
+Fallidas	Com falha
+
+#: apps/github/main/gh_scr_list.c:480
+En curso	Em curso
+
+#: apps/github/main/gh_scr_list.c:480
+Buenas	Boas
+
+#: apps/github/main/gh_scr_list.c:481
+Sin leer	Não lidas
+
+#: apps/github/main/gh_scr_list.c:484
+Rama: %.100s	Branch: %.100s
+
+#: apps/github/main/gh_scr_list.c:484
+la principal	o principal
+
+#: apps/github/main/gh_scr_list.c:503
+GitHub no deja leer las notificaciones con un token de grano fino. Hace falta uno clásico con el permiso «notifications».	O GitHub não deixa ler as notificações com um token granular. É preciso um clássico com a permissão «notifications».
+
+#: apps/github/main/gh_scr_list.c:509
+No hay nada sin leer.	Nada por ler.
+
+#: apps/github/main/gh_scr_list.c:509
+Ningún repositorio con esas palabras.	Nenhum repositório com essas palavras.
+
+#: apps/github/main/gh_scr_list.c:510
+No hay corridas así.	Nenhuma execução assim.
+
+#: apps/github/main/gh_scr_list.c:510
+No publicó ninguna.	Não publicou nenhuma.
+
+#: apps/github/main/gh_scr_list.c:510
+No hay nada.	Não há nada.
+
+#: apps/github/main/gh_scr_list.c:519
+Hay más, pero la lista ya es muy larga: conviene filtrarla.	Há mais, mas a lista já é muito longa: convém filtrar.
+
+#: apps/github/main/gh_scr_repo.c:69
+No entran más favoritos	Não cabem mais favoritos
+
+#: apps/github/main/gh_scr_repo.c:70
+En favoritos, sólo en esta placa	Nos favoritos, só nesta placa
+
+#: apps/github/main/gh_scr_repo.c:70
+Fuera de favoritos	Fora dos favoritos
+
+#: apps/github/main/gh_scr_repo.c:128
+privado	privado
+
+#: apps/github/main/gh_scr_repo.c:132
+%s copias	%s forks
+
+#: apps/github/main/gh_scr_repo.c:145
+Archivado por su dueño: ya no recibe cambios.	Arquivado pelo dono: não recebe mais mudanças.
+
+#: apps/github/main/gh_scr_repo.c:190
+No tiene README.	Não tem README.
+
+#: apps/github/main/gh_scr_repo.c:303
+%s  \xC2\xB7  %s  \xC2\xB7  %d líneas	%s  \xC2\xB7  %s  \xC2\xB7  %d linhas
+
+#: apps/github/main/gh_scr_repo.c:323
+No es texto	Não é texto
+
+#: apps/github/main/gh_scr_repo.c:324
+Es un archivo binario de %s: acá no hay cómo mostrarlo.	É um arquivo binário de %s: aqui não há como mostrá-lo.
+
+#: apps/github/main/gh_scr_repo.c:380
+antes %.390s	antes %.390s
+
+#: apps/github/main/gh_scr_repo.c:383
+nuevo	novo
+
+#: apps/github/main/gh_scr_repo.c:385
+borrado	apagado
+
+#: apps/github/main/gh_scr_repo.c:387
+sin texto que comparar	sem texto para comparar
+
+#: apps/github/main/gh_scr_repo.c:458
+%d archivo	%d arquivo
+
+#: apps/github/main/gh_scr_repo.c:458
+%d archivos	%d arquivos
+
+#: apps/github/main/gh_scr_repo.c:464
+El anterior	O anterior
+
+#: apps/github/main/gh_scr_repo.c:466
+GitHub manda hasta 300 archivos por vez: puede haber más.	O GitHub manda até 300 arquivos por vez: pode haver mais.
+
+#: apps/github/main/gh_scr_repo.c:503
+GitHub no manda el detalle de este archivo: es binario, sólo cambió de nombre, o el cambio es demasiado grande.	O GitHub não manda o detalhe deste arquivo: é binário, só mudou de nome, ou a mudança é grande demais.
+
+#: apps/github/main/gh_scr_run.c:78
+Relanzada	Executando de novo
+
+#: apps/github/main/gh_scr_run.c:138
+relanzar una corrida	executar de novo
+
+#: apps/github/main/gh_scr_run.c:142
+Relanzar los trabajos que fallaron	Executar de novo os jobs que falharam
+
+#: apps/github/main/gh_scr_run.c:142
+Relanzar la corrida entera	Executar tudo de novo
+
+#: apps/github/main/gh_scr_run.c:165
+GitHub da el registro cuando el trabajo termina	O GitHub dá o registro quando o job termina
+
+#: apps/github/main/gh_scr_run.c:193
+Corrida	Execução
+
+#: apps/github/main/gh_scr_run.c:213
+Intento %d	Tentativa %d
+
+#: apps/github/main/gh_scr_run.c:218
+En curso. Quedan pocas consultas: se actualiza sólo a pedido.	Em curso. Restam poucas consultas: só atualiza quando você pede.
+
+#: apps/github/main/gh_scr_run.c:219
+En curso. Sin token se mira cada dos minutos, para no gastar las consultas de la hora.	Em curso. Sem token, olha a cada dois minutos, para não gastar as consultas da hora.
+
+#: apps/github/main/gh_scr_run.c:219
+En curso: se actualiza sola.	Em curso: atualiza sozinha.
+
+#: apps/github/main/gh_scr_run.c:225
+Ver el commit	Ver o commit
+
+#: apps/github/main/gh_scr_run.c:229
+Relanzar	Executar de novo
+
+#: apps/github/main/gh_scr_run.c:230
+Relanzar lo que falló	Repetir o que falhou
+
+#: apps/github/main/gh_scr_run.c:272
+El registro entero	O registro inteiro
+
+#: apps/github/main/gh_scr_run.c:275
+Todavía no tiene trabajos.	Ainda não tem jobs.
+
+#: apps/github/main/gh_scr_run.c:400
+1 línea	1 linha
+
+#: apps/github/main/gh_scr_run.c:401
+El registro entero: el paso no dejó nada  \xC2\xB7  %d líneas	O registro inteiro: a etapa não deixou nada  \xC2\xB7  %d linhas
+
+#: apps/github/main/gh_scr_run.c:401
+%d líneas, las últimas	%d linhas, as últimas
+
+#: apps/github/main/gh_scr_run.c:401
+%d líneas	%d linhas
+
+#: apps/github/main/gh_scr_run.c:406
+El paso	A etapa
+
+#: apps/github/main/gh_scr_run.c:406
+Todo	Tudo
+
+#: apps/github/main/gh_scr_run.c:422
+El registro viene entero, con lo de todos los pasos: puede tardar.	O registro vem inteiro, com todas as etapas: pode demorar.
+
+#: apps/github/main/gh_scr_run.c:426
+GitHub no da los registros sin una cuenta, ni siquiera los de un repositorio público. Alcanza un token de sólo lectura.	O GitHub não dá os registros sem uma conta, nem os de um repositório público. Basta um token só de leitura.
+
+#: apps/github/main/gh_scr_run.c:427
+GitHub borra los registros con el tiempo: a los 90 días, si el dueño no puso otro plazo.	O GitHub apaga os registros com o tempo: em 90 dias, se o dono não pôs outro prazo.
+
+#: apps/github/main/gh_scr_run.c:493
+Cancelada. Lo que llegó queda en la tarjeta: si la pedís de nuevo, sigue desde ahí.	Cancelada. O que chegou fica no cartão: se pedir de novo, continua daí.
+
+#: apps/github/main/gh_scr_run.c:500
+La dirección no sirve.	O endereço não serve.
+
+#: apps/github/main/gh_scr_run.c:500
+No se pudo empezar: puede haber otras descargas en marcha.	Não foi possível começar: pode haver outros downloads em andamento.
+
+#: apps/github/main/gh_scr_run.c:550
+%s ya está en la tarjeta	%s já está no cartão
+
+#: apps/github/main/gh_scr_run.c:558
+No se pudo escribir en la tarjeta: puede estar llena.	Não foi possível gravar no cartão: pode estar cheio.
+
+#: apps/github/main/gh_scr_run.c:560
+Lo que llegó no es lo que GitHub publicó: se borró.	O que chegou não é o que o GitHub publicou: foi apagado.
+
+#: apps/github/main/gh_scr_run.c:561
+La descarga manda a una dirección que no se sigue: no se bajó nada.	O download leva a um endereço que não é seguido: nada foi baixado.
+
+#: apps/github/main/gh_scr_run.c:562
+El archivo ya no está donde GitHub dice (404).	O arquivo não está mais onde o GitHub diz (404).
+
+#: apps/github/main/gh_scr_run.c:564
+La dirección de la descarga venció: pedila de nuevo y sigue desde donde quedó.	O endereço do download venceu: peça de novo e continua de onde parou.
+
+#: apps/github/main/gh_scr_run.c:565
+Se cortó (%d). Pedila de nuevo y sigue desde donde quedó.	Foi interrompido (%d). Peça de novo e continua de onde parou.
+
+#: apps/github/main/gh_scr_run.c:663
+Hay otra descarga en marcha	Há outro download em andamento
+
+#: apps/github/main/gh_scr_run.c:674
+Archivo: %s\nTamaño: %s\nDe: GitHub, %s\nA la tarjeta: descargas/%s\n%s%s	Arquivo: %s\nTamanho: %s\nDe: GitHub, %s\nNo cartão: descargas/%s\n%s%s
+
+#: apps/github/main/gh_scr_run.c:675
+Al terminar se compara con la huella que publicó GitHub.	Ao terminar, é comparado com o hash que o GitHub publicou.
+
+#: apps/github/main/gh_scr_run.c:675
+GitHub no publicó su huella: sólo se compara el tamaño.	O GitHub não publicou o hash: só se compara o tamanho.
+
+#: apps/github/main/gh_scr_run.c:676
+\nYa hay uno con ese nombre: se reemplaza.	\nJá há um com esse nome: é substituído.
+
+#: apps/github/main/gh_scr_run.c:677
+Bajar a la tarjeta	Baixar para o cartão
+
+#: apps/github/main/gh_scr_run.c:692
+Preguntando dónde está...	Perguntando onde está...
+
+#: apps/github/main/gh_scr_run.c:693
+Comprobando que llegó bien...	Conferindo se chegou bem...
+
+#: apps/github/main/gh_scr_run.c:694
+%s de %s  \xC2\xB7  %d KB/s	%s de %s  \xC2\xB7  %d KB/s
+
+#: apps/github/main/gh_scr_run.c:695
+En la tarjeta: descargas/%s	No cartão: descargas/%s
+
+#: apps/github/main/gh_scr_run.c:736
+#: apps/github/main/gh_ui.c:711
+#: apps/github/main/gh_ui.c:739
+Cancelar	Cancelar
+
+#: apps/github/main/gh_scr_run.c:762
+%s  \xC2\xB7  bajado %s veces	%s  \xC2\xB7  baixado %s vezes
+
+#: apps/github/main/gh_ui.c:305
+Pidiendo...	Pedindo...
+
+#: apps/github/main/gh_ui.c:331
+Se renuevan a las %s.	Renovam às %s.
+
+#: apps/github/main/gh_ui.c:334
+GitHub deja hacer 5000 consultas por hora con un token.	O GitHub permite 5000 consultas por hora com um token.
+
+#: apps/github/main/gh_ui.c:335
+Sin cuenta, GitHub deja hacer 60 consultas por hora desde cada conexión a internet, compartidas entre todos los que la usan. Lo que ya abriste se puede seguir leyendo. Con un token son 5000.	Sem conta, o GitHub permite 60 consultas por hora de cada conexão à internet, divididas entre todos os que a usam. O que você já abriu continua legível. Com um token são 5000.
+
+#: apps/github/main/gh_ui.c:339
+GitHub pide esperar %d s.	O GitHub pede para esperar %d s.
+
+#: apps/github/main/gh_ui.c:342
+Si es privado, GitHub contesta lo mismo: para verlo hace falta un token con permiso.	Se for privado, o GitHub responde o mesmo: para vê-lo é preciso um token com permissão.
+
+#: apps/github/main/gh_ui.c:352
+Reintentar	Tentar de novo
+
+#: apps/github/main/gh_ui.c:354
+Token	Token
+
+#: apps/github/main/gh_ui.c:362
+Esto es de %s. %s	Isto é de %s. %s
+
+#: apps/github/main/gh_ui.c:721
+Se manda a	Vai para
+
+#: apps/github/main/gh_ui.c:724
+con esto	com isto
+
+#: apps/github/main/gh_ui.c:724
+sin nada más que eso.	sem nada além disso.
+
+#: apps/github/main/gh_ui.c:736
+Va a tu nombre: %s.	Em seu nome: %s.
+
+#: apps/github/main/gh_ui.c:736
+Va a nombre del dueño del token.	Em nome do dono do token.
+
+#: apps/github/main/gh_ui.c:757
+Esta dirección no se abre en la placa: escaneala con el teléfono.	Este endereço não abre na placa: escaneie com o celular.
+
+#: apps/github/main/gh_ui.c:768
+No se pudo llegar a GitHub.	Não foi possível chegar ao GitHub.
+
+#: apps/github/main/gh_ui.c:768
+No hay red.	Sem rede.
+
+#: apps/github/main/gh_ui.c:769
+El certificado del servidor no se pudo verificar: no se mandó nada.	Não foi possível verificar o certificado do servidor: nada foi enviado.
+
+#: apps/github/main/gh_ui.c:770
+La placa todavía no tiene la hora, y sin ella no se puede verificar el certificado.	A placa ainda não tem a hora, e sem ela não dá para verificar o certificado.
+
+#: apps/github/main/gh_ui.c:771
+GitHub contestó algo que no se entiende.	O GitHub respondeu algo que não se entende.
+
+#: apps/github/main/gh_ui.c:772
+No alcanzó la memoria.	Faltou memória.
+
+#: apps/github/main/gh_ui.c:773
+No quedan consultas en esta hora.	Não restam consultas nesta hora.
+
+#: apps/github/main/gh_ui.c:774
+Demasiadas consultas seguidas.	Consultas demais seguidas.
+
+#: apps/github/main/gh_ui.c:775
+GitHub no aceptó el token: puede estar vencido o mal copiado.	O GitHub não aceitou o token: pode ter vencido ou estar mal copiado.
+
+#: apps/github/main/gh_ui.c:775
+Esto pide un token.	Isto pede um token.
+
+#: apps/github/main/gh_ui.c:776
+El token no tiene permiso para esto.	O token não tem permissão para isto.
+
+#: apps/github/main/gh_ui.c:776
+Esto pide un token, aunque el repositorio sea público.	Isto pede um token, mesmo com o repositório público.
+
+#: apps/github/main/gh_ui.c:777
+No existe, o no se puede ver.	Não existe, ou não pode ser visto.
+
+#: apps/github/main/gh_ui.c:778
+Ya no está disponible.	Não está mais disponível.
+
+#: apps/github/main/gh_ui.c:779
+GitHub no aceptó el pedido.	O GitHub não aceitou o pedido.
+
+#: apps/github/main/gh_ui.c:780
+GitHub tiene un problema en este momento.	O GitHub está com um problema agora.
+
+#: apps/github/main/gh_ui.c:781
+Es demasiado grande para mostrarlo acá.	É grande demais para mostrar aqui.
+
+#: apps/github/main/gh_ui.c:782
+La respuesta manda a otra dirección que no se sigue.	A resposta leva a outro endereço que não é seguido.
+
+#: apps/github/main/gh_ui.c:783
+Cancelado.	Cancelado.
+
+#: apps/github/main/gh_ui.c:796
+recién	agora
+
+#: apps/github/main/gh_ui.c:797
+hace %d min	há %d min
+
+#: apps/github/main/gh_ui.c:798
+hace %d h	há %d h
+
+#: apps/github/main/gh_ui.c:799
+hace %d d	há %d d
+
+#: apps/github/main/gh_ui.c:911
+Para %s hace falta un token de tu cuenta. Se carga en Ajustes, acá o en la página del portal.	Para %s é preciso um token da sua conta. Ele é posto em Ajustes, aqui ou na página do portal.
+
+#: apps/github/main/github.c:48
+Falló en %s	Falhou em %s
+
+#: apps/github/main/github.c:48
+Terminó bien en %s	Terminou bem em %s
+
+#: apps/github/main/github.c:48
+Release en %s	Release em %s
+
+#: apps/github/main/md_view.c:203
+imagen	imagem
+
+#: apps/github/main/md_view.c:318
+y %d filas más	e mais %d linhas
+
+#: apps/github/main/md_view.c:431
+Ver más	Ver mais
+
+#: apps/github/main/md_view.c:433
+El texto sigue, pero es demasiado largo para mostrarlo entero.	O texto continua, mas é longo demais para mostrar inteiro.

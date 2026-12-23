@@ -1,0 +1,18 @@
+{
+ "cat": "red",
+ "about": {
+  "es": "Los repositorios de GitHub en la placa: README, código, issues, pull requests, Actions y releases. No es una aplicación oficial de GitHub.",
+  "en": "GitHub repositories on the board: READMEs, code, issues, pull requests, Actions and releases. Not an official GitHub app."
+ },
+ "desc": {
+  "es": "Sin cuenta: abrís cualquier repositorio público por su dueño y nombre, o buscándolo, y lo marcás como favorito. El README sale con sus títulos, tablas, imágenes y código en colores; también los archivos, las ramas, los commits con sus cambios, los issues, los pull requests con sus revisiones y las releases, que se bajan a la tarjeta. Siempre se ve cuántas consultas quedan en la hora.\n\nCon un token de tu cuenta, que se carga en la placa o en la página del portal: los repositorios privados, los registros de Actions, las notificaciones, comentar, abrir y cerrar issues, y relanzar una corrida. Nada se manda sin mostrarte antes qué sale y a dónde. Alcanza uno de sólo lectura si no vas a escribir, y la app explica qué permisos darle.\n\nLas corridas de Actions se siguen en vivo, y si querés te avisa con la app cerrada cuando una falla o sale una release (apagado hasta que lo prendas).\n\nNo es de GitHub ni tiene relación con esa empresa: usa su API pública. GitHub es una marca de GitHub, Inc.",
+  "en": "Without an account: open any public repository by its owner and name, or by searching, and mark it as a favourite. The README shows with its headings, tables, pictures and coloured code; so do the files, branches, commits with their changes, issues, pull requests with their reviews, and releases, which download to the card. How many requests are left this hour is always in sight.\n\nWith a token of your account, entered on the board or on the portal's page: private repositories, Actions logs, notifications, commenting, opening and closing issues, and rerunning a run. Nothing is sent without showing you first what goes out and where. A read-only token is enough if you will not write, and the app explains which permissions to give it.\n\nActions runs are followed live, and if you want it tells you with the app closed when one fails or a release comes out (off until you turn it on).\n\nIt is not GitHub's and has no relation with that company: it uses its public API. GitHub is a trademark of GitHub, Inc."
+ },
+ "shots": [
+  "app-github.png",
+  "app-github-issue.png",
+  "land-github.png",
+  "app-github-run.png"
+ ],
+ "fw_min": "0.37.0"
+}
