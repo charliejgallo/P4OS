@@ -50,26 +50,36 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       bien: la tarea `stats` (prioridad 1, atada al núcleo 0 por usar la FPU)
       tenía la respuesta y no le tocaba turno, porque la app ocupaba el
       núcleo entero. Ahora el control sólo cuenta si la tarea está bloqueada
-      de verdad (`link_timer_cb`). Falta verlo en la placa: la PC 386 en
-      `A:\>` más de un minuto, sin reiniciar.
-- [ ] **PC 386** (rama `claude/app-pc386-84bd81`, `f5c2103b`, sin mergear;
-      medida el 2026-12-23): todas las comprobaciones del emulador bien;
+      de verdad (`link_timer_cb`). Comprobado con la misma PC 386 que la
+      hizo caer: más de un minuto con `stats` lista y sin un turno (29 ms de
+      CPU, sin moverse), y la placa siguió.
+- [ ] **DOS y Linux también ceden el núcleo 0 sólo 1 ms por segundo**
+      (`ds_run.c`, `lnx_run.c`): con el invitado al 100 %, mDNS, MQTT y los
+      avisos de otras apps esperan (la Agenda avisó unos 12 s tarde con la PC
+      386 vieja). La PC 386 pasó a 1 ms cada 50 y le costó un 3 %.
+- [ ] **PC 386** (rama `claude/app-pc386-84bd81`, `595a598b`, sin mergear;
+      medida el 2026-12-23, las velocidades con `f5c2103b`): todas las comprobaciones del emulador bien;
       6,18 / 8,90 / 6,94 / 3,46 / 6,13 / 1,61 / 2,03 / 0,51 M instr/s (sort,
       crc, calls, blit, walk, syscalls, seg16, switches); FreeDOS llega a
       `A:\>` en menos de 7 s, EDIT, cuatro modos gráficos y la Sound Blaster
       detectada. Los restos de color del borde derecho ya no están; acostada
-      se ve bien en texto. Falta: el sonido de oído y el mouse Bluetooth.
-- [ ] **Ramas** (rama `claude/app-github-b8be50`, `042c13b2`, sin mergear;
+      se ve bien en texto. Cediendo el núcleo cada 50 ms, 3,40 M instr/s donde
+      daba 3,50. A veces, al salir de los modos gráficos de `video.img`, unos
+      renglones de `A:\>` quedan llenos de un carácter repetido (pasaba
+      también antes de ese cambio). Falta: el sonido de oído y el mouse Bluetooth.
+- [ ] **Ramas** (rama `claude/app-github-b8be50`, `331cd51f`, sin mergear;
       2026-12-23): lee P4OS y AmoledOS de GitHub de verdad, sin token:
-      README con imágenes, archivos, commits, un diff, Actions, y acostada en
-      dos columnas. No anda: las releases de P4OS («demasiado grande»), el
-      centrado que no se cierra después de las imágenes, y se queda sin
-      memoria para decodificar muchas fotos. Falta: con token (lo carga el
-      usuario), bajar un archivo de una release.
-- [ ] **Agenda** (rama `claude/app-agenda-b2ae96`, `b240458a`, sin mergear;
+      README con imágenes, archivos, commits, un diff, Actions, releases (7 s;
+      antes 38 y un error) y acostada en dos columnas. El centrado se cierra,
+      ningún `jpeg.decoder: no mem` (antes 71) y 13,4 MB de PSRAM libres con
+      el README de P4OS (antes 2,9). Falta: con token (lo carga el usuario),
+      bajar un archivo de una release.
+- [ ] **Agenda** (rama `claude/app-agenda-b2ae96`, `e3149749`, sin mergear;
       2026-12-23): importa un `.ics`; avisa puntual y con sonido con la app
       cerrada, y también después de reiniciar sin abrirla, con la placa
-      bloqueada, y el que vence durante un reinicio. Falta: una suscripción grande y una por HTTPS, la semana y
+      bloqueada, y el que vence durante un reinicio. Saliendo al instante de guardar,
+      queda en segundo plano y para arrancar con la placa; con la PC 386 al
+      100 % avisa a horario. Falta: una suscripción grande y una por HTTPS, la semana y
       el mes con muchos eventos.
 - [ ] **PWM**: un patrón parejo mientras se abre otra app; un servo en el
       PCA9685 con la app atrás; «Prender con la placa» después de
