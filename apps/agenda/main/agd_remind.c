@@ -36,6 +36,7 @@
 #define LATE_S      90                  /* later than this, it says when it was */
 #define BACK_S      (7 * AGD_DAY)       /* of a board that was off for a month, the last week */
 #define INSIST_S    60
+#define BOOT_PREF   "ag_boot"
 
 static struct {
     bool       open, ready;             /* ready: the files are in and the clock is right */
@@ -55,8 +56,7 @@ static struct {
     bool       is_ringing;
     uint32_t   ring_ms, beep_ms;
     bool       needed;
-    bool       boot_was;                /* what we last asked of the boot's list */
-    bool       boot_known;
+    bool       boot_was;                /* what we last asked of the boot's list (BOOT_PREF) */
     bool       dirty;
 } R;
 
@@ -120,7 +120,6 @@ static void state_save(void)
     if (AG.nocard) return;
     agd_buf_t b = { 0 };
     agd_buf_printf(&b, "last %lld\n", (long long)R.last);
-    if (R.boot_known) agd_buf_printf(&b, "boot %d\n", R.boot_was);
     for (int i = 0; i < R.ns; i++) {
         const agd_ring_t *s = &R.snooze[i];
         agd_buf_printf(&b, "snooze %lld %lld %lld %lld %lx %lx %d %d %s\n", (long long)s->at, (long long)s->t0, (long long)s->t1, (long long)s->wall,
@@ -160,10 +159,7 @@ static void state_load(void)
             unsigned long u, f;
             int al, todo, at = 0;
             if (sscanf(s, "last %lld", &a) == 1) R.last = R.saved = a;
-            else if (sscanf(s, "boot %d", &al) == 1) {
-                R.boot_known = true;
-                R.boot_was = al != 0;
-            } else if (R.ns < SNOOZES && sscanf(s, "snooze %lld %lld %lld %lld %lx %lx %d %d %n", &a, &b, &c, &d, &u, &f, &al, &todo, &at) == 8 && at) {
+            else if (R.ns < SNOOZES && sscanf(s, "snooze %lld %lld %lld %lld %lx %lx %d %d %n", &a, &b, &c, &d, &u, &f, &al, &todo, &at) == 8 && at) {
                 agd_ring_t *r = &R.snooze[R.ns++];
                 *r = (agd_ring_t){ .at = a, .t0 = b, .t1 = c, .wall = d, .uh = (uint32_t)u, .fh = (uint32_t)f, .allday = al, .todo = todo, .snoozed = true };
                 agd_copy(r->title, sizeof r->title, s + at);
@@ -363,23 +359,32 @@ static void catch_up(int64_t now)
 
 /* ---- staying alive ----------------------------------------------------------------------------------------------- */
 
+static bool boot_want(void)
+{
+    if (!AG.bg) return false;
+    if (R.needed) return true;
+    /* a calendar of others may bring one tomorrow: somebody has to ask */
+    for (int i = 0; i < AG.n; i++) if (AG.c[i]->sub && !AG.c[i]->quiet) return true;
+    return false;
+}
+
 /* The boot's list is the person's too (Settings, Developer): taking the app
- * off there is the same as the switch here. */
+ * off there is the same as the switch here. That it was on the list is kept
+ * in the board, where the list is, and not on the card: with a card that
+ * comes from another board nobody took it off. */
 static void boot_sync(void)
 {
     bool is = aos_ui_boot_start_get(AGD_APP_ID);
-    if (R.boot_known && R.boot_was && !is && AG.bg) {
+    if (R.boot_was && !is && AG.bg) {
         AG.bg = false;
-        R.boot_was = false;
-        R.dirty = true;
         agd_cfg_touch();
     }
-    bool want = AG.bg && R.needed;
+    bool want = boot_want();
     if (want != is) aos_ui_boot_start_set(AGD_APP_ID, want);
-    if (!R.boot_known || R.boot_was != want) {
-        R.boot_known = true;
+    if (R.boot_was != want) {
         R.boot_was = want;
-        R.dirty = true;
+        if (want) aos_hal_pref_set_i32(BOOT_PREF, 1);
+        else aos_hal_pref_erase(BOOT_PREF);
     }
 }
 
@@ -476,6 +481,8 @@ void agd_remind_open(void)
 {
     memset(&R, 0, sizeof R);
     R.open = true;
+    int32_t was = 0;
+    R.boot_was = aos_hal_pref_get_i32(BOOT_PREF, &was) && was;
     state_load();
     aos_ui_notify_withdraw(AGD_APP_ID, KEY_CLOSED);
 }
@@ -494,7 +501,8 @@ void agd_remind_tick(void)
     if (R.ver != AG.ver || now - R.made > 3600 || now < R.made || now >= R.until) {
         remake(now);
         boot_sync();
-    }
+    } else if (boot_want() != R.boot_was)       /* the switch, a calendar's reminders */
+        boot_sync();
     while (R.n && R.next[0].at <= now) {
         agd_ring_t r = R.next[0];
         memmove(R.next, R.next + 1, sizeof *R.next * (size_t)(R.n - 1));

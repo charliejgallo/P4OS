@@ -38,6 +38,7 @@ static struct {
     aos_app_t  *self;
     lv_timer_t *timer;
     int         n;
+    uint32_t    ver;
     bool        hidden;
 } S;
 
@@ -52,8 +53,6 @@ static void set_flags(void)
     S.self->desc.flags = f;
 }
 
-/* Also from the timer: a notice touched with the app already in front does
- * not show it again */
 static void take_arg(void)
 {
     const char *arg = aos_ui_take_open_arg(AGD_APP_ID);
@@ -64,7 +63,8 @@ static void timer_cb(lv_timer_t *t)
 {
     (void)t;
     agd_store_tick();
-    if (S.n++ % 10 == 0) {
+    if (S.n++ % 10 == 0 || S.ver != AG.ver) {
+        S.ver = AG.ver;
         agd_remind_tick();
         set_flags();
     }
@@ -115,7 +115,11 @@ static void hide(aos_app_t *self, void *inst)
     S.hidden = true;
     agd_ui_shown(false);
     agd_store_flush();
-    set_flags();                        /* before the system decides whether to close it */
+    /* What was saved a moment ago may be the first reminder there is: known
+     * before the system decides whether to close the app, or it would be
+     * closed, and not started with the board */
+    agd_remind_tick();
+    set_flags();
 }
 
 static bool back(aos_app_t *self, void *inst)

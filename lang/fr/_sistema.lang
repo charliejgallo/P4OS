@@ -10806,6 +10806,7 @@ Llamadas perdidas	Appels manqués
 #: components/aos_apps/_pending/aos_app_settings.c:1648
 Buzon de voz	Messagerie
 
+#: apps/agenda  (nombre de app)
 #: components/aos_apps/_pending/aos_app_settings.c:1650
 Agenda	Agenda
 
