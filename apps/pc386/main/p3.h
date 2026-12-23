@@ -88,6 +88,7 @@ typedef struct {
 const char *p3_root(void);              /* /sdcard/pc386                      */
 void p3_folders_make(void);
 void *p3_psram(size_t n);
+void  p3_ram_reserve(int mb);           /* the PC's RAM, before anything else; 0: given back */
 int  p3_media_scan(p3_media_t *out, int max);
 void p3_media_path(const char *name, char *out, size_t n);
 /* a name nobody has for a new disk of kb: disquete1.img, disco1.img */

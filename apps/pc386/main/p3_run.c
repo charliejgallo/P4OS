@@ -317,6 +317,7 @@ static void worker(void *arg)
 bool p3_run_start(const p3_cfg_t *c)
 {
     p3_run_stop();
+    p3_ram_reserve(c->mem_mb);          /* another size than the one there was */
     R.cfg = *c;
     R.err[0] = 0;
     R.paused = R.reset_req = false;

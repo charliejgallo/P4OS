@@ -20,6 +20,8 @@
 
 #include "p3.h"
 
+#include <string.h>
+
 #define TICK_MS 8
 
 static void tick_cb(lv_timer_t *t)
@@ -34,25 +36,34 @@ static void tick_cb(lv_timer_t *t)
 
 static void *p3_create(aos_app_t *self, lv_obj_t *root)
 {
-    p3_app_t *a = lv_malloc_zeroed(sizeof *a);
-    if (!a) return NULL;
-    a->self = self;
-    a->root = root;
     uint32_t hi = 0, hp = 0;
     aos_hal_heap_info(&hi, &hp);
     aos_hal_log(P3_TAG, "opening | internal %u B, psram %u B", (unsigned)hi, (unsigned)hp);
-    a->psram_open = hp;
     /* the PC's memory is one piece of 4 to 16 MB: the wallpaper's photo goes
-     * while the app is in front (going home brings it back) */
+     * while the app is in front (going home brings it back), and the piece
+     * is taken before anything of the app's can land in it */
     aos_ui_wall_photo_spare(true);
+    p3_folders_make();
+    p3_cfg_t cfg;
+    memset(&cfg, 0, sizeof cfg);
+    p3_cfg_load(&cfg);
+    p3_ram_reserve(cfg.mem_mb);
+
+    p3_app_t *a = lv_malloc_zeroed(sizeof *a);
+    if (!a) {
+        p3_ram_reserve(0);
+        return NULL;
+    }
+    a->self = self;
+    a->root = root;
+    a->psram_open = hp;
+    a->cfg = cfg;
 
     lv_obj_set_style_bg_color(root, lv_color_hex(P3_C_BG), 0);
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
     lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_update_layout(root);
 
-    p3_folders_make();
-    p3_cfg_load(&a->cfg);
     p3_play_open(a);
     if (a->cfg.test) {                  /* asked for in ajustes.txt: once */
         a->cfg.test = 0;
@@ -71,6 +82,7 @@ static void p3_destroy(aos_app_t *self, void *inst)
     a->timer = NULL;
     p3_menu_free(a);
     p3_play_destroy(a);
+    p3_ram_reserve(0);
     lv_obj_clean(a->root);
     uint32_t hi = 0, hp = 0;
     aos_hal_heap_info(&hi, &hp);

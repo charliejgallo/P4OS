@@ -7,9 +7,11 @@ FreeDOS and Windows 3.11, is the DOS app and stays as it is.
 
 **Where it stands (2026-12-22).** It boots FreeDOS from a floppy and from a
 CD, on the Mac and in the app in the simulator, and passes its own 32-bit
-test. It builds for the board. **Nothing here has run on the board**: every
-figure for it is an estimate, and is called one. **Windows 95 has not been
-tried**: it needs the user's own copy.
+test. On the board (firmware v0.41.0-60, commit 25dec17a) it passes the test
+at 6.4 M instructions/s and boots FreeDOS in under 7 s. What came after that
+measurement (the picture's edges, the memory taken first, `IDLEHALT`) has
+only run in the simulator. **Windows 95 has not been tried**: it needs the
+user's own copy.
 
 - **The PC** (`core/`): Tiny386, with few changes (below). `VENDOR.md` has
   the commit and each file's licence.
@@ -39,7 +41,33 @@ the files of `apps/dos/freedos` (GPL-2) and a boot sector of our own.
 "Probar la PC" in the menu does: no BIOS and no disks. The results are on
 the PC's screen and in the log (`test: ...`).
 
+## On the board
+
+Measured on 2026-12-22, a 486 with 8 MB, the test's fifteen checks right:
+
+| M instructions/s | sort | crc | calls | blit | walk | syscalls | 16-bit segments | task switches |
+|---|---|---|---|---|---|---|---|---|
+| the board | 6.49 | 8.78 | 6.96 | 3.48 | 6.09 | 1.64 | 2.01 | 0.51 |
+| simulated | 7.2 | 9.9 | 7.4 | 3.6 | 7.1 | 1.7 | 2.1 | 0.5 |
+
+6.44 M/s over five seconds, 55.6 cycles each. The simulation was 0 to 16 %
+too kind, not the 43 % the next section feared. FreeDOS is at its prompt in
+under 7 s from the opening; at the prompt, 16-bit code, 3.2 to 3.4 M/s; in
+EDIT 2.0 to 2.2. The four modes of `VIDEO.COM` look right. Opened six
+times, the free PSRAM at each opening stays put from the second on.
+
+At the prompt FreeDOS kept the core at 100 %, asking for a key without
+rest. `IDLEHALT=1` in its CONFIG.SYS halts the CPU instead: `mkfloppy.py`
+writes it (in the simulator the core goes down to 1 %).
+
+The picture is looked at some 28 times a second and shown only when it
+changed: 7 a second at a prompt is the cursor. The log line `shown ... of
+... looks` tells the two apart, and what drawing and showing cost.
+
 ## Which CPU, and how fast
+
+What was known before the board, and how the CPU was chosen:
+
 
 Tiny386 has three: its first interpreter, `USE_FAST` (another, with the
 last pages' addresses at hand) and `FAST_PD` (the same over instructions
@@ -47,7 +75,7 @@ decoded once and kept). `tools/guest32` is a 32-bit system of our own, a
 few KB: it checks paging, ring 3, faults, virtual-8086 mode, 16-bit
 segments and code that changes, and measures eight kinds of work.
 
-| | the Mac (M2) | as RISC-V, simulated | the board, estimated | memory it adds |
+| | the Mac (M2) | as RISC-V, simulated | the board, as estimated then | memory it adds |
 |---|---|---|---|---|
 | the first interpreter | 126 M/s | 2.1 M/s | ~1.5 M/s | - |
 | `USE_FAST` | 280 M/s | 4.8 M/s | ~3.3 M/s | 0.3 MB |
@@ -58,15 +86,11 @@ RISC-V, simulated" is `tools/rv32`: the PC compiled for the board's core
 and run with a model of its caches and its pipeline. The model is
 optimistic: the DOS app's 8086 takes 43 cycles in it and 62 measured on
 the board. The estimate is the simulated figure divided by that 1.43. It is
-one calibration, with one program; the board may say another thing.
+one calibration, with one program, and it was too harsh for this one: see
+above.
 
 In the app, compiled as a `.so` is (`-fPIC`), `FAST_PD` gives 5.8 M/s
-simulated, ~4 M/s estimated: a 386DX of 16 to 20 MHz, about. By kind of
-work, simulated and not calibrated:
-
-| sort | crc | calls | blit | walk | syscalls | 16-bit segments | task switches |
-|---|---|---|---|---|---|---|---|
-| 7.2 | 9.9 | 7.4 | 3.6 | 7.1 | 1.7 | 2.1 | 0.5 |
+simulated; the board gave more in its own mix of the test.
 
 Changing rings and address spaces is what costs, and Windows 95 does it
 all the time: it will be slower than the average says.
@@ -80,13 +104,19 @@ let a file ask for.
 ## Memory
 
 All of it in PSRAM; nothing is asked of the internal memory. With 8 MB for
-the PC: the 8 MB in one block, the BIOS (170 KB, with the app's code), 2 MB of decoded blocks (made at the first
-step), 288 KB of tables of them, the video memory, and the picture.
-Without a big enough block the PC starts with less and the app says how
-much. On the Mac the PC with the test takes 12,066 KB and gives it all
-back. In the simulator, opened and closed four times with the PC running
-the test, the free memory after closing is the same each time within 6 KB.
-With FreeDOS the PC takes 12,162 KB.
+the PC: the 8 MB in one block, the BIOS (170 KB, with the app's code), 2 MB
+of decoded blocks (made at the first step), 288 KB of tables of them, the
+video memory, and the picture.
+
+The block is taken before anything else the app asks for, and kept until it
+closes: asked for after the screen was built, the board's second opening had
+7 MB in a piece and not 8. Without a big enough block the PC starts with
+less and the app says how much.
+
+On the Mac the PC with the test takes 12,066 KB and gives it all back; with
+FreeDOS, 12,162 KB. In the simulator, opened and closed four times with the
+PC running the test, the free memory after closing is the same each time
+within 6 KB.
 
 ## The disks
 
@@ -166,5 +196,5 @@ the blocks that run most. What it would need:
 - Only 32-bit code with flat segments to begin with: it is most of what
   Windows 95 runs, and the rest stays interpreted.
 
-First, the measure on the board: if the time goes in faults, task switches
-or the card, a translator won't help there.
+The board does 6 to 9 M/s in plain 32-bit code, 1.6 in system calls and 0.5
+in task switches: a translator helps the first, not the others.

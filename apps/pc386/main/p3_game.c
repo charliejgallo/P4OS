@@ -99,7 +99,9 @@ struct p3_play {
 
     int         w, h, ox, oy;
     bool        land;
-    rect_t      pic;
+    rect_t      box;                    /* where the picture goes */
+    rect_t      pic;                    /* and what it takes of it, see pic_fit() */
+    int         dw, dh;                 /* asked of the scaler for that: rounded up */
     uint16_t   *img;                    /* the picture, iw x ih               */
     int         iw, ih;
     size_t      img_n;                  /* pixels img holds                   */
@@ -147,6 +149,7 @@ struct p3_play {
     int         cv_w, cv_h;
 
     uint32_t    log_ms, shown, flips, directs;
+    uint32_t    looks, draw_us, show_us;    /* and what they cost */
 };
 
 static p3_app_t *s_app;                         /* for the mouse's and keyboard's handlers */
@@ -178,6 +181,32 @@ static rect_t fit(const p3_cfg_t *c, int bx, int by, int bw, int bh, bool center
     return (rect_t){ bx + (bw - pw) / 2, center_v ? by + (bh - ph) / 2 : by, pw, ph };
 }
 
+/* The board's scaler goes in steps of 1/16, so a picture seldom fills the box:
+ * what it will take, centred. The rest of the box is LVGL's background, drawn
+ * again when this changes, or the last mode's edges would stay there. 720
+ * wide (upright) and 960x720 (on its side) are exact for 640x480. */
+static void pic_fit(p3_play_t *g)
+{
+    rect_t r = g->box;
+    g->dw = r.w;
+    g->dh = r.h;
+    if (g->iw > 0 && g->ih > 0) {
+        int sx = r.w * 16 / g->iw, sy = r.h * 16 / g->ih;
+        if (sx > 0 && sy > 0) {
+            r.w = g->iw * sx / 16;
+            r.h = g->ih * sy / 16;
+            g->dw = (g->iw * sx + 15) / 16;     /* it rounds down from this to the same step */
+            g->dh = (g->ih * sy + 15) / 16;
+        }
+        r.x += (g->box.w - r.w) / 2;
+        r.y += (g->box.h - r.h) / 2;
+    }
+    if (!memcmp(&r, &g->pic, sizeof r)) return;
+    g->pic = r;
+    g->redo = g->redraw = g->pad_refr = true;
+    if (g->scr) lv_obj_invalidate(g->scr);
+}
+
 static void layout(p3_app_t *a, p3_play_t *g)
 {
     int W = g->w, H = g->h;
@@ -188,8 +217,8 @@ static void layout(p3_app_t *a, p3_play_t *g)
     const p3_cfg_t *c = &a->cfg;
 
     if (!g->land) {
-        g->pic = fit(c, 8, 12, W - 16, menu ? H / 2 - 100 : 560, false);
-        int ty = g->pic.y + g->pic.h + 14, tb = 84;
+        g->box = fit(c, 0, 8, W, menu ? H / 2 - 100 : 560, false);
+        int ty = g->box.y + g->box.h + 14, tb = 84;
         int bw = (W - 16 * 5) / 4;
         if (!menu) {
             key_set(g, K_MENU, 16, ty, bw, tb);
@@ -217,21 +246,22 @@ static void layout(p3_app_t *a, p3_play_t *g)
             key_set(g, K_DISK, W - tw + 8, y0 + (bh + gap) * 3, tw - 16, bh);
         }
         if (menu) {
-            g->pic = fit(c, 16, 16, W / 2 - 32, H - 32, true);
+            g->box = fit(c, 16, 16, W / 2 - 32, H - 32, true);
         } else if (panel == P_KBD) {
             int kh = 330;
             g->key[K_TRACK].r = (rect_t){ 6, H - kh - 6, area - 12, kh };
-            g->pic = fit(c, 8, 6, area - 16, H - kh - 18, true);
+            g->box = fit(c, 8, 6, area - 16, H - kh - 18, true);
         } else if (panel == P_TOUCH) {
             int bw = 170;
-            g->pic = fit(c, 8, 8, area - bw - 24, H - 16, true);
+            g->box = fit(c, 8, 8, area - bw - 24, H - 16, true);
             int bx = area - bw - 8;
             key_set(g, K_LBTN, bx, H / 2 - 190, bw, 170);
             key_set(g, K_RBTN, bx, H / 2 + 20, bw, 170);
         } else {
-            g->pic = fit(c, 8, 8, area - 16, H - 16, true);
+            g->box = fit(c, 0, 0, area, H, true);
         }
     }
+    pic_fit(g);
     g->redraw = true;
 }
 
@@ -249,6 +279,7 @@ static bool img_size(p3_play_t *g)
     g->iw = g->img ? w : 0;
     g->ih = g->img ? h : 0;
     g->whole = true;
+    pic_fit(g);
     return g->img != NULL;
 }
 
@@ -353,8 +384,8 @@ static void pad_build(p3_app_t *a, p3_play_t *g)
     lv_obj_set_style_bg_opa(s, LV_OPA_COVER, 0);
 
     lv_obj_t *well = box(s);
-    lv_obj_set_pos(well, g->pic.x, g->pic.y);
-    lv_obj_set_size(well, g->pic.w, g->pic.h);
+    lv_obj_set_pos(well, g->box.x, g->box.y);
+    lv_obj_set_size(well, g->box.w, g->box.h);
     lv_obj_set_style_bg_color(well, lv_color_hex(0x000000), 0);
     lv_obj_set_style_bg_opa(well, LV_OPA_COVER, 0);
 
@@ -376,7 +407,7 @@ static void pad_build(p3_app_t *a, p3_play_t *g)
 
     g->msg = lv_label_create(s);
     lv_label_set_long_mode(g->msg, LV_LABEL_LONG_MODE_WRAP);
-    lv_obj_set_width(g->msg, g->pic.w - 40);
+    lv_obj_set_width(g->msg, g->box.w - 40);
     lv_obj_set_style_text_align(g->msg, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_color(g->msg, lv_color_hex(P3_C_TEXT), 0);
     lv_obj_set_style_text_font(g->msg, aos_font_body, 0);
@@ -384,7 +415,7 @@ static void pad_build(p3_app_t *a, p3_play_t *g)
     lv_obj_set_style_bg_opa(g->msg, 200, 0);
     lv_obj_set_style_pad_all(g->msg, 16, 0);
     lv_obj_set_style_radius(g->msg, 16, 0);
-    lv_obj_set_pos(g->msg, g->pic.x + 20, g->pic.y + g->pic.h / 2 - 80);
+    lv_obj_set_pos(g->msg, g->box.x + 20, g->box.y + g->box.h / 2 - 80);
     lv_obj_add_flag(g->msg, LV_OBJ_FLAG_HIDDEN);
 
     for (int i = 0; i < FB_N; i++) g->fbr[i] = (fbrec_t){ 0 };
@@ -799,7 +830,7 @@ static bool present_flip(p3_play_t *g)
     }
     int rot = aos_hal_display_get_rotation();
     rect_t p = g->pic;
-    if (!aos_hal_display_blit_into_fit(fb, p.x + g->ox, p.y + g->oy, p.w, p.h, g->img, g->iw, g->ih, g->iw, false))
+    if (!aos_hal_display_blit_into_fit(fb, p.x + g->ox, p.y + g->oy, g->dw, g->dh, g->img, g->iw, g->ih, g->iw, false))
         return false;
     const uint16_t *front = NULL;
     int sw, sh;
@@ -844,6 +875,7 @@ static void present_canvas(p3_play_t *g)
         lv_obj_remove_flag(g->cv, LV_OBJ_FLAG_CLICKABLE);
         if (g->msg) lv_obj_move_foreground(g->msg);
     }
+    lv_obj_set_pos(g->cv, g->pic.x, g->pic.y);
     int fw = g->iw, fh = g->ih;
     for (int y = 0; y < ph; y++) {
         const uint16_t *s = g->img + (size_t)(y * fh / ph) * fw;
@@ -858,7 +890,11 @@ static void present(p3_play_t *g)
     if (!g->img) return;
     bool ok = !(g->over & AOS_UI_OVER_TOAST) && present_flip(g);
     if (!ok) {
-        ok = aos_hal_display_blit_fit(g->pic.x + g->ox, g->pic.y + g->oy, g->pic.w, g->pic.h, g->img, g->iw, g->ih,
+        if (g->pad_refr) {              /* LVGL's part first: it would land on the picture */
+            g->pad_refr = false;
+            lv_refr_now(NULL);
+        }
+        ok = aos_hal_display_blit_fit(g->pic.x + g->ox, g->pic.y + g->oy, g->dw, g->dh, g->img, g->iw, g->ih,
                                       g->iw, false);
         if (ok) {
             g->directs++;
@@ -901,11 +937,12 @@ static void log_rates(p3_play_t *g, uint32_t now)
     uint32_t dt = now - g->log_ms;
     if (dt < 5000) return;
     if (g->shown)
-        aos_hal_log(P3_TAG, "shown %.1f/s (%dx%d into %dx%d) | %u flips, %u direct",
-                    (double)(g->shown * 1000.0f / dt), g->iw, g->ih, g->pic.w, g->pic.h,
-                    (unsigned)g->flips, (unsigned)g->directs);
+        aos_hal_log(P3_TAG, "shown %.1f/s of %.1f looks (%dx%d into %dx%d), %.1f ms to draw and %.1f to show | %u flips, "
+                    "%u direct", (double)(g->shown * 1000.0f / dt), (double)(g->looks * 1000.0f / dt), g->iw, g->ih,
+                    g->pic.w, g->pic.h, (double)(g->draw_us / 1000.0f / g->looks),
+                    (double)(g->show_us / 1000.0f / g->shown), (unsigned)g->flips, (unsigned)g->directs);
     g->log_ms = now;
-    g->shown = g->flips = g->directs = 0;
+    g->shown = g->flips = g->directs = g->looks = g->draw_us = g->show_us = 0;
 }
 
 static void status_poll(p3_app_t *a, p3_play_t *g)
@@ -927,12 +964,17 @@ static void picture(p3_play_t *g, uint32_t now)
     if (!g->redraw && now - g->pic_ms < PIC_MS) return;
     g->pic_ms = now;
     if (!img_size(g)) return;
+    uint64_t t0 = aos_hal_uptime_us();
     bool drew = p3_run_picture(g->img, g->iw, g->ih, g->whole);
+    uint64_t t1 = aos_hal_uptime_us();
+    g->looks++;
+    g->draw_us += (uint32_t)(t1 - t0);
     g->whole = false;
     if (drew) g->have_frame = true;
     if (!g->have_frame || (!drew && !g->redraw)) return;
     g->redraw = false;
     present(g);
+    g->show_us += (uint32_t)(aos_hal_uptime_us() - t1);
 }
 
 static void play_frame(p3_app_t *a, p3_play_t *g)
@@ -1114,6 +1156,7 @@ void p3_play_resize(p3_app_t *a)
     geometry(a, g);
     layout(a, g);
     pad_build(a, g);
+    aos_hal_log(P3_TAG, "the screen is %dx%d now, turned %d", g->w, g->h, aos_hal_display_get_rotation());
     if (!g->running && !g->failed) show_msg(g, _("Encendiendo la PC..."));
     p3_menu_resize(a);
 }
@@ -1204,7 +1247,7 @@ void p3_play_sheet_area(p3_app_t *a, int *x, int *y, int *w, int *h)
         *h = H;
     } else {
         *x = 0;
-        *y = g->pic.y + g->pic.h + 14;
+        *y = g->box.y + g->box.h + 14;
         *w = W;
         *h = H - *y;
     }

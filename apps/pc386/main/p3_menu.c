@@ -274,7 +274,7 @@ static void tab_pc(p3_app_t *a, p3_menu_t *m, lv_obj_t *col)
         char line[120];
         snprintf(line, sizeof line, _("%.1f millones de instrucciones por segundo, %.0f%% del procesador"),
                  (double)st.mips, (double)st.load);
-        label(col, line, aos_font_small, P3_C_DIM);
+        wrapped(label(col, line, aos_font_small, P3_C_DIM), 0);
     }
     if (p3_run_state() == P3_RUN_RUNNING && st.ram_kb && st.ram_kb < c->mem_mb * 1024u && !m->machine_changed) {
         char line[160];

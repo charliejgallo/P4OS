@@ -47,7 +47,7 @@ def main():
         sys.exit(__doc__)
     rd = lambda p: open(p, "rb").read()
     files = {"KERNEL.SYS": rd(os.path.join(DOS, "KERNEL.SYS")), "COMMAND.COM": rd(os.path.join(DOS, "COMMAND.COM")),
-             "CONFIG.SYS": b"LASTDRIVE=Z\r\nFILES=20\r\nSHELL=A:\\COMMAND.COM A:\\ /E:512 /P\r\n",
+             "CONFIG.SYS": b"IDLEHALT=1\r\nLASTDRIVE=Z\r\nFILES=20\r\nSHELL=A:\\COMMAND.COM A:\\ /E:512 /P\r\n",
              "AUTOEXEC.BAT": b"@ECHO OFF\r\nPROMPT $P$G\r\n"}
     for a in sys.argv[2:]:
         n, _, p = a.rpartition("=")

@@ -35,8 +35,14 @@ void *p3_psram(size_t n)
 #endif
 }
 
-/* the PC's own: PSRAM, whole lines of the cache */
-void *p3c_hook_alloc(size_t n)
+/* The PC's RAM is one piece of up to 16 MB, and the board seldom has two that
+ * big: it is taken before anything else of the app (measured: opened a second
+ * time, asked for after the screen was built, there were 7 MB in a piece and
+ * not 8), and kept while the app is open, the PC on or off. */
+static struct { void *p; size_t n; bool used; } s_ram;
+#define RAM_EDGE 128                    /* the block's header, and p3c_mach.c's margin */
+
+static void *psram64(size_t n)
 {
 #if !defined(AOS_SIM) && !defined(AOS_SIM_BUILTIN)
     return heap_caps_aligned_alloc(64, n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
@@ -44,7 +50,31 @@ void *p3c_hook_alloc(size_t n)
     return malloc(n);
 #endif
 }
-void p3c_hook_free(void *p) { free(p); }
+
+/* another size gives the old one back first; 0: only that. With the PC off */
+void p3_ram_reserve(int mb)
+{
+    size_t n = mb ? ((size_t)mb << 20) + RAM_EDGE : 0;
+    if (s_ram.used || (s_ram.p && s_ram.n == n)) return;
+    free(s_ram.p);
+    s_ram.p = n ? psram64(n) : NULL;
+    s_ram.n = s_ram.p ? n : 0;          /* none: p3c_on() takes the most there is */
+}
+
+/* the PC's own: PSRAM, whole lines of the cache */
+void *p3c_hook_alloc(size_t n)
+{
+    if (s_ram.p && !s_ram.used && n <= s_ram.n && n > s_ram.n - RAM_EDGE) {
+        s_ram.used = true;
+        return s_ram.p;
+    }
+    return psram64(n);
+}
+void p3c_hook_free(void *p)
+{
+    if (p && p == s_ram.p) s_ram.used = false;
+    else free(p);
+}
 
 static char s_root[96];
 
