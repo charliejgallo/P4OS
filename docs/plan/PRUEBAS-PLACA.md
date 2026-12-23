@@ -53,7 +53,7 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       de verdad (`link_timer_cb`). Comprobado con la misma PC 386 que la
       hizo caer: más de un minuto con `stats` lista y sin un turno (29 ms de
       CPU, sin moverse), y esa alarma no saltó.
-- [ ] **La otra alarma, por la misma causa** (2026-12-23, 9:06, en esa misma
+- [x] **La otra alarma, por la misma causa** (2026-12-23, 9:06, en esa misma
       prueba; visto después en el core dump): `hang watchdog: the main loop
       stopped beating` a los 171 s. El pulso lo da la tarea `tick` (`main.c`,
       prioridad 1), que estaba lista y sin turno; `lvgl` seguía sana. Con la
@@ -61,8 +61,11 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       `hang_check` (docs/BUILDING.md): si `tick` sólo espera su turno y la
       pantalla responde, avisa en el registro y sigue; bloqueada, girando
       sobre sí misma o con `lvgl` también muda, reinicia como antes. Los
-      casos, probados en la Mac. **Falta instalarlo y repetir con la PC 386
-      vieja al 100 %**: tiene que pasar los 3 minutos sin reiniciar.
+      casos, probados en la Mac. En la placa (`v0.41.0-86`), con la PC 386
+      vieja al 100 % en `A:\>`: a los 981 s, `the main loop has had no turn
+      for 30 s`, sin reiniciar, y a los 5 s `the main loop is back`. No pasa
+      siempre: la app suelta a lo sumo 1 ms por segundo, y en otras dos
+      corridas de 3 y 6 minutos a `tick` siempre le tocó algo.
 - [ ] **DOS y Linux también ceden el núcleo 0 sólo 1 ms por segundo**
       (`ds_run.c`, `lnx_run.c`): con el invitado al 100 %, mDNS, MQTT y los
       avisos de otras apps esperan (la Agenda avisó unos 12 s tarde con la PC
