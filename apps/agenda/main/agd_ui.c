@@ -266,6 +266,7 @@ lv_obj_t *agu_body(lv_obj_t *page)
     lv_obj_t *b = agu_col(page, w, AU.H - AGU_BAR_H);
     lv_obj_set_pos(b, 0, AGU_BAR_H);
     if (AU.land) lv_obj_set_style_pad_hor(b, w / 8, 0);         /* lines a metre long are not read */
+    AU.body = b;
     return b;
 }
 
@@ -950,7 +951,7 @@ int agu_top(void) { return AU.depth ? AU.stack[AU.depth - 1] : AGS_MAIN; }
 static bool editing(void)
 {
     int t = agu_top();
-    return t == AGS_EVENT || t == AGS_REPEAT || t == AGS_TASK || t == AGS_BDAY || t == AGS_SUB || t == AGS_CAL;
+    return t == AGS_EVENT || t == AGS_REPEAT || t == AGS_TASK || t == AGS_BDAY || t == AGS_SUB || (t == AGS_CAL && !AU.cal);
 }
 
 void agu_rebuild(void)
@@ -965,7 +966,13 @@ void agu_rebuild(void)
     AU.H = lv_obj_get_height(AU.root);
     AU.land = AU.W > AU.H;
     AU.ver = AG.ver;
+    AU.sver = AG.sver;
     AU.day_seen = agd_today();
+    /* the same page again keeps its place */
+    int of = agu_top() * 16 + AU.depth;
+    int32_t y = AU.page && AU.body && AU.body_of == of ? lv_obj_get_scroll_y(AU.body) : 0;
+    AU.body = NULL;
+    AU.body_of = of;
     /* the old page is deleted later: what called this is often in it */
     if (AU.page) {
         lv_obj_add_flag(AU.page, LV_OBJ_FLAG_HIDDEN);
@@ -988,6 +995,10 @@ void agu_rebuild(void)
     case AGS_REMIND: agd_remind_build(p); break;
     case AGS_FILES: agd_files_build(p); break;
     case AGS_SEARCH: agd_search_build(p); break;
+    }
+    if (y > 0 && AU.body) {
+        lv_obj_update_layout(AU.body);
+        lv_obj_scroll_to_y(AU.body, y, LV_ANIM_OFF);
     }
 }
 
@@ -1046,7 +1057,7 @@ void agd_ui_resize(lv_obj_t *root)
     sheet_forget();
     lv_obj_clean(root);
     AU.root = root;
-    AU.page = NULL;
+    AU.page = AU.body = NULL;
     AU.week_y = -1;
     agu_rebuild();
 }
@@ -1135,7 +1146,8 @@ void agd_ui_tick(void)
     agd_import_tick();
     /* what changed by itself: a subscription, the day. Not under a finger,
      * a sheet or the keyboard. */
-    bool same = AU.ver == AG.ver && AU.day_seen == agd_today();
+    int top = agu_top();
+    bool same = AU.ver == AG.ver && AU.day_seen == agd_today() && (AU.sver == AG.sver || (top != AGS_CALS && top != AGS_CAL));
     if (same && !AG.loading) ring_sheet();
     if (same || editing() || agu_sheet_is() || SH.pending || agu_kb_is()) {
         if (!same && editing()) ring_sheet();       /* a form stays as it is, and it rings over it */

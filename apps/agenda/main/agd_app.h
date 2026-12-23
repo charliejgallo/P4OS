@@ -32,7 +32,8 @@ typedef struct {
     bool       loading;         /* the files are being read */
     bool       nocard;
     int        save_err;        /* a write failed: said on the screen until one works */
-    uint32_t   ver;             /* moves with any change */
+    uint32_t   ver;             /* moves when what is shown of the calendars changes */
+    uint32_t   sver;            /* ...and when only how a subscription is doing does */
 } agd_state_t;
 
 #define AG agd_state

@@ -683,7 +683,7 @@ void agd_sub_update(agd_cal_t *c)
 {
     for (int i = 0; i < AG.n; i++)
         if (AG.c[i]->sub && (!c || AG.c[i] == c)) S.ask |= 1u << i;
-    AG.ver++;
+    AG.sver++;
 }
 
 bool agd_sub_updating(const agd_cal_t *c)
@@ -703,7 +703,16 @@ static void sub_end(agd_cal_t *c, int err, int code)
     } else if (s && s->fails < 20)
         s->fails++;
     if (err) aos_hal_log(AGD_TAG, "subscription at %s: not updated (%d, %d)", c->host, err, code);
+    AG.sver++;
     agd_cfg_touch();
+    if (err) {                          /* nothing half way stays on the card */
+        char p[240];
+        file_path(p, sizeof p, c->file);
+        snprintf(p + strlen(p) - 4, 10, ".new");
+        unlink(p);
+        agd_copy(p + strlen(p), 6, ".part");
+        unlink(p);
+    }
 }
 
 static void sub_start(agd_cal_t *c)
@@ -780,7 +789,7 @@ static void sub_tick(void)
         if (!due && !(S.ask >> i & 1)) continue;
         S.ask &= ~(1u << i);
         sub_start(c);
-        AG.ver++;
+        AG.sver++;
         return;
     }
 }
@@ -831,6 +840,7 @@ static void done(job_t *j)
         }
         break;
     case J_SAVE:
+        if (!j->ok != (AG.save_err != 0)) AG.ver++;       /* the warning comes or goes */
         if (j->ok) AG.save_err = 0;
         else {
             AG.save_err++;
@@ -847,6 +857,7 @@ static void done(job_t *j)
             if (j->rd.name[0] && !strcmp(c->name, c->host)) agd_copy(c->name, sizeof c->name, j->rd.name);
             take(c, &j->cal);
             sub_end(c, AGD_SUB_OK, 0);
+            AG.ver++;
         } else
             sub_end(c, !j->rd.is_ics ? AGD_SUB_NOTCAL : !j->rd.whole ? AGD_SUB_CUT : AGD_SUB_CARD, 0);
         break;
@@ -865,7 +876,7 @@ static void done(job_t *j)
         S.export_state = j->ok ? 2 : 3;
         break;
     }
-    AG.ver++;
+    if (j->kind == J_LOAD) AG.ver++;
     job_free(j);
 }
 

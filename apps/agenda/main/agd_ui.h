@@ -36,7 +36,9 @@ typedef struct {
     bool      land, hidden;
     int       stack[10], depth;
     lv_obj_t *page;
-    uint32_t  ver;
+    lv_obj_t *body;             /* the page's column, whose place is kept when it is drawn again */
+    int       body_of;          /* which screen's: its number and its depth */
+    uint32_t  ver, sver;
     int32_t   day_seen;
     int       tab;
     int32_t   day;              /* the one looked at: the week's, the month's and the list's */
@@ -194,6 +196,7 @@ void agd_files_build(lv_obj_t *page);
 void agd_files_open(void);
 bool agd_files_back(void);
 void agd_mute_card(lv_obj_t *parent, bool all);         /* why a reminder may not ring */
+const char *agd_mute_text(unsigned mute, int i);
 void agd_import_tick(void);
 
 /* What the repeat editor can show of a rule: 0 it cannot */

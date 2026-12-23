@@ -14,6 +14,7 @@
 
 #define AHEAD_DAYS 45                   /* what "today" shows of what comes */
 #define ROWS_MAX   120
+#define DAY_ROWS   40
 
 /* ---- what happens between two days ------------------------------------------------------------------- */
 
@@ -592,10 +593,11 @@ void agd_view_month(lv_obj_t *body)
     lv_obj_align(agu_icon(hd, AOS_SYM_PLUS, new_day_cb, NULL), LV_ALIGN_RIGHT_MID, 0, 0);
     int n = 0;
     for (int i = 0; i < o.n; i++)
-        if (o.o[i].day0 <= AU.day && o.o[i].day1 >= AU.day) {
-            agu_occ_row(col, &o.o[i], AU.day, rw);
-            n++;
-        }
+        if (o.o[i].day0 <= AU.day && o.o[i].day1 >= AU.day && n++ < DAY_ROWS) agu_occ_row(col, &o.o[i], AU.day, rw);
+    if (n > DAY_ROWS) {
+        snprintf(t, sizeof t, _("y %d más"), n - DAY_ROWS);
+        agu_wrap(col, t, aos_font_small, AOS_C_DIM);
+    }
     if (!n) agu_wrap(col, _("Nada. Tocá el día otra vez para agregar algo."), aos_font_small, AOS_C_DIM);
     agd_occ_free(&o);
     keep_scroll(col);

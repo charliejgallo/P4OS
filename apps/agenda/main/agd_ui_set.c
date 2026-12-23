@@ -20,14 +20,9 @@ static void bg_on_cb(lv_event_t *e)
     agu_rebuild();
 }
 
-void agd_mute_card(lv_obj_t *parent, bool all)
+/* The reason 'i' of a set of them, translated; NULL past the last */
+const char *agd_mute_text(unsigned m, int i)
 {
-    unsigned m = agd_remind_mute();
-    /* On the first page, only what makes reminders useless; the rest where
-     * somebody is looking at reminders. */
-    if (!all) m &= AGD_MUTE_CLOCK | AGD_MUTE_CAT | AGD_MUTE_CLOSED;
-    if (!all && !agd_remind_next(0)) m &= AGD_MUTE_CLOCK;
-    if (!m) return;
     static const struct { unsigned bit; const char *t; } W[] = {
         { AGD_MUTE_CLOCK, N_("La placa no sabe la hora: ningún recordatorio puede sonar hasta que se conecte a Internet o la pongas en Ajustes.") },
         { AGD_MUTE_CAT, N_("Los avisos de Calendario están apagados en Ajustes, Notificaciones: los recordatorios no salen.") },
@@ -36,10 +31,23 @@ void agd_mute_card(lv_obj_t *parent, bool all)
         { AGD_MUTE_SOUND, N_("Los avisos están en silencio en Ajustes: se ven, pero no suenan.") },
         { AGD_MUTE_VOL, N_("El volumen está en 0: se ven, pero no se escuchan.") },
     };
+    for (size_t k = 0; k < sizeof W / sizeof *W; k++) if (m & W[k].bit && !i--) return _(W[k].t);
+    return NULL;
+}
+
+void agd_mute_card(lv_obj_t *parent, bool all)
+{
+    unsigned m = agd_remind_mute();
+    /* On the first page, only what makes reminders useless; the rest where
+     * somebody is looking at reminders. */
+    if (!all) m &= AGD_MUTE_CLOCK | AGD_MUTE_CAT | AGD_MUTE_CLOSED;
+    if (!all && !agd_remind_next(0)) m &= AGD_MUTE_CLOCK;
+    if (!m) return;
     lv_obj_t *k = agu_card(parent);
     lv_obj_set_style_border_width(k, 2, 0);
     lv_obj_set_style_border_color(k, AOS_C_ORANGE, 0);
-    for (size_t i = 0; i < sizeof W / sizeof *W; i++) if (m & W[i].bit) agu_wrap(k, _(W[i].t), aos_font_small, AOS_C_TEXT);
+    const char *t;
+    for (int i = 0; (t = agd_mute_text(m, i)); i++) agu_wrap(k, t, aos_font_small, AOS_C_TEXT);
     if (m & AGD_MUTE_CLOSED) agu_btn(k, AOS_SYM_BELL_RING, _("Que suenen siempre"), AOS_C_CARD2, bg_on_cb, NULL);
 }
 
@@ -714,7 +722,7 @@ static void take_cb(lv_event_t *e)
 {
     int i = (int)(intptr_t)lv_event_get_user_data(e), a, u, s;
     agd_import_take(i >= 0 && i < AG.n ? AG.c[i] : NULL, &a, &u, &s);
-    snprintf(FB.result, sizeof FB.result, _("Listo: %d nuevos, %d actualizados, %d que ya estaban."), a, u, s);
+    snprintf(FB.result, sizeof FB.result, _("Nuevos: %d. Actualizados: %d. Ya estaban: %d."), a, u, s);
     agu_rebuild();
 }
 
