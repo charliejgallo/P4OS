@@ -57,6 +57,9 @@
   Bluetooth, "Keyboards and mice"): up to three, Bluetooth LE, used
   everywhere a USB one is. They come back by themselves after sleeping and
   after a restart. docs/BLUETOOTH.md.
+- **A crash at boot, gone**: esp_hosted wrote a task's handle in memory the
+  task had already freed, and now and then the board restarted 3 s into the
+  boot. Those tasks are created by P4OS now (docs/C6.md).
 - **A quicker start.** The log's serial console held up whoever wrote to
   it, 87 us a character, at boot and in use: a thread of its own writes it
   now, and a crash or a restart still gets its last lines out. The apps

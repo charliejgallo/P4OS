@@ -1,0 +1,3 @@
+# On top of sdkconfig.defaults and the board's, to look for whoever damages the
+# internal heap (components/aos_hal/aos_heapwatch_p4.c). Never for a release.
+CONFIG_HEAP_USE_HOOKS=y

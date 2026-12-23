@@ -59,6 +59,8 @@
 #include "driver/ppa.h"
 #include "driver/gpio.h"
 #include "hal/uart_ll.h"
+#include "eh_host_port_err.h"
+#include "eh_host_port_task.h"
 #include "aos_p4_hid_ext.h"
 #include "soc/sdmmc_reg.h"
 #include "soc/sdmmc_struct.h"
@@ -700,6 +702,46 @@ esp_err_t __wrap_sdmmc_io_wait_int(sdmmc_card_t *card, TickType_t timeout_ticks)
             timeout_ticks -= t;
         }
     }
+}
+
+/* esp_hosted's tasks that nobody waits for (EH_HOST_PORT_TASK_DETACHED: the
+ * one that starts its features as the C6 answers) free their own record as
+ * they end, and esp_hosted 3.0.10 has their handle written in that record
+ * once they are created: by xTaskCreateWithCaps(), which writes it after the
+ * task has started. One that ends first leaves the write landing on freed
+ * internal RAM, over the "next" of the heap's free list, and the next one to
+ * ask for memory falls ("block must be free", in whatever task it is).
+ *
+ * It was always there, and next to impossible while each line that task logs
+ * waited 5 ms for the serial port. With the console on a thread of its own
+ * (console_thread) the task takes 0.3 ms: with aos_heapwatch_p4.c on, 11
+ * boots of 16 fell, all of them at the same point (2026-12-23). So those
+ * tasks are created here, with nobody writing anywhere; the rest go through.
+ * Linked with --wrap (CMakeLists.txt). */
+typedef struct { eh_host_port_task_fn_t fn; void *arg; } eh_once_t;
+
+static void eh_once(void *p)
+{
+    eh_once_t o = *(eh_once_t *)p;
+    free(p);
+    o.fn(o.arg);
+    vTaskDeleteWithCaps(NULL);
+}
+
+eh_host_port_err_t __real_eh_host_port_task_create(const eh_host_port_task_create_cfg_t *cfg, eh_host_port_task_t **out);
+eh_host_port_err_t __wrap_eh_host_port_task_create(const eh_host_port_task_create_cfg_t *cfg, eh_host_port_task_t **out)
+{
+    if (!cfg || !cfg->fn || out || cfg->flags != EH_HOST_PORT_TASK_DETACHED) return __real_eh_host_port_task_create(cfg, out);
+    eh_once_t *o = malloc(sizeof *o);
+    if (!o) return EH_HOST_PORT_ERR_NOMEM;
+    o->fn = cfg->fn;
+    o->arg = cfg->arg;
+    if (xTaskCreateWithCaps(eh_once, cfg->name ? cfg->name : "eh_once", cfg->stack_bytes ? cfg->stack_bytes : 4096, o,
+                            cfg->priority > 0 ? (UBaseType_t)cfg->priority : tskIDLE_PRIORITY + 5, NULL, MALLOC_CAP_SPIRAM) != pdPASS) {
+        free(o);
+        return EH_HOST_PORT_ERR_NOMEM;
+    }
+    return EH_HOST_PORT_OK;
 }
 
 static void c6_link_task(void *arg)
@@ -2355,6 +2397,10 @@ bool aos_hal_init(void)
     void aos_flashop_init(void);
     aos_flashop_init();             /* before the first thread with its stack in PSRAM */
     console_start();
+#ifdef CONFIG_HEAP_USE_HOOKS
+    extern void aos_p4_heapwatch_start(void);
+    aos_p4_heapwatch_start();       /* a diagnosis build (sdkconfig.defaults.heapwatch) */
+#endif
     aos_p4_hid_init();              /* keyboards and mice, by USB or Bluetooth */
     hang_start();
     /* Safe boot. The tuning preferences (GET/POST /api/tune: lvbuf, lvrows,

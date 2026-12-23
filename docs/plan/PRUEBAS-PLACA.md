@@ -34,24 +34,22 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
 - [ ] Ese mouse, que vuelva después de dormirse con la placa prendida; y con
       el iPhone conectado además (son los tres enlaces del C6).
 - [ ] Un teclado o mouse USB, igual que antes (el lector es el mismo).
-- [ ] **Una caída en el arranque, sin explicar** (2026-12-22, 23:43, el
-      primer arranque después de instalar PC 386; firmware
-      v0.41.0-60-g3fa1c668): a los 3,35 s, `assert failed: block_trim_free
-      ... "block must be free"` en `eh_rpc_tx`, al pedir 24 B de RAM interna.
-      Es la lista de bloques libres de la RAM interna ya pisada; la tarea es
-      la que se la encontró, no la culpable. La placa se reinició sola y
-      arrancó bien. En ese momento el C6 terminaba de conectar, `bot_out`
-      mandaba el primer mensaje de Zigbee (`aos_154_rcp_start`, que no espera
-      a `aos_hal_c6_link_wait`) y se registraban las apps de la tarjeta.
-      Puede venir del arranque más rápido (6701be45), sin probar. Volcado en
-      la flash y `/crash/0c8606743922c327-42180.log`; el ELF, en
-      `build/elf/`. Sigue: repetir arranques y revisar la RAM interna en cada
-      etapa (`heap_caps_check_integrity_all`).
+- [x] **Una caída en el arranque, encontrada y corregida** (2026-12-23):
+      `assert failed: block_trim_free ... "block must be free"` en
+      `eh_rpc_tx` a los 3,35 s, vista el 2026-12-22 al instalar PC 386.
+      esp_hosted 3.0.10 crea la tarea `eh_auto_init`, que libera su propia
+      ficha al terminar, y `xTaskCreateWithCaps()` anota después el
+      identificador en esa ficha: memoria ya libre. Con la consola serie en
+      su propio hilo (6701be45) la tarea termina antes de esa escritura.
+      Encontrado con `aos_heapwatch_p4.c`: 11 de 16 arranques se cayeron con
+      el vigilante puesto (que cambia los tiempos; con el firmware normal fue
+      uno de unos cinco). Con el arreglo (`__wrap_eh_host_port_task_create`,
+      docs/C6.md), cinco de cinco bien, cuatro de ellos revisados enteros.
 - [ ] **PC 386** (rama `claude/app-pc386-84bd81`, `25dec17a`, sin mergear;
       instalada el 2026-12-22): todas las comprobaciones del emulador bien;
       6,49 / 8,78 / 6,96 / 3,48 / 6,09 / 1,64 / 2,01 / 0,51 M instr/s (sort,
       crc, calls, blit, walk, syscalls, seg16, switches); FreeDOS llega a
-      `A:\\>` en menos de 7 s, EDIT, cuatro modos gráficos y la Sound Blaster
+      `A:\>` en menos de 7 s, EDIT, cuatro modos gráficos y la Sound Blaster
       detectada; seis veces abierta y cerrada, con la PSRAM devuelta. Restos
       de color en el borde derecho al cambiar de modo. Falta: acostada, el
       sonido de oído y el mouse Bluetooth.
