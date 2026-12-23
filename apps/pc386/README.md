@@ -60,6 +60,11 @@ At the prompt FreeDOS kept the core at 100 %, asking for a key without
 rest. `IDLEHALT=1` in its CONFIG.SYS halts the CPU instead: `mkfloppy.py`
 writes it (in the simulator the core goes down to 1 %).
 
+A system that never halts still leaves core 0 for a tick every 50 ms: mDNS,
+MQTT and the like run there at a lower priority. In the simulator that took
+the core from 100 % to 97 %, the Mac's millisecond being a long one; on the
+board it should be 1 to 2 %, not measured yet.
+
 The picture is looked at some 28 times a second and shown only when it
 changed: 7 a second at a prompt is the cursor. The log line `shown ... of
 ... looks` tells the two apart, and what drawing and showing cost.

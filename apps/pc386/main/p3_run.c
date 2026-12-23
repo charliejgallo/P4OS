@@ -33,6 +33,8 @@
 
 #define STACK_BYTES  (32 * 1024)        /* PSRAM: the interpreter is slower on it only where it spills */
 #define STATS_MS     5000
+#define YIELD_MS     50                 /* a guest that never halts still leaves core 0 a tick this often:
+                                         * mDNS, MQTT and the like run there at a lower priority */
 #define KEYQ         256
 #define SND_N        (P3C_RATE / 100)
 #define PACE         (P3C_RATE * 60 / 1000)
@@ -266,9 +268,9 @@ static void worker(void *arg)
             else if (q > 0 && q < PACE) us -= 1000;
             snd = t - snd > 200000 ? t + 10000 : snd + us;
         }
-        if (p3c_idle() || now - yield_ms > 1000) {
+        if (p3c_idle() || now - yield_ms >= YIELD_MS) {
             uint64_t z = aos_hal_uptime_us();
-            aos_hal_worker_sleep(1);        /* halted; or core 0's idle task, which is watched */
+            aos_hal_worker_sleep(1);        /* halted; or the others' turn */
             slept += aos_hal_uptime_us() - z;
             yield_ms = now;
         }
