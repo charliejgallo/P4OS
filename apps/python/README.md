@@ -257,6 +257,8 @@ def fill(buf: ptr8, n: int, v: int):
         buf[i] = v
 ```
 
+- On the board: `native` runs 1.3 to 2.4 times as fast as the bytecode
+  (`fib(22)` 115 ms, 199 before), `viper` 34 times in a loop of integers.
 - `viper`'s `ptr8`, `ptr16` and `ptr32` write where they are told: a wrong
   one can crash the board, as in C.
 - A loop of these gives the core back and hears Stop, as the bytecode's do:

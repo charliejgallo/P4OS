@@ -7,25 +7,41 @@ se prueba.
 
 ## Arranque, mouse Bluetooth, PWM y CAN atrás, Python nativo (2026-12-22)
 
-Compilado y probado en el simulador lo que se puede; en la placa, nada:
+Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
 
-- [ ] **Arranque**: comparar con el de `v0.41.0-41-g53b0ef90`, que llega a
-      "up" a los 6,7 s (la consola serie costaba ~1,4 s: 16 086 bytes a
-      115200). Ver que estén los íconos de todas las apps, Lua y Python
-      incluidos, que la consola serie salga entera, y que un reinicio y una
-      caída dejen sus últimas líneas.
+- [x] **Arranque**: "up" a los **4,27 s**, antes 6,75. `app_main` termina a
+      los 4,26 (6,68); la búsqueda de apps, 1,33 s (2,13), y con el juego
+      nuevo 1,59. Las 125 apps con su ícono, Lua y Python incluidas. La
+      caída de abajo dejó su volcado.
+- [ ] La consola serie entera, y las últimas líneas de un reinicio.
 - [ ] **Mouse Bluetooth** del usuario (tiene que ser BLE): emparejarlo,
       puntero, rueda y botones; que vuelva después de dormirse y después de
       reiniciar la placa; el Wi-Fi con él conectado; que el teléfono y el
-      escáner de las apps sigan andando.
+      escáner de las apps sigan andando. Hecho: la búsqueda anda en la placa
+      (vio un teclado cerca) y el portal contesta en 16-70 ms mientras busca.
 - [ ] Un teclado o mouse USB, igual que antes (el lector es el mismo).
 - [ ] **PWM**: un patrón parejo mientras se abre otra app; un servo en el
       PCA9685 con la app atrás; «Prender con la placa» después de
-      reiniciar.
+      reiniciar. Abre bien; no se prendió ninguna salida sin saber qué tiene
+      conectado.
 - [ ] **CAN**: grabar, reiniciar la placa y ver que siga en otro archivo.
-- [ ] **Python**: `@micropython.native` y `@micropython.viper` con el
-      resultado correcto y cuánto más rápido que el bytecode; un
-      `while True` nativo que se corta con Parar y no reinicia la placa.
+      Abre bien; no se conectó.
+- [x] **Python nativo**: la primera vez **reinició la placa** (`pc
+      0x20000000`): una función nativa con `try` no guardaba sus registros,
+      y la primera excepción saltaba a la nada. Arreglado (`0a904f5b`). Once
+      casos dan lo mismo que el bytecode (recursión, bucles, punto flotante,
+      excepciones anidadas, `with`, generadores). `native` va de 1,3 a 2,4
+      veces más rápido (`fib(22)` 115 ms contra 199); `viper`, 34 veces en un
+      bucle de enteros (13,7 ms contra 464). Un `while True` nativo o viper
+      de 8 s se corta con Parar y la placa sigue.
+- [ ] **Mila Kart** (rama `claude/app-karts-b14aca`, `1ad4634c`, sin
+      mergear): anda, sin caídas, y al cerrar vuelve toda la PSRAM (pico 9,2
+      MB). **Lento**: Bahía a 640x360, 11-16 cuadros por segundo (59-87 ms);
+      a 426x240, Óxido 23, Desguace 22, Jardín de a dos 16-18. En el banco
+      (Bahía): 63 ms a 640, 39 a 426, 87 y 56 en pantalla dividida; de los
+      63, 47 son las bandas y 15 la geometría. Pedir RAM interna para la
+      profundidad no paga (62,8). **Armar cada pista tarda 13-18 s**, y 8-12
+      son "what is seen". Falta oírlo y jugarlo a mano.
 
 ## Optimización del firmware (2026-12-21)
 
