@@ -45,14 +45,32 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       el vigilante puesto (que cambia los tiempos; con el firmware normal fue
       uno de unos cinco). Con el arreglo (`__wrap_eh_host_port_task_create`,
       docs/C6.md), cinco de cinco bien, cuatro de ellos revisados enteros.
-- [ ] **PC 386** (rama `claude/app-pc386-84bd81`, `25dec17a`, sin mergear;
-      instalada el 2026-12-22): todas las comprobaciones del emulador bien;
-      6,49 / 8,78 / 6,96 / 3,48 / 6,09 / 1,64 / 2,01 / 0,51 M instr/s (sort,
+- [x] **Un reinicio por falsa alarma del C6** (2026-12-23), con la PC 386
+      en `A:\>`: `C6 link: dead (an RPC out for over 20 s)`. El enlace estaba
+      bien: la tarea `stats` (prioridad 1, atada al núcleo 0 por usar la FPU)
+      tenía la respuesta y no le tocaba turno, porque la app ocupaba el
+      núcleo entero. Ahora el control sólo cuenta si la tarea está bloqueada
+      de verdad (`link_timer_cb`). Falta verlo en la placa: la PC 386 en
+      `A:\>` más de un minuto, sin reiniciar.
+- [ ] **PC 386** (rama `claude/app-pc386-84bd81`, `f5c2103b`, sin mergear;
+      medida el 2026-12-23): todas las comprobaciones del emulador bien;
+      6,18 / 8,90 / 6,94 / 3,46 / 6,13 / 1,61 / 2,03 / 0,51 M instr/s (sort,
       crc, calls, blit, walk, syscalls, seg16, switches); FreeDOS llega a
       `A:\>` en menos de 7 s, EDIT, cuatro modos gráficos y la Sound Blaster
-      detectada; seis veces abierta y cerrada, con la PSRAM devuelta. Restos
-      de color en el borde derecho al cambiar de modo. Falta: acostada, el
-      sonido de oído y el mouse Bluetooth.
+      detectada. Los restos de color del borde derecho ya no están; acostada
+      se ve bien en texto. Falta: el sonido de oído y el mouse Bluetooth.
+- [ ] **Ramas** (rama `claude/app-github-b8be50`, `042c13b2`, sin mergear;
+      2026-12-23): lee P4OS y AmoledOS de GitHub de verdad, sin token:
+      README con imágenes, archivos, commits, un diff, Actions, y acostada en
+      dos columnas. No anda: las releases de P4OS («demasiado grande»), el
+      centrado que no se cierra después de las imágenes, y se queda sin
+      memoria para decodificar muchas fotos. Falta: con token (lo carga el
+      usuario), bajar un archivo de una release.
+- [ ] **Agenda** (rama `claude/app-agenda-b2ae96`, `b240458a`, sin mergear;
+      2026-12-23): importa un `.ics`; avisa puntual y con sonido con la app
+      cerrada, y también después de reiniciar sin abrirla, con la placa
+      bloqueada. Falta: una suscripción grande y una por HTTPS, la semana y
+      el mes con muchos eventos.
 - [ ] **PWM**: un patrón parejo mientras se abre otra app; un servo en el
       PCA9685 con la app atrás; «Prender con la placa» después de
       reiniciar. Abre bien; no se prendió ninguna salida sin saber qué tiene
@@ -67,14 +85,13 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       veces más rápido (`fib(22)` 115 ms contra 199); `viper`, 34 veces en un
       bucle de enteros (13,7 ms contra 464). Un `while True` nativo o viper
       de 8 s se corta con Parar y la placa sigue.
-- [ ] **Mila Kart** (rama `claude/app-karts-b14aca`, `1ad4634c`, sin
-      mergear): anda, sin caídas, y al cerrar vuelve toda la PSRAM (pico 9,2
-      MB). **Lento**: Bahía a 640x360, 11-16 cuadros por segundo (59-87 ms);
-      a 426x240, Óxido 23, Desguace 22, Jardín de a dos 16-18. En el banco
-      (Bahía): 63 ms a 640, 39 a 426, 87 y 56 en pantalla dividida; de los
-      63, 47 son las bandas y 15 la geometría. Pedir RAM interna para la
-      profundidad no paga (62,8). **Armar cada pista tarda 13-18 s**, y 8-12
-      son "what is seen". Falta oírlo y jugarlo a mano.
+- [ ] **Mila Kart** (rama `claude/app-karts-b14aca`, `f85e047a`, sin
+      mergear; medida el 2026-12-23): en el banco (Bahía), 44,2 ms a 640x360
+      (antes 63,4), 27,4 a 426x240, 61,3 y 40,2 en pantalla dividida, con la
+      misma imagen (0 píxeles de diferencia contra sus propios modos). En una
+      carrera sola, 16,9-21,9 cuadros por segundo, media 20 (antes 14,6). La
+      pista se arma en 2,4-2,6 s (antes 13-18). Falta jugarla a mano, y las
+      otras tres pistas.
 
 ## Optimización del firmware (2026-12-21)
 

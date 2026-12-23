@@ -60,6 +60,9 @@
 - **A crash at boot, gone**: esp_hosted wrote a task's handle in memory the
   task had already freed, and now and then the board restarted 3 s into the
   boot. Those tasks are created by P4OS now (docs/C6.md).
+- **No more restarts with the C6 in good health**: an app that filled core 0
+  for 20 s left the task that asks the C6 for its state without a turn, and
+  the board took the link for dead.
 - **A quicker start.** The log's serial console held up whoever wrote to
   it, 87 us a character, at boot and in use: a thread of its own writes it
   now, and a crash or a restart still gets its last lines out. The apps
