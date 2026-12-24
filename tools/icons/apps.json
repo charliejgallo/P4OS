@@ -13,7 +13,8 @@
   "pruebas",
   "nuevas",
   "emuladores",
-  "042"
+  "042",
+  "0421"
  ],
  "apps": [
   {
@@ -1865,6 +1866,20 @@
    "juguete": {
     "a": "Mila al volante de su kart rosa con orejas de gato",
     "b": "un volante con orejas de gato y la bandera a cuadros"
+   }
+  },
+  {
+   "id": "demo.pc386",
+   "name": "PC 386",
+   "group": "0421",
+   "colors": [
+    "#4C6A78",
+    "#16242C"
+   ],
+   "juguete": {
+    "a": "la torre gris al lado del monitor, el escritorio verde agua en su vidrio curvo",
+    "b": "la torre sola: los MHz en rojo, el turbo y la bandeja del CD afuera",
+    "c": "el chip: un paquete chato con sus patitas alrededor y su número"
    }
   }
  ]
