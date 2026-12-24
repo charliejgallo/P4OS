@@ -22,6 +22,19 @@
   386 or a 486, with paging, VGA, hard disks, floppies and CDs from images,
   Sound Blaster 16 and AdLib. On the board **Windows 95** (your own copy)
   is at its desktop in a little over a minute, with a Bluetooth mouse.
+- **Commodore 128: the 1571 drive.** With the fast drive the C128 reads and
+  writes `.d71` disks on both sides, its own disk commands work, and it
+  boots a disk's boot sector by itself.
+- **Linux's console follows the screen**: the terminal's size reaches Linux
+  when the board turns or the keyboard comes up, so `top` and `vi` redraw
+  at once. It comes with a new `linux_p4.pak`; the app asks before it
+  replaces your disk.
+- **DOS**: Windows 3.x starts sooner, the card is read 32 KB at a time (by
+  the folder disk and by hard disk images), **ELKS** (Linux for the 8086,
+  your own image) boots, and closing the app gives all its memory back.
+- **Amiga**: UAE's older extended ADF files (`UAE--ADF`) are read, and raw
+  tracks kept over several turns no longer come out blank. The mouse
+  buttons' names fit in French, Italian and Portuguese.
 - **An app that fills a core no longer restarts the board**: the C6's
   link and the main loop were taken for dead when their tasks were only
   waiting for a turn.
@@ -87,9 +100,6 @@
 - **A crash at boot, gone**: esp_hosted wrote a task's handle in memory the
   task had already freed, and now and then the board restarted 3 s into the
   boot. Those tasks are created by P4OS now (docs/C6.md).
-- **No more restarts with the C6 in good health**: an app that filled core 0
-  for 20 s left the task that asks the C6 for its state without a turn, and
-  the board took the link for dead.
 - **A quicker start.** The log's serial console held up whoever wrote to
   it, 87 us a character, at boot and in use: a thread of its own writes it
   now, and a crash or a restart still gets its last lines out. The apps
@@ -101,6 +111,10 @@
   glyph in the status bar, and can come back by itself when the board
   starts (off until asked for). A CAN recording goes on after a power cut
   or an update too, listening only, in a new file.
+- **cJSON comes from Espressif's registry** (1.7.19, the same source), one
+  step toward ESP-IDF 6; docs/IDF6.md has what that move would bring and cost.
+- **Icons** for Mila Kart, Atari ST, Ramas and Agenda in both styles; the
+  packs have 138 apps.
 - **Python makes machine code**: `@micropython.native` and
   `@micropython.viper`, and native `.mpy` modules (rv32imc). A native loop
   still gives the core back and can be stopped. Needs this firmware.

@@ -13,8 +13,9 @@ cd "$(dirname "$0")"
 P4=../..
 out=$(mktemp -d)
 cc -O1 -DAOS_SIM -Iinc -I$P4/components/aos_hal/include -I$P4/components/aos_hal \
+   -I$P4/managed_components/lvgl__lvgl \
    $(pkg-config --cflags libpng) -I/opt/homebrew/include -o "$out/t" main.c fakes.c \
-   $P4/components/aos_hal/aos_image_p4.c $(pkg-config --libs libpng) -L/opt/homebrew/lib -ljpeg 2>/dev/null
+   $P4/components/aos_hal/aos_image_p4.c $(pkg-config --libs libpng) -L/opt/homebrew/lib -ljpeg -lm -w
 cd "$out"
 python3 - <<'PY'
 from PIL import Image, ImageDraw

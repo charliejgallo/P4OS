@@ -86,3 +86,31 @@ jpeg_error_t jpeg_dec_process(jpeg_dec_handle_t h, jpeg_dec_io_t *io)
 jpeg_error_t jpeg_dec_close(jpeg_dec_handle_t h) { free(h); return JPEG_ERR_OK; }
 void *jpeg_calloc_align(size_t size, int a) { void *p = NULL; posix_memalign(&p, a, size); memset(p, 0, size); return p; }
 void jpeg_free_align(void *p) { free(p); }
+
+/* The probe aos_jpeg_p4.c makes on the board with esp_new_jpeg's encoder:
+ * 64x64, the left half red and the right half blue, here from libjpeg. */
+const uint8_t *aos_jpeg_probe_picture(size_t *len)
+{
+    enum { SIDE = 64 };
+    static unsigned char *jpg;
+    static unsigned long n;
+    if (!jpg) {
+        struct jpeg_compress_struct c; struct jpeg_error_mgr e;
+        c.err = jpeg_std_error(&e);
+        jpeg_create_compress(&c);
+        jpeg_mem_dest(&c, &jpg, &n);
+        c.image_width = c.image_height = SIDE;
+        c.input_components = 3;
+        c.in_color_space = JCS_RGB;
+        jpeg_set_defaults(&c);
+        jpeg_set_quality(&c, 90, TRUE);
+        jpeg_start_compress(&c, TRUE);
+        uint8_t row[SIDE * 3] = { 0 };
+        for (int x = 0; x < SIDE; x++) row[x * 3 + (x < SIDE / 2 ? 0 : 2)] = 255;
+        while (c.next_scanline < c.image_height) { uint8_t *r = row; jpeg_write_scanlines(&c, &r, 1); }
+        jpeg_finish_compress(&c);
+        jpeg_destroy_compress(&c);
+    }
+    *len = n;
+    return jpg;
+}
