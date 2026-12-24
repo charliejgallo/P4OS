@@ -247,6 +247,11 @@ and, where it says so, in the app in the simulator, 2026-12-24:
   it goes at 100 %, also at 1.0, and each note within 10 ms of the beat. Not
   so the first 2 to 4 s, while the player opens: notes wait up to a second
   and then come together. Not yet heard on the board.
+- **Installed whole** (2026-12-24), twice on the Mac at 2 and 2.3 M
+  instructions/s, from the CD to the desktop: 16,300 M instructions of copy,
+  over two hours of the PC. With the sound card's box marked in the installer
+  Windows has sound from its first start. With the copy cut twice, the
+  installer starts again and repairs the disk; past the licence, not tried.
 - **Not tried**: installing it on the board. Up to the licence it was done in
   the app, from an empty disk, both from the CD and from `cdsetup.img`.
 - **The installer's hang**: seen three times on the Mac, at "Preparing

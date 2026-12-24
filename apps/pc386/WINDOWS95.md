@@ -9,9 +9,9 @@ nobody can give it to you here: you need **your own CD and its product key**.
 > **How far this has been tried** (2026-12-24). One edition: Windows 95
 > OSR 2.5, in English, from a CD that boots. With other editions and
 > languages it may work or not. Up to the licence, every step below was done
-> in the app, in P4OS's simulator, and times are worked out for the board's
-> speed. The steps after the licence are not written yet: a hang seen in the
-> copy is being looked into.
+> in the app, in P4OS's simulator; from there to the desktop, in the same PC
+> outside the app. On the board only an installed disk has been tried. Times
+> are worked out for the board's speed, not measured on it.
 
 ## What you need
 
@@ -126,10 +126,60 @@ The PC starts, finds nothing on its disk and goes on to the CD. It says
 
 From switching it on to the licence there are some **9 minutes**.
 
-<!-- To be written once the copy has been followed to the end: key, user
-     information, analysis (network adapter / sound card boxes), components,
-     startup disk (No), copy, restarts, time zone, printer, first desktop;
-     how long each takes; installing the sound card. -->
+## 5. The questions
+
+1. **Windows 95 Setup Wizard**, with the three parts of the installation.
+   Press **Enter**, which is **Next** here and in all the pages that follow.
+2. **Choose Directory**: `C:\WINDOWS` is marked. **Enter**.
+3. **Preparing Directory**. It works by itself for some **3 minutes**. While
+   **Next** is gray there is nothing to press: Enter would be **Cancel**. If
+   it asks whether to leave, say no.
+4. **Setup Options**: **Typical** is marked. **Enter**.
+5. **Certificate of Authenticity**: your **product key**. Type the numbers one
+   after another, without the dashes: it goes from one box to the next by
+   itself. Then **Enter**. If it stays on the page, some number is wrong.
+6. **User Information**: type a name, whichever, and **Enter**. The company
+   can stay empty.
+7. **Analyzing Your Computer**, with a list of two boxes. **Mark "Sound, MIDI,
+   or Video Capture Card"**, with a click on its little square: that is what
+   makes Windows have sound. Leave **Network Adapter** without a mark: this PC
+   has none. **Enter**. It looks for some **2 minutes**, with a bar.
+8. **Windows Components**: "Install the most common components" is marked.
+   **Enter**.
+9. **Startup Disk**: this one has to be changed. Click on **No, I do not want
+   a startup disk** (or Alt and N) and then **Enter**.
+10. **Start Copying Files**. **Enter**, and there are no more questions for a
+    long time.
+
+## 6. The copy
+
+A bar at the bottom goes from 0 to 100 %, with pictures that tell what
+Windows does. It takes **between two and three hours**: this is the moment to
+leave the board alone, plugged in.
+
+At the end there is **Finishing Setup**. Press **Enter**, on **Finish**. It
+may say "Setup detected a disk in your floppy disk drive": there is no need
+to do anything, **Enter** again. The PC restarts by itself.
+
+## 7. The first start
+
+1. It says `Starting Windows 95...` and then shows the clouds. It finds the
+   PC's parts and sets up the Control Panel, the Start menu and the help: some
+   **15 minutes**, without asking anything.
+2. **Date/Time Properties**, with a map: choose your time zone in the list
+   above it and press **Close**.
+3. **Add Printer Wizard**: press **Cancel**.
+4. "Setup has finished configuring your system. You must restart your
+   computer": **OK**. It restarts once more, in 3 or 4 minutes.
+5. The desktop, with **Start** below and a small **loudspeaker** beside the
+   clock. Windows 95 is installed.
+
+Now shut it down once, as said in [every day](#every-day), and make a
+[copy of the disk](#every-day): with it you never have to go through this
+again.
+
+In all, from the empty disk to the desktop, count on **three hours and a
+half**.
 
 ## The CD that doesn't boot
 
@@ -170,6 +220,38 @@ don't give it to anybody.
 **Floppies.** Windows sees the drive only if there was a floppy in it when
 the PC was switched on. An empty one from the menu will do.
 
+## If it was cut in the middle of the installation
+
+Nothing is lost but time. Switch the PC on again, with **Boot first from** on
+**Disk**, as always.
+
+- **Before the copy ended**, it starts from the CD again, at the blue
+  **Welcome to Setup**. Press **Enter** as the first time. ScanDisk will find
+  the traces of the cut: choose **Save** (Enter), and when it offers an undo
+  disk, **Skip Undo** (the letter S). Then come the licence and the questions
+  once more.
+- **After the copy**, during the first start, it goes on from the disk.
+
+This has been tried with a cut at a third of the copy and another near its
+end, as far as the licence again. What the installer does after it, with the
+files already copied, has not been tried yet.
+
+## If Windows has no sound
+
+If the sound card's box was left without a mark there is no loudspeaker by the
+clock. With `win95.iso` in its drive:
+
+1. **Start, Settings, Control Panel**, and there **Add New Hardware**.
+2. **Next**, and **Next** again with **Yes** marked, and **Next** once more. It
+   looks for some 3 minutes.
+3. **Finish**. If it asks for the disk "Windows 95 Disk11", press **OK**: the
+   disk is your CD.
+4. In **Copy files from** it says `X:\WIN95`. Write `D:\WIN95` in its place
+   and press **OK**. The bar stays at 0 % for some minutes. Don't press Enter
+   meanwhile: it would be **Cancel**.
+5. When the window goes away, restart: **Start, Shut Down, Restart the
+   computer, Yes**. The loudspeaker is there now.
+
 ## When something goes wrong
 
 | What you see | What to do |
@@ -179,5 +261,7 @@ the PC was switched on. An empty one from the menu will do.
 | The installer asks whether to set up the disk, or to enable large disk support | The disk wasn't made in the app's menu. It works all the same: press Enter each time, and it restarts once more. |
 | "Low Disk Space" | The disk is too small. Create one of 500 MB. |
 | It can't find a file, at 38 % or another point | Seen when only part of the CD's `WIN95` folder was on the disk. Use the whole CD, or the app's floppy, which copies it all. Don't skip files. |
-| The picture hasn't moved for a long time | It may be working. If nothing changes in 20 minutes, open the menu, **PC**, **Restart**. The installer's own recovery has not been tried yet here. |
+| The picture hasn't moved for a long time | It may be working. If nothing changes in 20 minutes, open the menu, **PC**, **Restart**, and see [if it was cut](#if-it-was-cut-in-the-middle-of-the-installation). |
+| "Label a disk Windows 95 Startup Disk and insert it into drive A:" | In **Startup Disk** the Yes was left marked. Press **Cancel**, and then **OK**: it goes on with the copy. |
+| `Invalid system disk` | The disk wasn't made in the app's menu, and the installation was cut. In **Disks**, set **Boot first from** to **CD**, and back to **Disk** when the copy has ended. |
 | ScanDisk starts by itself | The PC was switched off without shutting Windows down. Let it finish. |
