@@ -1853,6 +1853,19 @@
     "a": "una agenda anillada con su elástico y un tilde en la tapa",
     "b": "la tarjeta de la app: una lista con puntos de color y un globito rojo"
    }
+  },
+  {
+   "id": "demo.karts",
+   "name": "Mila Kart",
+   "group": "042",
+   "colors": [
+    "#1AA7C8",
+    "#FFC45A"
+   ],
+   "juguete": {
+    "a": "Mila al volante de su kart rosa con orejas de gato",
+    "b": "un volante con orejas de gato y la bandera a cuadros"
+   }
   }
  ]
 }
