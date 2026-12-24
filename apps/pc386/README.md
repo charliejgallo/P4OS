@@ -5,15 +5,13 @@ paging, a VGA with VESA modes, IDE disks and a CD, a Sound Blaster 16 and
 an AdLib. Id `demo.pc386`. Its aim is Windows 95; the older PC, with
 FreeDOS and Windows 3.11, is the DOS app and stays as it is.
 
-**Where it stands (2026-12-23).** It boots FreeDOS from a floppy and from a
-CD, on the Mac and in the app in the simulator, and passes its own 32-bit
-test. On the board (firmware v0.41.0-60, commit 25dec17a) it passes the test
-at 6.4 M instructions/s and boots FreeDOS in under 7 s. What came after that
-measurement (the picture's edges, the memory taken first, `IDLEHALT`) has
-only run in the simulator. **Windows 95 installs on the Mac and gets to its
-desktop**, there and in the app in the simulator (below), and **on the
-board** too, where it is used with a finger or a Bluetooth mouse. It needs
-the user's own copy.
+**Where it stands (2026-12-24).** On the board it passes its own 32-bit test
+at 6.4 M instructions/s, boots FreeDOS in under 7 s, and runs **Windows 95**
+from a disk installed on the Mac, used with a finger or a Bluetooth mouse
+(firmware v0.42.0). On the Mac, and in the app in the simulator, Windows 95
+also has its sound, reads CDs with its own driver and runs its heavier
+programs. Windows needs the user's own copy: nothing of it comes with the
+app. The sections below say of each thing where it was tried.
 
 - **The PC** (`core/`): Tiny386, with few changes (below). `VENDOR.md` has
   the commit and each file's licence.
@@ -159,8 +157,8 @@ timer interrupts 73 times a second (counted on the Mac; no other interrupt
 does), and each costs some 2,400 instructions spread over 2,700 addresses,
 nearly all in ring 0 and with no loop: 0.18 M/s. The board spends 340 to 385
 cycles on each, against 102 to 122 when busy. The PC's TLB is not emptied
-meanwhile, not once; what is left is the board's own caches, which hold
-nothing of that code by the next interrupt.
+meanwhile, not once. What is left is the board's own caches, cold for that
+code at each interrupt: a guess, not measured.
 
 What the app added to it is gone (2026-12-24; **the board's figures of this
 are still to be taken**):
@@ -187,6 +185,38 @@ installations hung at 91 %. Why was not found. The instructions are not run
 wrong by the quick way: it was compared with the reference CPU over that
 stretch and they do the same. From the CD it went through at the first try.
 
+### What it does, and what not
+
+On the Mac (`pchost`, at the Mac's speed and at 2.5 to 6 M instructions/s)
+and, where it says so, in the app in the simulator, 2026-12-24:
+
+- **Sound.** It doesn't look for the card by itself: Control Panel, Add New
+  Hardware, let it search; it finds a Sound Blaster 16 and takes the driver
+  from the CD. Then 8 bits at 11 kHz, 16 at 22 and 16 at 44, stereo, come
+  out of **the app** at their pitch and with no hole, and a MIDI's eight
+  notes by the AdLib (each within 1 %), and Windows's own start-up sound.
+- **CD.** Its own protected-mode driver finds the drive and runs a disk's
+  autorun. 85 files copied by Windows from the CD, 23.7 MB, are the image's
+  byte by byte. Another CD put in from the menu is seen.
+- **Floppies.** Seen, changed and written, if there is one in the drive when
+  the PC is switched on; if not, `Not ready reading drive A` until it is
+  switched on with one. They go through the BIOS: there is no controller.
+- **Programs.** Paint, WordPad, Explorer, Control Panel, the CD player,
+  Notepad, MS-DOS in a window and full screen with EDIT, a video from the
+  CD with its sound; opened and closed in turns, 32 times, with nothing
+  wrong on the screen (64 comparisons with it drawn whole). At 2.5 M/s
+  WordPad and Paint take 8 to 14 s to open.
+- **x87.** The 3D Maze (OpenGL) draws its textures with the coprocessor
+  on in the menu. Without it Windows does the sums itself: right, and far
+  slower.
+- **Keyboard and mouse**, in **the app**: a real keyboard's 95 characters,
+  held keys, arrows, Home, End, Ctrl+Esc; a mouse's movement, double and
+  right clicks. No wheel: Windows 95 has none for this mouse.
+- **16 colours, 640x480**: Windows 95 has no driver of its own for this
+  VGA's other modes, so what asks for 256 colours (Hover!, on the CD) says
+  so and closes.
+- **Not tried**: installing it on the board.
+
 Nothing of Windows goes in git or in the Store, and an installed disk has its
 owner's product key inside.
 
@@ -205,6 +235,10 @@ owner's product key inside.
 - `pc.c`, `vga.c`: a mark for each write to the video card, and for the 4 KB
   of its memory written, so that what is still isn't compared.
 - `fast/fast.h`: emptying the TLB goes through the parts of it in use.
+- `sb16.c`: it reads ahead 30 ms, or a quarter of the DMA buffer, and not 2
+  to 8 KB: at 11 kHz that was 186 ms, more than Windows 95's driver has
+  written, and pieces came twice or not at all. The change to 44,100 Hz
+  goes by straight lines and keeps its place between calls.
 - `fast/fast_pd.h`: a flag that outlived the PC is now put back.
 - `ne2000.c` is out: no network card, which Windows 95 crashes with.
 - Numbers in `double` and what else the firmware's table lacks are in
@@ -242,11 +276,10 @@ modes; upright and on its side; an empty disk made; opening and closing.
 On the board, Windows 95: Start, Run, Notepad, the keyboard on the screen,
 the touchpad and a Bluetooth mouse.
 
-**Not tried**: Windows' heavier programs, its sound and its own CD
-driver anywhere (its installer read the CD through DOS's); a USB or
-Bluetooth keyboard, a USB mouse; the sound as the app plays it (on the Mac it
-was measured in the PC's output); a second hard disk; the x87 with a real
-program.
+**Not tried on the board**: Windows' sound, its CD driver and its heavier
+programs; a USB or Bluetooth keyboard, a USB mouse. **Nowhere**: a second
+hard disk with Windows. In the app in the simulator, `VIDEO.COM` ten times:
+the text after it clean each time.
 
 `tools/pchost.c` is the PC on the Mac with no app, by commands
 (`make -C apps/pc386/tools O=<folder> pc`); with `L<fifo>` it takes them from a
