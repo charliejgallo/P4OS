@@ -42,6 +42,9 @@ typedef struct {
     uint64_t disk_rd, disk_wr;          /* bytes */
     uint64_t disk_us;                   /* waiting for the card */
     uint32_t mem;                       /* all it has allocated */
+    uint32_t steps, wakes;              /* p3c_step()s; and those that found it halted and set it going */
+    uint64_t dev_us, cpu_us;            /* in p3c_step(): the devices, the CPU */
+    uint32_t looks, looks_kept;         /* p3c_draw()s, and those with nothing to go through */
 } p3c_stats_t;
 
 /* what the app gives (a tool, its own) */
@@ -58,6 +61,10 @@ const char *p3c_error(void);
  * stopped for good (p3c_error()) or was switched off by its system */
 bool p3c_step(void);
 bool p3c_idle(void);                    /* the CPU was halted all of the last slice */
+/* after a slice: how long, in microseconds, until something happens that
+ * the PC doesn't do itself. 0: it has things to do; at most `most`. What
+ * comes from outside (keys, the mouse, p3c_sound()) isn't in it */
+uint32_t p3c_rest_us(uint32_t most);
 bool p3c_was_shut(void);                /* it switched itself off (APM) */
 void p3c_reset(void);                   /* the reset button */
 void p3c_pause(bool on);                /* its clock stops */
@@ -70,7 +77,7 @@ void p3c_cd(const char *path);          /* another CD in the drive there was */
 void p3c_flush(void);                   /* the writes gathered, to the card */
 bool p3c_flush_idle(uint32_t ms);       /* the same if nothing was written for ms; are there any? */
 
-int  p3c_sound(int16_t *pcm, int n);    /* n samples, mono; how many weren't silence */
+int  p3c_sound(int16_t *pcm, int n);    /* n samples, mono; how many weren't silence; -1, nothing plays: pcm untouched */
 
 /* the picture: its size now; and drawn into fb (w x h pixels, no gap),
  * whole or only what changed since the last time (P3C_MAX_W x P3C_MAX_H at

@@ -1,4 +1,10 @@
 #include "pc.h"
+
+/* P4OS: called after whatever may change the picture, so that one nobody
+ * touched isn't gone through again (port/p3c_mach.c, p3c_draw) */
+#ifndef VGA_TOUCHED
+#define VGA_TOUCHED() ((void)0)
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -404,6 +410,7 @@ static void pc_io_write(void *o, int addr, u8 val)
 	case 0x3d8: case 0x3d9: case 0x3da: case 0x3db:
 	case 0x3dc: case 0x3dd: case 0x3de: case 0x3df:
 		vga_ioport_write(pc->vga, addr, val);
+		VGA_TOUCHED();
 		return;
 	case 0x402:
 		putchar(val);
@@ -522,10 +529,13 @@ static void pc_io_write16(void *o, int addr, u16 val)
 	case 0x3d8: case 0x3d9: case 0x3da: case 0x3db:
 	case 0x3dc: case 0x3dd: case 0x3de:
 		vga_ioport_write(pc->vga, addr, val & 0xff);
+		VGA_TOUCHED();
 		vga_ioport_write(pc->vga, addr + 1, (val >> 8) & 0xff);
+		VGA_TOUCHED();
 		return;
 	case 0x1ce: case 0x1cf:
 		vbe_write(pc->vga, addr - 0x1ce, val);
+		VGA_TOUCHED();
 		return;
 	case 0xcfc: case 0xcfe:
 		i440fx_write_data(pc->i440fx, addr - 0xcfc, val, 1);
@@ -661,9 +671,11 @@ static void iomem_write8(void *iomem, uword addr, u8 val)
 		addr -= vga_addr2;
 		if (addr < pc->vga_mem_size)
 			pc->vga_mem[addr] = val;
+		VGA_TOUCHED();
 		return;
 	}
 	vga_mem_write(pc->vga, addr - 0xa0000, val);
+	VGA_TOUCHED();
 }
 
 static u16 iomem_read16(void *iomem, uword addr)
@@ -681,9 +693,11 @@ static void iomem_write16(void *iomem, uword addr, u16 val)
 		addr -= vga_addr2;
 		if (addr + 1 < pc->vga_mem_size)
 			*(uint16_t *)&(pc->vga_mem[addr]) = val;
+		VGA_TOUCHED();
 		return;
 	}
 	vga_mem_write16(pc->vga, addr - 0xa0000, val);
+	VGA_TOUCHED();
 }
 
 static u32 iomem_read32(void *iomem, uword addr)
@@ -702,9 +716,11 @@ static void iomem_write32(void *iomem, uword addr, u32 val)
 		addr -= vga_addr2;
 		if (addr + 3 < pc->vga_mem_size)
 			*(uint32_t *)&(pc->vga_mem[addr]) = val;
+		VGA_TOUCHED();
 		return;
 	}
 	vga_mem_write32(pc->vga, addr - 0xa0000, val);
+	VGA_TOUCHED();
 }
 
 #if defined(USE_AMD64)
@@ -731,11 +747,14 @@ static bool iomem_write_string(void *iomem, uword addr, uint8_t *buf, int len)
 		addr -= vga_addr2;
 		if (addr + len < pc->vga_mem_size) {
 			memcpy(pc->vga_mem + addr, buf, len);
+			VGA_TOUCHED();
 			return true;
 		}
 		return false;
 	}
-	return vga_mem_write_string(pc->vga, addr - 0xa0000, buf, len);
+	bool done = vga_mem_write_string(pc->vga, addr - 0xa0000, buf, len);
+	VGA_TOUCHED();
+	return done;
 }
 
 static void pc_reset_request(void *p)

@@ -150,8 +150,35 @@ graphics screen at 91 M (8.7 MB), the desktop done at 136 M (13.3 MB).
 **On the board** (2026-12-23, `ec5c7bd9`, a 486 with 8 MB, two boots): the
 graphics screen at 56 and 41 s, the desktop done at 76 and 68 s, quiet at
 111 and 101 s; 1 to 3.3 M instructions/s, 1.7 on average, and 15 to 17 s of
-the time is the card. At rest Windows takes 17 to 20 % of the core, against
-the simulator's 1 %: why is not known yet. It shuts itself off in some 7 s.
+the time is the card. At rest Windows takes 17 to 20 % of core 0, against
+the simulator's 1 %, and looking at a picture that didn't change took 11 % of
+core 1. It shuts itself off in some 7 s.
+
+**At rest** the 17 % is Windows at work, not the app turning in vain. Its
+timer interrupts 73 times a second (counted on the Mac; no other interrupt
+does), and each costs some 2,400 instructions spread over 2,700 addresses,
+nearly all in ring 0 and with no loop: 0.18 M/s. The board spends 340 to 385
+cycles on each, against 102 to 122 when busy. The PC's TLB is not emptied
+meanwhile, not once; what is left is the board's own caches, which hold
+nothing of that code by the next interrupt.
+
+What the app added to it is gone (2026-12-24; **the board's figures of this
+are still to be taken**):
+
+- halted, it sleeps until the PC's next timer or clock event, or the sound's
+  turn, and not a millisecond at a time: in the simulator 142 sleeps a second
+  where there were some 1,000. A key waits 10 ms at most;
+- a graphics picture nobody wrote to is not looked at: 27 looks of 28. When
+  something was written, only its 4 KB pieces of the video memory are
+  compared. One look in 32 goes through everything all the same;
+- a sound card with nothing to play isn't mixed.
+
+As RISC-V, simulated, 15 s at rest went from 10.5 to 8.9 % of the core; that
+model has neither the other core nor the picture.
+
+The log says every five seconds where the time goes (`each second: N turns,
+N sleeps, woken N times | CPU ms, devices, sound, the rest | N looks at the
+picture, N with nothing new`).
 
 Give the installer the CD (`X:\WIN95`) when it asks where its files are. With
 only part of the CD copied to the hard disk, and the missing files skipped, it
@@ -175,6 +202,9 @@ owner's product key inside.
   clears the screen and then loads them, and a picture taken in between, by
   the other thread, kept rows of spaces drawn as the graphics that were
   there: seen on the board on leaving `VIDEO.COM`.
+- `pc.c`, `vga.c`: a mark for each write to the video card, and for the 4 KB
+  of its memory written, so that what is still isn't compared.
+- `fast/fast.h`: emptying the TLB goes through the parts of it in use.
 - `fast/fast_pd.h`: a flag that outlived the PC is now put back.
 - `ne2000.c` is out: no network card, which Windows 95 crashes with.
 - Numbers in `double` and what else the firmware's table lacks are in
@@ -199,7 +229,9 @@ Some 20 s:
   with 16 bits, every pixel as it should be;
 - `FONT.COM`: a letter drawn otherwise shows, with the text unchanged.
 
-On 2026-12-22, all right.
+On 2026-12-24, all right. Windows 95 besides, by hand: 97 comparisons of its
+screen against one drawn whole, from the start-up to its menu, the mouse and
+Notepad, no pixel wrong.
 
 In the app, in the simulator: FreeDOS typed at from the keyboard on the
 screen; EDIT with the touchpad (moving, a click) and with a gamepad as
@@ -221,7 +253,9 @@ program.
 FIFO while the PC runs, to install a system screen by screen. A `P` there keeps the
 PC as it is, first disk included, and goes on in a child: when that one ends, the
 next line starts another from the same point (with `-r`, instruction by
-instruction the same).
+instruction the same). `c` compares what is on the screen with a picture drawn
+whole. As RISC-V (`rv-pc` under `tools/rv32`), `p<name>` says which functions
+the cycles went to since the last one.
 
 ## The BIOS
 

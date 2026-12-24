@@ -18,6 +18,7 @@ void p3c_fast_reset(void)
     ftlb_cpu = NULL;
     ftlb_mem = NULL;
     ftlb_cr0 = -1;
+    ftlb_used[0] = ftlb_used[1] = ~0u;
 #ifdef FAST_PD
     pd_arena = pd_free = NULL;
     pd_hash = NULL;
@@ -27,3 +28,6 @@ void p3c_fast_reset(void)
     pd_failed = false;
 #endif
 }
+
+/* halted, and no interrupt it would take */
+bool p3c_cpu_waits(CPUI386 *cpu) { return cpu->halt && !(cpu->intr && (cpu->flags & IF)); }

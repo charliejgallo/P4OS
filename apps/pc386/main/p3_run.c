@@ -8,7 +8,9 @@
  * the time. Nothing here touches LVGL.
  *
  * Doing nothing: the CPU halted (HLT, which Windows and DOS's idle do) gives
- * the core away a millisecond at a time.
+ * the core away until the next thing due (p3c_rest_us(): the PC's timer, its
+ * clock) or the sound's turn, ten milliseconds at most, which is what a key
+ * may wait.
  *
  * The picture isn't copied: LVGL's thread draws it straight from the video
  * memory (p3_run_picture), as a monitor reads it while the PC writes. The
@@ -38,6 +40,7 @@
 #define KEYQ         256
 #define SND_N        (P3C_RATE / 100)
 #define PACE         (P3C_RATE * 60 / 1000)
+#define REST_US      10000              /* the longest sleep of a halted PC */
 #define CPU_MHZ      360                /* the board's */
 
 static struct {
@@ -196,19 +199,22 @@ static void requests(void)
     if (R.make == 1) make_disk();
 }
 
-static void sound(bool spk, int16_t *pcm)
+/* is anything playing? */
+static bool sound(bool spk, int16_t *pcm)
 {
     static const int32_t GAIN[5] = { 0, 40, 80, 128, 192 };
     static uint32_t quiet;
     int loud = p3c_sound(pcm, SND_N);
-    quiet = loud ? 0 : quiet + 1;
+    quiet = loud > 0 ? 0 : quiet + 1;
     int32_t g = GAIN[R.volume > 4 ? 4 : R.volume];
-    if (!spk || !g || quiet > 200) return;      /* two seconds of silence: the speaker rests */
+    if (!spk || !g || quiet > 200) return loud >= 0;    /* two seconds of silence: the speaker rests */
+    if (loud < 0) memset(pcm, 0, SND_N * sizeof *pcm);
     for (int i = 0; i < SND_N; i++) {
         int32_t y = (pcm[i] * g) >> 7;
         pcm[i] = (int16_t)(y > 32767 ? 32767 : y < -32767 ? -32767 : y);
     }
     aos_hal_spk_write(pcm, SND_N);
+    return loud >= 0;
 }
 
 static void worker(void *arg)
@@ -232,7 +238,7 @@ static void worker(void *arg)
     uint32_t stats_ms = (uint32_t)aos_hal_uptime_ms(), yield_ms = stats_ms, idle_ms = stats_ms;
     p3c_stats_t s0, s;
     p3c_get_stats(&s0);
-    uint64_t s_disk = 0;
+    uint64_t s_disk = 0, snd_us = 0, n_slept = 0;
     bool was_paused = false;
 
     while (!aos_hal_worker_should_stop()) {
@@ -255,23 +261,28 @@ static void worker(void *arg)
             p3c_pause(false);
             snd = aos_hal_uptime_us();
             stats_ms = now;                 /* the pause isn't in the numbers */
-            slept = 0;
+            slept = snd_us = n_slept = 0;
             p3c_get_stats(&s0);
         }
         if (!p3c_step()) break;
         uint64_t t = aos_hal_uptime_us();
+        bool fed = false;
         if (t >= snd) {
-            sound(spk, pcm);
+            fed = sound(spk, pcm);              /* the card asks for more with the next step */
+            snd_us += aos_hal_uptime_us() - t;
             int q = spk ? aos_hal_spk_queued() : 0;
             int us = 10000;
             if (q > PACE * 2) us += 1000;
             else if (q > 0 && q < PACE) us -= 1000;
             snd = t - snd > 200000 ? t + 10000 : snd + us;
         }
-        if (p3c_idle() || now - yield_ms >= YIELD_MS) {
+        uint32_t rest = fed ? 0 : p3c_rest_us(REST_US);
+        if (rest && snd < t + rest) rest = snd > t ? (uint32_t)(snd - t) : 0;
+        if (rest || now - yield_ms >= YIELD_MS) {
             uint64_t z = aos_hal_uptime_us();
-            aos_hal_worker_sleep(1);        /* halted; or the others' turn */
+            aos_hal_worker_sleep(rest > 1000 ? (rest + 999) / 1000 : 1);    /* halted; or the others' turn */
             slept += aos_hal_uptime_us() - z;
+            n_slept++;
             yield_ms = now;
         }
         if (now - idle_ms >= 100) {
@@ -293,10 +304,19 @@ static void worker(void *arg)
                         "in %u ms", (double)R.mips, (unsigned)(R.cycles10 / 10), (unsigned)(R.cycles10 % 10),
                         (double)R.load, (double)R.shown * 1000.0 / dt, (unsigned)((s.disk_rd - s0.disk_rd) >> 10),
                         (unsigned)((s.disk_wr - s0.disk_wr) >> 10), (unsigned)((s.disk_us - s0.disk_us) / 1000));
+            /* where the time goes, a second's worth of it, in ms */
+            aos_hal_log(P3_TAG, "each second: %u turns, %u sleeps, woken %u times | CPU %.1f ms, devices %.1f, sound %.2f, "
+                        "the rest %.1f | %u looks at the picture, %u with nothing new",
+                        (unsigned)((s.steps - s0.steps) * 1000 / dt), (unsigned)(n_slept * 1000 / dt),
+                        (unsigned)((s.wakes - s0.wakes) * 1000 / dt), (double)(uint32_t)(s.cpu_us - s0.cpu_us) / dt,
+                        (double)(uint32_t)(s.dev_us - s0.dev_us) / dt, (double)(uint32_t)snd_us / dt,
+                        ((double)(uint32_t)busy - (double)(uint32_t)(s.cpu_us - s0.cpu_us) -
+                         (double)(uint32_t)(s.dev_us - s0.dev_us) - (double)(uint32_t)snd_us) / dt,
+                        (unsigned)((s.looks - s0.looks) * 1000 / dt), (unsigned)((s.looks_kept - s0.looks_kept) * 1000 / dt));
             R.shown = 0;
             s0 = s;
             stats_ms = now;
-            slept = 0;
+            slept = snd_us = n_slept = 0;
         }
     }
     p3c_flush();

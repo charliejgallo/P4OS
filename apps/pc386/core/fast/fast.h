@@ -36,6 +36,7 @@ static struct ftlb_entry ftlb_both[2][FTLB_N];
 static struct ftlb_entry *ftlb = ftlb_both[0];
 static uword ftlb_cr0 = -1, ftlb_cr3;
 static unsigned ftlb_gen;
+static u32 ftlb_used[2];            /* P4OS: a bit for every 32 entries: those to empty (they are 32 KB of slow memory) */
 static CPUI386 *ftlb_cpu;           /* the CPU and RAM it maps for (one TLB for all CPUs) */
 static const void *ftlb_mem;
 /* without paging, linear = physical in real and protected mode alike */
@@ -49,8 +50,11 @@ static inline struct ftlb_entry *ftlb_for(CPUI386 *cpu)
 static void ftlb_flush(CPUI386 *cpu)
 {
 	for (int k = 0; k < 2; k++)
-		for (int i = 0; i < FTLB_N; i++)
-			ftlb_both[k][i].rtag = ftlb_both[k][i].wtag = -1;
+		for (u32 g = 0; g < FTLB_N / 32; g++)
+			if (ftlb_used[k] >> g & 1)
+				for (int i = 0; i < 32; i++)
+					ftlb_both[k][g * 32 + i].rtag = ftlb_both[k][g * 32 + i].wtag = -1;
+	ftlb_used[0] = ftlb_used[1] = 0;
 	ftlb_cr0 = cpu->cr0 & FTLB_CR0;
 	ftlb_cr3 = cpu->cr3;
 	ftlb_gen = tlb_gen;
@@ -90,6 +94,7 @@ static noinline u8 *ftlb_miss(CPUI386 *cpu, uword lin, int size, int write)
 	if (e->delta != delta || e->rtag != pg)
 		e->wtag = -1;
 	e->delta = delta;
+	ftlb_used[ftlb != ftlb_both[0]] |= 1u << ((pg & (FTLB_N - 1)) / 32);
 	e->rtag = pg;
 	if (write)
 		e->wtag = pg;

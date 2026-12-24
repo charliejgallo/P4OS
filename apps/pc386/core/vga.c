@@ -180,6 +180,7 @@ struct VGAState {
     uint32_t *seen;         /* the four planes of every 8 pixels, row by row */
     int seen_cols, seen_rows;   /* how many of them there is room for */
     bool seen_valid;        /* the screen shows what they say */
+    uint32_t seen_from[5];  /* P4OS: and where in the video memory they were */
     int seen_w, seen_h, seen_i0, seen_xdiv;
     uint32_t seen_palette[16];
 #endif
@@ -1405,6 +1406,18 @@ static void vga_graphic_refresh(VGAState *s,
         s->seen_cols = s->seen_rows = 0;
     }
 #endif
+#ifdef VGA_PLANAR_FAST
+    /* P4OS: which 4 KB of the video memory were written since the last
+       picture: where the words are trusted, the lines of the others aren't
+       compared either. Asked before reading them, as the PC may be writing */
+    uint8_t dirty[VGA_DIRTY_N];
+    bool known = VGA_DIRTY_TAKE(dirty) && fast && trust;
+    const uint32_t from[5] = { addr1, line_offset, s->cr[0x17], multi_scan, line_compare };
+    if (memcmp(s->seen_from, from, sizeof(from))) {
+        memcpy(s->seen_from, from, sizeof(from));
+        known = false;
+    }
+#endif
     for (int y = 0; y < h; y++) {
         uint32_t addr = addr1;
         if (!(s->cr[0x17] & 1)) {
@@ -1440,6 +1453,13 @@ static void vga_graphic_refresh(VGAState *s,
             uint32_t *seen = s->seen + (size_t) y * s->seen_cols;
             uint16_t *d = (uint16_t *) (fb_dev->fb_data +
                                         (BPP / 8) * (y * fb_dev->width) + i0);
+            if (known) {
+                uint32_t k = addr >> 12, e = (addr + cols * 4 - 1) >> 12;
+                while (k < e && !dirty[k % VGA_DIRTY_N])
+                    k++;
+                if (!dirty[k % VGA_DIRTY_N])
+                    goto line_done;
+            }
             /* a loop for each dot clock, the first said to be the likely
                one, which keeps more of both loops in registers */
             if (__builtin_expect(xdiv == 1, 1)) {
@@ -1485,6 +1505,7 @@ static void vga_graphic_refresh(VGAState *s,
                     }
                 }
             }
+        line_done:
             x0 = w;     /* this line is done */
         } else {
             fast = false;       /* not every line went this way */
@@ -2414,6 +2435,7 @@ void IRAM_ATTR vga_mem_write(VGAState *s, uint32_t addr, uint8_t val8)
         mask = (1 << plane);
         if (s->sr[VGA_SEQ_PLANE_WRITE] & mask) {
             s->vga_ram[addr] = val;
+            VGA_DIRTY(addr);
 #ifdef DEBUG_VGA_MEM
             printf("vga: chain4: [0x" TARGET_FMT_plx "]\n", addr);
 #endif
@@ -2430,6 +2452,7 @@ void IRAM_ATTR vga_mem_write(VGAState *s, uint32_t addr, uint8_t val8)
                 return;
             }
             s->vga_ram[addr] = val;
+            VGA_DIRTY(addr);
             if (plane == 2)
                 s->font_new = 1;        /* P4OS, and after the write */
             if (s->vga_text_ops && s->graphic_mode == 1 && !s->term_refresh) {
@@ -2520,6 +2543,7 @@ void IRAM_ATTR vga_mem_write(VGAState *s, uint32_t addr, uint8_t val8)
         ((uint32_t *)s->vga_ram)[addr] =
             (((uint32_t *)s->vga_ram)[addr] & ~write_mask) |
             (val & write_mask);
+        VGA_DIRTY(addr * 4);
         if (mask & 4)
             s->font_new = 1;            /* P4OS */
 #ifdef DEBUG_VGA_MEM

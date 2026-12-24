@@ -22,6 +22,7 @@
  * w<text> run until the text is on the screen (60 s of the PC at most);
  * A<img> another floppy; D<iso> another CD; R the reset button; o off and on
  * again; i the instructions so far, their rate and the disks' bytes;
+ * p<name> (RISC-V) where its cycles went since the last one, by function;
  * L<fifo> commands from a FIFO, a line each, until a q; P there keeps the
  * PC as it is, disk included, to go back to: see picture().
  */
@@ -29,8 +30,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __APPLE__
 #include <sys/clonefile.h>
 #include <sys/wait.h>
+#endif
 #include <time.h>
 #include <unistd.h>
 #include "../port/p3c.h"
@@ -82,15 +85,18 @@ static bool step(void)
 {
     static uint64_t snd;
     if (!p3c_step()) return false;
-    if (p3c_idle()) {
-        s_idle_us += 50;
-        if (!(s_rate > 0)) usleep(500);
+    uint32_t z = p3c_rest_us(10000);
+    if (z) {
+        uint64_t s = p3c_hook_us() - snd;       /* the sound's next turn */
+        if (s + z > 10000) z = s < 10000 ? (uint32_t)(10000 - s) : 0;
+        if (s_rate > 0) s_idle_us += z;
+        else if (z) usleep(z);
     }
     uint64_t t = p3c_hook_us();
     if (t - snd >= 10000) {
-        int16_t b[441];
+        static int16_t b[441];
         snd = t - snd > 100000 ? t : snd + 10000;
-        p3c_sound(b, 441);
+        if (p3c_sound(b, 441) < 0) memset(b, 0, sizeof b);
         if (s_wav) { fwrite(b, 2, 441, s_wav); s_wav_n += 882; }
         p3c_flush_idle(500);
     }
@@ -243,6 +249,9 @@ static void command(const char *s)
         if (!ok) s_ret = 1;
         break;
     }
+#ifdef __riscv
+    case 'p': { void rv_report(const char *); rv_report(s + 1); break; }
+#endif
     case 'i':
         p3c_get_stats(&st);
         printf("%.1f M instructions, %.1f M/s of the Mac; read %llu KB, wrote %llu KB; %u KB of memory\n",
@@ -258,6 +267,7 @@ static void command(const char *s)
  * When the child ends (q, or killed) the disk is put back, and with the next
  * line of the FIFO another child goes on from here; a q ends it all. With -r
  * they all do the same, instruction by instruction, until told otherwise. */
+#ifdef __APPLE__
 static bool picture(int fifo)
 {
     char keep[1024];
@@ -293,6 +303,9 @@ static bool picture(int fifo)
         if (first == 'q') return false;
     }
 }
+#else
+static bool picture(int fifo) { (void)fifo; return true; }
+#endif
 
 /* The commands of a FIFO, a line each, the PC running all the while: to use
  * a system by hand, or by a script that looks at each screen. 'q' ends it.

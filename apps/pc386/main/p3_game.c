@@ -936,11 +936,11 @@ static void log_rates(p3_play_t *g, uint32_t now)
     }
     uint32_t dt = now - g->log_ms;
     if (dt < 5000) return;
-    if (g->shown)
+    if (g->looks)
         aos_hal_log(P3_TAG, "shown %.1f/s of %.1f looks (%dx%d into %dx%d), %.1f ms to draw and %.1f to show | %u flips, "
                     "%u direct", (double)(g->shown * 1000.0f / dt), (double)(g->looks * 1000.0f / dt), g->iw, g->ih,
                     g->pic.w, g->pic.h, (double)(g->draw_us / 1000.0f / g->looks),
-                    (double)(g->show_us / 1000.0f / g->shown), (unsigned)g->flips, (unsigned)g->directs);
+                    g->shown ? (double)(g->show_us / 1000.0f / g->shown) : 0.0, (unsigned)g->flips, (unsigned)g->directs);
     g->log_ms = now;
     g->shown = g->flips = g->directs = g->looks = g->draw_us = g->show_us = 0;
 }
