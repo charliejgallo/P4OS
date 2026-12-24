@@ -87,6 +87,7 @@ typedef struct {
 
 const char *p3_root(void);              /* /sdcard/pc386                      */
 void p3_folders_make(void);
+void p3_pack_install(void);           /* the free disks, from the Store's pack; in the worker */
 void *p3_psram(size_t n);
 void  p3_ram_reserve(int mb);           /* the PC's RAM, before anything else; 0: given back */
 int  p3_media_scan(p3_media_t *out, int max);

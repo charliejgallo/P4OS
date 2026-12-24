@@ -26,7 +26,27 @@ built, in `tiny386.tar.xz` (SHA-256
 `7f20119ecb80b0f76cb8c60198412f2d8cecf5aa091c5b7c3b7ed9b067f66965`):
 `bios/README.md` has the files' checksums, the commit and the patch.
 
-`tools/SOUND.COM`, `tools/VIDEO.COM` and `tools/boot.bin` are built from the
-`.S` beside them (`tools/mkcom.sh`, `tools/mkfloppy.py --boot`).
+`tools/SOUND.COM`, `tools/VIDEO.COM`, `tools/CDCOPY.COM` and `tools/boot.bin`
+are built from the `.S` or `.c` beside them (`tools/mkcom.sh`,
+`tools/mkfloppy.py --boot`), and `port/p3c_mbr.h` from `tools/mbr.S`.
+
+## The disks that come with it
+
+`tools/mkdisks.py` makes them, and the Store's pack `pc386_p4.pak`, the same
+byte for byte each time. `disks/README.TXT` goes with them and says all this;
+the GPL's text is in `disks/COPYING.TXT` and on each floppy.
+
+| on them | from | licence |
+|---|---|---|
+| `KERNEL.SYS`, `COMMAND.COM`, `CTMOUSE.EXE`, `EDIT.EXE`, `EDIT.HLP`, `FORMAT.EXE`, `FIND.COM`, `MEM.EXE`, `CHOICE.EXE` | FreeDOS 1.3's packages, by way of `apps/dos/freedos`, whose README has versions, checksums and where the source of each is | GPL-2 (`FORMAT`'s package says only "GPL") |
+| the boot sector, `SOUND.COM`, `VIDEO.COM`, `CDCOPY.COM` | P4OS's own, `tools/` | MIT |
+| `tonos.iso`: tones, a scale, Bach's BWV 846 and Beethoven's WoO 59, typed in for P4OS | `tools/mkcd.py`, `tools/songs.py` | MIT; the pieces are in the public domain |
+
+Looked at and left out: SHSUCDX (its source says "copyright reserved, free
+use", beside a zlib licence for a part), UDVD2 and UIDE ("free with sources",
+no terms), FreeDOS's FDISK, GCDROM and HIMEMX (free, but not needed: the disks
+come formatted, `CDCOPY.COM` reads the CD through the BIOS, and the installer
+gets to its licence with no memory driver). Nothing of Microsoft's is or may
+be in them.
 
 `main/`, `port/`, `tools/guest32`, `tools/rv32` and `tools/*.c` are P4OS's own.

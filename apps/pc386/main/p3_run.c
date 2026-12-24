@@ -114,8 +114,8 @@ static bool power_on(void)
             any++;
         }
         p3_bios(&p.bios, &p.bios_n, &p.vgabios, &p.vgabios_n);
-        if (!any) return fail(_("No hay discos: poné una imagen en la carpeta pc386 de la tarjeta (.img o .iso) "
-                                "y elegila en el menú."));
+        if (!any) return fail(_("No hay ningún disco puesto: elegí uno en el menú. Los tuyos (.img o .iso) van en la "
+                             "carpeta pc386 de la tarjeta."));
         p.floppy[0] = file[P3_D_FLOPPY];
         p.hd[0] = file[P3_D_HD1];
         p.hd[1] = file[P3_D_HD2];
@@ -218,6 +218,7 @@ static bool sound(bool spk, int16_t *pcm)
 static void worker(void *arg)
 {
     (void)arg;
+    p3_pack_install();
     uint64_t t0 = aos_hal_uptime_us();
     R.on = true;
     if (!power_on()) {
