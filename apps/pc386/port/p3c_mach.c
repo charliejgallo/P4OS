@@ -95,6 +95,14 @@ bool p3c_on(const p3c_config_t *c)
     static const uint8_t ORDER[3][2] = { { 0x32, 0x10 }, { 0x21, 0x30 }, { 0x23, 0x10 } };
     cmos_set(s_pc->cmos, 0x3d, ORDER[c->boot > 2 ? 0 : c->boot][0]);
     cmos_set(s_pc->cmos, 0x38, ORDER[c->boot > 2 ? 0 : c->boot][1] | 1);     /* 1: any floppy boots */
+    /* The memory where every PC has said it since the AT: 640 KB, and what is
+     * over 1 MB. SeaBIOS reads another place; Windows 95's installer reads
+     * this one, found "0 bytes of memory (RAM)" and gave up. */
+    uint32_t ext = s_ram_kb > 1024 ? s_ram_kb - 1024 : 0;
+    cmos_set(s_pc->cmos, 0x15, 640 & 255);
+    cmos_set(s_pc->cmos, 0x16, 640 >> 8);
+    cmos_set(s_pc->cmos, 0x17, (uint8_t)ext);
+    cmos_set(s_pc->cmos, 0x18, (uint8_t)(ext >> 8));
     s_pc->boot_start_time = 0;
     load_bios_and_reset(s_pc);
     if (c->test) p3c_guest_load(s_pc->phys_mem);
