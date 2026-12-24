@@ -16,6 +16,7 @@ static uint32_t s_steps, s_wakes, s_looks, s_kept, s_left;
 static uint64_t s_dev_us, s_cpu_us;
 uint32_t p3c_pit_due(PITState *s);
 uint32_t p3c_pit_period(PITState *s);
+extern uint32_t p3c_irq0_due, p3c_irq0_given, p3c_irq0_lost;
 uint32_t p3c_rtc_due(CMOS *s);
 uint32_t p3c_kbd_due(void *s);
 bool p3c_sb16_quiet(SB16State *s);
@@ -144,8 +145,8 @@ bool p3c_step(void)
     if (!was) {
         uint64_t t1 = p3c_hook_us();
         /* Windows playing MIDI wants the timer every 0.86 ms, less than a
-         * whole turn takes on the board: those that came due inside it were
-         * one, and the music dragged (8 % slower, and uneven) */
+         * whole turn takes on the board (what is late all the same is
+         * given afterwards: i8254_update_irq()) */
         cpui386_step(pc->cpu, p3c_pit_period(pc->pit) < 4000 ? P3C_STEP_FAST : P3C_STEP);
         uint64_t t2 = p3c_hook_us();
         s_dev_us += t1 - t0;
@@ -165,6 +166,7 @@ bool p3c_step(void)
 }
 
 bool p3c_idle(void) { return s_idle; }
+int p3c_guest_waits(void) { return s_pc && p3c_cpu_waits(s_pc->cpu); }    /* for the timer */
 uint32_t p3c_rest_us(uint32_t most)
 {
     PC *pc = s_pc;
@@ -189,6 +191,9 @@ void p3c_get_stats(p3c_stats_t *s)
     s->disk_wr = p3c_disk_wr;
     s->disk_us = p3c_disk_us;
     s->mem = p3c_mem_used();
+    s->irq0_due = p3c_irq0_due;
+    s->irq0_given = p3c_irq0_given;
+    s->irq0_lost = p3c_irq0_lost;
     s->steps = s_steps;
     s->wakes = s_wakes;
     s->dev_us = s_dev_us;

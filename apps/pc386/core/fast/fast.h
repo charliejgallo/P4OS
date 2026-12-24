@@ -494,6 +494,10 @@ static bool fast_exec(CPUI386 *cpu, int stepcount)
 #define V86_IOPL3 (!(cpu->flags & VM) || get_IOPL(cpu) == 3)   /* not trapped in virtual-8086 mode */
 	/* protected-mode load of DS ES FS GS; false: the instruction goes to tiny386 */
 #define FAST_LOAD_SEG(sg, sel) (set_seg(cpu, (sg), (sel)) ? (nullsegs = fast_nullsegs(cpu), true) : false)
+	/* STI and loads of SS: exactly so many steps from here, and the count of those done stays as it was. A block
+	 * may get to them with steps already below 0, and one more was not enough: the interrupt got in between
+	 * POP SS and MOV SP, and wrote over the code of Windows 95's CD driver */
+#define STEPS_TO(n) do { int _s = (n); stepcount += _s - steps; steps = _s; } while (0)
 	/* instructions done here, for cpui386_get_cycle */
 #define FAST_COUNT() do { PD_UNCALL; int _n = stepcount - 1 - steps - nslow; if (_n > 0) cpu->cycle += _n; } while (0)
 	/* after CS changed (eip: the next instruction) */

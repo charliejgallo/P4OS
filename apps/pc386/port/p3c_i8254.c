@@ -12,6 +12,11 @@ uint32_t p3c_pit_due(PITState *pit)
 	switch (pit_mode(s)) {
 	case 2:
 	case 3:
+		if (pit->owed) {
+			if (p3c_guest_waits()) return 0;
+			at = (uint64_t)pit->given_at + s->count / 2;
+			break;
+		}
 		at = (uint64_t)s->last_irq_count + s->count + 1;
 		break;
 	case 0:

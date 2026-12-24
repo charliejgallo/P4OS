@@ -305,12 +305,14 @@ static void worker(void *arg)
                         (unsigned)((s.disk_wr - s0.disk_wr) >> 10), (unsigned)((s.disk_us - s0.disk_us) / 1000));
             /* where the time goes, a second's worth of it, in ms */
             aos_hal_log(P3_TAG, "each second: %u turns, %u sleeps, woken %u times | CPU %.1f ms, devices %.1f, sound %.2f, "
-                        "the rest %.1f | %u looks at the picture, %u with nothing new",
+                        "the rest %.1f | timer: %u due, %u given, %u lost | %u looks at the picture, %u with nothing new",
                         (unsigned)((s.steps - s0.steps) * 1000 / dt), (unsigned)(n_slept * 1000 / dt),
                         (unsigned)((s.wakes - s0.wakes) * 1000 / dt), (double)(uint32_t)(s.cpu_us - s0.cpu_us) / dt,
                         (double)(uint32_t)(s.dev_us - s0.dev_us) / dt, (double)(uint32_t)snd_us / dt,
                         ((double)(uint32_t)busy - (double)(uint32_t)(s.cpu_us - s0.cpu_us) -
                          (double)(uint32_t)(s.dev_us - s0.dev_us) - (double)(uint32_t)snd_us) / dt,
+                        (unsigned)((s.irq0_due - s0.irq0_due) * 1000 / dt), (unsigned)((s.irq0_given - s0.irq0_given) * 1000 / dt),
+                        (unsigned)((s.irq0_lost - s0.irq0_lost) * 1000 / dt),
                         (unsigned)((s.looks - s0.looks) * 1000 / dt), (unsigned)((s.looks_kept - s0.looks_kept) * 1000 / dt));
             R.shown = 0;
             s0 = s;

@@ -1,5 +1,5 @@
 #!/bin/sh
-# mkcom.sh <sound|video|font|cdcopy> <OUT.COM>: tools/<it>.S, or .c, as a DOS program (mingw's gcc)
+# mkcom.sh <sound|video|font|stacks|cdcopy> <OUT.COM>: tools/<it>.S, or .c, as a DOS program (mingw's gcc)
 set -e
 D=$(cd "$(dirname "$0")" && pwd); CC=${CC:-i686-w64-mingw32-gcc}; t=$(mktemp -d)
 if [ -f "$D/$1.c" ]; then

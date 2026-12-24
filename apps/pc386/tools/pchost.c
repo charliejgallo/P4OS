@@ -12,8 +12,11 @@
  * (the decoded blocks'), -p 3|4|5 (386, 486, 586), -f (with an x87), -A
  * (with the AdLib), -w <wav> (the sound, into a file), -r <M> (the clock
  * runs with the instructions, M million a second, as on a board that
- * fast: the same every time; 0, the default, is the Mac's own clock), -u <us>
- * (the picture brought up to date that often, as the app does).
+ * fast: the same every time; 0, the default, is the Mac's own clock), -e
+ * (with -r: also the time the board loses beside them: 1.45 ms each 10 for
+ * the AdLib while it plays, 15 us a turn, and sleeps that last to the next
+ * millisecond), -u <us> (the picture brought up to date that often, as the
+ * app does).
  *
  * Commands, in order: f<ms> run that long; t<text> type (\n Enter); k<hex>
  * a key (Linux codes, as ps2_put_keycode); K<hex>+<hex> together; s<bmp>
@@ -42,6 +45,7 @@
 #include "../port/p3c.h"
 
 static double s_rate;                   /* M instructions a second; 0: the Mac's clock */
+static bool s_board;                    /* with -r: and the time the board loses beside them */
 static uint64_t s_idle_us;              /* time given to a halted CPU */
 static bool s_test;
 static FILE *s_wav;
@@ -88,11 +92,18 @@ static bool step(void)
 {
     static uint64_t snd;
     if (!p3c_step()) return false;
+    static uint64_t yield;
     uint32_t z = p3c_rest_us(10000);
+    if (s_board) s_idle_us += 15;               /* what goes round each turn */
+    if (s_board && !z && p3c_hook_us() - yield >= 50000) z = 1;     /* the others' turn */
     if (z) {
         uint64_t s = p3c_hook_us() - snd;       /* the sound's next turn */
         if (s + z > 10000) z = s < 10000 ? (uint32_t)(10000 - s) : 0;
-        if (s_rate > 0) s_idle_us += z;
+        if (s_board && z) {                     /* it sleeps to one of FreeRTOS's milliseconds */
+            uint64_t t = p3c_hook_us();
+            s_idle_us += (t / 1000 + (z + 999) / 1000) * 1000 - t;
+            yield = p3c_hook_us();
+        } else if (s_rate > 0) s_idle_us += z;
         else if (z) usleep(z);
     }
     uint64_t t = p3c_hook_us();
@@ -100,6 +111,7 @@ static bool step(void)
         static int16_t b[441];
         snd = t - snd > 100000 ? t : snd + 10000;
         if (p3c_sound(b, 441) < 0) memset(b, 0, sizeof b);
+        else if (s_board) s_idle_us += 1450;    /* the AdLib's turn, measured on it */
         if (s_wav) { fwrite(b, 2, 441, s_wav); s_wav_n += 882; }
         p3c_flush_idle(500);
     }
@@ -257,9 +269,11 @@ static void command(const char *s)
 #endif
     case 'i':
         p3c_get_stats(&st);
-        printf("%.1f M instructions, %.1f M/s of the Mac; read %llu KB, wrote %llu KB; %u KB of memory; %.0f s of the PC\n",
+        printf("%.1f M instructions, %.1f M/s of the Mac; read %llu KB, wrote %llu KB; %u KB of memory; %.0f s of the PC; "
+               "timer %u due, %u given, %u lost; %u turns\n",
                (double)st.instr / 1e6, (double)st.instr / 1e6 / (cpu_s() - t0), (unsigned long long)(st.disk_rd / 1024),
-               (unsigned long long)(st.disk_wr / 1024), (unsigned)(st.mem / 1024), (double)p3c_hook_us() / 1e6);
+               (unsigned long long)(st.disk_wr / 1024), (unsigned)(st.mem / 1024), (double)p3c_hook_us() / 1e6,
+               (unsigned)st.irq0_due, (unsigned)st.irq0_given, (unsigned)st.irq0_lost, (unsigned)st.steps);
         break;
     default: break;
     }
@@ -362,6 +376,7 @@ int main(int argc, char **argv)
         case 'A': cf.adlib = true; break;
         case 'w': s_wav = fopen(argv[++i], "wb"); if (s_wav) fseek(s_wav, 44, SEEK_SET); break;
         case 'r': s_rate = atof(argv[++i]); break;
+        case 'e': s_board = true; break;
         case 'u': s_upd = (uint64_t)atoi(argv[++i]); break;
         default: fprintf(stderr, "?%s\n", argv[i]); return 1;
         }

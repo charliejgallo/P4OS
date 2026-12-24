@@ -195,8 +195,11 @@ As RISC-V, simulated, 15 s at rest went from 10.5 to 8.9 % of the core; that
 model has neither the other core nor the picture.
 
 The log says every five seconds where the time goes (`each second: N turns,
-N sleeps, woken N times | CPU ms, devices, sound, the rest | N looks at the
-picture, N with nothing new`).
+N sleeps, woken N times | CPU ms, devices, sound, the rest | timer: N due, N
+given, N lost | N looks at the picture, N with nothing new`). Its cycles per
+instruction were too few before 2026-12-24: an STI with an interrupt waiting
+counted the rest of the turn as done, half again as many as there were with a
+MIDI playing.
 
 Give the installer the CD (`X:\WIN95`) when it asks where its files are. With
 only part of the CD copied to the hard disk, and the missing files skipped, it
@@ -235,17 +238,22 @@ and, where it says so, in the app in the simulator, 2026-12-24:
 - **16 colours, 640x480**: Windows 95 has no driver of its own for this
   VGA's other modes, so what asks for 256 colours (Hover!, on the CD) says
   so and closes.
-- **MIDI in time.** Windows sets the timer to 0.86 ms for it, less than a
-  turn of the emulator took on the board: ticks were lost, and at 2 M
-  instructions/s `BACH.MID`, even sixteenths, ran 8 % slow and up to 2 s off
-  the beat. With shorter turns while the timer is that quick, its notes are
-  within 7 ms of the beat after an uneven second or two at the start. On the
-  Mac; not yet heard on the board.
+- **MIDI in time.** Windows sets the timer to 0.86 ms for it. On the board
+  the sound's turn alone takes 1.45 ms, and the ticks that came due in one
+  turn were given as one: `BACH.MID` went at 69 % of its speed, and at 80 to
+  88 % with shorter turns. Now, while the timer is that quick, the late ones
+  are given afterwards, one at a time and never one inside another. On the
+  Mac with the board's costs (`pchost -r 1.44 -e`, which gave 84 % before)
+  it goes at 100 %, also at 1.0, and each note within 10 ms of the beat. Not
+  so the first 2 to 4 s, while the player opens: notes wait up to a second
+  and then come together. Not yet heard on the board.
 - **Not tried**: installing it on the board. Up to the licence it was done in
   the app, from an empty disk, both from the CD and from `cdsetup.img`.
-- **A hang not explained**: seen twice on the Mac, at the board's speed, after the
-  key: once at "Preparing to copy files" and once at
-  23 % of the copy.
+- **The installer's hang**: seen three times on the Mac, at "Preparing
+  Directory", at "Preparing to copy files" and at 23 % of the copy. In the
+  first the cause was seen: an interrupt between `pop ss` and `mov sp` in the
+  CD's DOS driver, which a real processor doesn't take, and the stack wrote
+  over the driver (below, `fast/fast.h`). `STACKS.COM` tries it.
 
 Nothing of Windows goes in git or in the Store, and an installed disk has its
 owner's product key inside.
@@ -265,6 +273,11 @@ owner's product key inside.
 - `pc.c`, `vga.c`: a mark for each write to the video card, and for the 4 KB
   of its memory written, so that what is still isn't compared.
 - `fast/fast.h`: emptying the TLB goes through the parts of it in use.
+- `fast/fast.h`, `fast/fast_ops.h`: no interrupt between a load of SS and the
+  next instruction, also when the turn's steps ran out in the block before;
+  and STI no longer counts instructions that weren't run.
+- `i8254.c`: a quick timer's late ticks are kept, up to 8, and given one by
+  one.
 - `sb16.c`: it reads ahead 30 ms, or a quarter of the DMA buffer, and not 2
   to 8 KB: at 11 kHz that was 186 ms, more than Windows 95's driver has
   written, and pieces came twice or not at all. The change to 44,100 Hz
@@ -291,7 +304,9 @@ Some 20 s:
   bits by DMA, each at its pitch;
 - `VIDEO.COM`: modes 13h and 12h, and VESA's 640x480 with 256 colours and
   with 16 bits, every pixel as it should be;
-- `FONT.COM`: a letter drawn otherwise shows, with the text unchanged.
+- `FONT.COM`: a letter drawn otherwise shows, with the text unchanged;
+- `STACKS.COM`: from one stack to another under a timer of 0.1 ms, and no
+  interrupt finds SS of one and SP of the other.
 
 On 2026-12-24, all right. Windows 95 besides, by hand: 97 comparisons of its
 screen against one drawn whole, from the start-up to its menu, the mouse and

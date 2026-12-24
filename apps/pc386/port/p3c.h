@@ -43,6 +43,8 @@ typedef struct {
     uint64_t disk_us;                   /* waiting for the card */
     uint32_t mem;                       /* all it has allocated */
     uint32_t steps, wakes;              /* p3c_step()s; and those that found it halted and set it going */
+    uint32_t irq0_due, irq0_given, irq0_lost;   /* the timer's interrupts: its periods, those the guest was given, and
+                                         * those given up; the rest are owed */
     uint64_t dev_us, cpu_us;            /* in p3c_step(): the devices, the CPU */
     uint32_t looks, looks_kept;         /* p3c_draw()s, and those with nothing to go through */
 } p3c_stats_t;

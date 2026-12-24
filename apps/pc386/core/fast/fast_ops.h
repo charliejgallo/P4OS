@@ -131,7 +131,7 @@ FL(op_8e): { u8 m = *pc++; int r = (m >> 3) & 7, rm = m & 7;   // MOV Sw,Ew (pro
 	cpu->seg[r].flags = 0;
 	if (r == SEG_SS) {
 		sp_mask = cpu->sp_mask = 0xffff;
-		steps++;   // no interrupt before the next instruction
+		STEPS_TO(steps < 0 ? 1 : steps + 1);   // no interrupt before the next instruction
 		FV_SKIP;
 	}
 	NEXT; }
@@ -288,7 +288,7 @@ FL(op_pop_seg): {
 	cpu->seg[sg].flags = 0;
 	if (sg == SEG_SS) {
 		sp_mask = cpu->sp_mask = 0xffff;
-		steps++;
+		STEPS_TO(steps < 0 ? 1 : steps + 1);
 		FV_SKIP;
 	}
 	NEXT; }
@@ -385,7 +385,7 @@ FL(op_sti): {
 	if (get_IOPL(cpu) < cpu->cpl) goto slow;
 	FV_SKIP;   // (tiny386 runs the next instruction with it)
 	cpu->flags |= IF;
-	if (cpu->intr || steps < 1) steps = 1;   // interrupts after the next instruction
+	if (cpu->intr || steps < 1) STEPS_TO(1);   // interrupts after the next instruction
 	NEXT; }
 FL(op_nop): NEXT;
 FL(op_xchg_ax): { int r = pc[-1] & 7;

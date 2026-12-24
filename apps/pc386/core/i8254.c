@@ -55,7 +55,19 @@ typedef struct PITChannelState {
 	int irq;
 } PITChannelState;
 
+/* Channel 0's interrupts while the guest's timer is a quick one (up to
+ * QUICK counts, 4 ms). Those that came due while the emulator was at
+ * something else, or before the guest had taken the one before, are owed:
+ * given one at a time, each once the last is over: after its EOI, and half
+ * a period after it or with the guest halted. More than OWED_MAX are lost. */
+#define QUICK 4772
+#define OWED_MAX 8
+uint32_t p3c_irq0_due, p3c_irq0_given, p3c_irq0_lost;
+int i8259_irq_busy(void *pic, int irq);
+int p3c_guest_waits(void);
+
 struct PITState {
+	uint32_t owed, given_at;
 	PITChannelState channels[3];
 	void *pic;
 	void (*set_irq)(void *pic, int irq, int level);
@@ -137,6 +149,10 @@ static inline void pit_load_count(PITState *pit, PITChannelState *s, int val)
 	s->count_load_time = get_uticks();
 	s->last_irq_count = 0;
 	s->count = val;
+	if (s == pit->channels) {
+		pit->given_at = 0u - (uint32_t)val;
+		pit->owed = 0;
+	}
 }
 
 /* if already latched, do not latch again */
@@ -298,7 +314,21 @@ void i8254_update_irq(PITState *pit)
 	case 2:
 	case 3:
 		if (s->last_irq_count + s->count - d >= 0x80000000) {
-			if (s->irq != -1) {
+			if (s->irq != -1 && s->count < QUICK) {
+				uint32_t n = (d - s->last_irq_count) / s->count;
+				p3c_irq0_due += n;
+				s->last_irq_count += n * s->count;
+				pit->owed += n;
+				if (pit->owed > OWED_MAX) {
+					p3c_irq0_lost += pit->owed - OWED_MAX;
+					pit->owed = OWED_MAX;
+				}
+				// avoid wraparound
+				if (uticks - s->count_load_time > (1u << 31)) {
+					pit_load_count(pit, s, s->count);
+					d = pit->given_at = 0;
+				}
+			} else if (s->irq != -1) {
 				/* Periods that ended while the emulator was held up
 				   (a slow disk, a long log line) are dropped, and
 				   one interrupt is raised for them: a real 8259
@@ -314,11 +344,21 @@ void i8254_update_irq(PITState *pit)
 				pit->set_irq(pit->pic, s->irq, 1);
 				pit->set_irq(pit->pic, s->irq, 0);
 				s->last_irq_count += s->count;
+				p3c_irq0_due++;
+				p3c_irq0_given++;
 				// avoid wraparound
 				if (uticks - s->count_load_time > (1u << 31)) {
 					pit_load_count(pit, s, s->count);
 				}
 			}
+		}
+		if (pit->owed && !i8259_irq_busy(pit->pic, s->irq) &&
+		    (d - pit->given_at >= s->count / 2 || p3c_guest_waits())) {
+			pit->set_irq(pit->pic, s->irq, 1);
+			pit->set_irq(pit->pic, s->irq, 0);
+			pit->owed--;
+			pit->given_at = d;
+			p3c_irq0_given++;
 		}
 		break;
 	case 0:
