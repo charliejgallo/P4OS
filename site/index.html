@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>P4OS – an iPhone-style operating system for the ESP32-P4</title>
 <meta name="description" content="P4OS is an open-source, iPhone-style operating system for the ESP32-P4 (Waveshare ESP32-P4-WIFI6-Touch-LCD-5) and a workshop assistant: USB analyser, RTL-SDR radio, logic analyser, I2C/SPI/1-Wire tools, SWD programmer, CAN, Modbus and DMX, and an app Store with 90+ apps and games. Install it from Chrome over USB.">
-<meta name="keywords" content="P4OS, ESP32-P4, ESP32-P4 operating system, Waveshare ESP32-P4-WIFI6-Touch-LCD-5, ESP32 OS, USB analyzer, RTL-SDR, logic analyzer, I2C scanner, SWD programmer, CAN bus, Modbus, DMX, Amiga emulator, C64 emulator, ZX Spectrum emulator, FreeDOS, Windows 3.1, Linux on ESP32, RISC-V emulator, ScummVM, TI-99/4A, Arduboy, ESP-IDF, LVGL, web installer">
+<meta name="keywords" content="P4OS, ESP32-P4, ESP32-P4 operating system, Waveshare ESP32-P4-WIFI6-Touch-LCD-5, ESP32 OS, USB analyzer, RTL-SDR, logic analyzer, I2C scanner, SWD programmer, CAN bus, Modbus, DMX, Amiga emulator, C64 emulator, ZX Spectrum emulator, FreeDOS, Windows 3.1, Linux on ESP32, RISC-V emulator, ScummVM, TI-99/4A, Arduboy, Atari ST emulator, ESP-IDF, LVGL, web installer">
 <link rel="canonical" href="@@BASE@@">
 <meta name="theme-color" content="#0b0b12">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -73,7 +73,8 @@
       @@APP_COUNT@@ more from the microSD card, @@GAME_COUNT@@ of them games.</p>
     <p>Since 0.40, <a href="#retro">seven old computers</a>: an Amiga 500, a Commodore 64 and 128, a ZX
       Spectrum, a PC booting FreeDOS, ScummVM, a TI-99/4A and the Arduboy, beside an emulator of fourteen
-      consoles; and since 0.41, <a href="#linux">Linux 6.12</a> booting on an emulated RISC-V in 7 seconds.</p>
+      consoles; and since 0.41, <a href="#linux">Linux 6.12</a> booting on an emulated RISC-V in 7 seconds. New in 0.42: kart races
+      in 3D, an agenda, a GitHub client and an <a href="#atarist">Atari ST</a>.</p>
     <p>And a <a href="#workshop">workshop assistant</a>: a USB analyser, a software radio, a logic analyser,
       I2C, SPI and 1-Wire with 112 sensors, a programmer for other chips, CAN, Modbus and DMX, each tried on
       the bench. Open source, MIT licence.</p>
@@ -362,7 +363,7 @@
   <h2>Old computers and emulators</h2>
   <p class="intro">Since 0.40, seven machines of the eighties and nineties, each its own app in the Store,
     written or adapted for the board, beside the <strong>Emulator</strong> and its fourteen consoles, and since
-    0.41 <a href="#linux">a real Linux</a> on an emulated RISC-V; all <strong>played on the real board at the
+    0.41 <a href="#linux">a real Linux</a> on an emulated RISC-V, and since 0.42 <a href="#atarist">an Atari ST</a>; all <strong>played on the real board at the
     real machine's speed</strong>.
     They work by touch (on-screen keyboards and joysticks that can be hidden), with a USB or Bluetooth
     keyboard, mouse or gamepad, upright or lying down.</p>
@@ -477,6 +478,15 @@
       <p class="needs">Its games, from the card</p>
       <button type="button" class="btn small" data-open-app="demo.arduboy">In the Store</button>
     </article>
+    <article class="machine" id="atarist">
+      <div class="m-head"><!-- @@ICON demo.atarist @@ --><h3>Atari ST, since 0.42</h3></div>
+      <img loading="lazy" src="img/app-atarist.png" width="720" height="1280" alt="The Atari ST's GEM desktop with a disk's window open, and its keyboard on the screen">
+      <p>A 520 or 1040 ST, or an STE: floppies in A: and B: (<code>.st</code>, <code>.msa</code>, <code>.stx</code>,
+        zip), a folder of the card as drive C:, a mouse and joysticks, and the ST's three resolutions.</p>
+      <p class="measured">The GEM desktop at 50 frames a second, at about a quarter of a core.</p>
+      <p class="needs free">EmuTOS comes in its pack, or your own TOS</p>
+      <button type="button" class="btn small" data-open-app="demo.atarist">In the Store</button>
+    </article>
     <article class="machine">
       <div class="m-head"><!-- @@ICON demo.emulador @@ --><h3>Emulator, fourteen consoles</h3></div>
       <img loading="lazy" src="img/app-emulador-snes.png" width="720" height="1280" alt="A free homebrew game on the Super Nintendo core, with the console's pad on the screen">
@@ -511,14 +521,14 @@
       <p>The board lists, installs and updates its apps from a catalogue published with each release,
       and fetches its own next firmware. Apps open right away, with no restart.</p></article>
     <article><h3>Games</h3>
-      <p>Mila, a Sokoban in Blender 3D, Monster Hop, golf, pool, a 3D pinball with six tables, a tower
+      <p>Mila, a Sokoban in Blender 3D, kart races for one or two, Monster Hop, golf, pool, a 3D pinball with six tables, a tower
       defense, Doom at 35 fps, Duke Nukem 3D, and an emulator of fourteen consoles.</p></article>
     <article><h3>Tools</h3>
-      <p>Notes, offline maps, internet radio, IP cameras, video, a VNC viewer, 3D printers, a computer
+      <p>An agenda with your calendars, a GitHub client, notes, offline maps, internet radio, IP cameras, video, a VNC viewer, 3D printers, a computer
       algebra system, a data logger, Lua and MicroPython.</p></article>
     <article><h3>Wireless</h3>
       <p>A Zigbee hub of its own, the iPhone's notifications and music over Bluetooth, the board as a
-      Bluetooth keyboard, AirPlay, Google Cast and DLNA speakers, a Wi-Fi network joined by QR code. More in <a href="#wireless">Wireless</a>.</p></article>
+      Bluetooth keyboard, Bluetooth keyboards and mice for the board, AirPlay, Google Cast and DLNA speakers, a Wi-Fi network joined by QR code. More in <a href="#wireless">Wireless</a>.</p></article>
     <article><h3>Python and Lua</h3>
       <p>MicroPython 1.29 with a console, the network and <code>mip</code>, and Lua; a <code>.py</code> on the
       card is an app in the launcher. And a computer algebra system with graphs, geometry and statistics.</p></article>
@@ -544,6 +554,8 @@
     <figure><img loading="lazy" src="img/land-golf.jpg" width="800" height="450" alt="Golf, a 3D golf game"><figcaption>Golf</figcaption></figure>
     <figure><img loading="lazy" src="img/land-mesa.jpg" width="800" height="450" alt="Chess on the board games app"><figcaption>Board games</figcaption></figure>
     <figure><img loading="lazy" src="img/land-oficina.png" width="1280" height="720" alt="Office, a spreadsheet with formulas"><figcaption>Office</figcaption></figure>
+    <figure><img loading="lazy" src="img/app-karts.jpg" width="1280" height="720" alt="Mila Kart, a 3D kart race by the sea"><figcaption>Mila Kart</figcaption></figure>
+    <figure><img loading="lazy" src="img/land-agenda.png" width="1280" height="720" alt="Agenda, the month beside the day's events"><figcaption>Agenda</figcaption></figure>
     <figure><img loading="lazy" src="img/land-turbo.jpg" width="800" height="450" alt="Turbo, a racing game"><figcaption>Turbo</figcaption></figure>
   </div>
   <div class="strip port">
