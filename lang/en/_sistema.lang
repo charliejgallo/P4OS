@@ -3281,6 +3281,7 @@ Oficina lo abre: está en la Tienda	Office opens it: it is in the Store
 
 #: components/aos_apps/aos_app_files.c:3290
 #: components/aos_apps/aos_app_files.c:3343
+No se pudo abrir Agenda	Could not open Agenda
 No se pudo abrir Oficina	Could not open Office
 
 #: components/aos_apps/aos_app_files.c:3321
@@ -3428,6 +3429,7 @@ Ver	View
 
 #: components/aos_apps/aos_app_files.c:3660
 #: components/aos_apps/aos_app_files.c:3666
+Abrir en Agenda	Open in Agenda
 Abrir en Oficina	Open in Office
 
 #: components/aos_apps/aos_app_files.c:3661

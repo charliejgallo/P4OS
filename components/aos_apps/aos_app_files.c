@@ -356,6 +356,15 @@ static bool has_office(void) { return aos_ui_app_find(OFFICE_ID) != NULL; }
 #define VIDEO_ID "aos.video"
 static bool has_video(void) { return aos_ui_app_find(VIDEO_ID) != NULL; }
 
+/* Agenda (apps/agenda) imports calendars and contacts. With it on the card
+ * they are its; without it, Office's, which only shows them. */
+#define AGENDA_ID "aos.agenda"
+static bool for_agenda(const char *path)
+{
+    const char *dot = strrchr(path, '.');
+    return dot && (!strcasecmp(dot, ".ics") || !strcasecmp(dot, ".vcf")) && aos_ui_app_find(AGENDA_ID) != NULL;
+}
+
 static int kind_of(const char *name)
 {
     const char *dot = strrchr(name, '.');
@@ -3283,6 +3292,10 @@ static void open_file(const char *path, int kind)
         if (!aos_ui_open_app_with("aos.flasher", path)) aos_ui_toast(_("No se pudo abrir el Programador"), 1600);
         return;
     }
+    if (for_agenda(path)) {
+        if (!aos_ui_open_app_with(AGENDA_ID, path)) aos_ui_toast(_("No se pudo abrir Agenda"), 1600);
+        return;
+    }
     if (kind == K_DOC) {
         /* without Office it is bytes, as before, and a word on where the app is */
         if (!has_office()) aos_ui_toast(_("Oficina lo abre: está en la Tienda"), 2500);
@@ -3657,13 +3670,16 @@ static void ctx_menu(int ei)
     else if (e->kind == K_AUDIO) open = _("Reproducir en Música");
     else if (e->kind == K_FW && rel && path_under(rel, "firmware")) open = _("Abrir en el Programador");
     else if (kind_is_text(e->kind)) open = _("Ver");
+    else if (for_agenda(p)) open = _("Abrir en Agenda");
     else if (e->kind == K_DOC) open = _("Abrir en Oficina");
     else if (e->kind == K_VIDEO) open = _("Reproducir en Video");
     bool office = !dir && has_office();
-    if (dir || (e->kind != K_OTHER && (e->kind != K_DOC || office) && (e->kind != K_VIDEO || has_video())))
+    bool agenda = !dir && for_agenda(p);
+    if (dir || (e->kind != K_OTHER && (e->kind != K_DOC || office || agenda) && (e->kind != K_VIDEO || has_video())))
         a[n++] = (act_t){ dir ? AOS_SYM_FOLDER_OPEN : AOS_SYM_CHEVRON_RIGHT, open, AOS_C_TEXT, act_open };
-    /* a text, a table or a data file: this app shows it, Office edits it */
-    if (office && kind_is_text(e->kind)) a[n++] = (act_t){ AOS_SYM_PENCIL, _("Abrir en Oficina"), AOS_C_TEXT, act_office };
+    /* a text, a table or a data file: this app shows it, Office edits it;
+     * a calendar or a contact, which Agenda takes, Office can show */
+    if (office && (kind_is_text(e->kind) || agenda)) a[n++] = (act_t){ AOS_SYM_PENCIL, _("Abrir en Oficina"), AOS_C_TEXT, act_office };
     if (!dir && !kind_is_text(e->kind)) a[n++] = (act_t){ AOS_SYM_FILE_DOCUMENT_OUTLINE, _("Ver el contenido"), AOS_C_TEXT, act_as_text };
     if (dir && rel && path_under(rel, "firmware") && rel_depth(rel) == 2)
         a[n++] = (act_t){ AOS_SYM_CHIP, _("Abrir en el Programador"), AOS_C_TEXT, act_flasher };

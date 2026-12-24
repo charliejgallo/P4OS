@@ -28,9 +28,9 @@ system's own Calendar, which shows the month, stays as it is.
 - **Birthdays** tell the age when the year is known. Somebody born on
   February 29 is celebrated on the 28th or on March 1 in other years, as
   Settings says.
-- **Files:** Settings, "Bring in a file" takes an `.ics` (events and tasks,
-  into a calendar or a new one) or a `.vcf` (the birthdays of the contacts
-  a phone exports). Bringing the same file again updates and does not
+- **Files:** Settings, "Bring in a file" (or the file touched in the Files
+  app) takes an `.ics` (events and tasks, into a calendar or a new one) or a
+  `.vcf` (the birthdays of the contacts a phone exports). Bringing the same file again updates and does not
   repeat. "Export" leaves an `.ics` at the card's root.
 - **Subscriptions:** Settings, "Subscribe to a calendar", or more
   comfortably the portal's page. Google calls it *secret address in iCal

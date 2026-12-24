@@ -5,6 +5,18 @@
 - **`<name>.local` opens at once** from a computer that also asks for an
   IPv6 address (`curl` on a Mac waited 5 seconds): the board now says that
   it has only an IPv4 one.
+- **Linux: the keyboard works again on a disk from 0.41.** Whoever updated
+  the app and kept their own disk had a console that took no keys: the new
+  kernel has a console those disks do not use, and the keys went there.
+- **DOS and Linux leave the rest of the system its turn** 20 times a second
+  instead of once. With Linux busy, `p4os.local` took 3 seconds to answer,
+  or did not; now it takes 0.2, for 2 % of the emulator's speed.
+- **Files opens `.ics` and `.vcf` files in Agenda**, to add their events,
+  tasks and birthdays (with Agenda installed; Oficina is in the file's menu).
+- **A notification of the app in front opens what it is about**, as it does
+  from any other app.
+- **Notices no longer leave a black patch** in the top left corner of the
+  apps that draw their own screen (the computers and the games).
 
 ## 0.42.0 — 2026-12-24
 

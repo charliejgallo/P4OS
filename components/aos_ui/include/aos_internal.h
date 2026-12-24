@@ -202,6 +202,10 @@ void aos_standby_layout(void);  /* the orientation changed */
  * when it did (aos_app_notif.c). */
 bool        aos_ui_notif_open(uint32_t uid);
 
+/* aos_open_arg.c: whether an argument waits for this app, for aos_ui_open()
+ * on the app that is in front already */
+bool        aos_ui_open_arg_waiting(const char *id);
+
 #ifdef __cplusplus
 }
 #endif

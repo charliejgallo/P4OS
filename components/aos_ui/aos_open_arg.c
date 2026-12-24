@@ -36,6 +36,13 @@ bool aos_ui_open_app_with(const char *id, const char *arg)
     return ok;
 }
 
+/* For aos_ui_open(): something waits for this app, which may be the one in
+ * front already. */
+bool aos_ui_open_arg_waiting(const char *id)
+{
+    return s_pending && s_arg[0] && id && !strcmp(id, s_id);
+}
+
 const char *aos_ui_take_open_arg(const char *id)
 {
     if (!s_pending || !id || strcmp(id, s_id)) return NULL;

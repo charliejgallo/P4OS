@@ -207,6 +207,8 @@ void aos_ui_hwmouse_handler(aos_hwmouse_cb_t cb);
  * usually; the app takes it with aos_ui_take_open_arg(its own id) from its
  * show() - show() runs on every open, right after create() when the app was
  * not alive and on its own when it was kept, so that one place covers both.
+ * An app already in front gets hide() and show() again, only when there is an
+ * argument for it (since firmware 0.42.1; before, it was lost).
  * aos_ui_open() is synchronous: an argument the app does not take during the
  * open is dropped when aos_ui_open_app_with() returns, so it can never reach
  * a later, ordinary open. The pointer returned by take() is valid until the

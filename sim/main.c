@@ -313,6 +313,12 @@ static char *s_script;
 static char *s_script_pos;
 static uint32_t s_script_wait_until;
 
+static void area_cb(lv_event_t *e)
+{
+    const lv_area_t *a = lv_event_get_param(e);
+    printf("[area] %d,%d %dx%d\n", (int)a->x1, (int)a->y1, (int)lv_area_get_width(a), (int)lv_area_get_height(a));
+}
+
 static void script_step(void)
 {
     if (!s_script_pos || !*s_script_pos) return;
@@ -379,6 +385,12 @@ static void script_step(void)
     else if (!strncmp(c, "rotate", 6)) { aos_ui_request_landscape(-1); s_script_wait_until = lv_tick_get() + 300; }
     else if (sscanf(c, "shot %199s", a) == 1) shot_request(a);
     else if (sscanf(c, "badge %199s %d", a, &x) == 2) aos_ui_set_badge(a, x);
+    else if (!strncmp(c, "toast ", 6)) aos_ui_toast(c + 6, 1500);
+    /* areas 1|0: say each part of the screen LVGL is asked to paint again */
+    else if (sscanf(c, "areas %d", &x) == 1) {
+        lv_display_remove_event_cb_with_user_data(lv_display_get_default(), area_cb, NULL);
+        if (x) lv_display_add_event_cb(lv_display_get_default(), area_cb, LV_EVENT_INVALIDATE_AREA, NULL);
+    }
     else if (!strncmp(c, "notify ", 7)) {
         /* notify <app id> <arg, or -> <title>: an app's own notification
          * (aos_ui_notify), as Mensajes or Correo make them */

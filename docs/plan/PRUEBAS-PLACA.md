@@ -74,10 +74,30 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       for 30 s`, sin reiniciar, y a los 5 s `the main loop is back`. No pasa
       siempre: la app suelta a lo sumo 1 ms por segundo, y en otras dos
       corridas de 3 y 6 minutos a `tick` siempre le tocó algo.
-- [ ] **DOS y Linux también ceden el núcleo 0 sólo 1 ms por segundo**
-      (`ds_run.c`, `lnx_run.c`): con el invitado al 100 %, mDNS, MQTT y los
-      avisos de otras apps esperan (la Agenda avisó unos 12 s tarde con la PC
-      386 vieja). La PC 386 pasó a 1 ms cada 50 y le costó un 3 %.
+- [x] **DOS y Linux ceden el núcleo 0 cada 50 ms** (2026-12-24, eran 1 ms por
+      segundo). Linux en la placa con `while :;do :;done`, 40 consultas a
+      cada uno: mDNS contesta en 228 ms de mediana (máximo 371) donde
+      tardaba 2775 (y más de 5 s en más de una de cada diez); el portal,
+      igual (60 ms). Cuesta un 2,5 %: 8,65 M instr/s donde daba 8,89. DOS con
+      Windows 3.1 anda como siempre: apunta al 85 % del núcleo, así que casi
+      siempre dejaba lugar.
+- [x] **Linux sin teclado con un disco de la 0.41** (2026-12-24; el error
+      estaba en la 0.42.0): el kernel nuevo tiene la consola virtio lista
+      aunque el shell del disco esté en `ttyS0`, y las teclas iban ahí. Ahora
+      van a `hvc0` recién cuando Linux escribió algo en ella (`con.used`, en
+      lo que era relleno: los estados guardados sirven). Probado con el disco
+      de la tarjeta y con el del paquete en la Mac, y en la placa retomando un
+      estado guardado con la 0.42.0.
+- [x] **Archivos abre `.ics` con Agenda** (2026-12-24), en la placa; el
+      `.vcf`, en el simulador.
+- [ ] **El parche negro de los avisos** (2026-12-24): el aviso nacía en (0,0)
+      y LVGL repintaba esa esquina (608x70) al aparecer. Ahora nace oculto y se
+      muestra ya ubicado: en el simulador (`areas 1` en el guión lista lo que
+      se repinta) la esquina no aparece más. Falta verlo en la placa: con
+      la PC 386 o DOS abiertos, mantener BOOT (la captura avisa).
+- [ ] **Tocar un aviso de la app que ya está adelante** (2026-12-24): recibe
+      su argumento (`hide()` y `show()` de nuevo). Probado en el simulador con
+      Agenda y Ajustes; falta con un aviso real en la placa.
 - [ ] **PC 386** (rama `claude/app-pc386-84bd81`, en `main` desde el 2026-12-23;
       medida el 2026-12-23, las velocidades con `f5c2103b`): todas las comprobaciones del emulador bien;
       6,18 / 8,90 / 6,94 / 3,46 / 6,13 / 1,61 / 2,03 / 0,51 M instr/s (sort,

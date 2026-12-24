@@ -3281,6 +3281,7 @@ Oficina lo abre: está en la Tienda	Escritório abre: está na Loja
 
 #: components/aos_apps/aos_app_files.c:3290
 #: components/aos_apps/aos_app_files.c:3343
+No se pudo abrir Agenda	Falha ao abrir a Agenda
 No se pudo abrir Oficina	Falha ao abrir o Escritório
 
 #: components/aos_apps/aos_app_files.c:3321
@@ -3428,6 +3429,7 @@ Ver	Ver
 
 #: components/aos_apps/aos_app_files.c:3660
 #: components/aos_apps/aos_app_files.c:3666
+Abrir en Agenda	Abrir na Agenda
 Abrir en Oficina	Abrir no Escritório
 
 #: components/aos_apps/aos_app_files.c:3661

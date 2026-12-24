@@ -3281,6 +3281,7 @@ Oficina lo abre: está en la Tienda	Büro öffnet es: im Store erhältlich
 
 #: components/aos_apps/aos_app_files.c:3290
 #: components/aos_apps/aos_app_files.c:3343
+No se pudo abrir Agenda	Agenda ließ sich nicht öffnen
 No se pudo abrir Oficina	Büro ließ sich nicht öffnen
 
 #: components/aos_apps/aos_app_files.c:3321
@@ -3428,6 +3429,7 @@ Ver	Ansehen
 
 #: components/aos_apps/aos_app_files.c:3660
 #: components/aos_apps/aos_app_files.c:3666
+Abrir en Agenda	In Agenda öffnen
 Abrir en Oficina	In Büro öffnen
 
 #: components/aos_apps/aos_app_files.c:3661

@@ -66,6 +66,7 @@ static void banner_show(const aos_notif_t *n)
 
     s_banner = lv_obj_create(s_layer);
     s_banner_uid = n->uid;
+    lv_obj_add_flag(s_banner, LV_OBJ_FLAG_HIDDEN);      /* until it has its place: see aos_toast_show() */
     lv_obj_remove_style_all(s_banner);
     lv_obj_set_width(s_banner, LV_MIN(g->w - 32, 700));
     lv_obj_set_height(s_banner, LV_SIZE_CONTENT);
@@ -100,7 +101,9 @@ static void banner_show(const aos_notif_t *n)
 
     lv_obj_update_layout(s_banner);
     int32_t h = lv_obj_get_height(s_banner);
-    lv_obj_set_x(s_banner, (g->w - lv_obj_get_width(s_banner)) / 2);
+    lv_obj_set_pos(s_banner, (g->w - lv_obj_get_width(s_banner)) / 2, -h - 20);
+    lv_obj_update_layout(s_banner);
+    lv_obj_remove_flag(s_banner, LV_OBJ_FLAG_HIDDEN);
     lv_anim_t a;
     lv_anim_init(&a);
     lv_anim_set_var(&a, s_banner);
@@ -302,6 +305,11 @@ void aos_toast_show(const char *text, uint32_t ms)
     if (s_toast) lv_obj_delete(s_toast);
     if (s_toast_timer) lv_timer_delete(s_toast_timer);
     s_toast = lv_obj_create(s_layer ? s_layer : lv_layer_sys());
+    /* Hidden until it has its size and its place: it is born in the corner,
+     * and LVGL painted that corner again, in black over an app that draws
+     * straight on the panel (PC 386, 640x62 of Windows gone until something
+     * moved there: on the board, 2026-12-24). */
+    lv_obj_add_flag(s_toast, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_style_all(s_toast);
     lv_obj_set_size(s_toast, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
     lv_obj_set_style_max_width(s_toast, g->w - 80, 0);
@@ -319,6 +327,8 @@ void aos_toast_show(const char *text, uint32_t ms)
     lv_obj_update_layout(s_toast);
     if (lv_obj_get_width(l) > g->w - 144) lv_obj_set_width(l, g->w - 144);
     lv_obj_align(s_toast, LV_ALIGN_BOTTOM_MID, 0, -(g->bottom_h + 60));
+    lv_obj_update_layout(s_toast);
+    lv_obj_remove_flag(s_toast, LV_OBJ_FLAG_HIDDEN);
     s_toast_timer = lv_timer_create(toast_done, ms ? ms : 1800, NULL);
     lv_timer_set_repeat_count(s_toast_timer, 1);
 }

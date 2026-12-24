@@ -919,7 +919,16 @@ bool aos_ui_open(const char *id)
     aos_switcher_close();
     aos_search_close();
     if (aos_home_editing()) aos_home_edit(false);
-    if (s_cur == app) return true;
+    if (s_cur == app) {
+        /* In front already, and now with something to open: a notification of
+         * its own touched over it. Its show() is where it takes the argument,
+         * and hide() goes first, the pair every app expects. */
+        if (app->show && app->running && aos_ui_open_arg_waiting(app->desc.id)) {
+            if (app->hide) app->hide(app, app->inst);
+            app->show(app, app->inst);
+        }
+        return true;
+    }
 
     aos_app_t *prev = s_cur;
     if (prev) leave_current(false);

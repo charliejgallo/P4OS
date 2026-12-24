@@ -42,6 +42,8 @@
 #define PACE_MS      60             /* sound kept queued ahead            */
 #define STACK_BYTES  (24 * 1024)    /* PSRAM                               */
 #define STATS_MS     5000
+#define YIELD_MS     50             /* a guest that never halts still leaves core 0 a tick this often:
+                                 * mDNS, MQTT and other apps' notices run there at a lower priority */
 #define PROF_EVERY   64             /* the CPU's profile: a frame in so many, */
                                     /* by turns its parts and its opcodes */
 #define KEYQ         256
@@ -534,9 +536,9 @@ static void worker(void *arg)
         } else if (n - next > 8ull * period_us) {
             next = n;
         }
-        if (now_ms - last_yield > 1000) {
+        if (now_ms - last_yield >= YIELD_MS) {
             last_yield = now_ms;
-            aos_hal_worker_sleep(1);            /* core 0's idle task is watched */
+            aos_hal_worker_sleep(1);            /* the others' turn */
         }
         if (now_ms - stats_ms >= STATS_MS) {
             uint32_t dt = now_ms - stats_ms;

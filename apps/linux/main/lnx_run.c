@@ -44,6 +44,8 @@
 #define OUTQ         (64 * 1024)
 #define SLICE        20000              /* instructions between looks around */
 #define STATS_MS     5000
+#define YIELD_MS     50                 /* a guest that never halts still leaves core 0 a tick this often:
+                                     * mDNS, MQTT and other apps' notices run there at a lower priority */
 #define LOG_LINES    400                /* the kernel's lines to the log */
 #define RAM_MIN_MB   8
 #define RAM_MAX_MB   48
@@ -695,9 +697,9 @@ static void worker(void *arg)
                 last_yield = now_ms;
             }
         }
-        if (now_ms - last_yield > 1000) {
+        if (now_ms - last_yield >= YIELD_MS) {
             last_yield = now_ms;
-            aos_hal_worker_sleep(1);            /* core 0's idle task is watched */
+            aos_hal_worker_sleep(1);            /* the others' turn */
         }
         if (now_ms - stats_ms >= STATS_MS) {
             stats(now_ms - stats_ms, m->instret - ins0, busy_us, loop_cyc);
