@@ -30,10 +30,10 @@ No se pudo leer el disco	Não foi possível ler o disco
 Deslizá para mover el mouse. Un toque es un clic; tocá y volvé a apoyar para arrastrar; el dedo quieto (o dos dedos) es el botón derecho	Deslize para mover o mouse. Um toque é um clique; toque e encoste de novo para arrastar; o dedo parado (ou dois dedos) é o botão direito
 
 #: apps/amiga/main/am_game.c:472
-Botón izquierdo	Botão esquerdo
+Botón izquierdo	Botão esq.
 
 #: apps/amiga/main/am_game.c:473
-Botón derecho	Botão direito
+Botón derecho	Botão dir.
 
 #: apps/amiga/main/am_game.c:1164
 #: apps/amiga/main/am_game.c:1313

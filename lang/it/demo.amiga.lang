@@ -30,10 +30,10 @@ No se pudo leer el disco	Impossibile leggere il disco
 Deslizá para mover el mouse. Un toque es un clic; tocá y volvé a apoyar para arrastrar; el dedo quieto (o dos dedos) es el botón derecho	Scorri per muovere il mouse. Un tocco è un clic; tocca e riappoggia il dito per trascinare; il dito fermo (o due dita) è il tasto destro
 
 #: apps/amiga/main/am_game.c:472
-Botón izquierdo	Tasto sinistro
+Botón izquierdo	Clic sinistro
 
 #: apps/amiga/main/am_game.c:473
-Botón derecho	Tasto destro
+Botón derecho	Clic destro
 
 #: apps/amiga/main/am_game.c:1164
 #: apps/amiga/main/am_game.c:1313
