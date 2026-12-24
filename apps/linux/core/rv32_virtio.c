@@ -393,6 +393,7 @@ static void con_tx(rv32_t *m)
         any = true;
     }
     if (any) {
+        m->con.used = 1;
         m->con.vio.isr |= 1;
         con_irq(m);
     }
@@ -400,7 +401,7 @@ static void con_tx(rv32_t *m)
 
 bool rv32_con_ready(const rv32_t *m)
 {
-    return con_open(m) && vq_has((rv32_t *)m, (rv32_vq_t *)&m->con.vio.q[0]);
+    return m->con.used && con_open(m) && vq_has((rv32_t *)m, (rv32_vq_t *)&m->con.vio.q[0]);
 }
 
 size_t rv32_con_in(rv32_t *m, const uint8_t *d, size_t n)
@@ -474,6 +475,7 @@ bool rv32_con_write(rv32_t *m, uint32_t off, uint32_t v)
     if (off >= 0x100) return true;
     bool was_open = con_open(m);
     vio_common_write(&c->vio, off, v, 2, CON_QMAX);
+    if (!con_open(m)) c->used = 0;
     /* just opened: tell it the size it has */
     if (!was_open && con_open(m) && c->cols) c->vio.isr |= 2;
     con_irq(m);

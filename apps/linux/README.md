@@ -92,7 +92,9 @@ no FPU; the devices above, from the device tree).
   back through what scrolled past. A USB or Bluetooth keyboard types
   straight in. The shell's console is the machine's virtio console
   (`hvc0`; the kernel's own lines still come by the UART, `ttyS0`, to the
-  same terminal): the app gives it the terminal's size, and when the board
+  same terminal; on a disk from before 0.42 the shell is there too, so the
+  keys go to `hvc0` once something was written to it, and to the UART until
+  then): the app gives it the terminal's size, and when the board
   turns (or the keyboard comes up) the new size goes to the guest as a
   config change, which Linux's hvc driver turns into the tty's window size
   and a SIGWINCH. `top`, `htop` and `vi` redraw themselves at once, even in

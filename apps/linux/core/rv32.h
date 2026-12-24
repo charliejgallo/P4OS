@@ -135,6 +135,8 @@ typedef struct {
     uint16_t cols, rows;
     uint32_t gen;               /* the config's generation: one more a change */
     uint8_t  up;
+    uint8_t  used;              /* the guest wrote to it: its shell is here (in what
+                                 * was padding: a snapshot's layout is the same) */
 } rv32_con_t;
 
 typedef struct rv32 rv32_t;
@@ -245,7 +247,9 @@ size_t   rv32_uart_in_space(const rv32_t *m);
 bool     rv32_net_rx(rv32_t *m, const uint8_t *frame, size_t n);
 bool     rv32_net_ready(const rv32_t *m);
 /* the console (virtio): its size (a change tells the guest), whether the
- * guest has it open for input, and the bytes typed into it */
+ * guest's shell is on it, for input, and the bytes typed into it. A kernel
+ * with the driver has it ready even on a disk whose shell is on the UART
+ * (the packs before 0.42): keys belong here once something was written to it */
 void     rv32_con_size(rv32_t *m, int cols, int rows);
 bool     rv32_con_ready(const rv32_t *m);
 size_t   rv32_con_in(rv32_t *m, const uint8_t *d, size_t n);

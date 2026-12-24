@@ -444,6 +444,7 @@ void rv32_resume(rv32_t *m, uint8_t *const *chunks, const rv32_host_t *host)
     m->host = *host;
     m->uout_n = 0;
     m->resv = 0;                                    /* a reservation does not outlive the app */
+    if (m->con.vio.q[1].last_avail) m->con.used = 1;    /* a snapshot from before 'used' */
     m->time_host_us = UINT64_MAX;                   /* held until rv32_clock_hold(false) */
     rv32_tlb_flush(m);
     rv32_set_tlbset(m);
