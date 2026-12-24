@@ -145,8 +145,11 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       (antes 63,4), 27,4 a 426x240, 61,3 y 40,2 en pantalla dividida, con la
       misma imagen (0 píxeles de diferencia contra sus propios modos). En una
       carrera sola, 16,9-21,9 cuadros por segundo, media 20 (antes 14,6). La
-      pista se arma en 2,4-2,6 s (antes 13-18). Falta jugarla a mano, y las
-      otras tres pistas.
+      pista se arma en 2,4-2,6 s (antes 13-18). El usuario la jugó en Bahía
+      (2026-12-24) y le gustó mucho: 110 s de carrera a 640x360, 20,1 cuadros
+      por segundo de media, de 13,9 a 26,3, y por debajo de 18 en 6 de 22
+      lecturas; el peor cuadro, 113,7 ms; 10 MB de PSRAM libres y ningún
+      error. Faltan las otras tres pistas.
 
 ## Optimización del firmware (2026-12-21)
 
