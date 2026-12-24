@@ -40,3 +40,5 @@ def karts_b(m):
 VARIANTS = {"demo.karts": {"a": karts_a, "b": karts_b}}
 PAIRS = {"demo.karts": ("#9EEBFF", "#FF8CC0")}
 ART = {}
+
+ART["demo.karts"] = karts_a          # the user's choice (2026-12-23)
