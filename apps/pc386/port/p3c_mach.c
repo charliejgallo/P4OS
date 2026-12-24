@@ -17,7 +17,7 @@ static uint64_t s_dev_us, s_cpu_us;
 uint32_t p3c_pit_due(PITState *s);
 uint32_t p3c_rtc_due(CMOS *s);
 uint32_t p3c_kbd_due(void *s);
-bool p3c_sb16_quiet(SB16State *s, int free);
+bool p3c_sb16_quiet(SB16State *s);
 bool p3c_cpu_waits(CPUI386 *cpu);
 static bool s_cd;
 size_t p3c_pd_size;
@@ -236,7 +236,7 @@ int p3c_sound(int16_t *pcm, int n)
     int loud = 0;
     if (!s_pc) return 0;
     GUARD(return 0);
-    if (!pcspk_get_active_out(s_pc->pcspk) && p3c_sb16_quiet(s_pc->sb16, n * 4) && p3c_adlib_quiet(s_pc->adlib, n)) {
+    if (!pcspk_get_active_out(s_pc->pcspk) && p3c_sb16_quiet(s_pc->sb16) && p3c_adlib_quiet(s_pc->adlib, n)) {
         UNGUARD();
         return -1;
     }
