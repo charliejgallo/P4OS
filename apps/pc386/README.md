@@ -211,7 +211,7 @@ and, where it says so, in the app in the simulator, 2026-12-24:
   slower.
 - **Keyboard and mouse**, in **the app**: a real keyboard's 95 characters,
   held keys, arrows, Home, End, Ctrl+Esc; a mouse's movement, double and
-  right clicks. No wheel: Windows 95 has none for this mouse.
+  right clicks, dragging a window. No wheel: Windows 95 has none for this mouse.
 - **16 colours, 640x480**: Windows 95 has no driver of its own for this
   VGA's other modes, so what asks for 256 colours (Hover!, on the CD) says
   so and closes.
