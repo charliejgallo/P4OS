@@ -148,6 +148,7 @@ struct p3_play {
     lv_obj_t   *cv;
     int         cv_w, cv_h;
 
+    uint32_t    over_prev;
     uint32_t    log_ms, shown, flips, directs;
     uint32_t    looks, draw_us, show_us;    /* and what they cost */
 };
@@ -1011,6 +1012,18 @@ static void play_frame(p3_app_t *a, p3_play_t *g)
     if (!cur || strcmp(cur, a->self->desc.id) != 0) g->over |= AOS_UI_OVER_NOT_FRONT;
     bool menu = p3_menu_is_open(a);
     bool hold = (g->over & ~(uint32_t)AOS_UI_OVER_TOAST) != 0 || menu;
+    if (g->over != g->over_prev) {
+        /* What the system puts over the app, LVGL erases with the app's
+         * black, and a PC at rest has nothing new to cover it with: the
+         * picture goes up again when it leaves. A toast erases a piece as
+         * it comes too, since it is laid out in the corner (0, 0) before it
+         * goes to its place: upright, where it isn't over the picture, that
+         * is covered at once; lying down it would take the toast with it. */
+        bool left = (g->over_prev & ~g->over) != 0;
+        bool toast = (g->over & ~g->over_prev & AOS_UI_OVER_TOAST) != 0;
+        if (left || (toast && !g->land)) g->redo = g->redraw = g->pad_refr = true;
+        g->over_prev = g->over;
+    }
     if (hold != g->held) {
         g->held = hold;
         p3_run_pause(hold);

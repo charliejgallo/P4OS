@@ -58,12 +58,20 @@ times, the free PSRAM at each opening stays put from the second on.
 
 At the prompt FreeDOS kept the core at 100 %, asking for a key without
 rest. `IDLEHALT=1` in its CONFIG.SYS halts the CPU instead: `mkfloppy.py`
-writes it (in the simulator the core goes down to 1 %).
+writes it (in the simulator, 0.6 ms of CPU each second against 931). A
+floppy made before 2026-12-24 may not have it: on the board one without it
+takes 97 % of the core at the prompt.
 
 A system that never halts still leaves core 0 for a tick every 50 ms: mDNS,
 MQTT and the like run there at a lower priority. In the simulator that took
 the core from 100 % to 97 %, the Mac's millisecond being a long one; on the
 board it should be 1 to 2 %, not measured yet.
+
+What the system puts over the app (a toast, a notification, the lock
+screen) LVGL erases with black when it goes, and a toast also blackens the
+corner (0, 0) as it comes, where it is laid out before it is moved. A PC at
+rest had nothing new to cover that with, and the hole stayed: now the
+picture goes up again. Lying down, the toast's is covered when it leaves.
 
 The picture is looked at some 28 times a second and shown only when it
 changed: 7 a second at a prompt is the cursor. The log line `shown ... of
@@ -157,11 +165,14 @@ timer interrupts 73 times a second (counted on the Mac; no other interrupt
 does), and each costs some 2,400 instructions spread over 2,700 addresses,
 nearly all in ring 0 and with no loop: 0.18 M/s. The board spends 340 to 385
 cycles on each, against 102 to 122 when busy. The PC's TLB is not emptied
-meanwhile, not once. What is left is the board's own caches, cold for that
-code at each interrupt: a guess, not measured.
+meanwhile, not once.
 
-What the app added to it is gone (2026-12-24; **the board's figures of this
-are still to be taken**):
+What the app added to it is gone. **On the board** (2026-12-24, `cc3a14c7`,
+Windows 95 at rest, three windows of 12 s): the PC's task from 17.2-17.6 to
+12.7-13.2 % of core 0, LVGL's from 11.2 to 3.0-3.1 % of core 1, and 258 to
+272 cycles an instruction where there were 340 to 385, with the same 0.18
+M/s: looking at the picture seems to have been spoiling the caches the
+interpreter runs from. What changed:
 
 - halted, it sleeps until the PC's next timer or clock event, or the sound's
   turn, and not a millisecond at a time: in the simulator 142 sleeps a second
