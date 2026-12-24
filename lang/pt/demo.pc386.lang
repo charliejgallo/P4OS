@@ -231,7 +231,7 @@ Controles	Controles
 No se pudo crear el disco:	Não foi possível criar o disco:
 
 #: apps/pc386/main/p3_run.c:114
-No hay discos: poné una imagen en la carpeta pc386 de la tarjeta (.img o .iso) y elegila en el menú.	Não há discos: coloque uma imagem na pasta pc386 do cartão (.img ou .iso) e escolha-a no menu.
+No hay ningún disco puesto: elegí uno en el menú. Los tuyos (.img o .iso) van en la carpeta pc386 de la tarjeta.	Não há nenhum disco colocado: escolha um no menu. Os seus (.img ou .iso) vão na pasta pc386 do cartão.
 
 #: apps/pc386/main/p3_run.c:132
 Falta memoria: cerrá otras apps y probá de nuevo.	Falta memória: feche outros apps e tente de novo.
@@ -244,3 +244,5 @@ La PC se colgó:	O PC travou:
 
 #: apps/pc386/main/p3_run.c:336
 Otra app está usando el procesador	Outro app está usando o processador
+Instalar Windows 95	Instalar o Windows 95
+Con tu propio CD y su clave: creá un disco de 500 MB, poné la imagen del CD (.iso) en la unidad CD y elegí Apagar y prender. La guía, paso a paso:	Com o seu próprio CD e a chave dele: crie um disco de 500 MB, coloque a imagem do CD (.iso) na unidade de CD e escolha “Desligar e ligar”. O guia, passo a passo:

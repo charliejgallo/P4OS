@@ -231,7 +231,7 @@ Controles	Steuerung
 No se pudo crear el disco:	Das Laufwerk konnte nicht angelegt werden:
 
 #: apps/pc386/main/p3_run.c:114
-No hay discos: poné una imagen en la carpeta pc386 de la tarjeta (.img o .iso) y elegila en el menú.	Keine Laufwerke: ein Abbild (.img oder .iso) in den Ordner pc386 der Karte legen und im Menü auswählen.
+No hay ningún disco puesto: elegí uno en el menú. Los tuyos (.img o .iso) van en la carpeta pc386 de la tarjeta.	Kein Laufwerk belegt: im Menü eines auswählen. Eigene Abbilder (.img oder .iso) kommen in den Ordner pc386 der Karte.
 
 #: apps/pc386/main/p3_run.c:132
 Falta memoria: cerrá otras apps y probá de nuevo.	Zu wenig Speicher: andere Apps schließen und noch einmal versuchen.
@@ -244,3 +244,5 @@ La PC se colgó:	Der PC ist abgestürzt:
 
 #: apps/pc386/main/p3_run.c:336
 Otra app está usando el procesador	Eine andere App benutzt den Prozessor
+Instalar Windows 95	Windows 95 installieren
+Con tu propio CD y su clave: creá un disco de 500 MB, poné la imagen del CD (.iso) en la unidad CD y elegí Apagar y prender. La guía, paso a paso:	Mit deiner eigenen CD und ihrem Schlüssel: eine Festplatte mit 500 MB anlegen, das Abbild der CD (.iso) ins CD-Laufwerk legen und „Aus- und einschalten“ wählen. Die Anleitung, Schritt für Schritt:

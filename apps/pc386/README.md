@@ -37,8 +37,15 @@ nobody has to go through FDISK and FORMAT; with no system on it, it hands the
 start over to the CD. A disk with nothing in it, made elsewhere, works too:
 the installer partitions and formats it, with one restart more.
 
-A floppy with FreeDOS to try it: `tools/mkfloppy.py out.img [files]`, from
-the files of `apps/dos/freedos` (GPL-2) and a boot sector of our own.
+**Installing Windows 95** from your own CD, step by step:
+[WINDOWS95.md](WINDOWS95.md), [en castellano](WINDOWS95.es.md).
+
+The free disks come in the Store's pack, `pc386_p4.pak`, and the app puts them
+in `pc386/p4os/` the first time: FreeDOS, its editor, the tests of the picture
+and the sound, a CD with sounds, and `cdsetup.img`, which installs Windows 95
+from a CD that doesn't boot. `tools/mkdisks.py <folder> <pack>` makes them all;
+`VENDOR.md` has the licence of each file. Another floppy with FreeDOS:
+`tools/mkfloppy.py out.img [files]`.
 
 `test=1` in `ajustes.txt` runs the 32-bit test once at the next opening, as
 "Probar la PC" in the menu does: no BIOS and no disks. The results are on
@@ -228,7 +235,17 @@ and, where it says so, in the app in the simulator, 2026-12-24:
 - **16 colours, 640x480**: Windows 95 has no driver of its own for this
   VGA's other modes, so what asks for 256 colours (Hover!, on the CD) says
   so and closes.
-- **Not tried**: installing it on the board.
+- **MIDI in time.** Windows sets the timer to 0.86 ms for it, less than a
+  turn of the emulator took on the board: ticks were lost, and at 2 M
+  instructions/s `BACH.MID`, even sixteenths, ran 8 % slow and up to 2 s off
+  the beat. With shorter turns while the timer is that quick, its notes are
+  within 7 ms of the beat after an uneven second or two at the start. On the
+  Mac; not yet heard on the board.
+- **Not tried**: installing it on the board. Up to the licence it was done in
+  the app, from an empty disk, both from the CD and from `cdsetup.img`.
+- **A hang not explained**: seen twice on the Mac, at the board's speed, after the
+  key: once at "Preparing to copy files" and once at
+  23 % of the copy.
 
 Nothing of Windows goes in git or in the Store, and an installed disk has its
 owner's product key inside.

@@ -362,6 +362,11 @@ static void tab_disks(p3_app_t *a, p3_menu_t *m, lv_obj_t *col)
     note(col, m->making ? _("Creando el disco...")
                         : _("Queda puesto en su unidad y con formato: listo para guardar archivos o "
                             "instalar un sistema."));
+
+    section(col, _("Instalar Windows 95"));
+    note(col, _("Con tu propio CD y su clave: creá un disco de 500 MB, poné la imagen del CD (.iso) en la unidad CD "
+                "y elegí Apagar y prender. La guía, paso a paso:"));
+    note(col, "github.com/charliejgallo/P4OS\napps/pc386/WINDOWS95.md");
 }
 
 static void tab_controls(p3_app_t *a, p3_menu_t *m, lv_obj_t *col)

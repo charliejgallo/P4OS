@@ -1,0 +1,184 @@
+# Instalar Windows 95 en PC 386
+
+*[In English](WINDOWS95.md)*
+
+De tu propio CD de Windows 95 a Windows andando en la placa, paso a paso,
+para alguien que nunca lo instaló. Con P4OS no viene nada de Windows, y acá
+nadie te lo puede dar: hace falta **tu propio CD y su clave**.
+
+> **Hasta dónde está probado** (24/12/2026). Una sola edición: Windows 95
+> OSR 2.5, en inglés, de un CD que arranca solo. Con otras ediciones e idiomas
+> puede andar o no. Hasta la licencia, cada paso de abajo se hizo en la app, en
+> el simulador de P4OS, y los tiempos están calculados para la velocidad de la
+> placa. Los pasos que siguen a la licencia todavía no están escritos: en la
+> copia apareció un cuelgue que se está investigando.
+
+## Qué hace falta
+
+- El **CD de Windows 95** y su **clave** (está en la caja o en el certificado
+  que venía con él). El instalador la pide.
+- Una computadora con lectora de CD, para hacer una imagen del CD.
+- La placa, con una **tarjeta microSD** que tenga **1,2 GB libres**: unos 600
+  MB del CD y 500 del disco de la PC.
+- La placa **enchufada a una fuente**. No con la batería: esto lleva horas, y
+  un corte de luz en el medio es una PC apagada en el medio.
+- Un teclado y un mouse USB o Bluetooth ayudan, pero con los de la pantalla
+  alcanza.
+
+**Qué trae la app**: la PC, su BIOS, el disco vacío ya con formato, y el
+disquete para un CD que no arranca. **Qué no trae**: Windows, su clave, ni un
+disquete de arranque de Microsoft.
+
+## Antes de empezar: dejarla tranquila
+
+- Mientras la PC está prendida, la app deja la pantalla encendida y la placa no
+  se bloquea sola.
+- **Una notificación o una llamada del teléfono ponen la PC en pausa**, y el
+  menú de la app también. Cuando se van, la PC sigue desde donde estaba; la
+  pantalla de la llamada espera hasta que la atendés, la rechazás o el teléfono
+  se cansa.
+- **Salir**, en el menú, apaga la PC como si la desenchufaras. Cortar la
+  corriente de la placa, también. El botón BOOT de la placa sólo abre el menú.
+- No abras otras apps hasta terminar.
+
+## 1. La imagen de tu CD
+
+Una imagen es un solo archivo con todo lo que tiene el CD. Su nombre tiene que
+terminar en `.iso`: ponele `win95.iso`.
+
+**En una Mac.** (Probado con el mismo CD: la imagen sale igual, byte por byte.)
+
+1. Poné el CD. Su ícono aparece en el escritorio.
+2. Abrí **Utilidad de Discos** (en Aplicaciones, Utilidades) y hacé clic en el
+   CD, en la lista de la izquierda.
+3. En la barra de menús, **Archivo, Nueva imagen, Imagen de "..."**.
+4. En **Formato**, elegí **Máster de CD/DVD**. Guardala.
+5. El archivo termina en `.cdr`. Cambiale el nombre a `win95.iso` y aceptá el
+   cambio de extensión.
+
+**En Linux.** (No lo probamos.)
+
+1. Poné el CD.
+2. En una terminal: `dd if=/dev/sr0 of=win95.iso bs=2048 status=progress`
+
+**En Windows.** (No lo probamos.) Windows abre imágenes pero no las hace: hace
+falta un programa gratuito, como InfraRecorder o ImgBurn.
+
+1. Poné el CD.
+2. En ImgBurn, elegí **Create image file from disc**. En InfraRecorder,
+   **Read Disc**.
+3. Elegí una carpeta, ponele `win95.iso` y empezá.
+
+**Revisala**: el archivo pesa cientos de MB, y con doble clic se abre un CD con
+una carpeta **WIN95**. Si esa carpeta no está, no es el CD de Windows 95.
+
+## 2. La imagen a la tarjeta
+
+1. Apagá la placa y poné su tarjeta en la computadora.
+2. Copiá `win95.iso` en la carpeta **pc386** de la tarjeta. Si no está, abrí
+   una vez PC 386 en la placa y la crea.
+3. Expulsá la tarjeta, volvé a ponerla en la placa y prendela.
+
+También se puede por Wi-Fi, desde el portal, pero es lento: 600 MB llevan cerca
+de media hora, contra unos minutos en un lector de tarjetas.
+
+## 3. El disco y el CD
+
+1. Abrí **PC 386**. Dice que no hay ningún disco puesto.
+2. Tocá **Discos**, debajo de la imagen.
+3. Bajá hasta **Crear un disco vacío** y tocá **500 MB**. Dice "Creando el
+   disco..." y vuelve a la lista: el disco, `disco1.img`, ya está en su unidad.
+
+   <img src="../../docs/img/pc386-guide-1.png" width="300" alt="La pestaña Discos, más abajo: Arrancar primero de, en Disco; Crear un disco vacío, de 1,44 MB a 1 GB; e Instalar Windows 95 (la app en inglés)">
+
+   Con 250 MB alcanza, si en la tarjeta hay poco lugar. Con 50 MB no.
+4. Subí hasta **Unidad** y tocá **CD**.
+5. Tocá **win95.iso**. Su nombre queda en letras grandes.
+
+   <img src="../../docs/img/pc386-guide-2.png" width="300" alt="La pestaña Discos: en Unidad está elegido CD, y entre los CD, win95.iso">
+6. Debajo, **Arrancar primero de** tiene que estar en **Disco**. Ya está así,
+   si no lo cambiaste. Dejalo, ahora y después de instalar.
+7. Tocá la pestaña **PC**, y ahí **Apagar y prender**.
+
+   <img src="../../docs/img/pc386-guide-3.png" width="300" alt="La pestaña PC: Seguir, Reiniciar, Apagar y prender, resaltado, y Salir">
+
+## 4. El instalador, hasta la licencia
+
+La PC arranca, no encuentra nada en su disco y sigue con el CD. Dice `Starting
+Windows 95...`. El instalador habla el idioma de tu CD; acá van los textos en
+inglés.
+
+1. Pasan unas líneas sobre el CD. En menos de un minuto hay una pantalla azul,
+   **Microsoft Windows 95 Setup, Welcome to Setup**. Apretá **Enter**.
+
+   Si en cambio dice `No bootable device`, tu CD no arranca solo: andá a
+   [el CD que no arranca](#el-cd-que-no-arranca).
+2. "Setup is now going to perform a routine check on your system" (va a revisar
+   la PC). Apretá **Enter**. Pasa la revisión y después "Copying files needed
+   for Windows Setup...": un minuto y medio en total.
+3. Una imagen azul oscura con una ventana chica, **Welcome to Windows 95
+   Setup!** Apretá **Enter**, que es su botón **Continue**. (Los "30 a 60
+   minutos" de los que habla son para una PC de la época. Acá es más.)
+4. "Setup is now preparing the Windows 95 Setup Wizard", con una barra. Lleva
+   unos **7 minutos** y a veces se queda quieta: pasados los 3 minutos va por el
+   21 %. Dejala.
+5. La **licencia**. Leela. **Yes** (Alt y la Y) la acepta, y la instalación
+   sigue; con **No** termina ahí.
+
+Desde que la prendés hasta la licencia hay unos **9 minutos**.
+
+<!-- To be written once the copy has been followed to the end, with the
+     English one. -->
+
+## El CD que no arranca
+
+Muchos CD de Windows 95 venían con un disquete, porque el CD solo no
+arrancaba. Ese disquete no te hace falta: la app trae uno propio, con FreeDOS y
+un programa que copia la carpeta **WIN95** del CD al disco rígido y abre el
+instalador desde ahí.
+
+1. Hacé todo [el disco y el CD](#3-el-disco-y-el-cd). Por este camino el disco
+   tiene que ser de **500 MB**: la copia queda en él.
+2. En **Discos**, **Unidad**, tocá **Disquete**, y después
+   **p4os/cdsetup.img**.
+3. En la pestaña **PC**, tocá **Apagar y prender**.
+4. La PC prueba con el disco, después con el CD, y arranca del disquete.
+   Pregunta `Start now[Y,N]?` (¿empezar?). Apretá la **Y**.
+5. Cuenta los archivos que copia: `57 of 216`. Con 130 MB tendría que llevar
+   unos 6 minutos. Si se corta, repetí los pasos 3 y 4: sigue desde el archivo
+   en el que estaba.
+6. El instalador se abre solo, en una pantalla negra: seguí desde el paso 2 de
+   [el instalador](#4-el-instalador-hasta-la-licencia).
+
+Está probado hasta la licencia, con un CD de OSR 2.5 al que se le sacó el
+arranque. Si el programa dice `The CD has no folder WIN95`, no es un CD de
+Windows 95.
+
+## Todos los días
+
+**Apagarla.** Siempre desde Windows: **Start, Shut Down, Shut down the
+computer, Yes**. En unos segundos la PC se apaga sola y la app lo dice. Recién
+ahí salí de la app.
+
+**Si se cortó** (la batería, la luz, un Salir sin querer): volvé a prenderla.
+Windows corre **ScanDisk** solo, unos 2 minutos, y sigue.
+
+**Una copia de todo.** Con Windows cerrado y la placa apagada, poné la tarjeta
+en la computadora y copiá `pc386/disco1.img` en otro lado. Ese archivo es la PC
+entera. Para volver atrás, copialo encima del otro. Tiene adentro tu clave: no
+se lo des a nadie.
+
+**Disquetes.** Windows ve la disquetera sólo si había un disquete puesto cuando
+se prendió la PC. Sirve uno vacío, del menú.
+
+## Cuando algo sale mal
+
+| Qué ves | Qué hacer |
+|---|---|
+| `No bootable device. Retrying in 60 seconds.` | El CD no está en su unidad, no es `win95.iso`, o no arranca solo. Mirá en **Discos, Unidad, CD**; si está, [usá el disquete](#el-cd-que-no-arranca). |
+| `win95.iso` no está en la lista | Tiene que estar en la carpeta `pc386` de la tarjeta y terminar en `.iso`. Algunas computadoras esconden el final, y puede ser `win95.iso.cdr`. |
+| El instalador pregunta si prepara el disco, o por "large disk support" | El disco no se creó en el menú de la app. Anda igual: apretá Enter cada vez, y reinicia una vez más. |
+| "Low Disk Space" | El disco es chico. Creá uno de 500 MB. |
+| No encuentra un archivo, al 38 % o en otro punto | Lo vimos cuando en el disco había sólo una parte de la carpeta `WIN95` del CD. Usá el CD entero, o el disquete de la app, que copia todo. No saltees archivos. |
+| La imagen no se mueve hace rato | Puede estar trabajando. Si en 20 minutos no cambia nada, abrí el menú, **PC**, **Reiniciar**. La recuperación propia del instalador todavía no la probamos acá. |
+| ScanDisk arranca solo | La PC se apagó sin cerrar Windows. Dejalo terminar. |

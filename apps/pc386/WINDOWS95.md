@@ -1,0 +1,183 @@
+# Installing Windows 95 on PC 386
+
+*[En castellano](WINDOWS95.es.md)*
+
+From your own Windows 95 CD to Windows running on the board, step by step,
+for somebody who never installed it. Nothing of Windows comes with P4OS, and
+nobody can give it to you here: you need **your own CD and its product key**.
+
+> **How far this has been tried** (2026-12-24). One edition: Windows 95
+> OSR 2.5, in English, from a CD that boots. With other editions and
+> languages it may work or not. Up to the licence, every step below was done
+> in the app, in P4OS's simulator, and times are worked out for the board's
+> speed. The steps after the licence are not written yet: a hang seen in the
+> copy is being looked into.
+
+## What you need
+
+- The **CD of Windows 95** and its **product key** (on its case or on the
+  certificate that came with it). The installer asks for it.
+- A computer with a CD drive, to make an image of the CD.
+- The board, with a **microSD card** that has **1.2 GB free**: some 600 MB of
+  the CD and 500 of the PC's disk.
+- The board **plugged in to a power supply**. Not on the battery: this takes
+  hours, and a power cut in the middle is a PC switched off in the middle.
+- A USB or Bluetooth keyboard and mouse help, but the screen's are enough.
+
+**What the app brings**: the PC, its BIOS, the empty disk already formatted,
+and the floppy for a CD that doesn't boot. **What it doesn't**: Windows, its
+key, or a Microsoft boot floppy.
+
+## Before you start: leaving it alone
+
+- While the PC is on, the app keeps the screen on and the board doesn't lock
+  itself.
+- **A notification or a phone call pauses the PC**, and so does the app's
+  menu. When it goes away the PC goes on from where it was; a call's screen
+  waits until you answer it, reject it, or the phone gives up.
+- **Quit**, in the menu, switches the PC off, like pulling the plug. So does
+  cutting the board's power. The board's BOOT button only opens the menu.
+- Don't open other apps until you are done.
+
+## 1. The image of your CD
+
+An image is one file with everything the CD has. Its name must end in
+`.iso`: call it `win95.iso`.
+
+**On a Mac.** (Tried with the same CD: the image comes out byte by byte.)
+
+1. Put the CD in. Its icon shows up on the desktop.
+2. Open **Disk Utility** (in Applications, Utilities) and click on the CD, in
+   the list on the left.
+3. In the menu bar, **File, New Image, Image from "..."**.
+4. In **Format**, choose **CD/DVD master**. Save it.
+5. The file ends in `.cdr`. Change its name to `win95.iso`, and accept the
+   change of extension.
+
+**On Linux.** (Not tried by us.)
+
+1. Put the CD in.
+2. In a terminal: `dd if=/dev/sr0 of=win95.iso bs=2048 status=progress`
+
+**On Windows.** (Not tried by us.) Windows can open an image but not make
+one: it takes a free program, such as InfraRecorder or ImgBurn.
+
+1. Put the CD in.
+2. In ImgBurn, choose **Create image file from disc**. In InfraRecorder,
+   **Read Disc**.
+3. Choose a folder, name it `win95.iso`, and start.
+
+**Check it**: the file is hundreds of MB, and double-clicking on it opens a
+CD with a folder called **WIN95**. If that folder isn't there, this isn't the
+CD of Windows 95.
+
+## 2. The image to the card
+
+1. Switch the board off and put its card in the computer.
+2. Copy `win95.iso` into the folder **pc386** of the card. If there is none,
+   open PC 386 once on the board and it makes it.
+3. Eject the card, put it back in the board and switch it on.
+
+It can be done over Wi-Fi from the portal, but it is slow: 600 MB take about
+half an hour, against a few minutes in a card reader.
+
+## 3. The disk and the CD
+
+1. Open **PC 386**. It says there is no disk in.
+2. Touch **Disks**, under the picture.
+3. Go down to **Create an empty disk** and touch **500 MB**. It says
+   "Creating the disk..." and then goes back to the list: the disk,
+   `disco1.img`, is in its drive.
+
+   <img src="../../docs/img/pc386-guide-1.png" width="300" alt="The Disks tab, further down: Boot first from, with Disk chosen; Create an empty disk, from 1.44 MB to 1 GB; and Install Windows 95">
+
+   250 MB is enough if the card is short of room. 50 MB is not.
+4. Go up to **Drive** and touch **CD**.
+5. Touch **win95.iso**. Its name stays in big letters.
+
+   <img src="../../docs/img/pc386-guide-2.png" width="300" alt="The Disks tab: in Drive, CD is chosen, and win95.iso among the CDs">
+6. Under it, **Boot first from** must be on **Disk**. It is, unless you
+   changed it. Leave it so, now and after installing.
+7. Touch the tab **PC**, and there **Power cycle**.
+
+   <img src="../../docs/img/pc386-guide-3.png" width="300" alt="The PC tab: Continue, Restart, Power cycle, highlighted, and Quit">
+
+## 4. The installer, up to the licence
+
+The PC starts, finds nothing on its disk and goes on to the CD. It says
+`Starting Windows 95...`
+
+1. Some lines about the CD go by. In under a minute there is a blue screen,
+   **Microsoft Windows 95 Setup, Welcome to Setup**. Press **Enter**.
+
+   If it says `No bootable device` instead, your CD doesn't boot by itself: go
+   to [the CD that doesn't boot](#the-cd-that-doesnt-boot).
+2. "Setup is now going to perform a routine check on your system". Press
+   **Enter**. The check goes by, then "Copying files needed for Windows
+   Setup...": a minute and a half in all.
+3. A dark blue picture with a small window, **Welcome to Windows 95 Setup!**
+   Press **Enter**, which is its **Continue** button. (The "30 to 60 minutes"
+   it speaks of are for a PC of the time. Here it is longer.)
+4. "Setup is now preparing the Windows 95 Setup Wizard", with a bar. It takes
+   some **7 minutes** and stays still at times: at 21 % it has been over 3
+   minutes. Leave it.
+5. The **licence**. Read it. **Yes** (Alt and Y) accepts it, and the
+   installation goes on; with **No** it ends there.
+
+From switching it on to the licence there are some **9 minutes**.
+
+<!-- To be written once the copy has been followed to the end: key, user
+     information, analysis (network adapter / sound card boxes), components,
+     startup disk (No), copy, restarts, time zone, printer, first desktop;
+     how long each takes; installing the sound card. -->
+
+## The CD that doesn't boot
+
+Many Windows 95 CDs came with a floppy, because the CD alone didn't start.
+You don't need that floppy: the app brings one of its own, with FreeDOS and a
+program that copies the CD's **WIN95** folder to the hard disk and starts the
+installer from there.
+
+1. Do all of [the disk and the CD](#3-the-disk-and-the-cd). With this way
+   the disk must be of **500 MB**: the copy stays in it.
+2. In **Disks**, **Drive**, touch **Floppy**, and then **p4os/cdsetup.img**.
+3. In the tab **PC**, touch **Power cycle**.
+4. The PC tries the disk, then the CD, and then starts from the floppy. It
+   asks `Start now[Y,N]?` Press **Y**.
+5. It counts the files as they go: `57 of 216`. It should take some 6
+   minutes with 130 MB. If it is cut, do steps 3 and 4 again: it goes on from
+   the file it was at.
+6. The installer starts by itself, on a black screen: go on from step 2 of
+   [the installer](#4-the-installer-up-to-the-licence).
+
+This has been tried up to the licence, with an OSR 2.5 CD made not to boot.
+If the program says `The CD has no folder WIN95`, it isn't a Windows 95 CD.
+
+## Every day
+
+**Switching it off.** Always from Windows: **Start, Shut Down, Shut down the
+computer, Yes**. In some seconds the PC switches itself off and the app says
+so. Only then leave the app.
+
+**If it was cut** (the battery, the power, Quit by mistake): switch it on
+again. Windows runs **ScanDisk** by itself, some 2 minutes, and goes on.
+
+**A copy of it all.** With Windows shut down and the board off, put the card
+in the computer and copy `pc386/disco1.img` somewhere else. That file is the
+whole PC. To go back, copy it over the other. It has your product key inside:
+don't give it to anybody.
+
+**Floppies.** Windows sees the drive only if there was a floppy in it when
+the PC was switched on. An empty one from the menu will do.
+
+## When something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `No bootable device. Retrying in 60 seconds.` | The CD isn't in its drive, isn't `win95.iso`, or doesn't boot. Look at **Disks, Drive, CD**; if it is there, [use the floppy](#the-cd-that-doesnt-boot). |
+| `win95.iso` isn't in the list | It must be in the card's `pc386` folder and end in `.iso`. Some computers hide the ending, and it may be `win95.iso.cdr`. |
+| The installer asks whether to set up the disk, or to enable large disk support | The disk wasn't made in the app's menu. It works all the same: press Enter each time, and it restarts once more. |
+| "Low Disk Space" | The disk is too small. Create one of 500 MB. |
+| It can't find a file, at 38 % or another point | Seen when only part of the CD's `WIN95` folder was on the disk. Use the whole CD, or the app's floppy, which copies it all. Don't skip files. |
+| The picture hasn't moved for a long time | It may be working. If nothing changes in 20 minutes, open the menu, **PC**, **Restart**. The installer's own recovery has not been tried yet here. |
+| ScanDisk starts by itself | The PC was switched off without shutting Windows down. Let it finish. |
