@@ -12,7 +12,8 @@
   "juegos-3",
   "pruebas",
   "nuevas",
-  "emuladores"
+  "emuladores",
+  "042"
  ],
  "apps": [
   {
@@ -1812,6 +1813,45 @@
    "juguete": {
     "a": "un pingüino gordito",
     "b": "una terminal con $_"
+   }
+  },
+  {
+   "id": "demo.atarist",
+   "name": "Atari ST",
+   "group": "042",
+   "colors": [
+    "#00A800",
+    "#1A1A1A"
+   ],
+   "juguete": {
+    "a": "el ST gris con sus teclas de función inclinadas y el mouse",
+    "b": "el monitor con el escritorio verde, una ventana y la flechita"
+   }
+  },
+  {
+   "id": "aos.github",
+   "name": "Ramas",
+   "group": "042",
+   "colors": [
+    "#7A5AE0",
+    "#33248A"
+   ],
+   "juguete": {
+    "a": "un grafo de ramas: la línea principal, una rama y los commits",
+    "b": "un arbolito cuyas ramas terminan en commits"
+   }
+  },
+  {
+   "id": "aos.agenda",
+   "name": "Agenda",
+   "group": "042",
+   "colors": [
+    "#2BC4B6",
+    "#0B6E7A"
+   ],
+   "juguete": {
+    "a": "una agenda anillada con su elástico y un tilde en la tapa",
+    "b": "la tarjeta de la app: una lista con puntos de color y un globito rojo"
    }
   }
  ]
