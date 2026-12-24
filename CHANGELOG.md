@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.42.1 — unreleased
+
+- **`<name>.local` opens at once** from a computer that also asks for an
+  IPv6 address (`curl` on a Mac waited 5 seconds): the board now says that
+  it has only an IPv4 one.
+
 ## 0.42.0 — 2026-12-24
 
 - **Agenda** (`apps/agenda`), a new app of the Store: events that repeat,

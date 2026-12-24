@@ -48,3 +48,7 @@ target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=sdmmc_io_wait_int")
 # esp_hosted's fire-and-forget tasks are created by us: its own way writes in
 # memory they may have freed already (aos_hal_p4.c, __wrap_eh_host_port_task_create)
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=eh_host_port_task_create")
+
+# What mDNS sends, to add "and no IPv6 address" to its answers
+# (aos_net_p4.c, __wrap_mdns_priv_if_write; aos_mdns_nsec.h)
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=mdns_priv_if_write")

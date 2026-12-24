@@ -5,6 +5,14 @@ simulador, contra servidores falsos en la Mac. Este archivo junta, en un solo
 lugar, lo que **sólo la placa puede confirmar**, para ir tachando a medida que
 se prueba.
 
+## `p4os.local` sin la espera por IPv6 (2026-12-24, para la 0.42.1)
+
+- [x] Desde la Mac por Wi-Fi, `curl` por el nombre: antes 5,1 a 5,2 s, de
+      los que 5,0 eran la búsqueda del nombre; ahora 0,03 a 0,19 s, y la
+      búsqueda 6 a 7 ms. `dns-sd -G v4v6` recibe enseguida "No Such Record"
+      para la IPv6. La prueba del registro: `tests/mdns_host/run.sh`.
+- [ ] Lo mismo por el cable USB, por Ethernet y desde un iPhone.
+
 ## Arranque, mouse Bluetooth, PWM y CAN atrás, Python nativo (2026-12-22)
 
 Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:

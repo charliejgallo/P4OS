@@ -22,6 +22,7 @@
  * HARDWARE.md test 10).
  */
 #include "aos_hal.h"
+#include "aos_mdns_nsec.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -175,6 +176,19 @@ static void schedule_retry(void)
     s_next_s = STEPS[i];
     esp_timer_stop(s_retry);
     esp_timer_start_once(s_retry, (uint64_t)s_next_s * 1000000);
+}
+
+/* Every packet mDNS sends goes through here (CMakeLists.txt, --wrap), to say
+ * that the name has no IPv6 address when it gives the IPv4 one
+ * (aos_mdns_nsec.h). The two enums of its private header travel as the ints
+ * they are, and 'data' is one of its static buffers of 1460 bytes
+ * (MDNS_MAX_PACKET_SIZE). */
+size_t __real_mdns_priv_if_write(int tcpip_if, int ip_protocol, const esp_ip_addr_t *ip,
+                                 uint16_t port, uint8_t *data, size_t len);
+size_t __wrap_mdns_priv_if_write(int tcpip_if, int ip_protocol, const esp_ip_addr_t *ip,
+                                 uint16_t port, uint8_t *data, size_t len)
+{
+    return __real_mdns_priv_if_write(tcpip_if, ip_protocol, ip, port, data, aos_nsec_add(data, len, 1460));
 }
 
 /* mDNS, once: with the Wi-Fi, or with the network over the USB cable

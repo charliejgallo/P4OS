@@ -75,7 +75,7 @@ Measured on a Mac on 2026-09-30:
 |---|---|
 | Network | the Mac gets 192.168.7.2 by DHCP (`en9`), ping 0.5 ms; the portal downloads at **6.75 MB/s** (1.7 over Wi-Fi; 7.4 while TinyUSB's buffers were internal) |
 | Internet | stays on the Mac's Wi-Fi: the DHCP offer has no router and no DNS |
-| mDNS | `p4os.local` resolves to 192.168.7.1 first. `curl` without `-4` waits 5 s for an IPv6 address the board does not have; browsers do not |
+| mDNS | `p4os.local` resolves to 192.168.7.1 first. `curl` without `-4` waited 5 s for an IPv6 address the board does not have; since 0.42.1 the board says so in its answer (`aos_mdns_nsec.h`; measured over Wi-Fi) |
 | MIDI | 14 notes, a two-finger chord, 48 bends and 43 mod wheel (CC 1) messages, all received in order, none stuck; CC 123 on leaving the face |
 | Gamepad | seen by the browser's Gamepad API as a gamepad |
 
