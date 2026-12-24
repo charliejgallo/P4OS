@@ -58,9 +58,8 @@ times, the free PSRAM at each opening stays put from the second on.
 
 At the prompt FreeDOS kept the core at 100 %, asking for a key without
 rest. `IDLEHALT=1` in its CONFIG.SYS halts the CPU instead: `mkfloppy.py`
-writes it (in the simulator, 0.6 ms of CPU each second against 931). A
-floppy made before 2026-12-24 may not have it: on the board one without it
-takes 97 % of the core at the prompt.
+writes it (in the simulator, 0.6 ms of CPU each second against 931). One
+made before that line was added takes 97 % of the board's core at the prompt.
 
 A system that never halts still leaves core 0 for a tick every 50 ms: mDNS,
 MQTT and the like run there at a lower priority. In the simulator that took
