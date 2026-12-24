@@ -1543,14 +1543,16 @@ proyecto).
   nuevos. Cuando esp-zigbee-lib salga para v5.5.7
   (espressif/esp-zigbee-sdk#957), volver a mbedtls 3.6.8. Su rodeo (AES por
   software) anda pero hace el HTTPS más lento: no lo usamos.
-- **La 0.42.0, en borrador (2026-12-24):** cuatro apps nuevas (Mila Kart,
-  Agenda, Ramas y Atari ST) y el firmware con teclados, mouses y joysticks
-  Bluetooth, 2,2 MB más de PSRAM libre y el reposo en 1,2 %. PC 386 va en
-  el repositorio pero no en la Tienda (`"publish": false`).
-  `atarist_p4.pak` (nuevo, en `CARRIED_PACKS`), `linux_p4.pak` y los dos de
-  íconos con 138 apps, subidos a `v0.41.0`. La página del proyecto espera
-  en la rama `claude/page-042`: se mergea después de publicar, porque
-  nombra apps que la Tienda todavía no tiene.
+- **La 0.42.0 salió el 2026-12-24** (tag `v0.42.0` en `5c1acfa7`): cuatro
+  apps nuevas (Mila Kart, Agenda, Ramas y Atari ST) y el firmware con
+  teclados, mouses y joysticks Bluetooth, 2,2 MB más de PSRAM libre y el
+  reposo en 1,2 %. PC 386 va en el repositorio pero no en la Tienda
+  (`"publish": false`). `atarist_p4.pak` (nuevo, en `CARRIED_PACKS`),
+  `linux_p4.pak` y los dos de íconos con 138 apps, subidos a `v0.41.0`.
+  Borrador con 121 archivos, las 680 referencias sin un error; "Nuevas":
+  las cuatro. El binario del borrador se instaló en la placa antes de
+  publicar: confirmado a los 33 s, con Wi-Fi, Zigbee y Bluetooth andando.
+  Publicada, `releases/latest` sirve su catálogo.
 
 ## Preguntas abiertas
 
