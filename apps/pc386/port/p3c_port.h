@@ -198,3 +198,6 @@ extern size_t p3c_pd_size;              /* their memory, set before the PC goes 
 #ifndef PC_STEP_COUNT
 #define P3C_STEP 2048
 #endif
+#ifndef P3C_STEP_FAST
+#define P3C_STEP_FAST 512              /* while the guest's timer is a quick one */
+#endif
