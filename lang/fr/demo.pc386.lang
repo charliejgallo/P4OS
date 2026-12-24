@@ -1,0 +1,246 @@
+# amoledos-lang 1   es -> fr
+# demo.pc386.lang
+#
+# Una linea por cadena: el espanol, un TAB, la traduccion.
+# Los \n van escapados a proposito; el cargador los desescapa.
+# Una linea sin traducir (las dos mitades iguales) se ve en espanol.
+
+#: apps/pc386/main/p3_game.c:363
+Menú	Menu
+
+#: apps/pc386/main/p3_game.c:364
+Teclado	Clavier
+
+#: apps/pc386/main/p3_game.c:365
+#: apps/pc386/main/p3_menu.c:382
+Mouse	Souris
+
+#: apps/pc386/main/p3_game.c:366
+#: apps/pc386/main/p3_game.c:919
+#: apps/pc386/main/p3_menu.c:529
+Discos	Disques
+
+#: apps/pc386/main/p3_game.c:371
+Deslizá para mover el mouse	Glisse pour déplacer la souris
+
+#: apps/pc386/main/p3_game.c:372
+Izquierdo	Gauche
+
+#: apps/pc386/main/p3_game.c:373
+Derecho	Droit
+
+#: apps/pc386/main/p3_game.c:919
+Guardando	Sauvegarde
+
+#: apps/pc386/main/p3_game.c:944
+#: apps/pc386/main/p3_game.c:1048
+Tocá para abrir el menú	Touche pour ouvrir le menu
+
+#: apps/pc386/main/p3_game.c:961
+La PC se apagó sola. En el menú se la vuelve a prender.	Le PC s'est éteint tout seul. Le menu permet de le rallumer.
+
+#: apps/pc386/main/p3_game.c:1044
+#: apps/pc386/main/p3_game.c:1117
+Encendiendo la PC...	Démarrage du PC...
+
+#: apps/pc386/main/p3_menu.c:256
+No	Non
+
+#: apps/pc386/main/p3_menu.c:256
+Sí	Oui
+
+#: apps/pc386/main/p3_menu.c:275
+%.1f millones de instrucciones por segundo, %.0f%% del procesador	%.1f millions d'instructions par seconde, %.0f%% du processeur
+
+#: apps/pc386/main/p3_menu.c:281
+La placa no tenía más memoria seguida: la PC prendió con %.1f MB.	La carte n'avait pas de bloc de mémoire plus grand : le PC a démarré avec %.1f Mo.
+
+#: apps/pc386/main/p3_menu.c:287
+Seguir	Continuer
+
+#: apps/pc386/main/p3_menu.c:288
+Reiniciar	Redémarrer
+
+#: apps/pc386/main/p3_menu.c:289
+Apagar y prender	Éteindre et rallumer
+
+#: apps/pc386/main/p3_menu.c:290
+Salir	Quitter
+
+#: apps/pc386/main/p3_menu.c:291
+Antes de apagarla o de salir, cerrá Windows desde su menú, como en una PC.	Avant de l'éteindre ou de sortir, arrête Windows depuis son menu, comme sur un PC.
+
+#: apps/pc386/main/p3_menu.c:293
+Mudo	Muet
+
+#: apps/pc386/main/p3_menu.c:294
+Volumen	Volume
+
+#: apps/pc386/main/p3_menu.c:297
+Los cambios de abajo valen al apagar y prender la PC.	Les changements ci-dessous s'appliquent en éteignant et rallumant le PC.
+
+#: apps/pc386/main/p3_menu.c:300
+Procesador	Processeur
+
+#: apps/pc386/main/p3_menu.c:303
+Memoria	Mémoire
+
+#: apps/pc386/main/p3_menu.c:304
+Es memoria de la placa y va en un solo bloque: si no hay tanta, la PC prende con la que hay. Windows 95 pide 4 MB y anda mejor con 8.	C'est la mémoire de la carte, en un seul bloc : s'il n'y en a pas autant, le PC démarre avec ce qu'il y a. Windows 95 demande 4 Mo et marche mieux avec 8.
+
+#: apps/pc386/main/p3_menu.c:306
+Coprocesador matemático	Coprocesseur mathématique
+
+#: apps/pc386/main/p3_menu.c:308
+La Sound Blaster 16 está siempre (220h, IRQ 5, DMA 1 y 5). El sintetizador de la AdLib le saca tiempo a la PC mientras suena.	La Sound Blaster 16 est toujours là (220h, IRQ 5, DMA 1 et 5). Le synthétiseur de l'AdLib prend du temps au PC pendant qu'il joue.
+
+#: apps/pc386/main/p3_menu.c:313
+Probar la PC	Tester le PC
+
+#: apps/pc386/main/p3_menu.c:314
+Apaga la PC y corre un programa propio de 32 bits que revisa el procesador y mide cuánto rinde. No usa los discos.	Éteint le PC et lance un programme 32 bits de l'app, qui vérifie le processeur et mesure sa vitesse. Il n'utilise pas les disques.
+
+#: apps/pc386/main/p3_menu.c:326
+#: apps/pc386/main/p3_menu.c:354
+Disquete	Disquette
+
+#: apps/pc386/main/p3_menu.c:326
+Disco 1	Disque 1
+
+#: apps/pc386/main/p3_menu.c:326
+Disco 2	Disque 2
+
+#: apps/pc386/main/p3_menu.c:327
+Unidad	Lecteur
+
+#: apps/pc386/main/p3_menu.c:329
+(vacía)	(vide)
+
+#: apps/pc386/main/p3_menu.c:336
+Ninguno	Aucun
+
+#: apps/pc386/main/p3_menu.c:345
+No hay disquetes en la carpeta pc386 de la tarjeta: imágenes .img de 1,44 MB y las demás medidas.	Il n'y a pas de disquette dans le dossier pc386 de la carte SD : des images .img de 1,44 Mo et des autres tailles.
+
+#: apps/pc386/main/p3_menu.c:347
+No hay CD en la carpeta pc386 de la tarjeta: imágenes .iso.	Il n'y a pas de CD dans le dossier pc386 de la carte SD : des images .iso.
+
+#: apps/pc386/main/p3_menu.c:348
+No hay discos rígidos en la carpeta pc386 de la tarjeta: imágenes .img, de hasta 2 GB.	Il n'y a pas de disque dur dans le dossier pc386 de la carte SD : des images .img, jusqu'à 2 Go.
+
+#: apps/pc386/main/p3_menu.c:350
+El disco rígido cambia al apagar y prender la PC.	Le disque dur change en éteignant et rallumant le PC.
+
+#: apps/pc386/main/p3_menu.c:351
+El CD cambia en el momento, si la PC prendió con uno puesto.	Le CD change tout de suite, si le PC a démarré avec un CD.
+
+#: apps/pc386/main/p3_menu.c:352
+El disquete cambia en el momento.	La disquette change tout de suite.
+
+#: apps/pc386/main/p3_menu.c:354
+Disco	Disque
+
+#: apps/pc386/main/p3_menu.c:355
+Arrancar primero de	Démarrer d'abord sur
+
+#: apps/pc386/main/p3_menu.c:357
+Crear un disco vacío	Créer un disque vide
+
+#: apps/pc386/main/p3_menu.c:362
+Creando el disco...	Création du disque...
+
+#: apps/pc386/main/p3_menu.c:363
+Queda puesto en su unidad. Hay que darle formato desde la PC (FDISK y FORMAT, o el instalador de Windows).	Il reste dans son lecteur. Il faut le formater depuis le PC (FDISK et FORMAT, ou l'installateur de Windows).
+
+#: apps/pc386/main/p3_menu.c:370
+Siempre	Toujours
+
+#: apps/pc386/main/p3_menu.c:370
+Nunca	Jamais
+
+#: apps/pc386/main/p3_menu.c:370
+Sin teclado físico	Sans clavier physique
+
+#: apps/pc386/main/p3_menu.c:371
+Teclado en pantalla	Clavier à l'écran
+
+#: apps/pc386/main/p3_menu.c:372
+Con \"Sin teclado físico\", se oculta solo cuando hay un teclado conectado. La tecla Teclado de la barra lo muestra y lo oculta igual. Shift, Ctrl y Alt tocados solos esperan la tecla siguiente.	Avec \"Sans clavier physique\", il se masque seul quand un clavier est branché. La touche Clavier de la barre l'affiche et le masque quand même. Shift, Ctrl et Alt touchés seuls attendent la touche suivante.
+
+#: apps/pc386/main/p3_menu.c:375
+Lento	Lent
+
+#: apps/pc386/main/p3_menu.c:375
+Normal	Normal
+
+#: apps/pc386/main/p3_menu.c:375
+Rápido	Rapide
+
+#: apps/pc386/main/p3_menu.c:375
+Muy rápido	Très rapide
+
+#: apps/pc386/main/p3_menu.c:377
+Mouse con el dedo	Souris au doigt
+
+#: apps/pc386/main/p3_menu.c:378
+El dedo sobre la imagen mueve el mouse como un touchpad: tocar es hacer clic, tocar con dos dedos es el botón derecho, y dejar el dedo quieto un momento aprieta el izquierdo para arrastrar. Un mouse USB o Bluetooth anda solo. La PC lo ve como PS/2.	Le doigt sur l'image déplace la souris comme un touchpad : toucher, c'est cliquer, toucher avec deux doigts, c'est le bouton droit, et garder le doigt immobile un moment appuie sur le gauche pour glisser. Une souris USB ou Bluetooth marche toute seule. Le PC la voit comme une PS/2.
+
+#: apps/pc386/main/p3_menu.c:382
+Teclas	Touches
+
+#: apps/pc386/main/p3_menu.c:383
+El joystick de la placa	La manette de la carte
+
+#: apps/pc386/main/p3_menu.c:385
+La cruz y la palanca mueven el mouse; A es el botón izquierdo y B el derecho. L y R, las teclas de abajo.	La croix et le stick déplacent la souris ; A est le bouton gauche et B le droit. L et R, les touches ci-dessous.
+
+#: apps/pc386/main/p3_menu.c:387
+La cruz son las flechas; A, B, L y R, las teclas de abajo.	La croix, ce sont les flèches ; A, B, L et R, les touches du bas.
+
+#: apps/pc386/main/p3_menu.c:389
+Botón A	Bouton A
+
+#: apps/pc386/main/p3_menu.c:389
+Botón B	Bouton B
+
+#: apps/pc386/main/p3_menu.c:389
+Botón L	Bouton L
+
+#: apps/pc386/main/p3_menu.c:389
+Botón R	Bouton R
+
+#: apps/pc386/main/p3_menu.c:390
+Teclas en los botones	Touches sur les boutons
+
+#: apps/pc386/main/p3_menu.c:397
+START abre este menú.	START ouvre ce menu.
+
+#: apps/pc386/main/p3_menu.c:398
+4:3, como el monitor	4:3, comme le moniteur
+
+#: apps/pc386/main/p3_menu.c:398
+Llenar	Remplir
+
+#: apps/pc386/main/p3_menu.c:399
+Forma de la imagen	Forme de l'image
+
+#: apps/pc386/main/p3_menu.c:529
+Controles	Contrôles
+
+#: apps/pc386/main/p3_menu.c:671
+No se pudo crear el disco:	Impossible de créer le disque :
+
+#: apps/pc386/main/p3_run.c:114
+No hay discos: poné una imagen en la carpeta pc386 de la tarjeta (.img o .iso) y elegila en el menú.	Il n'y a pas de disque : mets une image dans le dossier pc386 de la carte SD (.img ou .iso) et choisis-la dans le menu.
+
+#: apps/pc386/main/p3_run.c:132
+Falta memoria: cerrá otras apps y probá de nuevo.	Pas assez de mémoire : ferme d'autres apps et réessaie.
+
+#: apps/pc386/main/p3_run.c:133
+La PC no arrancó.	Le PC n'a pas démarré.
+
+#: apps/pc386/main/p3_run.c:307
+La PC se colgó:	Le PC a planté :
+
+#: apps/pc386/main/p3_run.c:336
+Otra app está usando el procesador	Une autre app utilise le processeur

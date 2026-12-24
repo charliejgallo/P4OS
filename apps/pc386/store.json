@@ -1,0 +1,29 @@
+{
+ "cat": "juegos",
+ "about": {
+  "es": "Una PC con un 386 o un 486 emulada en la placa: modo protegido de 32 bits, VGA, discos rígidos, disquetes y CD desde imágenes, Sound Blaster 16 y AdLib. Con teclado de PC en pantalla y mouse.",
+  "en": "A PC with a 386 or a 486 emulated on the board: 32-bit protected mode, VGA, hard disks, floppies and CDs from images, Sound Blaster 16 and AdLib. With a PC keyboard on the screen and a mouse.",
+  "fr": "Un PC avec un 386 ou un 486 émulé sur la carte : mode protégé 32 bits, VGA, disques durs, disquettes et CD depuis des images, Sound Blaster 16 et AdLib. Avec un clavier de PC à l'écran et une souris.",
+  "it": "Un PC con un 386 o un 486 emulato sulla scheda: modalità protetta a 32 bit, VGA, dischi rigidi, floppy e CD da immagini, Sound Blaster 16 e AdLib. Con la tastiera di un PC sullo schermo e il mouse.",
+  "pt": "Um PC com um 386 ou um 486 emulado na placa: modo protegido de 32 bits, VGA, discos rígidos, disquetes e CDs a partir de imagens, Sound Blaster 16 e AdLib. Com teclado de PC na tela e mouse."
+ },
+ "desc": {
+  "es": "Emula una PC de los 90: un 386 o un 486 con paginación, de 4 MB de memoria en adelante según lo que tenga libre la placa, una VGA con modos VESA, dos discos rígidos, disquetera, lectora de CD, Sound Blaster 16 y AdLib.\n\nLos discos son imágenes en la carpeta pc386 de la tarjeta: .img para disquetes y discos rígidos, .iso para los CD. El menú los pone y los saca, y crea discos vacíos de hasta 1 GB.\n\nDebajo de la imagen va el teclado de una PC o un touchpad; un teclado y un mouse USB o Bluetooth también sirven, y un joystick puede ser teclas o el mouse.\n\nEl menú tiene además una prueba propia de 32 bits, que revisa el procesador y mide cuánto rinde sin usar los discos.",
+  "en": "It emulates a PC of the nineties: a 386 or a 486 with paging, from 4 MB of memory up depending on what the board has free, a VGA with VESA modes, two hard disks, a floppy drive, a CD drive, a Sound Blaster 16 and an AdLib.\n\nThe disks are images in the card's pc386 folder: .img for floppies and hard disks, .iso for CDs. The menu puts them in and takes them out, and creates empty disks of up to 1 GB.\n\nUnder the picture goes a PC keyboard or a touchpad; a USB or Bluetooth keyboard and mouse work too, and a gamepad can be keys or the mouse.\n\nThe menu also has a 32-bit test of its own, which checks the processor and measures its speed without touching the disks.",
+  "fr": "Émule un PC des années 90 : un 386 ou un 486 avec pagination, à partir de 4 Mo de mémoire selon ce que la carte a de libre, une VGA avec modes VESA, deux disques durs, un lecteur de disquettes, un lecteur de CD, une Sound Blaster 16 et une AdLib.\n\nLes disques sont des images dans le dossier pc386 de la carte SD : .img pour les disquettes et disques durs, .iso pour les CD. Le menu les met et les retire, et crée des disques vides jusqu'à 1 Go.\n\nSous l'image, il y a un clavier de PC ou un touchpad ; un clavier et une souris USB ou Bluetooth marchent aussi, et une manette peut servir de touches ou de souris.\n\nLe menu a aussi son propre test 32 bits, qui vérifie le processeur et mesure sa vitesse sans utiliser les disques.",
+  "it": "Emula un PC degli anni '90: un 386 o un 486 con paginazione, da 4 MB di memoria in su secondo quanto ha libero la scheda, una VGA con modi VESA, due dischi rigidi, un'unità floppy, un lettore CD, una Sound Blaster 16 e un AdLib.\n\nI dischi sono immagini nella cartella pc386 della microSD: .img per floppy e dischi rigidi, .iso per i CD. Il menu li inserisce e li toglie, e crea dischi vuoti fino a 1 GB.\n\nSotto l'immagine c'è la tastiera di un PC o un touchpad; funzionano anche una tastiera e un mouse USB o Bluetooth, e un controller può fare da tasti o da mouse.\n\nIl menu ha anche una prova a 32 bit tutta sua, che controlla il processore e ne misura la velocità senza usare i dischi.",
+  "pt": "Emula um PC dos anos 90: um 386 ou um 486 com paginação, a partir de 4 MB de memória conforme o que a placa tiver livre, uma VGA com modos VESA, dois discos rígidos, unidade de disquete, leitor de CD, Sound Blaster 16 e AdLib.\n\nOs discos são imagens na pasta pc386 do cartão: .img para disquetes e discos rígidos, .iso para os CDs. O menu os coloca e os tira, e cria discos vazios de até 1 GB.\n\nEmbaixo da imagem fica o teclado de um PC ou um touchpad; um teclado e um mouse USB ou Bluetooth também servem, e um controle pode ser teclas ou o mouse.\n\nO menu tem ainda um teste próprio de 32 bits, que verifica o processador e mede a velocidade sem usar os discos."
+ },
+ "shots": [
+  "app-pc386.png",
+  "land-pc386.png",
+  "app-pc386-menu.png",
+  "app-pc386-disks.png"
+ ],
+ "user_files": {
+  "es": "Los sistemas y programas no vienen con la app: poné las imágenes de tus discos (.img) y CD (.iso) en la carpeta pc386 de la tarjeta.",
+  "en": "Systems and programs do not come with the app: put the images of your disks (.img) and CDs (.iso) in the card's pc386 folder."
+ },
+ "license": "BSD-3-Clause",
+ "publish": false
+}
