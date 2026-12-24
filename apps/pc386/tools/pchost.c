@@ -28,6 +28,7 @@
  * runs only what the commands ask, not in between (to time things); again,
  * and it runs all the while.
  */
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -285,7 +286,7 @@ static bool picture(int fifo)
         if (p < 0) { printf("no fork: nothing kept\n"); return true; }
         if (!p) { printf("going on from the picture, pid %d\n", (int)getpid()); return true; }
         int st;
-        waitpid(p, &st, 0);
+        while (waitpid(p, &st, 0) < 0 && errno == EINTR) {}     /* a debugger's coming and going wakes it */
         if (s_cf.hd[0]) {
             static uint8_t a[1 << 16], b[1 << 16];
             int f = open(s_cf.hd[0], O_RDWR), k = open(keep, O_RDONLY);
