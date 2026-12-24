@@ -21,6 +21,11 @@
  * core while the machine runs the next frame on the other, as esp32emu's
  * presenter does on the Tab5: a line drawn as the 68000 writes it shows
  * the change at the next frame.
+ *
+ * The screen draws into two pictures by turns (ats_game.c, the flipper), so
+ * each has the keys of the lines it holds: with one set for both, a line
+ * drawn in one was taken as drawn in the other, and pieces of old pointers
+ * and menus stayed on the desktop (2026-12-23).
  */
 #include "ats.h"
 #include "../core/st/include/st.h"
@@ -34,14 +39,21 @@
 
 #define MAX_LINES   400
 
+/* a picture's lines, as they were last drawn in it */
+typedef struct {
+    const uint16_t *dst;
+    bool            valid;
+    uint32_t        keys[MAX_LINES];
+} held_t;
+
 struct ats_view {
     ats_cfg_t  cfg;
     bool       borders_set;
-    /* what dst holds */
-    bool       valid;
+    held_t     held[2];
+    int        last;                    /* the one shown last */
+    bool       valid;                   /* ... and it is good, with this shape: */
     int        sw, sh, xk, yk;
     uint32_t   sig;
-    uint32_t   keys[MAX_LINES];
     uint16_t   line[ATS_PIC_W];
     uint8_t    s5[3][32], s6[3][64];    /* a level at 100 %, soft scanline, strong one */
 };
@@ -109,6 +121,18 @@ static void grille(uint16_t *row, int w)
     }
 }
 
+/* what dst holds; one not seen yet takes the place of the one not on screen */
+static int held_find(ats_view_t *v, const uint16_t *dst)
+{
+    for (int i = 0; i < 2; i++)
+        if (v->held[i].dst == dst) return i;
+    int i = v->held[v->last].dst ? !v->last : v->last;
+    v->held[i].dst = dst;
+    v->held[i].valid = false;
+    return i;
+}
+
+/* true if the picture is not the one shown last */
 bool ats_view_draw(ats_view_t *v, uint16_t *dst, ats_pic_t *pic)
 {
     if (!v || !dst) return false;
@@ -130,15 +154,18 @@ bool ats_view_draw(ats_view_t *v, uint16_t *dst, ats_pic_t *pic)
     pic->off = 0;
     if (!v->valid || sw != v->sw || sh != v->sh || xk != v->xk || yk != v->yk) {
         v->valid = false;
-        memset(v->keys, 0, sizeof v->keys);
+        v->held[0].valid = v->held[1].valid = false;
     }
     if (v->valid && sig == v->sig) return false;   /* nothing new */
+    int hi = held_find(v, dst);
+    held_t *h = &v->held[hi];
+    const held_t *shown = &v->held[v->last];
     bool any = !v->valid;
     for (int y = 0; y < sh; y++) {
         uint32_t k = st_line_key(y);
-        if (v->valid && k == v->keys[y]) continue;
-        v->keys[y] = k;
-        any = true;
+        if (v->valid && k != shown->keys[y]) any = true;    /* (before h's, which may be the same) */
+        if (h->valid && k == h->keys[y]) continue;
+        h->keys[y] = k;
         uint16_t *row = dst + (size_t)y * yk * ATS_PIC_W;
         if (xk == 1) {
             st_render_line_rgb565(y, row);
@@ -156,6 +183,8 @@ bool ats_view_draw(ats_view_t *v, uint16_t *dst, ats_pic_t *pic)
             }
         }
     }
+    h->valid = true;
+    if (any) v->last = hi;              /* (else it is not shown, and the other stays) */
     v->valid = true;
     v->sig = sig;
     v->sw = sw;
