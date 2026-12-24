@@ -81,3 +81,6 @@ PAIRS = {
 }
 
 ART = {}
+
+# The user's choice (2026-12-23): a for all three.
+ART.update({app: v["a"] for app, v in VARIANTS.items()})
