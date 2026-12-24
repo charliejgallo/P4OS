@@ -360,8 +360,8 @@ static void tab_disks(p3_app_t *a, p3_menu_t *m, lv_obj_t *col)
     for (size_t i = 0; i < sizeof SIZES / sizeof SIZES[0]; i++)
         chip(m, n, F_MAKE, (int)i, SIZES[i].name, false, sw);
     note(col, m->making ? _("Creando el disco...")
-                        : _("Queda puesto en su unidad. Hay que darle formato desde la PC (FDISK y FORMAT, o el "
-                            "instalador de Windows)."));
+                        : _("Queda puesto en su unidad y con formato: listo para guardar archivos o "
+                            "instalar un sistema."));
 }
 
 static void tab_controls(p3_app_t *a, p3_menu_t *m, lv_obj_t *col)

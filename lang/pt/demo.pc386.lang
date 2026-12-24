@@ -150,7 +150,7 @@ Crear un disco vacío	Criar um disco vazio
 Creando el disco...	Criando o disco...
 
 #: apps/pc386/main/p3_menu.c:363
-Queda puesto en su unidad. Hay que darle formato desde la PC (FDISK y FORMAT, o el instalador de Windows).	Fica colocado na unidade dele. É preciso formatá-lo pelo PC (FDISK e FORMAT, ou o instalador do Windows).
+Queda puesto en su unidad y con formato: listo para guardar archivos o instalar un sistema.	Fica colocado na unidade dele, já formatado: pronto para guardar arquivos ou instalar um sistema.
 
 #: apps/pc386/main/p3_menu.c:370
 Siempre	Sempre

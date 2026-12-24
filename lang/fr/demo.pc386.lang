@@ -150,7 +150,7 @@ Crear un disco vacío	Créer un disque vide
 Creando el disco...	Création du disque...
 
 #: apps/pc386/main/p3_menu.c:363
-Queda puesto en su unidad. Hay que darle formato desde la PC (FDISK y FORMAT, o el instalador de Windows).	Il reste dans son lecteur. Il faut le formater depuis le PC (FDISK et FORMAT, ou l'installateur de Windows).
+Queda puesto en su unidad y con formato: listo para guardar archivos o instalar un sistema.	Il reste dans son lecteur, déjà formaté : prêt à garder des fichiers ou à installer un système.
 
 #: apps/pc386/main/p3_menu.c:370
 Siempre	Toujours

@@ -32,7 +32,10 @@ pc386/ajustes.txt    the settings
 ```
 
 The menu makes empty disks: a 1.44 MB floppy, or a hard disk of 50 MB to
-1 GB. They have no format: FDISK and FORMAT, or Windows's installer.
+1 GB. They come formatted, a hard disk as one active FAT16 partition, so that
+nobody has to go through FDISK and FORMAT; with no system on it, it hands the
+start over to the CD. A disk with nothing in it, made elsewhere, works too:
+the installer partitions and formats it, with one restart more.
 
 A floppy with FreeDOS to try it: `tools/mkfloppy.py out.img [files]`, from
 the files of `apps/dos/freedos` (GPL-2) and a boot sector of our own.

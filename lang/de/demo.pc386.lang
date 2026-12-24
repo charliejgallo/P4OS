@@ -150,7 +150,7 @@ Crear un disco vacío	Leeres Laufwerk anlegen
 Creando el disco...	Wird angelegt...
 
 #: apps/pc386/main/p3_menu.c:363
-Queda puesto en su unidad. Hay que darle formato desde la PC (FDISK y FORMAT, o el instalador de Windows).	Es liegt danach im passenden Laufwerk. Formatiert wird es am PC (FDISK und FORMAT oder das Windows-Setup).
+Queda puesto en su unidad y con formato: listo para guardar archivos o instalar un sistema.	Es liegt danach im passenden Laufwerk, schon formatiert: bereit für Dateien oder um ein System zu installieren.
 
 #: apps/pc386/main/p3_menu.c:370
 Siempre	Immer

@@ -341,6 +341,85 @@ int p3c_clock_gettime(int id, struct timespec *t)
  * An empty disk
  * ------------------------------------------------------------------------ */
 
+#include "p3c_mbr.h"
+
+static void put(uint8_t *p, uint32_t v, int n) { while (n--) *p++ = (uint8_t)v, v >>= 8; }
+
+/* A FAT volume with nothing in it: its first sector, and how many sectors
+ * each FAT takes. With no system on it, it gives the turn to the next thing
+ * the BIOS boots (INT 18h): the installer's CD. 0 if FAT16 can't be it. */
+static uint32_t volume(uint8_t *b, uint32_t first, uint32_t n, uint32_t heads, bool floppy)
+{
+    uint32_t spc = floppy ? 1 : 4, root = floppy ? 14 : 32, fs = floppy ? 9 : 1;
+    while (n / spc >= 65500) spc *= 2;
+    if (!floppy) {
+        if (spc > 64 || n / spc < 4400) return 0;
+        while (((n - 1 - root - 2 * fs) / spc + 2) * 2 > fs * 512) fs++;
+    }
+    memset(b, 0, 512);
+    memcpy(b, "\xeb\x3c\x90P4OS    ", 11);
+    put(b + 11, 512, 2);
+    b[13] = (uint8_t)spc;
+    b[14] = 1;                                  /* itself; then two FATs */
+    b[16] = 2;
+    put(b + 17, root * 16, 2);
+    if (n < 65536) put(b + 19, n, 2);
+    else put(b + 32, n, 4);
+    b[21] = floppy ? 0xf0 : 0xf8;
+    put(b + 22, fs, 2);
+    put(b + 24, floppy ? 18 : 63, 2);
+    put(b + 26, heads, 2);
+    put(b + 28, first, 4);
+    b[36] = floppy ? 0 : 0x80;
+    b[38] = 0x29;
+    put(b + 39, (uint32_t)time(NULL), 4);
+    memcpy(b + 43, floppy ? "NO NAME    FAT12   " : "NO NAME    FAT16   ", 19);
+    memcpy(b + 62, "\xcd\x18\xeb\xfe", 4);     /* int 18h; and stay */
+    put(b + 510, 0xaa55, 2);
+    return fs;
+}
+
+/* One partition and an empty volume in it, as FDISK and FORMAT leave them,
+ * so that nobody has to go through them. The BIOS tells the core's drive as
+ * it is (16 heads, 63 sectors), so what is past cylinder 1023 is for LBA:
+ * type 0Eh, ending where Windows's own FDISK says. */
+static bool format(int fd, uint32_t kb)
+{
+    uint8_t m[512], b[512], fat[4] = { 0xf8, 0xff, 0xff, 0xff };
+    uint32_t first = 0, n = kb * 2, fs;
+    bool floppy = kb == 1440;
+    if (floppy) {
+        fat[0] = 0xf0;
+        fat[3] = 0;
+        fs = volume(b, 0, n, 2, true);
+    } else {
+        uint32_t c = n / 1008;
+        bool lba = c > 1024;
+        first = 63;
+        n = c * 1008 - 63;
+        if (c < 2 || !(fs = volume(b, first, n, 16, false))) return true;     /* left empty */
+        memset(m, 0, sizeof m);
+        memcpy(m, MBR, sizeof MBR);
+        uint8_t *e = m + 446;
+        c = lba ? 1022 : c - 1;
+        e[0] = 0x80;
+        e[1] = 1;
+        e[2] = 1;
+        e[4] = lba ? 0x0e : n < 65536 ? 4 : 6;
+        e[5] = 15;
+        e[6] = (uint8_t)(63 | (c >> 8) << 6);
+        e[7] = (uint8_t)c;
+        put(e + 8, first, 4);
+        put(e + 12, n, 4);
+        put(m + 510, 0xaa55, 2);
+        if (lseek(fd, 0, SEEK_SET) != 0 || write(fd, m, 512) != 512) return false;
+    }
+    if (lseek(fd, (off_t)first * 512, SEEK_SET) < 0 || write(fd, b, 512) != 512) return false;
+    for (uint32_t i = 0; i < 2; i++)
+        if (lseek(fd, (off_t)(first + 1 + i * fs) * 512, SEEK_SET) < 0 || write(fd, fat, 4) != 4) return false;
+    return true;
+}
+
 const char *p3c_make_disk(const char *path, uint32_t kb)
 {
     int fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0664);
@@ -348,8 +427,7 @@ const char *p3c_make_disk(const char *path, uint32_t kb)
     const char *bad = NULL;
     /* the card gives the space at once: the end is written, and FAT chains
      * the clusters on the way. What they hold is whatever was there, so the
-     * start (partitions, boot sector, FATs) is zeroed; an installer formats
-     * the rest. */
+     * start (partitions, boot sector, FATs, root) is zeroed. */
     static const uint8_t z[1024];
     if (lseek(fd, (off_t)kb * 1024 - 1, SEEK_SET) < 0 || write(fd, z, 1) != 1) bad = strerror(errno);
     if (!bad && lseek(fd, 0, SEEK_SET) == 0) {
@@ -357,6 +435,7 @@ const char *p3c_make_disk(const char *path, uint32_t kb)
         for (uint32_t i = 0; i < head && !bad; i++)
             if (write(fd, z, sizeof z) != (ssize_t)sizeof z) bad = strerror(errno);
     }
+    if (!bad && !format(fd, kb)) bad = strerror(errno);
     if (fsync(fd) != 0 && !bad) bad = strerror(errno);
     close(fd);
     if (bad) unlink(path);
