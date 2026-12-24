@@ -70,7 +70,7 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       (`ds_run.c`, `lnx_run.c`): con el invitado al 100 %, mDNS, MQTT y los
       avisos de otras apps esperan (la Agenda avisó unos 12 s tarde con la PC
       386 vieja). La PC 386 pasó a 1 ms cada 50 y le costó un 3 %.
-- [ ] **PC 386** (rama `claude/app-pc386-84bd81`, `595a598b`, sin mergear;
+- [ ] **PC 386** (rama `claude/app-pc386-84bd81`, en `main` desde el 2026-12-23;
       medida el 2026-12-23, las velocidades con `f5c2103b`): todas las comprobaciones del emulador bien;
       6,18 / 8,90 / 6,94 / 3,46 / 6,13 / 1,61 / 2,03 / 0,51 M instr/s (sort,
       crc, calls, blit, walk, syscalls, seg16, switches); FreeDOS llega a
@@ -79,8 +79,8 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       se ve bien en texto. Cediendo el núcleo cada 50 ms, 3,40 M instr/s donde
       daba 3,50. A veces, al salir de los modos gráficos de `video.img`, unos
       renglones de `A:\>` quedan llenos de un carácter repetido (pasaba
-      también antes de ese cambio). Falta: el sonido de oído y el mouse Bluetooth.
-- [x] **Windows 95 en la PC 386** (2026-12-23, `ec5c7bd9`, sin mergear; 486,
+      también antes de ese cambio). Falta: el sonido de oído.
+- [x] **Windows 95 en la PC 386** (2026-12-23, `ec5c7bd9`; 486,
       8 MB, 640x480 de 16 colores, disco de 300 MB en la tarjeta): arranca,
       se usa y se apaga solo. Dos arranques, con fotos cada 8 s y casi sin
       fotos: pasa a gráficos a los 56 y 41 s, escritorio completo a los 76 y
@@ -100,8 +100,17 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       `aos_hwkbd.c` y `aos_ui.c`; en el simulador (orden nueva `mouse` de los
       guiones) Windows 95 recibe el movimiento, el clic y el botón derecho.
       En la placa (`v0.41.0-88`) el usuario confirma que anda con Windows 95.
-- [ ] **El mouse real en DOS, Amiga, Atari ST y ScummVM**: ya lo recibían,
-      pero con la flecha de P4OS encima; con `v0.41.0-88` no debería verse.
+- [ ] **El mouse real en DOS, Amiga y ScummVM**: ya lo recibían, pero con
+      la flecha de P4OS encima; con `v0.41.0-88` no debería verse. En Atari
+      ST el usuario confirma que anda (2026-12-23).
+- [ ] **Atari ST: restos de cuadros anteriores** (visto por el usuario,
+      2026-12-23): pedazos de punteros y de menús viejos en el escritorio.
+      La pantalla dibuja en dos imágenes por turno y `ats_view.c` llevaba una
+      sola lista de lo dibujado; ahora una por imagen. En la Mac, 20.000
+      cuadros: con restos 19.930 antes y 0 después. El Amiga usa las dos
+      imágenes pero redibuja todo. **Falta en la placa.** Y estaba en
+      castellano con el sistema en inglés porque al instalarla no se copió
+      `lang/<idioma>/demo.atarist.lang` a la tarjeta: falta copiarlo.
 - [ ] **Ramas** (rama `claude/app-github-b8be50`, `331cd51f`, en `main`;
       2026-12-23): lee P4OS y AmoledOS de GitHub de verdad, sin token:
       README con imágenes, archivos, commits, un diff, Actions, releases (7 s;
@@ -203,8 +212,9 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       Windows, y medir el arranque de Windows con la lectura de 32 KB.
 - [ ] **Atari ST** (2026-12-19, instalada con EmuTOS y `atarist/demo.st`):
       que arranque hasta GEM en la placa y los cuadros por segundo "Sin
-      disco" (la línea `[atarist] ... frames/s` cada 5 s). Se abrió con la
-      placa bloqueada y no se midió.
+      disco" (la línea `[atarist] ... frames/s` cada 5 s). Con `demo.st`
+      en el escritorio de GEM (2026-12-23): 50 cuadros por segundo, 4,4 a
+      5,8 ms cada uno, 22 a 29 % del núcleo. Falta "Sin disco" y juegos.
 - [x] **cJSON del registro** (`espressif/cjson` 1.7.19, 2026-12-19): el
       mismo código que el `json` de IDF; el firmware mide lo mismo
       (0x6d5fa0). En la placa: el portal responde y acepta JSON, el

@@ -11,8 +11,9 @@ test. On the board (firmware v0.41.0-60, commit 25dec17a) it passes the test
 at 6.4 M instructions/s and boots FreeDOS in under 7 s. What came after that
 measurement (the picture's edges, the memory taken first, `IDLEHALT`) has
 only run in the simulator. **Windows 95 installs on the Mac and gets to its
-desktop**, there and in the app in the simulator (below); it has not run on
-the board. It needs the user's own copy.
+desktop**, there and in the app in the simulator (below), and **on the
+board** too, where it is used with a finger or a Bluetooth mouse. It needs
+the user's own copy.
 
 - **The PC** (`core/`): Tiny386, with few changes (below). `VENDOR.md` has
   the commit and each file's licence.
@@ -146,8 +147,11 @@ and 14.9 MB; with 16 MB, 136 M and 12.7 MB. By stages, at 3 M/s: Windows's
 first picture at 13 M (0.8 MB read), text again at 52 M (5.6 MB), the
 graphics screen at 91 M (8.7 MB), the desktop done at 136 M (13.3 MB).
 
-**An estimate for the board, not measured**: at the 2 to 3 M/s it gave in
-16-bit code, 45 to 75 s, some 4 of them the card.
+**On the board** (2026-12-23, `ec5c7bd9`, a 486 with 8 MB, two boots): the
+graphics screen at 56 and 41 s, the desktop done at 76 and 68 s, quiet at
+111 and 101 s; 1 to 3.3 M instructions/s, 1.7 on average, and 15 to 17 s of
+the time is the card. At rest Windows takes 17 to 20 % of the core, against
+the simulator's 1 %: why is not known yet. It shuts itself off in some 7 s.
 
 Give the installer the CD (`X:\WIN95`) when it asks where its files are. With
 only part of the CD copied to the hard disk, and the missing files skipped, it
@@ -203,9 +207,12 @@ keys; the same hard disk formatted and filled, the app closed at the end of
 it, and the disk whole; floppies changed from the menu; the four graphics
 modes; upright and on its side; an empty disk made; opening and closing.
 
-**Not tried**: Windows on the board; its programs, its sound and its own CD
+On the board, Windows 95: Start, Run, Notepad, the keyboard on the screen,
+the touchpad and a Bluetooth mouse.
+
+**Not tried**: Windows' heavier programs, its sound and its own CD
 driver anywhere (its installer read the CD through DOS's); a USB or
-Bluetooth keyboard and mouse; the sound as the app plays it (on the Mac it
+Bluetooth keyboard, a USB mouse; the sound as the app plays it (on the Mac it
 was measured in the PC's output); a second hard disk; the x87 with a real
 program.
 

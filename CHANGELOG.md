@@ -11,6 +11,12 @@
   pictures, code, commits and their diff, issues, pull requests, Actions
   and releases; with a token, the private ones, the logs of Actions and
   writing. It is not an official GitHub app.
+- **PC 386** (`apps/pc386`), a new app, not in the Store yet: a PC with a
+  386 or a 486, with paging, VGA, hard disks, floppies and CDs from images,
+  Sound Blaster 16 and AdLib. On the board **Windows 95** (your own copy)
+  is at its desktop in a little over a minute, with a Bluetooth mouse.
+- **Atari ST**: no more pieces of old pointers and menus left on the
+  desktop.
 - **An app that fills a core no longer restarts the board**: the C6's
   link and the main loop were taken for dead when their tasks were only
   waiting for a turn.
