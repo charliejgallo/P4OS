@@ -41,3 +41,5 @@ def pc386_c(m):
 VARIANTS = {"demo.pc386": {"a": pc386_a, "b": pc386_b, "c": pc386_c}}
 PAIRS = {"demo.pc386": ("#E2EEF2", "#3CC4C0")}
 ART = {}
+
+ART["demo.pc386"] = pc386_a          # the user's choice (2026-12-24)
