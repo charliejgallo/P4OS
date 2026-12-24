@@ -140,8 +140,8 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       veces más rápido (`fib(22)` 115 ms contra 199); `viper`, 34 veces en un
       bucle de enteros (13,7 ms contra 464). Un `while True` nativo o viper
       de 8 s se corta con Parar y la placa sigue.
-- [ ] **Mila Kart** (rama `claude/app-karts-b14aca`, `f85e047a`, sin
-      mergear; medida el 2026-12-23): en el banco (Bahía), 44,2 ms a 640x360
+- [ ] **Mila Kart** (rama `claude/app-karts-b14aca`, `f85e047a`, en
+      `main` desde el 2026-12-24; medida el 2026-12-23): en el banco (Bahía), 44,2 ms a 640x360
       (antes 63,4), 27,4 a 426x240, 61,3 y 40,2 en pantalla dividida, con la
       misma imagen (0 píxeles de diferencia contra sus propios modos). En una
       carrera sola, 16,9-21,9 cuadros por segundo, media 20 (antes 14,6). La

@@ -75,6 +75,7 @@ phone and nothing in the games changed. It says on top which player it is.
 | Lua (Atrapa) | D-pad or stick steers the basket · A or START plays · START pause; in the app, the D-pad goes down the scripts and A opens one |
 | Metegol | D-pad or stick moves the rods · A kicks · B raises the figures · L/R choose the rod when they go one at a time · START pause; a second gamepad plays player 2 · menus: D-pad and A, B back, START plays |
 | Mila | D-pad a step at a time · B undo · R restart · L held shows the whole level · START pause · at home B pets her, R a toy, L the present |
+| Atari ST | the D-pad or stick and A are the joystick in port 1 · B, L and R do what the menu chooses (Space, Esc and Return at first; mouse clicks and keys too) · START the menu · menu: D-pad and A, L/R the tab, B back |
 | Mila Kart | stick or D-pad steers (the kart goes by itself) · A or R held drifts, letting go gives the push · B uses what you have · L brakes and, held, reverses; with L or down held the yarn goes backwards · START pause · two players: with two gamepads each has one, with one gamepad the other view is the keyboard's or the fingers' · menus: D-pad and A, B back |
 | Monster Hop | D-pad hops (held, it keeps hopping) · A action · START pause, Play on the title · L/R tabs and zones |
 | Neon Snakes | D-pad or stick turns · START pause |

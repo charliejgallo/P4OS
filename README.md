@@ -1097,6 +1097,14 @@ own to the card, and each app says which it found and which it misses.
   0.40.1 the 286 has its protected mode and up to 4 MB of extended memory,
   and **Windows 3.0, 3.1 and 3.11 run in standard mode** (your own disks;
   Program Manager in about 20 s, an idle Windows at 3 % of a core).
+- **Atari ST** ([apps/atarist/README.md](apps/atarist/README.md)), new in
+  0.42: a 520 or 1040 ST, or an STE, with EmuTOS (free, in its pack) or
+  your own TOS, floppies in A: and B:, a folder of the card as drive C:, a
+  mouse and joysticks. Its desktop runs at the ST's 50 frames a second at
+  about a quarter of a core.
+- **PC 386** ([apps/pc386/README.md](apps/pc386/README.md)), not in the
+  Store yet: a PC with a 386 or a 486 that boots **Windows 95** (your own
+  copy) to its desktop in a little over a minute.
 - **ScummVM** ([apps/scummvm/README.md](apps/scummvm/README.md)): 2.9.1
   with LucasArts' SCUMM, Sierra's AGI and SCI, and the engines of Beneath
   a Steel Sky, Flight of the Amazon Queen, Lure of the Temptress and
@@ -1387,6 +1395,18 @@ New in 0.37:
 | Explorer | Explorer: Spore | Explorer: the garage |
 |---|---|---|
 | <img src="docs/img/app-rover.jpg" width="250"> | <img src="docs/img/app-rover-espora.jpg" width="250"> | <img src="docs/img/app-rover-taller.jpg" width="250"> |
+
+| Mila Kart | Mila Kart: Rust | Mila Kart: the Garden |
+|---|---|---|
+| <img src="docs/img/app-karts.jpg" width="250"> | <img src="docs/img/app-karts-oxido.jpg" width="250"> | <img src="docs/img/app-karts-jardin.jpg" width="250"> |
+
+New in 0.42:
+
+- **Mila Kart** ([apps/karts/README.md](apps/karts/README.md)): kart races
+  with P4OS's own characters on four circuits set in its games' worlds,
+  polygons with textures drawn live by the board: a cup, single races, a
+  time trial against your best run, and two on a split screen. The fingers,
+  a keyboard or gamepads; about 20 frames a second on the board.
 
 New in 0.38:
 
@@ -2081,6 +2101,8 @@ Where something is a guess, it says so.
 | [apps/github/README.md](apps/github/README.md) | Ramas: what works without an account, the token and its permissions, the Markdown reader, the limits |
 | [apps/linux/README.md](apps/linux/README.md) | Linux: the machine, why semu, the guest and how it is built, the card's folders, what was measured |
 | [apps/amiga](apps/amiga/README.md), [c64](apps/c64/README.md), [spectrum](apps/spectrum/README.md), [dos](apps/dos/README.md), [scummvm](apps/scummvm/README.md), [ti99](apps/ti99/README.md), [arduboy](apps/arduboy/README.md) | the old computers: what each machine has, the card's folders, the ROMs it asks for, what was measured on the board |
+| [apps/karts/README.md](apps/karts/README.md) | Mila Kart: the engine, what a frame and a circuit cost, the settings, what was measured |
+| [apps/atarist](apps/atarist/README.md), [pc386](apps/pc386/README.md) | the newer old computers: the machine, the card's folders, what was measured |
 | [apps/pinball/README.md](apps/pinball/README.md) | the pinball: the tables, the rules, adding a table, rendering and packing, what was measured |
 | [apps/bastion/README.md](apps/bastion/README.md) | Bastión: the towers and the aliens, how a frame is composed, the Blender scripts, the bot that sets the difficulty, what was measured |
 | [apps/canos/README.md](apps/canos/README.md) | Caños: the modes, the generator, the six liquids and how they are drawn, what was measured |

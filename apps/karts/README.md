@@ -7,10 +7,10 @@ against one's own best run, and two people on a split screen. Lying down only.
 The folder and the id say `karts`; the name on the screen is Mila Kart, after
 the cat. It is a proper name and is not translated.
 
-**Where it stands: the whole game, played on the board** (its first version;
-14.6 frames a second at 640 x 360). The engine and the making of a circuit
-were then made faster without touching the picture, and that has not been
-measured on the board yet: "How long a frame takes" says what is expected.
+**Where it stands: the whole game, played on the board**: 20 frames a second
+at 640 x 360 on the Bay (2026-12-24), where the first version gave 14.6. The
+engine and the making of a circuit were made faster without touching the
+picture. The other three circuits have not been measured with it.
 
 ## How it draws, and why not in columns
 
@@ -64,8 +64,9 @@ memory likes:
 The board's bench on the first version (commit 1ad4634c), the Bay, mean of 24
 frames, and what the present one takes **in a model**: the board's own code
 run on the Mac by an emulator that counts cycles and caches. The model was
-set by the board's times of the first version, and gives them within 2 %;
-for the present one its numbers are an estimate until the board says.
+set by the board's times of the first version, and gives them within 2 %.
+**The board then said** (`f85e047a`, 2026-12-23, the Bay): 44.2 ms at
+640 x 360, 27.4 at 426 x 240, and 61.3 and 40.2 split: the model's, within 3 %.
 
 | The Bay | Board, first version | Model, first version | Model, now | Frames a second |
 |---|---|---|---|---|
@@ -75,7 +76,8 @@ for the present one its numbers are an estimate until the board says.
 
 At 640 x 360 the model says 40.2 for Óxido, 43.1 for Desguace and 46.0 for
 Jardín (59.5, 63.8 and 67.3 before). Played by a person, the Bay gave 12.1 to
-17.9 frames a second, mean 14.6; the same proportion makes it 17 to 26, mean 21.
+17.9 frames a second, mean 14.6; with the present version, over 110 s, 13.9
+to 26.3, mean 20.1, its worst frame 114 ms.
 Of the 44.6 ms, 1.2 are the scene, 9.6 the geometry and 33.8 the strips. The
 PPA puts the frame on the panel in 22 ms, beside it and without being waited for.
 
@@ -105,8 +107,7 @@ in longer steps; shorter distances of the levels of detail.
 
 The first version took 13 to 18.5 s on the board: 7.6 to 12.4 in working out
 what is seen and 4.7 to 5.2 in the textures. Now, in the model, **1.5 to 1.7 s**
-(it gave 12 for the first one); on the board, where these parts took up to a
-third more than in the model, about 2.
+(it gave 12 for the first one); on the board, 2.4 to 2.6 s.
 
 - **What is seen comes with the app** (`kt_seen.c`, 21 KB for the four): the
   answer is always the same. It carries the counts of the world it was made
@@ -276,6 +277,9 @@ board's own drivers finish on the four circuits at the three difficulties.
 **On the board**, the first version: played on the Bay, the four circuits
 driven by themselves, the bench; no crash, and the PSRAM back on closing.
 
-**Not tried on the board**: the present engine and the present making of a
-circuit. Nor two real gamepads and a real keyboard. How it feels in the hands,
-and whether the difficulties are fair to a person, only playing says.
+The present version (2026-12-23 and 24): the bench and a race on the Bay, played by
+hand, with no error in the log.
+
+**Not tried on the board**: the present version on the other three circuits,
+two real gamepads and a real keyboard. Whether the difficulties are fair to
+a person, only playing says.
