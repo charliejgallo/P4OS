@@ -246,7 +246,8 @@ and, where it says so, in the app in the simulator, 2026-12-24:
   Mac with the board's costs (`pchost -r 1.44 -e`, which gave 84 % before)
   it goes at 100 %, also at 1.0, and each note within 10 ms of the beat. Not
   so the first 2 to 4 s, while the player opens: notes wait up to a second
-  and then come together. Not yet heard on the board.
+  and then come together. **On the board** (`424abcf4`) it goes at 97 to 98 %:
+  1165 ticks due a second, 1118 to 1132 given, 31 to 47 lost; core 0 at 88 %.
 - **Installed whole** (2026-12-24), twice on the Mac at 2 and 2.3 M
   instructions/s, from the CD to the desktop: 16,300 M instructions of copy,
   over two hours of the PC. With the sound card's box marked in the installer

@@ -37,7 +37,25 @@ key, or a Microsoft boot floppy.
   waits until you answer it, reject it, or the phone gives up.
 - **Quit**, in the menu, switches the PC off, like pulling the plug. So does
   cutting the board's power. The board's BOOT button only opens the menu.
+- So that nothing cuts in for so many hours, silence the notifications: slide
+  down from the top to open the panel, and touch the moon button. Calls may
+  ring all the same.
+- If you opened the app's menu, **Continue** goes back to the PC.
 - Don't open other apps until you are done.
+
+## The keyboard and the mouse on the screen
+
+A real keyboard and mouse are the PC's own. With a finger:
+
+- **Moving the pointer**: slide the finger on the PC's screen, as on a
+  laptop's touchpad.
+- **Clicking**: with the pointer where you want it, a short tap anywhere on the
+  PC's screen. The click falls where the pointer is, not where you tap.
+- The **Mouse** button changes the keyboard for a larger pad that does the
+  same, with buttons **Left** and **Right**.
+- **Alt and a letter**: in **Keyboard**, tap **Alt**, let it go (it stays lit)
+  and tap the letter.
+- **PgUp** and **PgDn**, at the bottom right, go a page up and down.
 
 ## 1. The image of your CD
 
@@ -73,9 +91,9 @@ CD of Windows 95.
 
 ## 2. The image to the card
 
-1. Switch the board off and put its card in the computer.
-2. Copy `win95.iso` into the folder **pc386** of the card. If there is none,
-   open PC 386 once on the board and it makes it.
+1. Open **PC 386** once on the board, and leave it: it makes its folder on the
+   card. Then switch the board off and put the card in the computer.
+2. Copy `win95.iso` into the folder **pc386** of the card.
 3. Eject the card, put it back in the board and switch it on.
 
 It can be done over Wi-Fi from the portal, but it is slow: 600 MB take about
@@ -84,27 +102,30 @@ half an hour, against a few minutes in a card reader.
 ## 3. The disk and the CD
 
 1. Open **PC 386**. It says there is no disk in.
-2. Touch **Disks**, under the picture.
-3. Go down to **Create an empty disk** and touch **500 MB**. It says
-   "Creating the disk..." and then goes back to the list: the disk,
-   `disco1.img`, is in its drive.
+2. Touch **Disks**, under the PC's screen.
+3. Go down to **Create an empty disk** and touch **500 MB**, only once. It
+   takes some seconds and the menu goes back to the top: in **Drive**, **Disk
+   1**, it says `disco1.img` in big letters. It is in.
 
    <img src="../../docs/img/pc386-guide-1.png" width="300" alt="The Disks tab, further down: Boot first from, with Disk chosen; Create an empty disk, from 1.44 MB to 1 GB; and Install Windows 95">
 
-   250 MB is enough if the card is short of room. 50 MB is not.
-4. Go up to **Drive** and touch **CD**.
+   250 MB is enough if the card is short of room and your CD boots by itself;
+   if it doesn't, it takes the 500. 50 MB is not enough.
+4. At the very top, in **Drive**, touch **CD**. (There is another **CD** further
+   down, in **Boot first from**: not that one.)
 5. Touch **win95.iso**. Its name stays in big letters.
 
    <img src="../../docs/img/pc386-guide-2.png" width="300" alt="The Disks tab: in Drive, CD is chosen, and win95.iso among the CDs">
 6. Under it, **Boot first from** must be on **Disk**. It is, unless you
-   changed it. Leave it so, now and after installing.
+   changed it. Leave it so, now and after installing, and leave the CD in too.
 7. Touch the tab **PC**, and there **Power cycle**.
 
    <img src="../../docs/img/pc386-guide-3.png" width="300" alt="The PC tab: Continue, Restart, Power cycle, highlighted, and Quit">
 
 ## 4. The installer, up to the licence
 
-The PC starts, finds nothing on its disk and goes on to the CD. It says
+The PC shows some white letters (`SeaBIOS`, `Press ESC for boot menu`): there is
+nothing to press. It finds nothing on its disk and goes on to the CD:
 `Starting Windows 95...`
 
 1. Some lines about the CD go by. In under a minute there is a blue screen,
@@ -112,16 +133,18 @@ The PC starts, finds nothing on its disk and goes on to the CD. It says
 
    If it says `No bootable device` instead, your CD doesn't boot by itself: go
    to [the CD that doesn't boot](#the-cd-that-doesnt-boot).
-2. "Setup is now going to perform a routine check on your system". Press
-   **Enter**. The check goes by, then "Copying files needed for Windows
+2. Some lines, the last of them "To continue, press ENTER": it is going to
+   check the PC. Press **Enter**. The check goes by, then "Copying files needed for Windows
    Setup...": a minute and a half in all.
 3. A dark blue picture with a small window, **Welcome to Windows 95 Setup!**
    Press **Enter**, which is its **Continue** button. (The "30 to 60 minutes"
    it speaks of are for a PC of the time. Here it is longer.)
 4. "Setup is now preparing the Windows 95 Setup Wizard", with a bar. It takes
    some **7 minutes** and stays still at times: at 21 % it has been over 3
-   minutes. Leave it.
-5. The **licence**. Read it. **Yes** (Alt and Y) accepts it, and the
+   minutes. Leave it. Now and then the app's **Disks** button turns orange and
+   says **Saving**: it is the PC writing to the card, and it will go on so.
+5. **Software License Agreement**, the **licence**. Read it: **PgDn** goes down.
+   Don't use Enter here. **Yes** (a click, or Alt and Y) accepts it, and the
    installation goes on; with **No** it ends there.
 
 From switching it on to the licence there are some **9 minutes**.
@@ -137,12 +160,14 @@ From switching it on to the licence there are some **9 minutes**.
 4. **Setup Options**: **Typical** is marked. **Enter**.
 5. **Certificate of Authenticity**: your **product key**. Type the numbers one
    after another, without the dashes: it goes from one box to the next by
-   itself. Then **Enter**. If it stays on the page, some number is wrong.
+   itself. Then **Enter**. If it stays on the page, some number is wrong: click
+   on its box, clear it with the backspace key and type it again. (Only a key
+   of this form has been tried: `12345-OEM-1234567-12345`.)
 6. **User Information**: type a name, whichever, and **Enter**. The company
    can stay empty.
 7. **Analyzing Your Computer**, with a list of two boxes. **Mark "Sound, MIDI,
-   or Video Capture Card"**, with a click on its little square: that is what
-   makes Windows have sound. Leave **Network Adapter** without a mark: this PC
+   or Video Capture Card"**, with a click on its little square, and see that it
+   stays ticked: that is what makes Windows have sound. Leave **Network Adapter** without a mark: this PC
    has none. **Enter**. It looks for some **2 minutes**, with a bar.
 8. **Windows Components**: "Install the most common components" is marked.
    **Enter**.
@@ -154,7 +179,7 @@ From switching it on to the licence there are some **9 minutes**.
 ## 6. The copy
 
 A bar at the bottom goes from 0 to 100 %, with pictures that tell what
-Windows does. It takes **between two and three hours**: this is the moment to
+Windows does. It takes **between two and four hours**: this is the moment to
 leave the board alone, plugged in.
 
 At the end there is **Finishing Setup**. Press **Enter**, on **Finish**. It
@@ -166,8 +191,8 @@ to do anything, **Enter** again. The PC restarts by itself.
 1. It says `Starting Windows 95...` and then shows the clouds. It finds the
    PC's parts and sets up the Control Panel, the Start menu and the help: some
    **15 minutes**, without asking anything.
-2. **Date/Time Properties**, with a map: choose your time zone in the list
-   above it and press **Close**.
+2. **Date/Time Properties**, with a map: the little arrow of the list above it
+   opens the list. Choose your time zone and press **Close**.
 3. **Add Printer Wizard**: press **Cancel**.
 4. "Setup has finished configuring your system. You must restart your
    computer": **OK**. It restarts once more, in 3 or 4 minutes.
@@ -178,8 +203,7 @@ Now shut it down once, as said in [every day](#every-day), and make a
 [copy of the disk](#every-day): with it you never have to go through this
 again.
 
-In all, from the empty disk to the desktop, count on **three hours and a
-half**.
+In all, from the empty disk to the desktop, count on **three to five hours**.
 
 ## The CD that doesn't boot
 
@@ -188,8 +212,8 @@ You don't need that floppy: the app brings one of its own, with FreeDOS and a
 program that copies the CD's **WIN95** folder to the hard disk and starts the
 installer from there.
 
-1. Do all of [the disk and the CD](#3-the-disk-and-the-cd). With this way
-   the disk must be of **500 MB**: the copy stays in it.
+1. Do all of [the disk and the CD](#3-the-disk-and-the-cd), if you haven't
+   yet. With this way the disk must be of **500 MB**: the copy stays in it.
 2. In **Disks**, **Drive**, touch **Floppy**, and then **p4os/cdsetup.img**.
 3. In the tab **PC**, touch **Power cycle**.
 4. The PC tries the disk, then the CD, and then starts from the floppy. It
@@ -207,7 +231,7 @@ If the program says `The CD has no folder WIN95`, it isn't a Windows 95 CD.
 
 **Switching it off.** Always from Windows: **Start, Shut Down, Shut down the
 computer, Yes**. In some seconds the PC switches itself off and the app says
-so. Only then leave the app.
+"The PC switched itself off". Only then leave the app.
 
 **If it was cut** (the battery, the power, Quit by mistake): switch it on
 again. Windows runs **ScanDisk** by itself, some 2 minutes, and goes on.
@@ -218,7 +242,8 @@ whole PC. To go back, copy it over the other. It has your product key inside:
 don't give it to anybody.
 
 **Floppies.** Windows sees the drive only if there was a floppy in it when
-the PC was switched on. An empty one from the menu will do.
+the PC was switched on. An empty one will do: in **Create an empty disk**,
+**1.44 MB**.
 
 ## If it was cut in the middle of the installation
 
@@ -259,7 +284,7 @@ clock. With `win95.iso` in its drive:
 | `No bootable device. Retrying in 60 seconds.` | The CD isn't in its drive, isn't `win95.iso`, or doesn't boot. Look at **Disks, Drive, CD**; if it is there, [use the floppy](#the-cd-that-doesnt-boot). |
 | `win95.iso` isn't in the list | It must be in the card's `pc386` folder and end in `.iso`. Some computers hide the ending, and it may be `win95.iso.cdr`. |
 | The installer asks whether to set up the disk, or to enable large disk support | The disk wasn't made in the app's menu. It works all the same: press Enter each time, and it restarts once more. |
-| "Low Disk Space" | The disk is too small. Create one of 500 MB. |
+| "Low Disk Space" | The disk is too small. Create one of 500 MB, choose it in **Disk 1**, and start again from [the disk and the CD](#3-the-disk-and-the-cd). |
 | It can't find a file, at 38 % or another point | Seen when only part of the CD's `WIN95` folder was on the disk. Use the whole CD, or the app's floppy, which copies it all. Don't skip files. |
 | The picture hasn't moved for a long time | It may be working. If nothing changes in 20 minutes, open the menu, **PC**, **Restart**, and see [if it was cut](#if-it-was-cut-in-the-middle-of-the-installation). |
 | "Label a disk Windows 95 Startup Disk and insert it into drive A:" | In **Startup Disk** the Yes was left marked. Press **Cancel**, and then **OK**: it goes on with the copy. |

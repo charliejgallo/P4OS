@@ -246,3 +246,6 @@ La PC se colgó:	O PC travou:
 Otra app está usando el procesador	Outro app está usando o processador
 Instalar Windows 95	Instalar o Windows 95
 Con tu propio CD y su clave: creá un disco de 500 MB, poné la imagen del CD (.iso) en la unidad CD y elegí Apagar y prender. La guía, paso a paso:	Com o seu próprio CD e a chave dele: crie um disco de 500 MB, coloque a imagem do CD (.iso) na unidade de CD e escolha “Desligar e ligar”. O guia, passo a passo:
+
+#: apps/pc386/main/p3_menu.c:370
+apps/pc386/WINDOWS95.es.md	apps/pc386/WINDOWS95.md

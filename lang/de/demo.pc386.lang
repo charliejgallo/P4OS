@@ -246,3 +246,6 @@ La PC se colgó:	Der PC ist abgestürzt:
 Otra app está usando el procesador	Eine andere App benutzt den Prozessor
 Instalar Windows 95	Windows 95 installieren
 Con tu propio CD y su clave: creá un disco de 500 MB, poné la imagen del CD (.iso) en la unidad CD y elegí Apagar y prender. La guía, paso a paso:	Mit deiner eigenen CD und ihrem Schlüssel: eine Festplatte mit 500 MB anlegen, das Abbild der CD (.iso) ins CD-Laufwerk legen und „Aus- und einschalten“ wählen. Die Anleitung, Schritt für Schritt:
+
+#: apps/pc386/main/p3_menu.c:370
+apps/pc386/WINDOWS95.es.md	apps/pc386/WINDOWS95.md

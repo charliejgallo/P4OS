@@ -246,3 +246,6 @@ La PC se colgó:	The PC hung:
 Otra app está usando el procesador	Another app is using the processor
 Instalar Windows 95	Install Windows 95
 Con tu propio CD y su clave: creá un disco de 500 MB, poné la imagen del CD (.iso) en la unidad CD y elegí Apagar y prender. La guía, paso a paso:	With your own CD and its key: create a 500 MB disk, put the CD's image (.iso) in the CD drive and choose Power cycle. The guide, step by step:
+
+#: apps/pc386/main/p3_menu.c:370
+apps/pc386/WINDOWS95.es.md	apps/pc386/WINDOWS95.md
