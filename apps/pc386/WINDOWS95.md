@@ -8,9 +8,9 @@ nobody can give it to you here: you need **your own CD and its product key**.
 
 > **How far this has been tried** (2026-12-24). One edition: Windows 95
 > OSR 2.5, in English, from a CD that boots. With other editions and
-> languages it may work or not. Up to the licence, every step below was done
-> in the app, in P4OS's simulator; from there to the desktop, in the same PC
-> outside the app. On the board only an installed disk has been tried. Times
+> languages it may work or not. All the steps below, from the empty disk to
+> the desktop, were followed in the app in P4OS's simulator, which is faster
+> than the board. On the board only an installed disk has been tried. Times
 > are worked out for the board's speed, not measured on it.
 
 ## What you need
@@ -48,13 +48,16 @@ key, or a Microsoft boot floppy.
 A real keyboard and mouse are the PC's own. With a finger:
 
 - **Moving the pointer**: slide the finger on the PC's screen, as on a
-  laptop's touchpad.
+  laptop's touchpad. Slowly, to aim; fast, it goes further. What points is the
+  tip of the arrow. If you can't see it, it is at an edge.
+- **Don't rest the finger before sliding**: still for a moment, it is the left
+  button held down, to drag things.
 - **Clicking**: with the pointer where you want it, a short tap anywhere on the
   PC's screen. The click falls where the pointer is, not where you tap.
 - The **Mouse** button changes the keyboard for a larger pad that does the
   same, with buttons **Left** and **Right**.
 - **Alt and a letter**: in **Keyboard**, tap **Alt**, let it go (it stays lit)
-  and tap the letter.
+  and tap the letter. For a capital, the same with **Shift**.
 - **PgUp** and **PgDn**, at the bottom right, go a page up and down.
 
 ## 1. The image of your CD
@@ -134,8 +137,8 @@ nothing to press. It finds nothing on its disk and goes on to the CD:
    If it says `No bootable device` instead, your CD doesn't boot by itself: go
    to [the CD that doesn't boot](#the-cd-that-doesnt-boot).
 2. Some lines, the last of them "To continue, press ENTER": it is going to
-   check the PC. Press **Enter**. The check goes by, then "Copying files needed for Windows
-   Setup...": a minute and a half in all.
+   check the PC. Press **Enter**. The check goes by, then "Copying files needed
+   for Windows Setup...": a minute and a half in all.
 3. A dark blue picture with a small window, **Welcome to Windows 95 Setup!**
    Press **Enter**, which is its **Continue** button. (The "30 to 60 minutes"
    it speaks of are for a PC of the time. Here it is longer.)
@@ -167,8 +170,11 @@ From switching it on to the licence there are some **9 minutes**.
    can stay empty.
 7. **Analyzing Your Computer**, with a list of two boxes. **Mark "Sound, MIDI,
    or Video Capture Card"**, with a click on its little square, and see that it
-   stays ticked: that is what makes Windows have sound. Leave **Network Adapter** without a mark: this PC
-   has none. **Enter**. It looks for some **2 minutes**, with a bar.
+   stays ticked: that is what makes Windows have sound. Leave **Network
+   Adapter** without a mark: this PC has none. **Enter**. It looks for some **2
+   minutes**, with a bar. Press nothing meanwhile: Enter would be **Cancel**.
+   The page says to switch the PC off if the disk is still for a long time: wait
+   20 minutes before that.
 8. **Windows Components**: "Install the most common components" is marked.
    **Enter**.
 9. **Startup Disk**: this one has to be changed. Click on **No, I do not want
@@ -180,20 +186,25 @@ From switching it on to the licence there are some **9 minutes**.
 
 A bar at the bottom goes from 0 to 100 %, with pictures that tell what
 Windows does. It takes **between two and four hours**: this is the moment to
-leave the board alone, plugged in.
+leave the board alone, plugged in. **Press no key while it copies**: Enter
+would be **Exit**.
 
-At the end there is **Finishing Setup**. Press **Enter**, on **Finish**. It
+At the end there is **Finishing Setup**. It says to remove the disks: there is
+no need, leave the CD in. Press **Enter**, on **Finish**. It
 may say "Setup detected a disk in your floppy disk drive": there is no need
 to do anything, **Enter** again. The PC restarts by itself.
 
 ## 7. The first start
 
-1. It says `Starting Windows 95...` and then shows the clouds. It finds the
-   PC's parts and sets up the Control Panel, the Start menu and the help: some
-   **15 minutes**, without asking anything.
+1. It says `Starting Windows 95...` and then shows the clouds. Later the
+   installer's blue background comes back, with a list that goes on by itself:
+   it finds the PC's parts and sets up the Control Panel, the Start menu and
+   the help: some **15 minutes**, without asking anything.
 2. **Date/Time Properties**, with a map: the little arrow of the list above it
-   opens the list. Choose your time zone and press **Close**.
-3. **Add Printer Wizard**: press **Cancel**.
+   opens the list, and those at its side go up and down. Choose your time zone
+   and press **Close**; there is no need of **Apply**.
+3. **Add Printer Wizard**: click on **Cancel**. Don't use Enter here: it is
+   **Next**.
 4. "Setup has finished configuring your system. You must restart your
    computer": **OK**. It restarts once more, in 3 or 4 minutes.
 5. The desktop, with **Start** below and a small **loudspeaker** beside the
@@ -229,9 +240,13 @@ If the program says `The CD has no folder WIN95`, it isn't a Windows 95 CD.
 
 ## Every day
 
-**Switching it off.** Always from Windows: **Start, Shut Down, Shut down the
-computer, Yes**. In some seconds the PC switches itself off and the app says
+**Switching it off.** Always from Windows: **Start**, **Shut Down** (not
+**Suspend**, right above it), and **Yes**: "Shut down the computer" is already
+marked. In some seconds the PC switches itself off and the app says
 "The PC switched itself off". Only then leave the app.
+
+**Switching it on.** It switches on when PC 386 is opened. If the app is open
+and the PC off: **Menu**, **PC**, **Power cycle**.
 
 **If it was cut** (the battery, the power, Quit by mistake): switch it on
 again. Windows runs **ScanDisk** by itself, some 2 minutes, and goes on.
@@ -251,15 +266,27 @@ Nothing is lost but time. Switch the PC on again, with **Boot first from** on
 **Disk**, as always.
 
 - **Before the copy ended**, it starts from the CD again, at the blue
-  **Welcome to Setup**. Press **Enter** as the first time. ScanDisk will find
-  the traces of the cut: choose **Save** (Enter), and when it offers an undo
-  disk, **Skip Undo** (the letter S). Then come the licence and the questions
-  once more.
-- **After the copy**, during the first start, it goes on from the disk.
+  **Welcome to Setup**:
+  1. Press **Enter** as the first time. ScanDisk finds the traces of the cut:
+     choose **Save** (Enter), and when it offers an undo disk, **Skip Undo**
+     (the letter S).
+  2. **Welcome** and the licence come once more.
+  3. **Safe Recovery**: "Use Safe Recovery" is marked. Leave it and press
+     **Enter**.
+  4. The same questions, but fewer: it doesn't ask for the directory nor look
+     for the sound card again. It does ask for the **product key**, your name
+     and the **startup disk** (choose No, as before).
+  5. The copy. It goes over the files from the beginning, so count on nearly
+     the whole time again. From there on, all is
+     [as in the first start](#7-the-first-start).
+- **After the copy**, during the first start, the disk is the one that starts,
+  and Windows should go on by itself.
 
-This has been tried with a cut at a third of the copy and another near its
-end, as far as the licence again. What the installer does after it, with the
-files already copied, has not been tried yet.
+The first case has been tried with two cuts, at some 40 % and 80 % of the copy:
+both ended in the desktop, with sound. The second has not been tried. If
+something goes wrong with either, the way out is a new disk of 500 MB, from
+[the disk and the CD](#3-the-disk-and-the-cd). The old one can be deleted from
+the card.
 
 ## If Windows has no sound
 

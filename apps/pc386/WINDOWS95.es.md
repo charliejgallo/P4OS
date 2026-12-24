@@ -8,10 +8,10 @@ nadie te lo puede dar: hace falta **tu propio CD y su clave**.
 
 > **Hasta dónde está probado** (24/12/2026). Una sola edición: Windows 95
 > OSR 2.5, en inglés, de un CD que arranca solo. Con otras ediciones e idiomas
-> puede andar o no. Hasta la licencia, cada paso de abajo se hizo en la app, en
-> el simulador de P4OS; de ahí al escritorio, en la misma PC fuera de la app. En
-> la placa sólo se probó un disco ya instalado. Los tiempos están calculados
-> para la velocidad de la placa, no medidos en ella.
+> puede andar o no. Todos los pasos de abajo, del disco vacío al escritorio,
+> se siguieron en la app en el simulador de P4OS, que es más rápido que la
+> placa. En la placa sólo se probó un disco ya instalado. Los tiempos están
+> calculados para la velocidad de la placa, no medidos en ella.
 
 ## Qué hace falta
 
@@ -50,13 +50,16 @@ disquete de arranque de Microsoft.
 Con un teclado y un mouse de verdad, son los de la PC. Con el dedo:
 
 - **Mover la flecha**: deslizá el dedo sobre la pantalla de la PC, como en el
-  touchpad de una notebook.
+  touchpad de una notebook. Despacio, para apuntar; rápido, va más lejos. Lo que
+  marca es la punta de la flecha. Si no la ves, está en un borde.
+- **No dejes el dedo quieto antes de deslizar**: quieto un momento es como
+  apretar el botón izquierdo, para arrastrar cosas.
 - **Hacer clic**: con la flecha donde querés, un toque corto en cualquier parte
   de la pantalla de la PC. El clic cae donde está la flecha, no donde tocás.
 - El botón **Mouse** cambia el teclado por un panel más grande para lo mismo,
   con los botones **Izquierdo** y **Derecho**.
 - **Alt y una letra**: en **Teclado**, tocá **Alt**, soltalo (queda encendido) y
-  tocá la letra.
+  tocá la letra. Para una mayúscula, lo mismo con **Shift**.
 - **PgUp** y **PgDn**, abajo a la derecha, suben y bajan una página.
 
 Las fotos de la app en esta guía están con la app en inglés; los botones están
@@ -175,9 +178,10 @@ Desde que la prendés hasta la licencia hay unos **9 minutos**.
 7. **Analyzing Your Computer** (va a buscar las partes de la PC), con una lista
    de dos casillas. **Marcá "Sound, MIDI, or Video Capture Card"**, con un clic
    en su cuadradito, y fijate que quede con una tilde: así Windows va a tener
-   sonido. **Network Adapter** dejala
-   sin marcar: esta PC no tiene placa de red. **Enter**. Busca unos **2
-   minutos**, con una barra.
+   sonido. **Network Adapter** dejala sin marcar: esta PC no tiene placa de red.
+   **Enter**. Busca unos **2 minutos**, con una barra. Mientras busca no aprietes
+   nada: Enter sería **Cancel**. La pantalla dice que, si el disco queda quieto
+   mucho tiempo, apagues la PC: antes de eso esperá 20 minutos.
 8. **Windows Components**: está marcado "Install the most common components"
    (lo más común). **Enter**.
 9. **Startup Disk** (un disquete de arranque): esta hay que cambiarla. Hacé
@@ -190,20 +194,25 @@ Desde que la prendés hasta la licencia hay unos **9 minutos**.
 
 Una barra, abajo, va de 0 a 100 %, con dibujos que cuentan qué hace Windows.
 Lleva **entre dos y cuatro horas**: es el momento de dejar la placa tranquila y
-enchufada.
+enchufada. **No aprietes ninguna tecla mientras copia**: Enter sería **Exit**,
+salir.
 
-Al final aparece **Finishing Setup**. Apretá **Enter**, sobre **Finish**. Puede
+Al final aparece **Finishing Setup**. Dice que saques los discos: no hace falta,
+dejá el CD puesto. Apretá **Enter**, sobre **Finish**. Puede
 decir "Setup detected a disk in your floppy disk drive" (que hay un disquete
 puesto): no hay que hacer nada, **Enter** otra vez. La PC reinicia sola.
 
 ## 7. El primer arranque
 
-1. Dice `Starting Windows 95...` y después muestra las nubes. Busca las partes
-   de la PC y prepara el Panel de control, el menú Inicio y la ayuda: unos **15
-   minutos**, sin preguntar nada.
+1. Dice `Starting Windows 95...` y después muestra las nubes. Más adelante
+   vuelve el fondo azul del instalador, con una lista que avanza sola: busca las
+   partes de la PC y prepara el Panel de control, el menú Inicio y la ayuda:
+   unos **15 minutos**, sin preguntar nada.
 2. **Date/Time Properties**, con un mapa: la flechita de la lista de arriba la
-   abre. Elegí tu huso horario y apretá **Close**.
-3. **Add Printer Wizard** (una impresora): apretá **Cancel**.
+   abre, y las de su costado la suben y la bajan. Elegí tu huso horario y apretá
+   **Close**; **Apply** no hace falta.
+3. **Add Printer Wizard** (una impresora): hacé clic en **Cancel**. Acá no uses
+   Enter, que es **Next**.
 4. "Setup has finished configuring your system. You must restart your
    computer" (terminó, y hay que reiniciar): **OK**. Reinicia una vez más, en 3
    o 4 minutos.
@@ -242,9 +251,13 @@ Windows 95.
 
 ## Todos los días
 
-**Apagarla.** Siempre desde Windows: **Start, Shut Down, Shut down the
-computer, Yes**. En unos segundos la PC se apaga sola y la app dice "La PC se
+**Apagarla.** Siempre desde Windows: **Start**, **Shut Down** (no
+**Suspend**, que está justo arriba), y **Yes**: "Shut down the computer" ya está
+marcado. En unos segundos la PC se apaga sola y la app dice "La PC se
 apagó sola". Recién ahí salí de la app.
+
+**Prenderla.** Al abrir PC 386 se prende sola. Si la app ya está abierta y la PC
+apagada: **Menú**, **PC**, **Apagar y prender**.
 
 **Si se cortó** (la batería, la luz, un Salir sin querer): volvé a prenderla.
 Windows corre **ScanDisk** solo, unos 2 minutos, y sigue.
@@ -263,16 +276,27 @@ No se pierde nada más que tiempo. Volvé a prender la PC, con **Arrancar primer
 de** en **Disco**, como siempre.
 
 - **Si no había terminado la copia**, arranca otra vez del CD, en la pantalla
-  azul **Welcome to Setup**. Apretá **Enter** como la primera vez. ScanDisk va a
-  encontrar los restos del corte: elegí **Save** (Enter) y, cuando ofrezca un
-  disquete para deshacer, **Skip Undo** (la letra S). Después vienen de nuevo la
-  licencia y las preguntas.
-- **Si ya había terminado la copia**, durante el primer arranque, sigue desde el
-  disco.
+  azul **Welcome to Setup**:
+  1. Apretá **Enter** como la primera vez. ScanDisk encuentra los restos del
+     corte: elegí **Save** (Enter) y, cuando ofrezca un disquete para deshacer,
+     **Skip Undo** (la letra S).
+  2. Vienen de nuevo **Welcome** y la licencia.
+  3. **Safe Recovery** (recuperación segura): está marcado "Use Safe Recovery".
+     Dejalo así y apretá **Enter**.
+  4. Las mismas preguntas, pero menos: no pregunta la carpeta ni vuelve a buscar
+     la placa de sonido. Sí pide la **clave**, tu nombre y el **disquete de
+     arranque** (elegí No, como antes).
+  5. La copia. Repasa los archivos desde el principio, así que contá casi todo
+     el tiempo de nuevo. De ahí en más es todo
+     [como en el primer arranque](#7-el-primer-arranque).
+- **Si ya había terminado la copia**, durante el primer arranque, arranca el
+  disco y Windows debería seguir solo.
 
-Está probado con un corte a un tercio de la copia y otro cerca del final, hasta
-llegar de nuevo a la licencia. Qué hace el instalador después, con los archivos
-ya copiados, todavía no lo probamos.
+El primer caso está probado con dos cortes, más o menos al 40 % y al 80 % de la
+copia: los dos terminaron en el escritorio, con sonido. El segundo no lo
+probamos. Si algo sale mal en cualquiera de los dos, la salida es un disco nuevo
+de 500 MB, desde [el disco y el CD](#3-el-disco-y-el-cd). El viejo se puede
+borrar de la tarjeta.
 
 ## Si Windows no tiene sonido
 

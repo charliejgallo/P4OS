@@ -251,10 +251,15 @@ and, where it says so, in the app in the simulator, 2026-12-24:
 - **Installed whole** (2026-12-24), twice on the Mac at 2 and 2.3 M
   instructions/s, from the CD to the desktop: 16,300 M instructions of copy,
   over two hours of the PC. With the sound card's box marked in the installer
-  Windows has sound from its first start. With the copy cut twice, the
-  installer starts again and repairs the disk; past the licence, not tried.
-- **Not tried**: installing it on the board. Up to the licence it was done in
-  the app, from an empty disk, both from the CD and from `cdsetup.img`.
+  Windows has sound from its first start.
+- **And once in the app**, in the simulator, with the guide alone and only a
+  finger, from an empty disk to the desktop, shut down and on again.
+- **Cut while it copies**, at some 40 and 80 % of it: the installer starts from
+  the CD again, repairs the disk, offers its Safe Recovery, asks for the key
+  once more and copies again (all of it, and 78 %). Both end in the desktop,
+  with sound.
+- **Not tried**: installing it on the board; a cut during the first start; and
+  `cdsetup.img`, for a CD that doesn't boot, past the licence.
 - **The installer's hang**: seen three times on the Mac, at "Preparing
   Directory", at "Preparing to copy files" and at 23 % of the copy. In the
   first the cause was seen: an interrupt between `pop ss` and `mov sp` in the
