@@ -54,7 +54,6 @@ static struct {
     volatile uint32_t    kq_head, kq_tail;
     volatile int32_t     mdx, mdy, mdz;
     volatile uint8_t     mbtn;
-    uint8_t              mbtn_sent;
     volatile int         insert_req;    /* drive + 1 */
     char                 insert_name[P3_NAME_MAX * 2];
     volatile uint8_t     volume;
@@ -174,11 +173,10 @@ static void requests(void)
         int32_t dy = __atomic_exchange_n(&R.mdy, 0, __ATOMIC_ACQ_REL);
         int32_t dz = __atomic_exchange_n(&R.mdz, 0, __ATOMIC_ACQ_REL);
         uint8_t b = R.mbtn;
-        if (dx || dy || dz || b != R.mbtn_sent) {
-            mouse_ms = now;
-            R.mbtn_sent = b;
-            p3c_mouse(dx, dy, dz, b);
-        }
+        /* with nothing new too: a report takes 127 places at most, and one
+         * the PC hasn't read holds the next; what is left goes with this */
+        mouse_ms = now;
+        p3c_mouse(dx, dy, dz, b);
     }
     if (R.reset_req) {
         R.reset_req = false;
@@ -345,7 +343,7 @@ bool p3_run_start(const p3_cfg_t *c)
     R.paused = R.reset_req = false;
     R.kq_head = R.kq_tail = 0;
     R.mdx = R.mdy = R.mdz = 0;
-    R.mbtn = R.mbtn_sent = 0;
+    R.mbtn = 0;
     R.insert_req = 0;
     R.volume = c->volume;
     R.mips = R.load = 0;

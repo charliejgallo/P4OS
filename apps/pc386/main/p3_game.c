@@ -663,20 +663,25 @@ static void kbd_poll(p3_app_t *a, p3_play_t *g)
         if (p3_kbd_take_dirty(g->kbd, &r))
             pad_mark(g, (rect_t){ r.x1 - g->ox, r.y1 - g->oy, r.x2 - r.x1 + 1, r.y2 - r.y1 + 1 });
     }
-    /* a real one: what is held now against what was */
+    /* a real one: what is held now against what was. Two changes may come in
+     * one look: what was let go goes first (or the next letter would be a
+     * capital too), the modifiers last of it; and they are the first pressed
+     * (or Ctrl+Esc would be Esc, then Ctrl) */
     uint8_t keys[16], mods = 0;
     int n = aos_hal_usb_kbd_held(keys, (int)sizeof keys, &mods);
-    uint8_t now_held[24];
+    uint8_t now_held[16];
     int nn = 0;
-    for (int i = 0; i < n && nn < 24; i++) now_held[nn++] = keys[i];
-    for (int b = 0; b < 8 && nn < 24; b++)
+    for (int b = 0; b < 8; b++)
         if (mods & (1 << b)) now_held[nn++] = (uint8_t)(0xE0 + b);
+    for (int i = 0; i < n && nn < 16; i++) now_held[nn++] = keys[i];
     bool menu = false;
+    for (int j = g->hid_n; j--;) {
+        if (memchr(now_held, g->hid_held[j], (size_t)nn)) continue;
+        uint16_t sc = p3_hid_to_sc(g->hid_held[j]);
+        if (sc) key_out(g, sc, false);
+    }
     for (int i = 0; i < nn; i++) {
-        bool was = false;
-        for (int j = 0; j < g->hid_n; j++)
-            if (g->hid_held[j] == now_held[i]) was = true;
-        if (was) continue;
+        if (memchr(g->hid_held, now_held[i], (size_t)g->hid_n)) continue;
         if (now_held[i] == 0x65) {
             menu = true;
             continue;
@@ -684,15 +689,7 @@ static void kbd_poll(p3_app_t *a, p3_play_t *g)
         uint16_t sc = p3_hid_to_sc(now_held[i]);
         if (sc) key_out(g, sc, true);
     }
-    for (int j = 0; j < g->hid_n; j++) {
-        bool still = false;
-        for (int i = 0; i < nn; i++)
-            if (g->hid_held[j] == now_held[i]) still = true;
-        if (still) continue;
-        uint16_t sc = p3_hid_to_sc(g->hid_held[j]);
-        if (sc) key_out(g, sc, false);
-    }
-    g->hid_n = nn > 16 ? 16 : nn;
+    g->hid_n = nn;
     memcpy(g->hid_held, now_held, (size_t)g->hid_n);
     /* the PC keyboard's own repeat */
     uint32_t t = (uint32_t)aos_hal_uptime_ms();
