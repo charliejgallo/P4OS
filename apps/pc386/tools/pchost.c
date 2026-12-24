@@ -24,7 +24,9 @@
  * again; i the instructions so far, their rate and the disks' bytes;
  * p<name> (RISC-V) where its cycles went since the last one, by function;
  * L<fifo> commands from a FIFO, a line each, until a q; P there keeps the
- * PC as it is, disk included, to go back to: see picture().
+ * PC as it is, disk included, to go back to: see picture(). H there: the PC
+ * runs only what the commands ask, not in between (to time things); again,
+ * and it runs all the while.
  */
 #include <fcntl.h>
 #include <stdio.h>
@@ -254,9 +256,9 @@ static void command(const char *s)
 #endif
     case 'i':
         p3c_get_stats(&st);
-        printf("%.1f M instructions, %.1f M/s of the Mac; read %llu KB, wrote %llu KB; %u KB of memory\n",
+        printf("%.1f M instructions, %.1f M/s of the Mac; read %llu KB, wrote %llu KB; %u KB of memory; %.0f s of the PC\n",
                (double)st.instr / 1e6, (double)st.instr / 1e6 / (cpu_s() - t0), (unsigned long long)(st.disk_rd / 1024),
-               (unsigned long long)(st.disk_wr / 1024), (unsigned)(st.mem / 1024));
+               (unsigned long long)(st.disk_wr / 1024), (unsigned)(st.mem / 1024), (double)p3c_hook_us() / 1e6);
         break;
     default: break;
     }
@@ -316,6 +318,7 @@ static void live(const char *fifo)
     if (fd < 0) { printf("cannot open %s\n", fifo); s_ret = 1; return; }
     char l[1024];
     size_t n = 0;
+    bool hold = false;
     for (;;) {
         char c;
         while (read(fd, &c, 1) == 1) {
@@ -326,10 +329,12 @@ static void live(const char *fifo)
             l[n] = 0;
             n = 0;
             if (l[0] == 'q' || (l[0] == 'P' && !picture(fd))) { close(fd); return; }
-            command(l);
+            if (l[0] == 'H') hold = !hold;
+            else command(l);
             memset(l, 0, sizeof l);
         }
-        if (!run_us(5000)) { close(fd); return; }
+        if (hold) usleep(2000);
+        else if (!run_us(5000)) { close(fd); return; }
     }
 }
 
