@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.42.0 — 2026-12-24
 
 - **Agenda** (`apps/agenda`), a new app of the Store: events that repeat,
   tasks, birthdays and reminders that go off with the app closed and after

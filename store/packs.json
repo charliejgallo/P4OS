@@ -1,4 +1,9 @@
 {
+ "atarist_p4.pak": {
+  "tag": "v0.41.0",
+  "size": 1203507,
+  "sha256": "6c94c2e039dfaddd11ff5350b10b661e2205a217056295cd8cb37bad8ac9783a"
+ },
  "bastion_cienaga_p4.pak": {
   "tag": "v0.29.0",
   "size": 2633579,
@@ -110,19 +115,19 @@
   "sha256": "1da5fb3b4f682c4bab066033afe6770ad6573d4f88f9a35603004bc5e22a669c"
  },
  "juguete.pak": {
-  "tag": "v0.40.1",
-  "size": 5556136,
-  "sha256": "81d27ce043f874991b3f3d4653b0daca12d646c4f75de2b3caa0253e7f68adc1"
+  "tag": "v0.41.0",
+  "size": 5737964,
+  "sha256": "391446107aa85d0134f8e629452736f0cd0201abae5a27f1f19a6eab36d59463"
  },
  "linea.pak": {
-  "tag": "v0.40.1",
-  "size": 4174417,
-  "sha256": "cd045f5a60c836db9eecd07ca5426b7dabf2756bde6ecaf69a063293bf80d253"
+  "tag": "v0.41.0",
+  "size": 4299248,
+  "sha256": "339d5b4b96d6e182b3f9446c27f3ebee093632b60989eeed2dbfcac19a51e31c"
  },
  "linux_p4.pak": {
-  "tag": "v0.40.1",
-  "size": 7166704,
-  "sha256": "388b9ca122a54d75fa42bd6878522193449120373fa96a3efab1ea817b57e811"
+  "tag": "v0.41.0",
+  "size": 7183740,
+  "sha256": "7b8c69169426613231e42b18953293bc2538235232f09a8b29108365ba36754d"
  },
  "lumbre_p4.pak": {
   "tag": "v0.35.1",
