@@ -103,14 +103,15 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
 - [ ] **El mouse real en DOS, Amiga y ScummVM**: ya lo recibían, pero con
       la flecha de P4OS encima; con `v0.41.0-88` no debería verse. En Atari
       ST el usuario confirma que anda (2026-12-23).
-- [ ] **Atari ST: restos de cuadros anteriores** (visto por el usuario,
+- [x] **Atari ST: restos de cuadros anteriores** (visto por el usuario,
       2026-12-23): pedazos de punteros y de menús viejos en el escritorio.
       La pantalla dibuja en dos imágenes por turno y `ats_view.c` llevaba una
       sola lista de lo dibujado; ahora una por imagen. En la Mac, 20.000
       cuadros: con restos 19.930 antes y 0 después. El Amiga usa las dos
-      imágenes pero redibuja todo. **Falta en la placa.** Y estaba en
-      castellano con el sistema en inglés porque al instalarla no se copió
-      `lang/<idioma>/demo.atarist.lang` a la tarjeta: falta copiarlo.
+      imágenes pero redibuja todo. En la placa el usuario confirma que se ve
+      bien. Y estaba en castellano con el sistema en inglés porque al
+      instalarla no se copió `lang/<idioma>/demo.atarist.lang` a la tarjeta:
+      copiados en y de (fr, it y pt no están escritos).
 - [ ] **Ramas** (rama `claude/app-github-b8be50`, `331cd51f`, en `main`;
       2026-12-23): lee P4OS y AmoledOS de GitHub de verdad, sin token:
       README con imágenes, archivos, commits, un diff, Actions, releases (7 s;
