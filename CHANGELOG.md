@@ -2,6 +2,17 @@
 
 ## 0.42.1 — unreleased
 
+- **Windows 95 on the board: PC 386** (`apps/pc386`), now in the Store: a PC
+  with a 386 or a 486, with paging, VGA, hard disks, floppies and CDs from
+  images, a Sound Blaster 16 and an AdLib. Windows 95 was installed on the
+  board itself, from the user's own CD, in 1 h 50 min, with its sound; it is
+  at its desktop in a little over a minute and is used with a finger, or a
+  USB or Bluetooth mouse. **No part of Windows comes with P4OS**: a guide
+  (`apps/pc386/WINDOWS95.md`, `WINDOWS95.es.md`) goes from your CD and your
+  key to the desktop. Its pack brings what is free: FreeDOS, its editor, the
+  tests of the picture and the sound, a CD with sounds, and a floppy for the
+  CDs that do not boot.
+- **An icon for PC 386** in the two icon packs, Juguete and Línea.
 - **`<name>.local` opens at once** from a computer that also asks for an
   IPv6 address (`curl` on a Mac waited 5 seconds): the board now says that
   it has only an IPv4 one.

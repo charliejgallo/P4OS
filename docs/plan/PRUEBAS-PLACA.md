@@ -98,6 +98,17 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
 - [ ] **Tocar un aviso de la app que ya está adelante** (2026-12-24): recibe
       su argumento (`hide()` y `show()` de nuevo). Probado en el simulador con
       Agenda y Ajustes; falta con un aviso real en la placa.
+- [x] **Windows 95 instalado en la placa** (2026-12-25, `pc386-850ffabb`,
+      firmware `cd362f784a87bf82`): el usuario siguió la guía con su CD (OSR
+      2.5) y la placa en un powerbank de 10.000 mAh. 18 min hasta la copia
+      con las respuestas, 72 de copia, 14 y medio de primer arranque, 1 h 50
+      en total; escritorio con sonido y apagado limpio. Falta probar un corte
+      durante el primer arranque.
+- [ ] **Cerrar Linux sin que se reinicie la placa** (2026-12-25): guardar
+      7 MB tardó 3 s y la app liberaba la memoria que se estaba escribiendo
+      (volcado `cd362f784a87bf82-59620`, 2026-12-24). Ahora espera hasta 25 s.
+      Reproducido y arreglado en el simulador, con la tarjeta a la velocidad
+      de la placa; falta en la placa, también cerrándolo mientras guarda.
 - [ ] **PC 386** (rama `claude/app-pc386-84bd81`, en `main` desde el 2026-12-23;
       medida el 2026-12-23, las velocidades con `f5c2103b`): todas las comprobaciones del emulador bien;
       6,18 / 8,90 / 6,94 / 3,46 / 6,13 / 1,61 / 2,03 / 0,51 M instr/s (sort,
