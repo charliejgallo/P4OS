@@ -205,7 +205,8 @@ static void build(lnx_kbd_t *k)
         k->keys[b] = key;
         lv_buttonmatrix_ctrl_t c = (lv_buttonmatrix_ctrl_t)key->w;
         if (key->act == KA_MOD) {
-            c |= LV_BUTTONMATRIX_CTRL_CHECKABLE | LV_BUTTONMATRIX_CTRL_NO_REPEAT;
+            /* not CHECKABLE: LVGL would turn it off by itself at the release */
+            c |= LV_BUTTONMATRIX_CTRL_NO_REPEAT;
             if (k->mods & key->arg) c |= LV_BUTTONMATRIX_CTRL_CHECKED;
         } else if (key->act == KA_LAYER || key->act == KA_HIDE) {
             c |= LV_BUTTONMATRIX_CTRL_NO_REPEAT;

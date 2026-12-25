@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.42.1 — unreleased
+## 0.42.1 — 2026-12-25
 
 - **Windows 95 on the board: PC 386** (`apps/pc386`), now in the Store: a PC
   with a 386 or a 486, with paging, VGA, hard disks, floppies and CDs from
@@ -22,6 +22,9 @@
 - **Closing Linux no longer restarts the board.** It saves where it was on
   the way out, and past 3 seconds of that (about 7 MB on the card) the app
   freed the memory it was still writing.
+- **Linux, SSH and VNC: Ctrl, Alt and Shift stay lit** on the screen's
+  keyboard until the next key. They worked, but went dark at once, and
+  touching them again to be sure turned them off.
 - **DOS and Linux leave the rest of the system its turn** 20 times a second
   instead of once. With Linux busy, `p4os.local` took 3 seconds to answer,
   or did not; now it takes 0.2, for 2 % of the emulator's speed.

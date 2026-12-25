@@ -104,11 +104,18 @@ Instalado `v0.41.0-60-g3fa1c668` con pwm, can, python y karts:
       con las respuestas, 72 de copia, 14 y medio de primer arranque, 1 h 50
       en total; escritorio con sonido y apagado limpio. Falta probar un corte
       durante el primer arranque.
-- [ ] **Cerrar Linux sin que se reinicie la placa** (2026-12-25): guardar
+- [x] **Cerrar Linux sin que se reinicie la placa** (2026-12-25): guardar
       7 MB tardó 3 s y la app liberaba la memoria que se estaba escribiendo
       (volcado `cd362f784a87bf82-59620`, 2026-12-24). Ahora espera hasta 25 s.
-      Reproducido y arreglado en el simulador, con la tarjeta a la velocidad
-      de la placa; falta en la placa, también cerrándolo mientras guarda.
+      En la placa, cinco cierres seguidos sin reinicio, con Linux ocupado:
+      2,5 a 3,3 s, y uno de 7,2 s que antes la reiniciaba; dos de ellos
+      tocando inicio cuando ya estaba guardando.
+- [ ] **El primer toque en la consola de Linux se pierde** (2026-12-25, visto
+      con toques del portal): después de elegir el sistema en la lista, el
+      toque siguiente no llega, ni sosteniéndolo 1,5 s; el segundo sí. En el
+      simulador no pasa. Falta saber si pasa con un dedo.
+- [ ] **Ctrl, Alt y Shift encendidos** en el teclado de Linux, SSH y VNC
+      (2026-12-25): visto en el simulador; falta en la placa.
 - [ ] **PC 386** (rama `claude/app-pc386-84bd81`, en `main` desde el 2026-12-23;
       medida el 2026-12-23, las velocidades con `f5c2103b`): todas las comprobaciones del emulador bien;
       6,18 / 8,90 / 6,94 / 3,46 / 6,13 / 1,61 / 2,03 / 0,51 M instr/s (sort,
