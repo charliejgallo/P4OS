@@ -1120,6 +1120,9 @@ own to the card, and each app says which it found and which it misses.
   [the guide](apps/pc386/WINDOWS95.md) ([en castellano](apps/pc386/WINDOWS95.es.md))
   goes step by step from making the CD's image to the desktop. It took 1 h
   50 min on the board. FreeDOS and the disks to try the PC do come with it.
+
+  <img src="docs/img/pc386-win95-board.jpg" width="260" alt="Windows 95 on the board, with P4OS written in Paint">
+
 - **ScummVM** ([apps/scummvm/README.md](apps/scummvm/README.md)): 2.9.1
   with LucasArts' SCUMM, Sierra's AGI and SCI, and the engines of Beneath
   a Steel Sky, Flight of the Amazon Queen, Lure of the Temptress and
