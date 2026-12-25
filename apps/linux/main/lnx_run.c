@@ -46,6 +46,10 @@
 #define STATS_MS     5000
 #define YIELD_MS     50                 /* a guest that never halts still leaves core 0 a tick this often:
                                      * mDNS, MQTT and other apps' notices run there at a lower priority */
+/* How long leaving waits for the machine to be saved: 7 MB took 3 s on the
+ * board, and the wait of aos_hal_worker_stop() with it (a crash, 2026-12-24).
+ * Under the 30 s of a hung screen (aos_hal's watchdog). */
+#define QUIT_WAIT_MS 25000
 #define LOG_LINES    400                /* the kernel's lines to the log */
 #define RAM_MIN_MB   8
 #define RAM_MAX_MB   48
@@ -179,7 +183,7 @@ static void h_uart_out(void *u, const uint8_t *d, size_t n)
         /* the screen is behind: wait for it (a few ms; the guest's clock
          * goes on, as a real serial line's would) */
         for (int tries = 0; R.out_h - R.out_t >= OUTQ && tries < 200; tries++) {
-            if (aos_hal_worker_should_stop()) return;
+            if (aos_hal_worker_should_stop() || R.finish_req) return;   /* leaving: nobody reads it */
             aos_hal_worker_sleep(1);
         }
         if (R.out_h - R.out_t >= OUTQ) return;
@@ -763,6 +767,11 @@ void lnx_run_finish(bool save)
     R.paused = false;
 }
 
+static bool at_work(void)
+{
+    return R.state == LX_RUN_LOADING || R.state == LX_RUN_RUNNING || R.state == LX_RUN_SAVING;
+}
+
 void lnx_run_stop(bool save)
 {
     if (R.state == LX_RUN_RUNNING || R.state == LX_RUN_LOADING) {
@@ -770,6 +779,10 @@ void lnx_run_stop(bool save)
         R.finish_req = true;
         R.paused = false;
     }
+    /* It ends by itself, also when it was already saving. The worker's own
+     * stop gives up on it after 3 s, and what follows frees the machine it is
+     * still writing. */
+    for (int ms = 0; ms < QUIT_WAIT_MS && at_work(); ms += 10) aos_hal_sleep_ms(10);
     aos_hal_worker_stop();
     if (R.m) free_machine();
     if (R.state != LX_RUN_ERROR) R.state = LX_RUN_IDLE;

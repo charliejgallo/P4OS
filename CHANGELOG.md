@@ -8,6 +8,9 @@
 - **Linux: the keyboard works again on a disk from 0.41.** Whoever updated
   the app and kept their own disk had a console that took no keys: the new
   kernel has a console those disks do not use, and the keys went there.
+- **Closing Linux no longer restarts the board.** It saves where it was on
+  the way out, and past 3 seconds of that (about 7 MB on the card) the app
+  freed the memory it was still writing.
 - **DOS and Linux leave the rest of the system its turn** 20 times a second
   instead of once. With Linux busy, `p4os.local` took 3 seconds to answer,
   or did not; now it takes 0.2, for 2 % of the emulator's speed.
