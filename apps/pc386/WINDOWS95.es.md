@@ -6,12 +6,13 @@ De tu propio CD de Windows 95 a Windows andando en la placa, paso a paso,
 para alguien que nunca lo instaló. Con P4OS no viene nada de Windows, y acá
 nadie te lo puede dar: hace falta **tu propio CD y su clave**.
 
-> **Hasta dónde está probado** (24/12/2026). Una sola edición: Windows 95
+> **Hasta dónde está probado** (25/12/2026). Una sola edición: Windows 95
 > OSR 2.5, en inglés, de un CD que arranca solo. Con otras ediciones e idiomas
-> puede andar o no. Todos los pasos de abajo, del disco vacío al escritorio,
-> se siguieron en la app en el simulador de P4OS, que es más rápido que la
-> placa. En la placa sólo se probó un disco ya instalado. Los tiempos están
-> calculados para la velocidad de la placa, no medidos en ella.
+> puede andar o no. Con esta guía se instaló **una vez en la placa**, del disco
+> vacío al escritorio con sonido, sin cortes ni errores, y otra en el simulador
+> de P4OS. Los tiempos grandes (la copia, el primer arranque, el total) son los
+> de esa única instalación en la placa: en la tuya pueden cambiar. Los de cada
+> paso hasta la copia están calculados.
 
 ## Qué hace falta
 
@@ -20,8 +21,10 @@ nadie te lo puede dar: hace falta **tu propio CD y su clave**.
 - Una computadora con lectora de CD, para hacer una imagen del CD.
 - La placa, con una **tarjeta microSD** que tenga **1,2 GB libres**: unos 600
   MB del CD y 500 del disco de la PC.
-- La placa **enchufada a una fuente**. No con la batería: esto lleva horas, y
-  un corte de luz en el medio es una PC apagada en el medio.
+- La placa **enchufada a una fuente**. No con su batería sola: esto lleva unas
+  dos horas, y un corte de luz en el medio es una PC apagada en el medio. Un
+  powerbank de 10.000 mAh, cargado a medias y con el brillo en 20 a 30 %,
+  alcanzó.
 - Un teclado y un mouse USB o Bluetooth ayudan, pero con los de la pantalla
   alcanza.
 
@@ -39,7 +42,7 @@ disquete de arranque de Microsoft.
   se cansa.
 - **Salir**, en el menú, apaga la PC como si la desenchufaras. Cortar la
   corriente de la placa, también. El botón BOOT de la placa sólo abre el menú.
-- Para que no te corten en tantas horas, silenciá las notificaciones: deslizá
+- Para que no te corten en ese rato, silenciá las notificaciones: deslizá
   desde arriba para abrir el panel, y tocá el botón de la luna. Las llamadas
   pueden sonar igual.
 - Si abriste el menú de la app, se vuelve a la PC con **Seguir**.
@@ -147,7 +150,8 @@ inglés.
    for Windows Setup...": un minuto y medio en total.
 3. Una imagen azul oscura con una ventana chica, **Welcome to Windows 95
    Setup!** Apretá **Enter**, que es su botón **Continue**. (Los "30 a 60
-   minutos" de los que habla son para una PC de la época. Acá es más.)
+   minutos" de los que habla son para una PC de la época. Acá toma casi
+   dos horas.)
 4. "Setup is now preparing the Windows 95 Setup Wizard", con una barra. Lleva
    unos **7 minutos** y a veces se queda quieta: pasados los 3 minutos va por el
    21 %. Dejala. Cada tanto el botón **Discos** de la app se pone naranja y dice
@@ -156,7 +160,9 @@ inglés.
    Acá no uses Enter. Con **Yes** (un clic, o Alt y la Y) la aceptás y la
    instalación sigue; con **No** termina ahí.
 
-Desde que la prendés hasta la licencia hay unos **9 minutos**.
+Desde que la prendés hasta la licencia hay unos **9 minutos**. Hasta que empieza
+la copia, en la placa, fueron **18**, contando lo que se tarda en leer, contestar
+y escribir la clave.
 
 ## 5. Las preguntas
 
@@ -188,14 +194,22 @@ Desde que la prendés hasta la licencia hay unos **9 minutos**.
    clic en **No, I do not want a startup disk** (o Alt y la N) y después
    **Enter**.
 10. **Start Copying Files**. **Enter**, y no pregunta nada más por un buen
-    rato.
+    rato. Primero se queda cerca de **un minuto y medio** en "preparing to copy
+    files", sin barra y sin tocar el disco: no se colgó.
 
 ## 6. La copia
 
 Una barra, abajo, va de 0 a 100 %, con dibujos que cuentan qué hace Windows.
-Lleva **entre dos y cuatro horas**: es el momento de dejar la placa tranquila y
-enchufada. **No aprietes ninguna tecla mientras copia**: Enter sería **Exit**,
-salir.
+En la placa llevó **72 minutos**: es el momento de dejarla tranquila y enchufada.
+**No aprietes ninguna tecla mientras copia**: Enter sería **Exit**, salir.
+
+**La barra no avanza pareja, y no es que se colgó.** Empieza rápido, al 15 %
+parece que se frena, y del 80 % en adelante vuelve a ir lenta. Así fue en la
+placa:
+
+| Minuto | 1 | 2 | 5 | 18 | 32 | 46 | 69 | 72 |
+|---|---|---|---|---|---|---|---|---|
+| Barra | 5 % | 15 % | 17 % | 33 % | 60 % | 80 % | 98 % | fin |
 
 Al final aparece **Finishing Setup**. Dice que saques los discos: no hace falta,
 dejá el CD puesto. Apretá **Enter**, sobre **Finish**. Puede
@@ -204,18 +218,20 @@ puesto): no hay que hacer nada, **Enter** otra vez. La PC reinicia sola.
 
 ## 7. El primer arranque
 
-1. Dice `Starting Windows 95...` y después muestra las nubes. Más adelante
-   vuelve el fondo azul del instalador, con una lista que avanza sola: busca las
-   partes de la PC y prepara el Panel de control, el menú Inicio y la ayuda:
-   unos **15 minutos**, sin preguntar nada.
+1. Dice `Starting Windows 95...` y después muestra las nubes. Lleva unos **15
+   minutos** en total, sin preguntar nada:
+   - Los primeros **11**, más o menos, son un fondo azul y negro con el reloj de
+     arena y **la imagen quieta**. Está trabajando con el disco: dejala.
+   - Recién después sale una lista que avanza sola: el Panel de control, el menú
+     Inicio, la ayuda.
 2. **Date/Time Properties**, con un mapa: la flechita de la lista de arriba la
    abre, y las de su costado la suben y la bajan. Elegí tu huso horario y apretá
    **Close**; **Apply** no hace falta.
 3. **Add Printer Wizard** (una impresora): hacé clic en **Cancel**. Acá no uses
    Enter, que es **Next**.
 4. "Setup has finished configuring your system. You must restart your
-   computer" (terminó, y hay que reiniciar): **OK**. Reinicia una vez más, en 3
-   o 4 minutos.
+   computer" (terminó, y hay que reiniciar): **OK**. Reinicia una vez más. Desde
+   el mapa hasta el escritorio son menos de 5 minutos.
 5. El escritorio, con **Start** abajo y un **parlante** chiquito al lado del
    reloj. Windows 95 está instalado.
 
@@ -223,7 +239,9 @@ Ahora apagala una vez, como dice en [todos los días](#todos-los-días), y hacé
 una [copia del disco](#todos-los-días): con ella no tenés que pasar por esto
 nunca más.
 
-En total, del disco vacío al escritorio, contá **de tres a cinco horas**.
+En total, desde que se prendió hasta el escritorio, en la placa fue **1 hora y 50
+minutos**. Es una sola instalación: contá unas dos horas, y no te preocupes
+si la tuya lleva más.
 
 ## El CD que no arranca
 

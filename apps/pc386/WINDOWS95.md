@@ -6,12 +6,13 @@ From your own Windows 95 CD to Windows running on the board, step by step,
 for somebody who never installed it. Nothing of Windows comes with P4OS, and
 nobody can give it to you here: you need **your own CD and its product key**.
 
-> **How far this has been tried** (2026-12-24). One edition: Windows 95
+> **How far this has been tried** (2026-12-25). One edition: Windows 95
 > OSR 2.5, in English, from a CD that boots. With other editions and
-> languages it may work or not. All the steps below, from the empty disk to
-> the desktop, were followed in the app in P4OS's simulator, which is faster
-> than the board. On the board only an installed disk has been tried. Times
-> are worked out for the board's speed, not measured on it.
+> languages it may work or not. With this guide it was installed **once on the
+> board**, from the empty disk to the desktop with sound, with no cuts and no
+> errors, and once more in P4OS's simulator. The long times (the copy, the
+> first start, the total) are those of that one installation on the board:
+> yours may differ. Those of each step up to the copy are worked out.
 
 ## What you need
 
@@ -20,8 +21,10 @@ nobody can give it to you here: you need **your own CD and its product key**.
 - A computer with a CD drive, to make an image of the CD.
 - The board, with a **microSD card** that has **1.2 GB free**: some 600 MB of
   the CD and 500 of the PC's disk.
-- The board **plugged in to a power supply**. Not on the battery: this takes
-  hours, and a power cut in the middle is a PC switched off in the middle.
+- The board **plugged in to a power supply**. Not on its battery alone: this
+  takes some two hours, and a power cut in the middle is a PC switched off in
+  the middle. A 10,000 mAh power bank, half charged and with the brightness at
+  20 to 30 %, was enough.
 - A USB or Bluetooth keyboard and mouse help, but the screen's are enough.
 
 **What the app brings**: the PC, its BIOS, the empty disk already formatted,
@@ -37,7 +40,7 @@ key, or a Microsoft boot floppy.
   waits until you answer it, reject it, or the phone gives up.
 - **Quit**, in the menu, switches the PC off, like pulling the plug. So does
   cutting the board's power. The board's BOOT button only opens the menu.
-- So that nothing cuts in for so many hours, silence the notifications: slide
+- So that nothing cuts in meanwhile, silence the notifications: slide
   down from the top to open the panel, and touch the moon button. Calls may
   ring all the same.
 - If you opened the app's menu, **Continue** goes back to the PC.
@@ -141,7 +144,8 @@ nothing to press. It finds nothing on its disk and goes on to the CD:
    for Windows Setup...": a minute and a half in all.
 3. A dark blue picture with a small window, **Welcome to Windows 95 Setup!**
    Press **Enter**, which is its **Continue** button. (The "30 to 60 minutes"
-   it speaks of are for a PC of the time. Here it is longer.)
+   it speaks of are for a PC of the time. Here it takes nearly two
+   hours.)
 4. "Setup is now preparing the Windows 95 Setup Wizard", with a bar. It takes
    some **7 minutes** and stays still at times: at 21 % it has been over 3
    minutes. Leave it. Now and then the app's **Disks** button turns orange and
@@ -150,7 +154,9 @@ nothing to press. It finds nothing on its disk and goes on to the CD:
    Don't use Enter here. **Yes** (a click, or Alt and Y) accepts it, and the
    installation goes on; with **No** it ends there.
 
-From switching it on to the licence there are some **9 minutes**.
+From switching it on to the licence there are some **9 minutes**. Up to the
+start of the copy, on the board, it was **18**, counting the time to read,
+answer and type the key.
 
 ## 5. The questions
 
@@ -180,14 +186,22 @@ From switching it on to the licence there are some **9 minutes**.
 9. **Startup Disk**: this one has to be changed. Click on **No, I do not want
    a startup disk** (or Alt and N) and then **Enter**.
 10. **Start Copying Files**. **Enter**, and there are no more questions for a
-    long time.
+    long time. First it stays about **a minute and a half** at "preparing to
+    copy files", with no bar and without touching the disk: it hasn't hung.
 
 ## 6. The copy
 
 A bar at the bottom goes from 0 to 100 %, with pictures that tell what
-Windows does. It takes **between two and four hours**: this is the moment to
-leave the board alone, plugged in. **Press no key while it copies**: Enter
-would be **Exit**.
+Windows does. On the board it took **72 minutes**: this is the moment to leave
+it alone, plugged in. **Press no key while it copies**: Enter would be **Exit**.
+
+**The bar doesn't go evenly, and that doesn't mean it hung.** It starts fast, at
+15 % it seems to slow down, and from 80 % on it goes slowly again. This is how it
+went on the board:
+
+| Minute | 1 | 2 | 5 | 18 | 32 | 46 | 69 | 72 |
+|---|---|---|---|---|---|---|---|---|
+| Bar | 5 % | 15 % | 17 % | 33 % | 60 % | 80 % | 98 % | end |
 
 At the end there is **Finishing Setup**. It says to remove the disks: there is
 no need, leave the CD in. Press **Enter**, on **Finish**. It
@@ -196,17 +210,20 @@ to do anything, **Enter** again. The PC restarts by itself.
 
 ## 7. The first start
 
-1. It says `Starting Windows 95...` and then shows the clouds. Later the
-   installer's blue background comes back, with a list that goes on by itself:
-   it finds the PC's parts and sets up the Control Panel, the Start menu and
-   the help: some **15 minutes**, without asking anything.
+1. It says `Starting Windows 95...` and then shows the clouds. It takes some
+   **15 minutes** in all, without asking anything:
+   - The first **11** or so are a blue and black background with the hourglass
+     and **the picture still**. It is working with the disk: leave it.
+   - Only then comes a list that goes on by itself: the Control Panel, the
+     Start menu, the help.
 2. **Date/Time Properties**, with a map: the little arrow of the list above it
    opens the list, and those at its side go up and down. Choose your time zone
    and press **Close**; there is no need of **Apply**.
 3. **Add Printer Wizard**: click on **Cancel**. Don't use Enter here: it is
    **Next**.
 4. "Setup has finished configuring your system. You must restart your
-   computer": **OK**. It restarts once more, in 3 or 4 minutes.
+   computer": **OK**. It restarts once more. From the map to the desktop there
+   are less than 5 minutes.
 5. The desktop, with **Start** below and a small **loudspeaker** beside the
    clock. Windows 95 is installed.
 
@@ -214,7 +231,9 @@ Now shut it down once, as said in [every day](#every-day), and make a
 [copy of the disk](#every-day): with it you never have to go through this
 again.
 
-In all, from the empty disk to the desktop, count on **three to five hours**.
+In all, from switching it on to the desktop, on the board it was **1 hour and 50
+minutes**. That is one installation: count on some two hours, and don't worry if
+yours takes longer.
 
 ## The CD that doesn't boot
 

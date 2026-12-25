@@ -5,12 +5,12 @@ paging, a VGA with VESA modes, IDE disks and a CD, a Sound Blaster 16 and
 an AdLib. Id `demo.pc386`. Its aim is Windows 95; the older PC, with
 FreeDOS and Windows 3.11, is the DOS app and stays as it is.
 
-**Where it stands (2026-12-24).** On the board it passes its own 32-bit test
-at 6.4 M instructions/s, boots FreeDOS in under 7 s, and runs **Windows 95**
-from a disk installed on the Mac, used with a finger or a Bluetooth mouse
-(firmware v0.42.0). On the Mac, and in the app in the simulator, Windows 95
-also has its sound, reads CDs with its own driver and runs its heavier
-programs. Windows needs the user's own copy: nothing of it comes with the
+**Where it stands (2026-12-25).** On the board it passes its own 32-bit test
+at 6.4 M instructions/s, boots FreeDOS in under 7 s, and runs **Windows 95**,
+installed on the board itself from the user's CD in 1 h 50 min, with its
+sound, used with a finger or a Bluetooth mouse (firmware v0.42.0). On the Mac,
+and in the app in the simulator, Windows 95 also reads CDs with its own driver
+and runs its heavier programs. Windows needs the user's own copy: nothing of it comes with the
 app. The sections below say of each thing where it was tried.
 
 - **The PC** (`core/`): Tiny386, with few changes (below). `VENDOR.md` has
@@ -254,11 +254,17 @@ and, where it says so, in the app in the simulator, 2026-12-24:
   Windows has sound from its first start.
 - **And once in the app**, in the simulator, with the guide alone and only a
   finger, from an empty disk to the desktop, shut down and on again.
+- **And once on the board** (2026-12-25, `850ffabb`, 8 MB, a 500 MB disk, OSR
+  2.5), by its user with the guide, no cuts and no errors in the log: 18 min up
+  to the copy, with the time to answer and type the key; 72 min of copy, 67 MB
+  read and 80 written, at 3.7 M instructions/s; 14 and a half to the time zone;
+  under 5 more to the desktop, with sound. 1 h 50 min in all. The copy isn't
+  even: 15 % in 2 min, 33 % at 18, 80 % at 46, 98 % at 69.
 - **Cut while it copies**, at some 40 and 80 % of it: the installer starts from
   the CD again, repairs the disk, offers its Safe Recovery, asks for the key
   once more and copies again (all of it, and 78 %). Both end in the desktop,
   with sound.
-- **Not tried**: installing it on the board; a cut during the first start; and
+- **Not tried**: a cut during the first start; a cut on the board; and
   `cdsetup.img`, for a CD that doesn't boot, past the licence.
 - **The installer's hang**: seen three times on the Mac, at "Preparing
   Directory", at "Preparing to copy files" and at 23 % of the copy. In the
@@ -329,10 +335,10 @@ keys; the same hard disk formatted and filled, the app closed at the end of
 it, and the disk whole; floppies changed from the menu; the four graphics
 modes; upright and on its side; an empty disk made; opening and closing.
 
-On the board, Windows 95: Start, Run, Notepad, the keyboard on the screen,
-the touchpad and a Bluetooth mouse.
+On the board, Windows 95: its installation from the CD, its MIDI, Start, Run,
+Notepad, the keyboard on the screen, the touchpad and a Bluetooth mouse.
 
-**Not tried on the board**: Windows' sound, its CD driver and its heavier
+**Not tried on the board**: Windows' CD driver once installed and its heavier
 programs; a USB or Bluetooth keyboard, a USB mouse. **Nowhere**: a second
 hard disk with Windows. In the app in the simulator, `VIDEO.COM` ten times:
 the text after it clean each time.
