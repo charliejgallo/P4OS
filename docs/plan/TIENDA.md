@@ -1553,6 +1553,10 @@ proyecto).
   las cuatro. El binario del borrador se instaló en la placa antes de
   publicar: confirmado a los 33 s, con Wi-Fi, Zigbee y Bluetooth andando.
   Publicada, `releases/latest` sirve su catálogo.
+- **Para la 0.42.1 (2026-12-25), los packs:** `pc386_p4.pak` (nuevo, en
+  `CARRIED_PACKS`; discos libres, nada de Windows) y los dos de íconos con
+  la PC 386, subidos a `v0.42.0`. El catálogo de la 0.42.0 pide los íconos a
+  `v0.41.0`, así que reemplazarlos ahí no le cambia nada a nadie.
 
 ## Preguntas abiertas
 

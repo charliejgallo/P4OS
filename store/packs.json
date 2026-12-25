@@ -115,14 +115,14 @@
   "sha256": "1da5fb3b4f682c4bab066033afe6770ad6573d4f88f9a35603004bc5e22a669c"
  },
  "juguete.pak": {
-  "tag": "v0.41.0",
-  "size": 5737964,
-  "sha256": "391446107aa85d0134f8e629452736f0cd0201abae5a27f1f19a6eab36d59463"
+  "tag": "v0.42.0",
+  "size": 5780586,
+  "sha256": "70faf9727133d1006425e3b54463d445813878303f80e64ef3100605ca1bcfa5"
  },
  "linea.pak": {
-  "tag": "v0.41.0",
-  "size": 4299248,
-  "sha256": "339d5b4b96d6e182b3f9446c27f3ebee093632b60989eeed2dbfcac19a51e31c"
+  "tag": "v0.42.0",
+  "size": 4336404,
+  "sha256": "bf3d32aab6236a03550034ae91f2d8fdc58496d6576e4aa99f431e047adc4c2c"
  },
  "linux_p4.pak": {
   "tag": "v0.41.0",
@@ -228,6 +228,11 @@
   "tag": "v0.31.0",
   "size": 898480,
   "sha256": "729930cc436de0e95a4cc31648607d15a67921a5345bf3963454381229d0cecb"
+ },
+ "pc386_p4.pak": {
+  "tag": "v0.42.0",
+  "size": 1950121,
+  "sha256": "b20dd6f822ef4f9b4f9bc2c5dd734dcb43d79c9fad5e88a883f7f510b5fba153"
  },
  "pinball_casino_p4.pak": {
   "tag": "v0.28.0",
