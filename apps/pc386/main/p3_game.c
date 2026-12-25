@@ -148,6 +148,7 @@ struct p3_play {
     lv_obj_t   *cv;
     int         cv_w, cv_h;
 
+    uint32_t    over_prev;
     uint32_t    log_ms, shown, flips, directs;
     uint32_t    looks, draw_us, show_us;    /* and what they cost */
 };
@@ -663,20 +664,25 @@ static void kbd_poll(p3_app_t *a, p3_play_t *g)
         if (p3_kbd_take_dirty(g->kbd, &r))
             pad_mark(g, (rect_t){ r.x1 - g->ox, r.y1 - g->oy, r.x2 - r.x1 + 1, r.y2 - r.y1 + 1 });
     }
-    /* a real one: what is held now against what was */
+    /* a real one: what is held now against what was. Two changes may come in
+     * one look: what was let go goes first (or the next letter would be a
+     * capital too), the modifiers last of it; and they are the first pressed
+     * (or Ctrl+Esc would be Esc, then Ctrl) */
     uint8_t keys[16], mods = 0;
     int n = aos_hal_usb_kbd_held(keys, (int)sizeof keys, &mods);
-    uint8_t now_held[24];
+    uint8_t now_held[16];
     int nn = 0;
-    for (int i = 0; i < n && nn < 24; i++) now_held[nn++] = keys[i];
-    for (int b = 0; b < 8 && nn < 24; b++)
+    for (int b = 0; b < 8; b++)
         if (mods & (1 << b)) now_held[nn++] = (uint8_t)(0xE0 + b);
+    for (int i = 0; i < n && nn < 16; i++) now_held[nn++] = keys[i];
     bool menu = false;
+    for (int j = g->hid_n; j--;) {
+        if (memchr(now_held, g->hid_held[j], (size_t)nn)) continue;
+        uint16_t sc = p3_hid_to_sc(g->hid_held[j]);
+        if (sc) key_out(g, sc, false);
+    }
     for (int i = 0; i < nn; i++) {
-        bool was = false;
-        for (int j = 0; j < g->hid_n; j++)
-            if (g->hid_held[j] == now_held[i]) was = true;
-        if (was) continue;
+        if (memchr(g->hid_held, now_held[i], (size_t)g->hid_n)) continue;
         if (now_held[i] == 0x65) {
             menu = true;
             continue;
@@ -684,15 +690,7 @@ static void kbd_poll(p3_app_t *a, p3_play_t *g)
         uint16_t sc = p3_hid_to_sc(now_held[i]);
         if (sc) key_out(g, sc, true);
     }
-    for (int j = 0; j < g->hid_n; j++) {
-        bool still = false;
-        for (int i = 0; i < nn; i++)
-            if (g->hid_held[j] == now_held[i]) still = true;
-        if (still) continue;
-        uint16_t sc = p3_hid_to_sc(g->hid_held[j]);
-        if (sc) key_out(g, sc, false);
-    }
-    g->hid_n = nn > 16 ? 16 : nn;
+    g->hid_n = nn;
     memcpy(g->hid_held, now_held, (size_t)g->hid_n);
     /* the PC keyboard's own repeat */
     uint32_t t = (uint32_t)aos_hal_uptime_ms();
@@ -936,11 +934,11 @@ static void log_rates(p3_play_t *g, uint32_t now)
     }
     uint32_t dt = now - g->log_ms;
     if (dt < 5000) return;
-    if (g->shown)
+    if (g->looks)
         aos_hal_log(P3_TAG, "shown %.1f/s of %.1f looks (%dx%d into %dx%d), %.1f ms to draw and %.1f to show | %u flips, "
                     "%u direct", (double)(g->shown * 1000.0f / dt), (double)(g->looks * 1000.0f / dt), g->iw, g->ih,
                     g->pic.w, g->pic.h, (double)(g->draw_us / 1000.0f / g->looks),
-                    (double)(g->show_us / 1000.0f / g->shown), (unsigned)g->flips, (unsigned)g->directs);
+                    g->shown ? (double)(g->show_us / 1000.0f / g->shown) : 0.0, (unsigned)g->flips, (unsigned)g->directs);
     g->log_ms = now;
     g->shown = g->flips = g->directs = g->looks = g->draw_us = g->show_us = 0;
 }
@@ -1014,6 +1012,18 @@ static void play_frame(p3_app_t *a, p3_play_t *g)
     if (!cur || strcmp(cur, a->self->desc.id) != 0) g->over |= AOS_UI_OVER_NOT_FRONT;
     bool menu = p3_menu_is_open(a);
     bool hold = (g->over & ~(uint32_t)AOS_UI_OVER_TOAST) != 0 || menu;
+    if (g->over != g->over_prev) {
+        /* What the system puts over the app, LVGL erases with the app's
+         * black, and a PC at rest has nothing new to cover it with: the
+         * picture goes up again when it leaves. A toast erases a piece as
+         * it comes too, since it is laid out in the corner (0, 0) before it
+         * goes to its place: upright, where it isn't over the picture, that
+         * is covered at once; lying down it would take the toast with it. */
+        bool left = (g->over_prev & ~g->over) != 0;
+        bool toast = (g->over & ~g->over_prev & AOS_UI_OVER_TOAST) != 0;
+        if (left || (toast && !g->land)) g->redo = g->redraw = g->pad_refr = true;
+        g->over_prev = g->over;
+    }
     if (hold != g->held) {
         g->held = hold;
         p3_run_pause(hold);

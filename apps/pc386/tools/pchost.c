@@ -12,8 +12,11 @@
  * (the decoded blocks'), -p 3|4|5 (386, 486, 586), -f (with an x87), -A
  * (with the AdLib), -w <wav> (the sound, into a file), -r <M> (the clock
  * runs with the instructions, M million a second, as on a board that
- * fast: the same every time; 0, the default, is the Mac's own clock), -u <us>
- * (the picture brought up to date that often, as the app does).
+ * fast: the same every time; 0, the default, is the Mac's own clock), -e
+ * (with -r: also the time the board loses beside them: 1.45 ms each 10 for
+ * the AdLib while it plays, 15 us a turn, and sleeps that last to the next
+ * millisecond), -u <us> (the picture brought up to date that often, as the
+ * app does).
  *
  * Commands, in order: f<ms> run that long; t<text> type (\n Enter); k<hex>
  * a key (Linux codes, as ps2_put_keycode); K<hex>+<hex> together; s<bmp>
@@ -22,20 +25,27 @@
  * w<text> run until the text is on the screen (60 s of the PC at most);
  * A<img> another floppy; D<iso> another CD; R the reset button; o off and on
  * again; i the instructions so far, their rate and the disks' bytes;
+ * p<name> (RISC-V) where its cycles went since the last one, by function;
  * L<fifo> commands from a FIFO, a line each, until a q; P there keeps the
- * PC as it is, disk included, to go back to: see picture().
+ * PC as it is, disk included, to go back to: see picture(). H there: the PC
+ * runs only what the commands ask, not in between (to time things); again,
+ * and it runs all the while.
  */
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __APPLE__
 #include <sys/clonefile.h>
 #include <sys/wait.h>
+#endif
 #include <time.h>
 #include <unistd.h>
 #include "../port/p3c.h"
 
 static double s_rate;                   /* M instructions a second; 0: the Mac's clock */
+static bool s_board;                    /* with -r: and the time the board loses beside them */
 static uint64_t s_idle_us;              /* time given to a halted CPU */
 static bool s_test;
 static FILE *s_wav;
@@ -82,15 +92,26 @@ static bool step(void)
 {
     static uint64_t snd;
     if (!p3c_step()) return false;
-    if (p3c_idle()) {
-        s_idle_us += 50;
-        if (!(s_rate > 0)) usleep(500);
+    static uint64_t yield;
+    uint32_t z = p3c_rest_us(10000);
+    if (s_board) s_idle_us += 15;               /* what goes round each turn */
+    if (s_board && !z && p3c_hook_us() - yield >= 50000) z = 1;     /* the others' turn */
+    if (z) {
+        uint64_t s = p3c_hook_us() - snd;       /* the sound's next turn */
+        if (s + z > 10000) z = s < 10000 ? (uint32_t)(10000 - s) : 0;
+        if (s_board && z) {                     /* it sleeps to one of FreeRTOS's milliseconds */
+            uint64_t t = p3c_hook_us();
+            s_idle_us += (t / 1000 + (z + 999) / 1000) * 1000 - t;
+            yield = p3c_hook_us();
+        } else if (s_rate > 0) s_idle_us += z;
+        else if (z) usleep(z);
     }
     uint64_t t = p3c_hook_us();
     if (t - snd >= 10000) {
-        int16_t b[441];
+        static int16_t b[441];
         snd = t - snd > 100000 ? t : snd + 10000;
-        p3c_sound(b, 441);
+        if (p3c_sound(b, 441) < 0) memset(b, 0, sizeof b);
+        else if (s_board) s_idle_us += 1450;    /* the AdLib's turn, measured on it */
         if (s_wav) { fwrite(b, 2, 441, s_wav); s_wav_n += 882; }
         p3c_flush_idle(500);
     }
@@ -243,11 +264,16 @@ static void command(const char *s)
         if (!ok) s_ret = 1;
         break;
     }
+#ifdef __riscv
+    case 'p': { void rv_report(const char *); rv_report(s + 1); break; }
+#endif
     case 'i':
         p3c_get_stats(&st);
-        printf("%.1f M instructions, %.1f M/s of the Mac; read %llu KB, wrote %llu KB; %u KB of memory\n",
+        printf("%.1f M instructions, %.1f M/s of the Mac; read %llu KB, wrote %llu KB; %u KB of memory; %.0f s of the PC; "
+               "timer %u due, %u given, %u lost; %u turns\n",
                (double)st.instr / 1e6, (double)st.instr / 1e6 / (cpu_s() - t0), (unsigned long long)(st.disk_rd / 1024),
-               (unsigned long long)(st.disk_wr / 1024), (unsigned)(st.mem / 1024));
+               (unsigned long long)(st.disk_wr / 1024), (unsigned)(st.mem / 1024), (double)p3c_hook_us() / 1e6,
+               (unsigned)st.irq0_due, (unsigned)st.irq0_given, (unsigned)st.irq0_lost, (unsigned)st.steps);
         break;
     default: break;
     }
@@ -258,6 +284,7 @@ static void command(const char *s)
  * When the child ends (q, or killed) the disk is put back, and with the next
  * line of the FIFO another child goes on from here; a q ends it all. With -r
  * they all do the same, instruction by instruction, until told otherwise. */
+#ifdef __APPLE__
 static bool picture(int fifo)
 {
     char keep[1024];
@@ -273,7 +300,7 @@ static bool picture(int fifo)
         if (p < 0) { printf("no fork: nothing kept\n"); return true; }
         if (!p) { printf("going on from the picture, pid %d\n", (int)getpid()); return true; }
         int st;
-        waitpid(p, &st, 0);
+        while (waitpid(p, &st, 0) < 0 && errno == EINTR) {}     /* a debugger's coming and going wakes it */
         if (s_cf.hd[0]) {
             static uint8_t a[1 << 16], b[1 << 16];
             int f = open(s_cf.hd[0], O_RDWR), k = open(keep, O_RDONLY);
@@ -293,6 +320,9 @@ static bool picture(int fifo)
         if (first == 'q') return false;
     }
 }
+#else
+static bool picture(int fifo) { (void)fifo; return true; }
+#endif
 
 /* The commands of a FIFO, a line each, the PC running all the while: to use
  * a system by hand, or by a script that looks at each screen. 'q' ends it.
@@ -303,6 +333,7 @@ static void live(const char *fifo)
     if (fd < 0) { printf("cannot open %s\n", fifo); s_ret = 1; return; }
     char l[1024];
     size_t n = 0;
+    bool hold = false;
     for (;;) {
         char c;
         while (read(fd, &c, 1) == 1) {
@@ -313,10 +344,12 @@ static void live(const char *fifo)
             l[n] = 0;
             n = 0;
             if (l[0] == 'q' || (l[0] == 'P' && !picture(fd))) { close(fd); return; }
-            command(l);
+            if (l[0] == 'H') hold = !hold;
+            else command(l);
             memset(l, 0, sizeof l);
         }
-        if (!run_us(5000)) { close(fd); return; }
+        if (hold) usleep(2000);
+        else if (!run_us(5000)) { close(fd); return; }
     }
 }
 
@@ -343,6 +376,7 @@ int main(int argc, char **argv)
         case 'A': cf.adlib = true; break;
         case 'w': s_wav = fopen(argv[++i], "wb"); if (s_wav) fseek(s_wav, 44, SEEK_SET); break;
         case 'r': s_rate = atof(argv[++i]); break;
+        case 'e': s_board = true; break;
         case 'u': s_upd = (uint64_t)atoi(argv[++i]); break;
         default: fprintf(stderr, "?%s\n", argv[i]); return 1;
         }

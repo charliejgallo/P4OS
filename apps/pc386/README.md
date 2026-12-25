@@ -5,15 +5,13 @@ paging, a VGA with VESA modes, IDE disks and a CD, a Sound Blaster 16 and
 an AdLib. Id `demo.pc386`. Its aim is Windows 95; the older PC, with
 FreeDOS and Windows 3.11, is the DOS app and stays as it is.
 
-**Where it stands (2026-12-23).** It boots FreeDOS from a floppy and from a
-CD, on the Mac and in the app in the simulator, and passes its own 32-bit
-test. On the board (firmware v0.41.0-60, commit 25dec17a) it passes the test
-at 6.4 M instructions/s and boots FreeDOS in under 7 s. What came after that
-measurement (the picture's edges, the memory taken first, `IDLEHALT`) has
-only run in the simulator. **Windows 95 installs on the Mac and gets to its
-desktop**, there and in the app in the simulator (below), and **on the
-board** too, where it is used with a finger or a Bluetooth mouse. It needs
-the user's own copy.
+**Where it stands (2026-12-25).** On the board it passes its own 32-bit test
+at 6.4 M instructions/s, boots FreeDOS in under 7 s, and runs **Windows 95**,
+installed on the board itself from the user's CD in 1 h 50 min, with its
+sound, used with a finger or a Bluetooth mouse (firmware v0.42.0). On the Mac,
+and in the app in the simulator, Windows 95 also reads CDs with its own driver
+and runs its heavier programs. Windows needs the user's own copy: nothing of it comes with the
+app. The sections below say of each thing where it was tried.
 
 - **The PC** (`core/`): Tiny386, with few changes (below). `VENDOR.md` has
   the commit and each file's licence.
@@ -34,10 +32,20 @@ pc386/ajustes.txt    the settings
 ```
 
 The menu makes empty disks: a 1.44 MB floppy, or a hard disk of 50 MB to
-1 GB. They have no format: FDISK and FORMAT, or Windows's installer.
+1 GB. They come formatted, a hard disk as one active FAT16 partition, so that
+nobody has to go through FDISK and FORMAT; with no system on it, it hands the
+start over to the CD. A disk with nothing in it, made elsewhere, works too:
+the installer partitions and formats it, with one restart more.
 
-A floppy with FreeDOS to try it: `tools/mkfloppy.py out.img [files]`, from
-the files of `apps/dos/freedos` (GPL-2) and a boot sector of our own.
+**Installing Windows 95** from your own CD, step by step:
+[WINDOWS95.md](WINDOWS95.md), [en castellano](WINDOWS95.es.md).
+
+The free disks come in the Store's pack, `pc386_p4.pak`, and the app puts them
+in `pc386/p4os/` the first time: FreeDOS, its editor, the tests of the picture
+and the sound, a CD with sounds, and `cdsetup.img`, which installs Windows 95
+from a CD that doesn't boot. `tools/mkdisks.py <folder> <pack>` makes them all;
+`VENDOR.md` has the licence of each file. Another floppy with FreeDOS:
+`tools/mkfloppy.py out.img [files]`.
 
 `test=1` in `ajustes.txt` runs the 32-bit test once at the next opening, as
 "Probar la PC" in the menu does: no BIOS and no disks. The results are on
@@ -60,12 +68,19 @@ times, the free PSRAM at each opening stays put from the second on.
 
 At the prompt FreeDOS kept the core at 100 %, asking for a key without
 rest. `IDLEHALT=1` in its CONFIG.SYS halts the CPU instead: `mkfloppy.py`
-writes it (in the simulator the core goes down to 1 %).
+writes it (in the simulator, 0.6 ms of CPU each second against 931). One
+made before that line was added takes 97 % of the board's core at the prompt.
 
 A system that never halts still leaves core 0 for a tick every 50 ms: mDNS,
 MQTT and the like run there at a lower priority. In the simulator that took
 the core from 100 % to 97 %, the Mac's millisecond being a long one; on the
 board it should be 1 to 2 %, not measured yet.
+
+What the system puts over the app (a toast, a notification, the lock
+screen) LVGL erases with black when it goes, and a toast also blackens the
+corner (0, 0) as it comes, where it is laid out before it is moved. A PC at
+rest had nothing new to cover that with, and the hole stayed: now the
+picture goes up again. Lying down, the toast's is covered when it leaves.
 
 The picture is looked at some 28 times a second and shown only when it
 changed: 7 a second at a prompt is the cursor. The log line `shown ... of
@@ -150,8 +165,41 @@ graphics screen at 91 M (8.7 MB), the desktop done at 136 M (13.3 MB).
 **On the board** (2026-12-23, `ec5c7bd9`, a 486 with 8 MB, two boots): the
 graphics screen at 56 and 41 s, the desktop done at 76 and 68 s, quiet at
 111 and 101 s; 1 to 3.3 M instructions/s, 1.7 on average, and 15 to 17 s of
-the time is the card. At rest Windows takes 17 to 20 % of the core, against
-the simulator's 1 %: why is not known yet. It shuts itself off in some 7 s.
+the time is the card. At rest Windows takes 17 to 20 % of core 0, against
+the simulator's 1 %, and looking at a picture that didn't change took 11 % of
+core 1. It shuts itself off in some 7 s.
+
+**At rest** the 17 % is Windows at work, not the app turning in vain. Its
+timer interrupts 73 times a second (counted on the Mac; no other interrupt
+does), and each costs some 2,400 instructions spread over 2,700 addresses,
+nearly all in ring 0 and with no loop: 0.18 M/s. The board spends 340 to 385
+cycles on each, against 102 to 122 when busy. The PC's TLB is not emptied
+meanwhile, not once.
+
+What the app added to it is gone. **On the board** (2026-12-24, `cc3a14c7`,
+Windows 95 at rest, three windows of 12 s): the PC's task from 17.2-17.6 to
+12.7-13.2 % of core 0, LVGL's from 11.2 to 3.0-3.1 % of core 1, and 258 to
+272 cycles an instruction where there were 340 to 385, with the same 0.18
+M/s: looking at the picture seems to have been spoiling the caches the
+interpreter runs from. What changed:
+
+- halted, it sleeps until the PC's next timer or clock event, or the sound's
+  turn, and not a millisecond at a time: in the simulator 142 sleeps a second
+  where there were some 1,000. A key waits 10 ms at most;
+- a graphics picture nobody wrote to is not looked at: 27 looks of 28. When
+  something was written, only its 4 KB pieces of the video memory are
+  compared. One look in 32 goes through everything all the same;
+- a sound card with nothing to play isn't mixed.
+
+As RISC-V, simulated, 15 s at rest went from 10.5 to 8.9 % of the core; that
+model has neither the other core nor the picture.
+
+The log says every five seconds where the time goes (`each second: N turns,
+N sleeps, woken N times | CPU ms, devices, sound, the rest | timer: N due, N
+given, N lost | N looks at the picture, N with nothing new`). Its cycles per
+instruction were too few before 2026-12-24: an STI with an interrupt waiting
+counted the rest of the turn as done, half again as many as there were with a
+MIDI playing.
 
 Give the installer the CD (`X:\WIN95`) when it asks where its files are. With
 only part of the CD copied to the hard disk, and the missing files skipped, it
@@ -159,6 +207,70 @@ said at 38 % that it couldn't find a file that was there; one of those
 installations hung at 91 %. Why was not found. The instructions are not run
 wrong by the quick way: it was compared with the reference CPU over that
 stretch and they do the same. From the CD it went through at the first try.
+
+### What it does, and what not
+
+On the Mac (`pchost`, at the Mac's speed and at 2.5 to 6 M instructions/s)
+and, where it says so, in the app in the simulator, 2026-12-24:
+
+- **Sound.** It doesn't look for the card by itself: Control Panel, Add New
+  Hardware, let it search; it finds a Sound Blaster 16 and takes the driver
+  from the CD. Then 8 bits at 11 kHz, 16 at 22 and 16 at 44, stereo, come
+  out of **the app** at their pitch and with no hole, and a MIDI's eight
+  notes by the AdLib (each within 1 %), and Windows's own start-up sound.
+- **CD.** Its own protected-mode driver finds the drive and runs a disk's
+  autorun. 85 files copied by Windows from the CD, 23.7 MB, are the image's
+  byte by byte. Another CD put in from the menu is seen.
+- **Floppies.** Seen, changed and written, if there is one in the drive when
+  the PC is switched on; if not, `Not ready reading drive A` until it is
+  switched on with one. They go through the BIOS: there is no controller.
+- **Programs.** Paint, WordPad, Explorer, Control Panel, the CD player,
+  Notepad, MS-DOS in a window and full screen with EDIT, a video from the
+  CD with its sound; opened and closed in turns, 32 times, with nothing
+  wrong on the screen (64 comparisons with it drawn whole). At 2.5 M/s
+  WordPad and Paint take 8 to 14 s to open.
+- **x87.** The 3D Maze (OpenGL) draws its textures with the coprocessor
+  on in the menu. Without it Windows does the sums itself: right, and far
+  slower.
+- **Keyboard and mouse**, in **the app**: a real keyboard's 95 characters,
+  held keys, arrows, Home, End, Ctrl+Esc; a mouse's movement, double and
+  right clicks, dragging a window. No wheel: Windows 95 has none for this mouse.
+- **16 colours, 640x480**: Windows 95 has no driver of its own for this
+  VGA's other modes, so what asks for 256 colours (Hover!, on the CD) says
+  so and closes.
+- **MIDI in time.** Windows sets the timer to 0.86 ms for it. On the board
+  the sound's turn alone takes 1.45 ms, and the ticks that came due in one
+  turn were given as one: `BACH.MID` went at 69 % of its speed, and at 80 to
+  88 % with shorter turns. Now, while the timer is that quick, the late ones
+  are given afterwards, one at a time and never one inside another. On the
+  Mac with the board's costs (`pchost -r 1.44 -e`, which gave 84 % before)
+  it goes at 100 %, also at 1.0, and each note within 10 ms of the beat. Not
+  so the first 2 to 4 s, while the player opens: notes wait up to a second
+  and then come together. **On the board** (`424abcf4`) it goes at 97 to 98 %:
+  1165 ticks due a second, 1118 to 1132 given, 31 to 47 lost; core 0 at 88 %.
+- **Installed whole** (2026-12-24), twice on the Mac at 2 and 2.3 M
+  instructions/s, from the CD to the desktop: 16,300 M instructions of copy,
+  over two hours of the PC. With the sound card's box marked in the installer
+  Windows has sound from its first start.
+- **And once in the app**, in the simulator, with the guide alone and only a
+  finger, from an empty disk to the desktop, shut down and on again.
+- **And once on the board** (2026-12-25, `850ffabb`, 8 MB, a 500 MB disk, OSR
+  2.5), by its user with the guide, no cuts and no errors in the log: 18 min up
+  to the copy, with the time to answer and type the key; 72 min of copy, 67 MB
+  read and 80 written, at 3.7 M instructions/s; 14 and a half to the time zone;
+  under 5 more to the desktop, with sound. 1 h 50 min in all. The copy isn't
+  even: 15 % in 2 min, 33 % at 18, 80 % at 46, 98 % at 69.
+- **Cut while it copies**, at some 40 and 80 % of it: the installer starts from
+  the CD again, repairs the disk, offers its Safe Recovery, asks for the key
+  once more and copies again (all of it, and 78 %). Both end in the desktop,
+  with sound.
+- **Not tried**: a cut during the first start; a cut on the board; and
+  `cdsetup.img`, for a CD that doesn't boot, past the licence.
+- **The installer's hang**: seen three times on the Mac, at "Preparing
+  Directory", at "Preparing to copy files" and at 23 % of the copy. In the
+  first the cause was seen: an interrupt between `pop ss` and `mov sp` in the
+  CD's DOS driver, which a real processor doesn't take, and the stack wrote
+  over the driver (below, `fast/fast.h`). `STACKS.COM` tries it.
 
 Nothing of Windows goes in git or in the Store, and an installed disk has its
 owner's product key inside.
@@ -175,6 +287,18 @@ owner's product key inside.
   clears the screen and then loads them, and a picture taken in between, by
   the other thread, kept rows of spaces drawn as the graphics that were
   there: seen on the board on leaving `VIDEO.COM`.
+- `pc.c`, `vga.c`: a mark for each write to the video card, and for the 4 KB
+  of its memory written, so that what is still isn't compared.
+- `fast/fast.h`: emptying the TLB goes through the parts of it in use.
+- `fast/fast.h`, `fast/fast_ops.h`: no interrupt between a load of SS and the
+  next instruction, also when the turn's steps ran out in the block before;
+  and STI no longer counts instructions that weren't run.
+- `i8254.c`: a quick timer's late ticks are kept, up to 8, and given one by
+  one.
+- `sb16.c`: it reads ahead 30 ms, or a quarter of the DMA buffer, and not 2
+  to 8 KB: at 11 kHz that was 186 ms, more than Windows 95's driver has
+  written, and pieces came twice or not at all. The change to 44,100 Hz
+  goes by straight lines and keeps its place between calls.
 - `fast/fast_pd.h`: a flag that outlived the PC is now put back.
 - `ne2000.c` is out: no network card, which Windows 95 crashes with.
 - Numbers in `double` and what else the firmware's table lacks are in
@@ -197,9 +321,13 @@ Some 20 s:
   bits by DMA, each at its pitch;
 - `VIDEO.COM`: modes 13h and 12h, and VESA's 640x480 with 256 colours and
   with 16 bits, every pixel as it should be;
-- `FONT.COM`: a letter drawn otherwise shows, with the text unchanged.
+- `FONT.COM`: a letter drawn otherwise shows, with the text unchanged;
+- `STACKS.COM`: from one stack to another under a timer of 0.1 ms, and no
+  interrupt finds SS of one and SP of the other.
 
-On 2026-12-22, all right.
+On 2026-12-24, all right. Windows 95 besides, by hand: 97 comparisons of its
+screen against one drawn whole, from the start-up to its menu, the mouse and
+Notepad, no pixel wrong.
 
 In the app, in the simulator: FreeDOS typed at from the keyboard on the
 screen; EDIT with the touchpad (moving, a click) and with a gamepad as
@@ -207,21 +335,22 @@ keys; the same hard disk formatted and filled, the app closed at the end of
 it, and the disk whole; floppies changed from the menu; the four graphics
 modes; upright and on its side; an empty disk made; opening and closing.
 
-On the board, Windows 95: Start, Run, Notepad, the keyboard on the screen,
-the touchpad and a Bluetooth mouse.
+On the board, Windows 95: its installation from the CD, its MIDI, Start, Run,
+Notepad, the keyboard on the screen, the touchpad and a Bluetooth mouse.
 
-**Not tried**: Windows' heavier programs, its sound and its own CD
-driver anywhere (its installer read the CD through DOS's); a USB or
-Bluetooth keyboard, a USB mouse; the sound as the app plays it (on the Mac it
-was measured in the PC's output); a second hard disk; the x87 with a real
-program.
+**Not tried on the board**: Windows' CD driver once installed and its heavier
+programs; a USB or Bluetooth keyboard, a USB mouse. **Nowhere**: a second
+hard disk with Windows. In the app in the simulator, `VIDEO.COM` ten times:
+the text after it clean each time.
 
 `tools/pchost.c` is the PC on the Mac with no app, by commands
 (`make -C apps/pc386/tools O=<folder> pc`); with `L<fifo>` it takes them from a
 FIFO while the PC runs, to install a system screen by screen. A `P` there keeps the
 PC as it is, first disk included, and goes on in a child: when that one ends, the
 next line starts another from the same point (with `-r`, instruction by
-instruction the same).
+instruction the same). `c` compares what is on the screen with a picture drawn
+whole. As RISC-V (`rv-pc` under `tools/rv32`), `p<name>` says which functions
+the cycles went to since the last one.
 
 ## The BIOS
 

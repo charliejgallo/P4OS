@@ -40,6 +40,7 @@ int _gettimeofday_r(struct _reent *r, struct timeval *t, void *z) { (void)r; (vo
 void _exit(int c) { ec(2, (uint32_t)c, 0, 0); for (;;) {} }
 int clock_gettime(clockid_t c, struct timespec *t) { (void)c; uint64_t u = rv_cycles() / 360; t->tv_sec = (time_t)(u / 1000000); t->tv_nsec = (long)(u % 1000000) * 1000; return 0; }
 clock_t clock(void) { return (clock_t)(rv_cycles() / 360 * CLOCKS_PER_SEC / 1000000); }
-int nanosleep(const struct timespec *a, struct timespec *b) { (void)a; (void)b; return 0; }
+int nanosleep(const struct timespec *a, struct timespec *b) { (void)b; ec(10, (uint32_t)(a->tv_sec * 1000000 + a->tv_nsec / 1000), 0, 0); return 0; }
+void rv_report(const char *name) { ec(12, (uint32_t)name, 0, 0); }
 struct _reent *__getreent(void) { return _GLOBAL_REENT; }
 int fsync(int fd) { (void)fd; return 0; }

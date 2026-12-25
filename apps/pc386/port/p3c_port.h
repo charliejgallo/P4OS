@@ -179,6 +179,15 @@ int    p3c_rand(void);
 
 /* ---- how the core is built */
 #define BPP 16                          /* RGB565, the panel's */
+extern volatile uint8_t p3c_vga_touched;        /* p3c_draw(): is it worth looking? */
+#define VGA_TOUCHED() __atomic_store_n(&p3c_vga_touched, 1, __ATOMIC_RELEASE)
+/* the 4 KB pieces of the video memory written since they were last drawn:
+ * set after the write, asked for before the drawing */
+#define VGA_DIRTY_N 256
+extern volatile uint8_t p3c_vga_dirty[VGA_DIRTY_N];
+#define VGA_DIRTY(a) __atomic_store_n(&p3c_vga_dirty[(a) >> 12 & (VGA_DIRTY_N - 1)], 1, __ATOMIC_RELEASE)
+bool p3c_vga_dirty_take(uint8_t *to);           /* false: all of it, whatever they say */
+#define VGA_DIRTY_TAKE(to) p3c_vga_dirty_take(to)
 #define VGA_STORE_CHANGED               /* the 16-colour modes: only what changed is stored */
 #define I386_ENABLE_FPU
 #define USE_FMOPL
@@ -188,4 +197,7 @@ extern size_t p3c_pd_size;              /* their memory, set before the PC goes 
 #define FAST_PD_SIZE p3c_pd_size
 #ifndef PC_STEP_COUNT
 #define P3C_STEP 2048
+#endif
+#ifndef P3C_STEP_FAST
+#define P3C_STEP_FAST 512              /* while the guest's timer is a quick one */
 #endif

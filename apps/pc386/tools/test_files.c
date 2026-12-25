@@ -1,7 +1,8 @@
 /*
  * P4OS - PC 386: the disks' files (port/p3c_plat.c) against a copy in
  * memory: reads and writes of all sizes, in order and at random, with the
- * gathered writes flushed at odd moments; then what is on the disk.
+ * gathered writes flushed at odd moments; then what is on the disk. And
+ * the empty disks of the menu, that they are well formatted.
  *
  *   cc -O2 -w tools/test_files.c port/p3c_plat.c -o t && ./t <a scratch file>
  */
@@ -34,9 +35,46 @@ void p3c_hook_debug(int c) { (void)c; }
 static uint8_t ref[KB * 1024], buf[300 * 1024], back[KB * 1024];
 static int bad(const char *w, int i) { printf("FAIL %s (step %d)\n", w, i); return 1; }
 
+static uint32_t get(const uint8_t *b, int n) { uint32_t v = 0; while (n--) v = v << 8 | b[n]; return v; }
+
+/* the disks of the menu come formatted: a partition inside the disk, a FAT
+ * that has room for every cluster, and nothing in FATs and root */
+static int formatted(const char *p, uint32_t kb)
+{
+    uint8_t *b = back;
+    unlink(p);
+    if (p3c_make_disk(p, kb)) return bad("making a disk of these KB", (int)kb);
+    int fd = open(p, O_RDONLY);
+    size_t got = (size_t)read(fd, b, sizeof back);
+    bool size = lseek(fd, 0, SEEK_END) == (off_t)kb * 1024;
+    close(fd);
+    unlink(p);
+    if (!size || got < 1440 * 1024) return bad("the size of a disk", (int)kb);
+    uint32_t n = kb * 2;
+    if (kb != 1440) {
+        uint8_t *e = b + 446;
+        n = get(e + 12, 4);
+        if (get(b + 510, 2) != 0xaa55 || e[0] != 0x80 || get(e + 8, 4) != 63 || 63 + n > kb * 2 || n < kb * 2 - 63 - 1008 ||
+            e[4] != (n + 63 > 1024 * 1008 ? 0x0e : n < 65536 ? 4 : 6)) return bad("the partition", (int)kb);
+        b += 63 * 512;
+    }
+    uint32_t fs = get(b + 22, 2), root = get(b + 17, 2) / 16, first = 1 + 2 * fs + root;
+    uint32_t cl = (n - first) / b[13], all = get(b + 19, 2) ? get(b + 19, 2) : get(b + 32, 4);
+    bool f12 = kb == 1440;
+    if (get(b + 510, 2) != 0xaa55 || get(b + 11, 2) != 512 || all != n || (f12 ? cl >= 4085 : cl < 4085 || cl >= 65525) ||
+        fs * 512 < (f12 ? (cl + 2) * 3 / 2 : (cl + 2) * 2)) return bad("the volume", (int)kb);
+    for (uint32_t i = 512; i < first * 512; i++) {
+        uint32_t k = (i - 512) % (fs * 512);
+        if (i < (1 + 2 * fs) * 512 && k < 4 ? b[i] != (k == 0 ? b[21] : k == 3 && f12 ? 0 : 0xff) : b[i] != 0) return bad("an empty FAT", (int)kb);
+    }
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     const char *p = argc > 1 ? argv[1] : "t.img";
+    static const uint32_t MADE[] = { 1440, 50 * 1024, 120 * 1024, 250 * 1024, 500 * 1024, 1000 * 1024, 1024 * 1024 };
+    for (size_t i = 0; i < sizeof MADE / sizeof MADE[0]; i++) if (formatted(p, MADE[i])) return 1;
     unlink(p);
     const char *e = p3c_make_disk(p, KB);
     if (e) { printf("FAIL make: %s\n", e); return 1; }

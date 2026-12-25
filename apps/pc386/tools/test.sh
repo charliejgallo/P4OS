@@ -3,7 +3,8 @@
 #   the 32-bit guest on the PC as the Mac builds it, and as RISC-V code (if
 #   ESP-IDF's compiler is there); the disks' files; the maths; and FreeDOS
 #   (apps/dos/freedos) booted from floppies made here: it formats and fills a
-#   hard disk, plays SOUND.COM, shows VIDEO.COM and FONT.COM. The PC of those goes by the
+#   hard disk, plays SOUND.COM, shows VIDEO.COM and FONT.COM, and STACKS.COM
+#   changes stacks under a fast timer. The PC of those goes by the
 #   Mac's clock: some 20 s.
 D=$(cd "$(dirname "$0")/.." && pwd)
 O=${1:-${TMPDIR:-/tmp}/pc386}
@@ -19,7 +20,7 @@ rm -f "$O"/g_*.txt "$O"/v?.bmp "$O/hd.img" "$O/snd.wav"
 
 python3 "$T/test_disk.py" make "$O/hd.img" "$O/hd.bat" &&
 python3 "$T/mkfloppy.py" "$O/hd_a.img" AUTOEXEC.BAT="$O/hd.bat" "$B/FORMAT.EXE" "$B/EDIT.EXE" "$B/EDIT.HLP" "$B/MEM.EXE" || exit 1
-for x in SOUND VIDEO FONT; do
+for x in SOUND VIDEO FONT STACKS; do
     printf '@ECHO OFF\r\n%s\r\n' $x > "$O/$x.bat"
     python3 "$T/mkfloppy.py" "$O/$x.img" AUTOEXEC.BAT="$O/$x.bat" "$T/$x.COM" || exit 1
 done
@@ -36,7 +37,8 @@ $PC -a "$O/hd_a.img" -c "$O/hd.img" 'w(YES/NO)?' 'tYES\n' wFINISHED v > "$O/hd.t
 $PC -A -a "$O/SOUND.img" -w "$O/snd.wav" wSABWOK > "$O/snd.txt" 2>&1 & b=$!
 $PC -a "$O/VIDEO.img" f5000 "s$O/v1.bmp" 't ' f1500 "s$O/v2.bmp" 't ' f1500 "s$O/v3.bmp" 't ' f1500 "s$O/v4.bmp" > "$O/vid.txt" 2>&1 & c=$!
 $PC -a "$O/FONT.img" f6000 c 't ' f500 c > "$O/font.txt" 2>&1 & d=$!
-wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1
+$PC -r 2 -a "$O/STACKS.img" wSTACKS f200 v > "$O/stacks.txt" 2>&1 & e=$!
+wait $a || bad=1; wait $b || bad=1; wait $c || bad=1; wait $d || bad=1; wait $e || bad=1
 
 for f in g_mac g_rv; do
     [ -f "$O/$f.txt" ] || continue
@@ -49,6 +51,8 @@ echo "FreeDOS, a hard disk: $(python3 "$T/test_disk.py" check "$O/hd.img" 2>&1 |
 echo "FreeDOS, the sound: $(python3 "$T/test_sound.py" "$O/snd.wav" 2>&1 | tail -1)" | tee "$O/r2.txt"
 python3 "$T/test_video.py" "$O"/v1.bmp "$O"/v2.bmp "$O"/v3.bmp "$O"/v4.bmp 2>&1 | tee "$O/r3.txt"
 echo "FreeDOS, other letters: $(grep compared "$O/font.txt" | tail -1)"
+echo "FreeDOS, an interrupt between SS and SP: $(grep -a "^STACKS" "$O/stacks.txt" | tail -1)"
+grep -qa "^STACKS OK" "$O/stacks.txt" || bad=1
 [ "$(cat "$O"/r?.txt | grep -c "ok")" = 6 ] || bad=1
 [ $bad = 0 ] && echo "all ok" || echo "FAILED"
 exit $bad

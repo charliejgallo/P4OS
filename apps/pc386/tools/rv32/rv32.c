@@ -11,7 +11,8 @@
  * It isn't the chip: cycles are an estimate (what each thing costs is in
  * C_*, set so that the DOS app's 8086 gives what the board measured).
  * ECALLs: a7 = 1 write(1, a0, a1), 2 the end, 3 the instructions so far
- * (a0, a1), 4 the estimated cycles, 5 open(a0, a1), 6 read, 7 lseek, 8 close, 9 write to a file.
+ * (a0, a1), 4 the estimated cycles and the time asleep, 10 sleep a0 microseconds,
+ * 12 where the cycles since the last 12 went, by function, under the name a0; 5 open(a0, a1), 6 read, 7 lseek, 8 close, 9 write to a file.
  */
 #include <fcntl.h>
 #include <math.h>
@@ -37,6 +38,9 @@ static uint32_t *D;                     /* the instructions, expanded; 0: not se
 static uint8_t *L;                      /* their length */
 static uint64_t n_ins, n_l1i, n_l1d, n_l2, n_br, n_bad, n_load, n_use;
 static double extra;
+static uint64_t slept;                  /* cycles */
+static float *P;                        /* the cycles by address, since the last report */
+#define NOW() ((double)n_ins + (double)n_use + extra)
 
 static void die(const char *s) { fprintf(stderr, "rv32: %s at %08x after %llu\n", s, pc, (unsigned long long)n_ins); exit(3); }
 
@@ -58,6 +62,52 @@ static uint32_t li = ~0u, ld1 = ~0u;
 static void miss(uint32_t a) { if (look(&c2, a)) extra += C_L2; else { extra += C_L2 + C_PSRAM; n_l2++; } }
 static inline void fetch(uint32_t a) { if (a >> 6 != li) { li = a >> 6; if (!look(&ci, a)) { n_l1i++; miss(a); } } }
 static inline void data(uint32_t a) { if (a >> 6 != ld1) { ld1 = a >> 6; if (!look(&cd, a)) { n_l1d++; miss(a); } } }
+
+/* ---- where they go */
+struct sym { uint32_t a; const char *s; double c; };
+static struct sym *Y;
+static int n_sym;
+static int by_a(const void *a, const void *b) { uint32_t i = ((const struct sym *)a)->a, j = ((const struct sym *)b)->a; return i < j ? -1 : i > j; }
+static int by_c(const void *a, const void *b) { double i = ((const struct sym *)a)->c, j = ((const struct sym *)b)->c; return i > j ? -1 : i < j; }
+static void symbols(int fd, uint32_t so, int sn)
+{
+    for (int i = 0; i < sn; i++) {
+        uint32_t h[10], g[10];
+        pread(fd, h, 40, so + i * 40);
+        if (h[1] != 2) continue;
+        pread(fd, g, 40, so + h[6] * 40);
+        uint32_t *t = malloc(h[5]);
+        char *n = malloc(g[5]);
+        pread(fd, t, h[5], h[4]);
+        pread(fd, n, g[5], g[4]);
+        Y = calloc(h[5] / 16 + 1, sizeof *Y);
+        for (uint32_t *q = t; q < t + h[5] / 4; q += 4)
+            if ((q[3] & 15) == 2 && q[2]) Y[n_sym++] = (struct sym){ q[1], n + q[0], 0 };
+        free(t);
+    }
+    qsort(Y, (size_t)n_sym, sizeof *Y, by_a);
+}
+static void report(const char *name)
+{
+    static double c0;
+    static uint64_t sl0, l20, i0, d0;
+    double all = NOW() - c0, wall = all + (double)(slept - sl0);
+    printf("== %s: %.1f M cycles in %.2f s, %.1f%% of the core; %llu lines of PSRAM, %llu L1 code, %llu L1 data\n", name, all / 1e6,
+           wall / 360e6, 100 * all / wall, (unsigned long long)(n_l2 - l20), (unsigned long long)(n_l1i - i0), (unsigned long long)(n_l1d - d0));
+    c0 = NOW(); sl0 = slept; l20 = n_l2; i0 = n_l1i; d0 = n_l1d;
+    struct sym *z = malloc((size_t)(n_sym + 1) * sizeof *z);
+    memcpy(z, Y, (size_t)n_sym * sizeof *z);
+    for (uint32_t i = 0, k = 0; i < SIZE / 2; i++) {
+        if (!P[i]) continue;
+        while ((int)k + 1 < n_sym && z[k + 1].a <= BASE + i * 2) k++;
+        z[k].c += P[i];
+        P[i] = 0;
+    }
+    qsort(z, (size_t)n_sym, sizeof *z, by_c);
+    for (int i = 0; i < 30 && i < n_sym; i++) printf("  %5.1f%% %9.2f M  %s\n", 100 * z[i].c / all, z[i].c / 1e6, z[i].s);
+    free(z);
+    fflush(stdout);
+}
 
 /* predictors: gshare for the branches, last target for JALR, a return stack */
 static uint8_t bht[4096];
@@ -141,7 +191,8 @@ static float rnd(float v, int rm) { return rm == 1 ? truncf(v) : rm == 2 ? floor
 
 static void run(void)
 {
-    uint32_t last_rd = 0;
+    uint32_t last_rd = 0, last_k = 0;
+    double at_ = 0;
     for (;;) {
         uint32_t k = (pc - BASE) >> 1;
         if (k >= SIZE / 2) die("jump outside");
@@ -154,6 +205,7 @@ static void run(void)
         }
         uint32_t nx = pc + L[k], rd = i >> 7 & 31, f3 = i >> 12 & 7, a = x[i >> 15 & 31], b = x[i >> 20 & 31], v;
         int32_t im = (int32_t)i >> 20;
+        { double c = NOW(); P[last_k] += (float)(c - at_); at_ = c; last_k = k; }
         n_ins++;
         if (last_rd) {                  /* the result of a load, used by the next one */
             uint32_t op = i & 0x7f;
@@ -291,12 +343,14 @@ static void run(void)
             case 1: fwrite(at(x[10], x[11]), 1, x[11], stdout); fflush(stdout); break;
             case 2: return;
             case 3: x[10] = (uint32_t)n_ins; x[11] = (uint32_t)(n_ins >> 32); break;
-            case 4: { uint64_t c = n_ins + n_use + (uint64_t)extra; x[10] = (uint32_t)c; x[11] = (uint32_t)(c >> 32); break; }
+            case 4: { uint64_t c = n_ins + n_use + (uint64_t)extra + slept; x[10] = (uint32_t)c; x[11] = (uint32_t)(c >> 32); break; }
             case 5: x[10] = (uint32_t)open((char *)at(x[10], 1), x[11] ? O_RDWR : O_RDONLY); break;
             case 6: x[10] = (uint32_t)read((int)x[10], at(x[11], x[12]), x[12]); break;
             case 7: x[10] = (uint32_t)lseek((int)x[10], (int32_t)x[11], (int)x[12]); break;
             case 8: x[10] = (uint32_t)close((int)x[10]); break;
             case 9: x[10] = (uint32_t)write((int)x[10], at(x[11], x[12]), x[12]); break;
+            case 10: slept += (uint64_t)x[10] * 360; break;
+            case 12: report((char *)at(x[10], 1)); break;
             default: die("unknown ECALL");
             }
             pc = nx;
@@ -316,6 +370,8 @@ int main(int argc, char **argv)
     M = calloc(1, SIZE + 16);
     D = calloc(SIZE / 2, 4);
     L = calloc(SIZE / 2, 1);
+    P = calloc(SIZE / 2, sizeof *P);
+    symbols(fd, *(uint32_t *)(h + 32), *(uint16_t *)(h + 48));
     uint32_t po = *(uint32_t *)(h + 28), n = *(uint16_t *)(h + 44);
     for (uint32_t i = 0; i < n; i++) {
         uint32_t *p = (uint32_t *)(h + po + i * 32);

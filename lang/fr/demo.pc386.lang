@@ -150,7 +150,7 @@ Crear un disco vacío	Créer un disque vide
 Creando el disco...	Création du disque...
 
 #: apps/pc386/main/p3_menu.c:363
-Queda puesto en su unidad. Hay que darle formato desde la PC (FDISK y FORMAT, o el instalador de Windows).	Il reste dans son lecteur. Il faut le formater depuis le PC (FDISK et FORMAT, ou l'installateur de Windows).
+Queda puesto en su unidad y con formato: listo para guardar archivos o instalar un sistema.	Il reste dans son lecteur, déjà formaté : prêt à garder des fichiers ou à installer un système.
 
 #: apps/pc386/main/p3_menu.c:370
 Siempre	Toujours
@@ -231,7 +231,7 @@ Controles	Contrôles
 No se pudo crear el disco:	Impossible de créer le disque :
 
 #: apps/pc386/main/p3_run.c:114
-No hay discos: poné una imagen en la carpeta pc386 de la tarjeta (.img o .iso) y elegila en el menú.	Il n'y a pas de disque : mets une image dans le dossier pc386 de la carte SD (.img ou .iso) et choisis-la dans le menu.
+No hay ningún disco puesto: elegí uno en el menú. Los tuyos (.img o .iso) van en la carpeta pc386 de la tarjeta.	Aucun disque n'est mis : choisis-en un dans le menu. Les tiens (.img ou .iso) vont dans le dossier pc386 de la carte SD.
 
 #: apps/pc386/main/p3_run.c:132
 Falta memoria: cerrá otras apps y probá de nuevo.	Pas assez de mémoire : ferme d'autres apps et réessaie.
@@ -244,3 +244,8 @@ La PC se colgó:	Le PC a planté :
 
 #: apps/pc386/main/p3_run.c:336
 Otra app está usando el procesador	Une autre app utilise le processeur
+Instalar Windows 95	Installer Windows 95
+Con tu propio CD y su clave: creá un disco de 500 MB, poné la imagen del CD (.iso) en la unidad CD y elegí Apagar y prender. La guía, paso a paso:	Avec ton propre CD et sa clé : crée un disque de 500 Mo, mets l'image du CD (.iso) dans le lecteur CD, puis choisis « Éteindre et rallumer ». Le guide, pas à pas :
+
+#: apps/pc386/main/p3_menu.c:370
+apps/pc386/WINDOWS95.es.md	apps/pc386/WINDOWS95.md

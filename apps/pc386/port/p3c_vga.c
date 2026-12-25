@@ -4,6 +4,17 @@
 #define abort() ((void)0)               /* it draws in another thread: an odd depth is no picture */
 #pragma GCC optimize("O2")
 #include "p3c.h"
+volatile uint8_t p3c_vga_touched, p3c_vga_dirty[VGA_DIRTY_N];
+bool p3c_vga_all;
+bool p3c_vga_dirty_take(uint8_t *to)
+{
+    for (int i = 0; i < VGA_DIRTY_N; i++) {
+        to[i] = p3c_vga_dirty[i];
+        if (to[i]) p3c_vga_dirty[i] = 0;
+    }
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    return !p3c_vga_all;
+}
 #define VGA_CAPS_W P3C_MAX_W            /* what the BIOS's VESA modes are cut to */
 #define VGA_CAPS_H P3C_MAX_H
 #include "../core/vga.c"
@@ -29,6 +40,9 @@ bool p3c_vga_size(VGAState *s, int *w, int *h)
     *h = H > P3C_MAX_H ? P3C_MAX_H : H;
     return true;
 }
+/* graphics out of the memory at A0000h: nothing on it moves by itself, as
+ * the text's cursor does */
+bool p3c_vga_graphics(VGAState *s) { return (s->ar_index & 0x20) && (s->gr[0x06] & 1); }
 /* where to draw, and how big: another size is all drawn again */
 void p3c_vga_fb(VGAState *s, uint8_t *data, int w, int h)
 {
@@ -40,6 +54,7 @@ void p3c_vga_fb(VGAState *s, uint8_t *data, int w, int h)
     f->stride = w * (BPP / 8);
     s->last_gw = 0;
     s->last_text_w1 = 0;
+    p3c_vga_touched = 1;
     vga_clear_screen(s);
 }
 bool p3c_vga_sane(VGAState *s)

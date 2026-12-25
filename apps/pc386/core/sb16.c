@@ -130,6 +130,8 @@ struct SB16State {
     int audio_free;
     uint8_t audio_buf[AUDIO_BUF_LEN];
     unsigned int audio_p, audio_q;
+    uint32_t audio_fr;      /* P4OS: how far between two samples, in 65536ths */
+    int audio_was;          /* P4OS: the format and rate of what is in the buffer */
     void *voice;
     int active_out;
 
@@ -1176,6 +1178,8 @@ uint32_t sb16_mixer_read(void *opaque, uint32_t nport)
     return s->mixer_regs[s->mixer_nreg];
 }
 
+static inline int sb16_kind(const SB16State *s) { return s->freq * 16 + s->fmt * 2 + !!s->fmt_stereo; }
+
 static int write_audio (SB16State *s, int nchan, int dma_pos,
                         int dma_len, int len)
 {
@@ -1187,16 +1191,25 @@ static int write_audio (SB16State *s, int nchan, int dma_pos,
     temp = len;
     net = 0;
 
+    /* P4OS: how much to take ahead goes by time: 30 ms, or a quarter of the
+     * DMA buffer if that is less, but never under 14 (the PC is heard by tens).
+     * By bytes it was 186 ms of 8 bits at 11 kHz: more than Windows 95's driver
+     * has written, and it played pieces twice and skipped others. */
+    int frame = (s->fmt >= 2 ? 2 : 1) << !!s->fmt_stereo;
+    int ms14 = s->freq * 14 / 1000 * frame, ms30 = s->freq * 30 / 1000 * frame;
+    int ahead = dma_len / 4 > ms30 ? ms30 : dma_len / 4 < ms14 ? ms14 : dma_len / 4 & ~(frame - 1);
+    if (s->audio_was != sb16_kind(s)) {
+        s->audio_was = sb16_kind(s);
+        s->audio_p = s->audio_q = 0;
+        s->audio_fr = 0;
+    }
+
     while (temp) {
         int left = dma_len - dma_pos;
         int copied;
         size_t to_copy;
 
-        unsigned int limit = AUDIO_BUF_LIMIT;
-        if (s->freq >= 44100 && s->fmt >= 2)
-            limit = AUDIO_BUF_LIMIT_HIGH;
-        else if (s->freq < 22050 || s->fmt < 2)
-            limit = AUDIO_BUF_LIMIT_LOW;
+        unsigned int limit = ahead > AUDIO_BUF_LEN ? AUDIO_BUF_LEN : ahead;
         unsigned int len = limit - (s->audio_q - s->audio_p);
         if (len > AUDIO_BUF_LEN)
             len = 0;
@@ -1305,245 +1318,69 @@ static int SB_read_DMA (void *opaque, int nchan, int dma_pos, int dma_len)
     return dma_pos;
 }
 
-static void approx_frac(int *pn, int *pd)
+/* P4OS: one frame of the buffer, as 16 bits with sign */
+static inline int sb16_at(const SB16State *s, unsigned int p)
 {
-    int limit = 8;
-    int h0 = 0, h1 = 1;
-    int k0 = 1, k1 = 0;
-
-    int r = *pn, s = *pd;
-    int a, h2, k2;
-
-    while (s != 0) {
-        a = r / s;
-        int next_s = r % s;
-        r = s;
-        s = next_s;
-
-        h2 = a * h1 + h0;
-        k2 = a * k1 + k0;
-
-        if (k2 > limit) {
-            break;
-        }
-
-        h0 = h1; h1 = h2;
-        k0 = k1; k1 = k2;
+    if (s->fmt < 2) {
+        int v = s->audio_buf[p % AUDIO_BUF_LEN];
+        return (s->fmt == AUDIO_FORMAT_U8 ? v - 128 : (int8_t) v) * 256;
     }
-
-    *pn = h1;
-    *pd = k1;
+    int v = s->audio_buf[p % AUDIO_BUF_LEN] | s->audio_buf[(p + 1) % AUDIO_BUF_LEN] << 8;
+    return s->fmt == AUDIO_FORMAT_U16 ? v - 32768 : (int16_t) v;
 }
 
-static int resample_s16m(int16_t *out, int olen, int os,
-                         int16_t *in, int ip, int ilen, int itlen, int is)
-{
-    approx_frac(&os, &is);
-    int uc = os;
-    int dc = is;
-    int i = 0;
-    int j = 0;
-    while (i < ilen && j + 1 < olen) {
-        dc--;
-        if (dc == 0) {
-            dc = is;
-            out[j + 1] = out[j] = in[(ip + i) % itlen];
-            j += 2;
-        }
-        uc--;
-        if (uc == 0) {
-            uc = os;
-            i++;
-        }
-    }
-    return i;
-}
-
-static int resample_s16s(int16_t *out, int olen, int os,
-                         int16_t *in, int ip, int ilen, int itlen, int is)
-{
-    approx_frac(&os, &is);
-    int uc = os;
-    int dc = is;
-    int i = 0;
-    int j = 0;
-    while (i + 1 < ilen && j + 1 < olen) {
-        dc--;
-        if (dc == 0) {
-            dc = is;
-            out[j] = in[(ip + i) % itlen];
-            out[j + 1] = in[(ip + i + 1) % itlen];
-            j += 2;
-        }
-        uc--;
-        if (uc == 0) {
-            uc = os;
-            i += 2;
-        }
-    }
-    return i;
-}
-
-static int resample_u16m(int16_t *out, int olen, int os,
-                         int16_t *in, int ip, int ilen, int itlen, int is)
-{
-    approx_frac(&os, &is);
-    int uc = os;
-    int dc = is;
-    int i = 0;
-    int j = 0;
-    while (i < ilen && j + 1 < olen) {
-        dc--;
-        if (dc == 0) {
-            dc = is;
-            out[j + 1] = out[j] = in[(ip + i) % itlen] - 32768;
-            j += 2;
-        }
-        uc--;
-        if (uc == 0) {
-            uc = os;
-            i++;
-        }
-    }
-    return i;
-}
-
-static int resample_u16s(int16_t *out, int olen, int os,
-                         int16_t *in, int ip, int ilen, int itlen, int is)
-{
-    approx_frac(&os, &is);
-    int uc = os;
-    int dc = is;
-    int i = 0;
-    int j = 0;
-    while (i + 1 < ilen && j + 1 < olen) {
-        dc--;
-        if (dc == 0) {
-            dc = is;
-            out[j] = in[(ip + i) % itlen] - 32768;
-            out[j + 1] = in[(ip + i + 1) % itlen] - 32768;
-            j += 2;
-        }
-        uc--;
-        if (uc == 0) {
-            uc = os;
-            i += 2;
-        }
-    }
-    return i;
-}
-
-static int resample_u8m(int16_t *out, int olen, int os,
-                        uint8_t *in, int ip, int ilen, int itlen, int is)
-{
-    approx_frac(&os, &is);
-    int uc = os;
-    int dc = is;
-    int i = 0;
-    int j = 0;
-    while (i < ilen && j + 1 < olen) {
-        dc--;
-        if (dc == 0) {
-            dc = is;
-            int8_t d = in[(ip + i) % itlen] - 128;
-            out[j] = d << 8;
-            out[j + 1] = out[j];
-            j += 2;
-        }
-        uc--;
-        if (uc == 0) {
-            uc = os;
-            i++;
-        }
-    }
-    return i;
-}
-
-static int resample_u8s(int16_t *out, int olen, int os,
-                        uint8_t *in, int ip, int ilen, int itlen, int is)
-{
-    approx_frac(&os, &is);
-    int uc = os;
-    int dc = is;
-    int i = 0;
-    int j = 0;
-    while (i + 1 < ilen && j + 1 < olen) {
-        dc--;
-        if (dc == 0) {
-            dc = is;
-            int8_t d;
-            d = in[(ip + i) % itlen] - 128;
-            out[j] = d << 8;
-            d = in[(ip + i + 1) % itlen] - 128;
-            out[j + 1] = d << 8;
-            j += 2;
-        }
-        uc--;
-        if (uc == 0) {
-            uc = os;
-            i += 2;
-        }
-    }
-    return i;
-}
-
-// XXX: There are races, but we accept them for now.
+/* P4OS: to 44100 Hz by straight lines between the samples, the place between
+ * two of them kept from one call to the next (it was taken up again at each,
+ * and a sample came out a little longer). free: bytes of 16-bit stereo */
 void sb16_audio_callback (void *opaque, uint8_t *stream, int free)
 {
     SB16State *s = opaque;
-    s->audio_free = free;
+    int16_t *out = (int16_t *) stream;
+    s->audio_free = AUDIO_BUF_LEN * 4;      /* what there is room for goes by the buffer */
 
     unsigned int len = s->audio_q - s->audio_p;
     if (len > AUDIO_BUF_LEN) {
         s->audio_p = s->audio_q;
         return;
     }
-
-    if (!s->active_out && !len) {
+    if (!len || !s->freq)
+        return;
+    if (s->audio_was != sb16_kind(s)) {     /* the end of something else */
+        s->audio_p = s->audio_q;
         return;
     }
 
-    unsigned int p = s->audio_p % AUDIO_BUF_LEN;
-
-    int i = 0;
-    switch (s->fmt) {
-    case AUDIO_FORMAT_S16:
-        if (s->fmt_stereo) {
-            i = resample_s16s((int16_t *) stream, free / 2, 44100,
-                              (int16_t *) s->audio_buf, p / 2, len / 2,
-                              AUDIO_BUF_LEN / 2, s->freq);
-        } else {
-            i = resample_s16m((int16_t *) stream, free / 2, 44100,
-                              (int16_t *) s->audio_buf, p / 2, len / 2,
-                              AUDIO_BUF_LEN / 2, s->freq);
+    const unsigned int right = !s->fmt_stereo ? 0 : s->fmt >= 2 ? 2 : 1;
+    const unsigned int frame = (s->fmt >= 2 ? 2 : 1) << !!s->fmt_stereo;
+    const uint32_t step = (uint32_t) (((uint64_t) s->freq << 16) / 44100), have = len / frame;
+    uint32_t at = s->audio_fr, i = 0, was = (uint32_t) -1;
+    int l0 = 0, l1 = 0, r0 = 0, r1 = 0;
+    for (int j = 0; j < free / 4; j++, at += step) {
+        i = at >> 16;
+        if (i + 1 >= have && (s->active_out || i >= have))
+            break;
+        if (i != was) {
+            unsigned int p = s->audio_p + i * frame, q = i + 1 < have ? p + frame : p;
+            was = i;
+            l0 = sb16_at(s, p);
+            l1 = sb16_at(s, q);
+            r0 = right ? sb16_at(s, p + right) : l0;
+            r1 = right ? sb16_at(s, q + right) : l1;
         }
-        s->audio_p = (s->audio_p + i * 2) & ~1;
-        break;
-    case AUDIO_FORMAT_U16:
-        if (s->fmt_stereo) {
-            i = resample_u16s((int16_t *) stream, free / 2, 44100,
-                              (int16_t *) s->audio_buf, p / 2, len / 2,
-                              AUDIO_BUF_LEN / 2, s->freq);
-        } else {
-            i = resample_u16m((int16_t *) stream, free / 2, 44100,
-                              (int16_t *) s->audio_buf, p / 2, len / 2,
-                              AUDIO_BUF_LEN / 2, s->freq);
-        }
-        s->audio_p = (s->audio_p + i * 2) & ~1;
-        break;
-    case AUDIO_FORMAT_U8:
-        if (s->fmt_stereo) {
-            i = resample_u8s((int16_t *) stream, free / 2, 44100,
-                             s->audio_buf, p, len, AUDIO_BUF_LEN, s->freq);
-        } else {
-            i = resample_u8m((int16_t *) stream, free / 2, 44100,
-                             s->audio_buf, p, len, AUDIO_BUF_LEN, s->freq);
-        }
-        s->audio_p += i;
-        break;
-    default:
-        dolog("bad format %d\n", s->fmt);
+        int f = (at & 0xffff) >> 2;
+        out[2 * j] = l0 + ((l1 - l0) * f >> 14);
+        out[2 * j + 1] = r0 + ((r1 - r0) * f >> 14);
     }
+    i = at >> 16;
+    if (i >= have && !s->active_out) {      /* the end: nothing left */
+        s->audio_p = s->audio_q;
+        s->audio_fr = 0;
+        return;
+    }
+    if (i > have)
+        i = have;
+    s->audio_p += i * frame;
+    s->audio_fr = at & 0xffff;
 }
 
 #if 0

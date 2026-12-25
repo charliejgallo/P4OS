@@ -12,6 +12,15 @@ static uint32_t s_ram_kb, s_vram_kb;
 static uint64_t s_instr;
 static long s_cyc;
 static bool s_idle, s_shut;
+static uint32_t s_steps, s_wakes, s_looks, s_kept, s_left;
+static uint64_t s_dev_us, s_cpu_us;
+uint32_t p3c_pit_due(PITState *s);
+uint32_t p3c_pit_period(PITState *s);
+extern uint32_t p3c_irq0_due, p3c_irq0_given, p3c_irq0_lost;
+uint32_t p3c_rtc_due(CMOS *s);
+uint32_t p3c_kbd_due(void *s);
+bool p3c_sb16_quiet(SB16State *s);
+bool p3c_cpu_waits(CPUI386 *cpu);
 static bool s_cd;
 size_t p3c_pd_size;
 
@@ -53,6 +62,9 @@ bool p3c_on(const p3c_config_t *c)
     s_instr = 0;
     s_cyc = 0;
     s_idle = s_shut = false;
+    s_steps = s_wakes = s_looks = s_kept = s_left = 0;
+    s_dev_us = s_cpu_us = 0;
+    p3c_vga_touched = 1;
     p3c_adlib_on = c->adlib;
     p3c_pd_size = (size_t)(c->blocks_kb ? c->blocks_kb : 2048) * 1024;
     s_vram_kb = c->vram_kb ? c->vram_kb : 1024;
@@ -85,6 +97,14 @@ bool p3c_on(const p3c_config_t *c)
     static const uint8_t ORDER[3][2] = { { 0x32, 0x10 }, { 0x21, 0x30 }, { 0x23, 0x10 } };
     cmos_set(s_pc->cmos, 0x3d, ORDER[c->boot > 2 ? 0 : c->boot][0]);
     cmos_set(s_pc->cmos, 0x38, ORDER[c->boot > 2 ? 0 : c->boot][1] | 1);     /* 1: any floppy boots */
+    /* The memory where every PC has said it since the AT: 640 KB, and what is
+     * over 1 MB. SeaBIOS reads another place; Windows 95's installer reads
+     * this one, found "0 bytes of memory (RAM)" and gave up. */
+    uint32_t ext = s_ram_kb > 1024 ? s_ram_kb - 1024 : 0;
+    cmos_set(s_pc->cmos, 0x15, 640 & 255);
+    cmos_set(s_pc->cmos, 0x16, 640 >> 8);
+    cmos_set(s_pc->cmos, 0x17, (uint8_t)ext);
+    cmos_set(s_pc->cmos, 0x18, (uint8_t)(ext >> 8));
     s_pc->boot_start_time = 0;
     load_bios_and_reset(s_pc);
     if (c->test) p3c_guest_load(s_pc->phys_mem);
@@ -109,8 +129,10 @@ bool p3c_step(void)
     PC *pc = s_pc;
     if (!pc || p3c_err[0]) return false;
     GUARD(return false);
+    uint64_t t0 = p3c_hook_us();
     if (pc->reset_request) {
         pc->reset_request = 0;
+        p3c_vga_touched = 1;
         load_bios_and_reset(pc);
     }
     i8254_update_irq(pc->pit);
@@ -119,8 +141,22 @@ bool p3c_step(void)
     i8257_dma_run(pc->isa_dma);
     i8257_dma_run(pc->isa_hdma);
     vga_step(pc->vga);
-    cpui386_step(pc->cpu, P3C_STEP);
+    bool was = p3c_cpu_waits(pc->cpu);
+    if (!was) {
+        uint64_t t1 = p3c_hook_us();
+        /* Windows playing MIDI wants the timer every 0.86 ms, less than a
+         * whole turn takes on the board (what is late all the same is
+         * given afterwards: i8254_update_irq()) */
+        cpui386_step(pc->cpu, p3c_pit_period(pc->pit) < 4000 ? P3C_STEP_FAST : P3C_STEP);
+        uint64_t t2 = p3c_hook_us();
+        s_dev_us += t1 - t0;
+        s_cpu_us += t2 - t1;
+    } else {
+        s_dev_us += p3c_hook_us() - t0;
+    }
     long c = cpui386_get_cycle(pc->cpu);
+    s_steps++;
+    s_wakes += s_idle && c != s_cyc;
     s_idle = c == s_cyc;
     s_instr += (uint64_t)(uint32_t)((uint32_t)c - (uint32_t)s_cyc);
     s_cyc = c;
@@ -130,6 +166,16 @@ bool p3c_step(void)
 }
 
 bool p3c_idle(void) { return s_idle; }
+int p3c_guest_waits(void) { return s_pc && p3c_cpu_waits(s_pc->cpu); }    /* for the timer */
+uint32_t p3c_rest_us(uint32_t most)
+{
+    PC *pc = s_pc;
+    if (!pc || !p3c_cpu_waits(pc->cpu) || pc->reset_request) return 0;
+    uint32_t d[3] = { p3c_pit_due(pc->pit), p3c_rtc_due(pc->cmos), p3c_kbd_due(pc->i8042) };
+    for (int i = 0; i < 3; i++)
+        if (d[i] < most) most = d[i];
+    return most;
+}
 bool p3c_was_shut(void) { return s_shut; }
 void p3c_reset(void) { if (s_pc) s_pc->reset_request = 1; }
 void p3c_pause(bool on) { p3c_clock_pause(on); }
@@ -145,6 +191,15 @@ void p3c_get_stats(p3c_stats_t *s)
     s->disk_wr = p3c_disk_wr;
     s->disk_us = p3c_disk_us;
     s->mem = p3c_mem_used();
+    s->irq0_due = p3c_irq0_due;
+    s->irq0_given = p3c_irq0_given;
+    s->irq0_lost = p3c_irq0_lost;
+    s->steps = s_steps;
+    s->wakes = s_wakes;
+    s->dev_us = s_dev_us;
+    s->cpu_us = s_cpu_us;
+    s->looks = s_looks;
+    s->looks_kept = s_kept;
 }
 
 /* ---- keys: the core takes Linux's codes, which are set 1's scancodes up
@@ -198,6 +253,10 @@ int p3c_sound(int16_t *pcm, int n)
     int loud = 0;
     if (!s_pc) return 0;
     GUARD(return 0);
+    if (!pcspk_get_active_out(s_pc->pcspk) && p3c_sb16_quiet(s_pc->sb16) && p3c_adlib_quiet(s_pc->adlib, n)) {
+        UNGUARD();
+        return -1;
+    }
     for (int o = 0; o < n;) {
         int k = n - o < 256 ? n - o : 256;
         memset(st, 0, (size_t)k * 4);
@@ -225,6 +284,18 @@ bool p3c_draw(uint16_t *fb, int w, int h, bool whole)
     PC *pc = s_pc;
     if (!pc || !p3c_vga_sane(pc->vga)) return false;
     p3c_vga_fb(pc->vga, (uint8_t *)fb, w, h);
+    s_looks++;
+    /* graphics nobody has written to since the last look are where they
+     * were: going through them is 300 KB of memory for nothing. One look in
+     * 32 goes all the same */
+    bool touched = __atomic_exchange_n(&p3c_vga_touched, 0, __ATOMIC_ACQ_REL);
+    p3c_vga_all = whole || ++s_left >= 32;
+    if (p3c_vga_all) {
+        s_left = 0;
+    } else if (!touched && p3c_vga_graphics(pc->vga)) {
+        s_kept++;
+        return false;
+    }
     vga_refresh(pc->vga, redraw, NULL, whole);
     return p3c_vga_drew();
 }

@@ -23,7 +23,12 @@ void     p3c_opl_reset(void);           /* p3c_fmopl.c */
 extern bool p3c_adlib_on;               /* p3c_adlib.c */
 void     p3c_text_put(int row, int col, uint8_t attr, const char *s);
 void     p3c_guest_load(char *mem);     /* p3c_guest.c */
+bool     p3c_adlib_quiet(void *s, int n);
+struct fm_opl_f;
+bool     p3c_opl_quiet(struct fm_opl_f *o, int n);
 struct VGAState;
+extern bool p3c_vga_all;                /* the next look goes through all the picture */
+bool     p3c_vga_graphics(struct VGAState *s);
 bool     p3c_vga_size(struct VGAState *s, int *w, int *h);
 void     p3c_vga_fb(struct VGAState *s, uint8_t *data, int w, int h);
 bool     p3c_vga_drew(void);

@@ -360,8 +360,14 @@ static void tab_disks(p3_app_t *a, p3_menu_t *m, lv_obj_t *col)
     for (size_t i = 0; i < sizeof SIZES / sizeof SIZES[0]; i++)
         chip(m, n, F_MAKE, (int)i, SIZES[i].name, false, sw);
     note(col, m->making ? _("Creando el disco...")
-                        : _("Queda puesto en su unidad. Hay que darle formato desde la PC (FDISK y FORMAT, o el "
-                            "instalador de Windows)."));
+                        : _("Queda puesto en su unidad y con formato: listo para guardar archivos o "
+                            "instalar un sistema."));
+
+    section(col, _("Instalar Windows 95"));
+    note(col, _("Con tu propio CD y su clave: creá un disco de 500 MB, poné la imagen del CD (.iso) en la unidad CD "
+                "y elegí Apagar y prender. La guía, paso a paso:"));
+    note(col, "github.com/charliejgallo/P4OS");
+    note(col, _("apps/pc386/WINDOWS95.es.md"));
 }
 
 static void tab_controls(p3_app_t *a, p3_menu_t *m, lv_obj_t *col)
@@ -674,6 +680,7 @@ void p3_menu_step(p3_app_t *a)
                 p3_cfg_t *c = &a->cfg;
                 int d = !strncmp(m->made, "disquete", 8) ? P3_D_FLOPPY : c->drive[P3_D_HD1][0] ? P3_D_HD2 : P3_D_HD1;
                 m->drive = d;
+                m->to_top = true;               /* where it says it is in, and the CD's drive */
                 snprintf(c->drive[d], sizeof c->drive[0], "%s", m->made);
                 if (d == P3_D_FLOPPY) p3_run_insert(d, m->made);
                 else m->machine_changed = true;
