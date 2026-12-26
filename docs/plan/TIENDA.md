@@ -1557,6 +1557,11 @@ proyecto).
   `CARRIED_PACKS`; discos libres, nada de Windows) y los dos de íconos con
   la PC 386, subidos a `v0.42.0`. El catálogo de la 0.42.0 pide los íconos a
   `v0.41.0`, así que reemplazarlos ahí no le cambia nada a nadie.
+- **La 0.42.1 salió el 2026-12-25** (tag `v0.42.1` en `4a5950b3`), como
+  "Windows 95 on your P4OS": 101 archivos, 686 referencias del catálogo sin
+  errores, PC 386 sola en "Nuevas". Antes de publicarla se instaló en la placa
+  el `p4os-rev1_3.bin` del borrador: confirmado a los 34 s, y Windows 95 abre
+  y se apaga bien.
 
 ## Preguntas abiertas
 

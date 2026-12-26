@@ -136,13 +136,13 @@ def icon_html(a, builtin):
 
 # Apps the page shows in a section of their own rather than in the list:
 # Hello, the example app, under "Make your own apps", and the seven old
-# computers of 0.40 with the Emulator, Linux and the Atari ST under "Old computers and
+# computers of 0.40 with the Emulator, Linux, the Atari ST and the PC 386 under "Old computers and
 # emulators". Their card stays in apps.json,
 # for those sections' buttons, and <!-- @@ICON <id> @@ --> in the page
 # draws an app's icon anywhere.
 OWN_SECTION = {"demo.hello", "demo.amiga", "demo.c64", "demo.spectrum", "demo.dos",
                "demo.scummvm", "demo.ti99", "demo.arduboy", "demo.emulador", "demo.linux",
-               "demo.atarist"}
+               "demo.atarist", "demo.pc386"}
 
 
 def apps_html(cats, apps, builtin):

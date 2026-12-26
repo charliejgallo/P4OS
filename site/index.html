@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>P4OS – an iPhone-style operating system for the ESP32-P4</title>
 <meta name="description" content="P4OS is an open-source, iPhone-style operating system for the ESP32-P4 (Waveshare ESP32-P4-WIFI6-Touch-LCD-5) and a workshop assistant: USB analyser, RTL-SDR radio, logic analyser, I2C/SPI/1-Wire tools, SWD programmer, CAN, Modbus and DMX, and an app Store with 90+ apps and games. Install it from Chrome over USB.">
-<meta name="keywords" content="P4OS, ESP32-P4, ESP32-P4 operating system, Waveshare ESP32-P4-WIFI6-Touch-LCD-5, ESP32 OS, USB analyzer, RTL-SDR, logic analyzer, I2C scanner, SWD programmer, CAN bus, Modbus, DMX, Amiga emulator, C64 emulator, ZX Spectrum emulator, FreeDOS, Windows 3.1, Linux on ESP32, RISC-V emulator, ScummVM, TI-99/4A, Arduboy, Atari ST emulator, ESP-IDF, LVGL, web installer">
+<meta name="keywords" content="P4OS, ESP32-P4, ESP32-P4 operating system, Waveshare ESP32-P4-WIFI6-Touch-LCD-5, ESP32 OS, USB analyzer, RTL-SDR, logic analyzer, I2C scanner, SWD programmer, CAN bus, Modbus, DMX, Amiga emulator, C64 emulator, ZX Spectrum emulator, FreeDOS, Windows 3.1, Windows 95 on ESP32, 486 emulator, Linux on ESP32, RISC-V emulator, ScummVM, TI-99/4A, Arduboy, Atari ST emulator, ESP-IDF, LVGL, web installer">
 <link rel="canonical" href="@@BASE@@">
 <meta name="theme-color" content="#0b0b12">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -73,8 +73,9 @@
       @@APP_COUNT@@ more from the microSD card, @@GAME_COUNT@@ of them games.</p>
     <p>Since 0.40, <a href="#retro">seven old computers</a>: an Amiga 500, a Commodore 64 and 128, a ZX
       Spectrum, a PC booting FreeDOS, ScummVM, a TI-99/4A and the Arduboy, beside an emulator of fourteen
-      consoles; and since 0.41, <a href="#linux">Linux 6.12</a> booting on an emulated RISC-V in 7 seconds. New in 0.42: kart races
-      in 3D, an agenda, a GitHub client and an <a href="#atarist">Atari ST</a>.</p>
+      consoles; and since 0.41, <a href="#linux">Linux 6.12</a> booting on an emulated RISC-V in 7 seconds. New in 0.42.1:
+      <a href="#windows95">Windows 95</a> on an emulated 486; and in 0.42, kart races in 3D, an agenda, a GitHub client
+      and an <a href="#atarist">Atari ST</a>.</p>
     <p>And a <a href="#workshop">workshop assistant</a>: a USB analyser, a software radio, a logic analyser,
       I2C, SPI and 1-Wire with 112 sensors, a programmer for other chips, CAN, Modbus and DMX, each tried on
       the bench. Open source, MIT licence.</p>
@@ -363,8 +364,9 @@
   <h2>Old computers and emulators</h2>
   <p class="intro">Since 0.40, seven machines of the eighties and nineties, each its own app in the Store,
     written or adapted for the board, beside the <strong>Emulator</strong> and its fourteen consoles, and since
-    0.41 <a href="#linux">a real Linux</a> on an emulated RISC-V, and since 0.42 <a href="#atarist">an Atari ST</a>; all <strong>played on the real board at the
-    real machine's speed</strong>.
+    0.42 <a href="#atarist">an Atari ST</a>; all <strong>played on the real board at the real machine's
+    speed</strong>. Two go further: <a href="#windows95">a PC that runs Windows 95</a>, new in 0.42.1, and
+    <a href="#linux">a real Linux</a> on an emulated RISC-V.
     They work by touch (on-screen keyboards and joysticks that can be hidden), with a USB or Bluetooth
     keyboard, mouse or gamepad, upright or lying down.</p>
   <figure class="banner"><img loading="lazy" src="img/release-0.40-retro.jpg" width="2034" height="562" alt="The seven apps side by side: the Amiga's disk list, the Commodore 128 in 80 columns, a ZX Spectrum game, a sudoku under DOS, a ScummVM adventure, the TI-99/4A and an Arduboy game"></figure>
@@ -377,6 +379,37 @@
       in the Store. The Emulator brings no game or BIOS either: its consoles play yours, and the same goes for
       Windows on the PC.</p>
   </div>
+
+  <article id="windows95" class="tool linux">
+    <div class="tool-text">
+      <div class="m-head"><!-- @@ICON demo.pc386 @@ --><h3>Windows 95 on the PC 386, since 0.42.1</h3></div>
+      <p><strong>A whole PC of the nineties</strong> emulated on the board: a 386 or a 486 with paging, a VGA with VESA
+        modes, hard disks, floppies and a CD drive from images, a Sound Blaster 16 and an AdLib. It runs
+        <strong>Windows 95</strong>, installed on the board itself from a CD, with its sound.</p>
+      <ul>
+        <li><strong>At the desktop in a little over a minute</strong>; with nothing to do, Windows leaves the board
+          at 13 % of a core.</li>
+        <li>Your finger is the mouse, or a USB or Bluetooth one; a PC keyboard on the screen, or a real one.</li>
+        <li>Empty hard disks of up to 1 GB, already formatted, from the app's menu.</li>
+        <li>To try at once, its 2 MB pack brings FreeDOS, a text editor, tests of the picture and the sound, and a CD
+          with music.</li>
+      </ul>
+      <p><strong>Installing it, step by step:</strong>
+        <a href="https://github.com/charliejgallo/P4OS/blob/main/apps/pc386/WINDOWS95.md">the guide</a>
+        (<a href="https://github.com/charliejgallo/P4OS/blob/main/apps/pc386/WINDOWS95.es.md" lang="es" hreflang="es">en
+        castellano</a>) goes from the image of your CD to the desktop. Followed on the board, it took 1 h 50 min.</p>
+      <div class="callout">
+        <p><strong>Windows does not come with P4OS</strong>: no disks, files or keys. You need your own Windows 95 CD and
+          its key. Windows is Microsoft's; the photo shows the user's own copy.</p>
+      </div>
+      <p><button type="button" class="btn small" data-open-app="demo.pc386">In the Store</button></p>
+    </div>
+    <div class="tool-shots">
+      <figure><img loading="lazy" src="img/pc386-win95-board.jpg" width="700" height="940" alt="A hand holding the board: Windows 95 with P4OS written in Paint, over the PC's keyboard"><figcaption>A photo of the board: Paint in Windows 95</figcaption></figure>
+      <figure><img loading="lazy" src="img/app-pc386-disks.png" width="720" height="1280" alt="The PC 386's menu of disks: the drives, the images on the card and which one starts first"><figcaption>Its disks</figcaption></figure>
+      <figure><img loading="lazy" src="img/land-pc386.png" width="1280" height="720" alt="FreeDOS's editor on the PC 386 lying down, with the PC's keyboard"><figcaption>Lying down, with FreeDOS</figcaption></figure>
+    </div>
+  </article>
 
   <article id="linux" class="tool linux">
     <div class="tool-text">
